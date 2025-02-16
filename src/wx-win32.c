@@ -144,11 +144,31 @@ static void abox_release_mouse(void)
 	updatemips = 1;
 }
 
+/*Archimedes' Box: Windows normally wakes sleeping threads every 15.6 ms,
+  so Sleep(1) sleeps ~16 ms and GetTickCount moves in 16 ms steps. The
+  emulator runs 10 ms slices, which then come in uneven bursts (judder).
+  Ask for 1 ms timer precision while the game runs (winmm, loaded here so
+  nothing else has to link it), and time slices with the precise counter.*/
+typedef UINT (WINAPI *abox_time_period_fn)(UINT);
+static HMODULE abox_winmm;
+
+static void abox_timer_precision(int on)
+{
+	abox_time_period_fn fn;
+	if (!abox_winmm)
+		abox_winmm = LoadLibraryA("winmm.dll");
+	if (!abox_winmm)
+		return;
+	fn = (abox_time_period_fn)(void *)GetProcAddress(abox_winmm, on ? "timeBeginPeriod" : "timeEndPeriod");
+	if (fn)
+		fn(1);
+}
+
 void mainthread(LPVOID param)
 {
 	int frames = 0;
-	int draw_count = 0;
-	DWORD old_time, new_time;
+	long long draw_count = 0; /*microseconds of emulation owed*/
+	LARGE_INTEGER freq, old_time, new_time;
 	DWORD current_thread = GetCurrentThreadId();
 	DWORD window_thread = GetWindowThreadProcessId(ghwnd, NULL);
 
@@ -163,11 +183,13 @@ void mainthread(LPVOID param)
 
 	arc_update_menu();
 
-	old_time = GetTickCount();
+	abox_timer_precision(1);
+	QueryPerformanceFrequency(&freq);
+	QueryPerformanceCounter(&old_time);
 	while (!quited)
 	{
-		new_time = GetTickCount();
-		draw_count += new_time - old_time;
+		QueryPerformanceCounter(&new_time);
+		draw_count += (new_time.QuadPart - old_time.QuadPart) * 1000000 / freq.QuadPart;
 		old_time = new_time;
 
 		SDL_LockMutex(main_thread_mutex);
@@ -177,8 +199,8 @@ void mainthread(LPVOID param)
 			if (abox_turbo_active())
 				draw_count = 0;
 			else
-				draw_count -= 10;
-			if (draw_count > 80)
+				draw_count -= 10000; /*one 10 ms slice*/
+			if (draw_count > 80000) /*far behind (window dragged...): don't race to catch up*/
 				draw_count = 0;
 
 			arc_run();
@@ -309,6 +331,7 @@ void mainthread(LPVOID param)
 	video_renderer_close();
 	ClipCursor(NULL);
 	AttachThreadInput(current_thread, window_thread, FALSE);
+	abox_timer_precision(0);
 }
 
 static void arc_main_thread(LPVOID wx_menu)
