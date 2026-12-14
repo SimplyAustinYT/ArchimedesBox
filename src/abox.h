@@ -18,6 +18,9 @@ extern "C" {
 #endif
 
 #define ABOX_NAME     "Archimedes' Box"
+/*Layout sharing relay ("" until one is running: the GitHub form is used)*/
+#define ABOX_SHARE_URL ""
+#define ABOX_SHARE_FORM_URL "https://github.com/SimplyAustinYT/archimedes-gamedb/issues/new?template=layout.yml"
 #define ABOX_VERSION  "0.2.0-dev"
 
 /*Arculator's config parser reads lines of at most 255 characters, so a
@@ -170,6 +173,9 @@ typedef struct abox_settings_t
 	int screen;     /*ABOX_SCREEN_*/
 	int monitor;    /*-1 automatic, else 0-based monitor number*/
 	int smoothing;  /*linear filtering*/
+	int update_gamedb; /*fetch signed game database updates, at most daily*/
+	int share_auto;    /*share a game's controller layout when it's saved (opt-in)*/
+	char share_url[256]; /*layout relay; "" = use the GitHub form*/
 } abox_settings_t;
 
 extern abox_settings_t abox_settings; /*user/settings.cfg*/

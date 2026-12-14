@@ -88,6 +88,9 @@ void abox_settings_defaults(abox_settings_t *s)
 	s->screen = ABOX_SCREEN_43;
 	s->monitor = -1;
 	s->smoothing = 0;
+	s->update_gamedb = 1;
+	s->share_auto = 0;
+	strcpy(s->share_url, ABOX_SHARE_URL);
 }
 
 int abox_settings_load(abox_settings_t *s)
@@ -118,6 +121,13 @@ int abox_settings_load(abox_settings_t *s)
 			s->monitor = atoi(value) - 1; /*1-based in the file; 0 = automatic*/
 		else if (!strcmp(name, "smoothing"))
 			s->smoothing = atoi(value) != 0;
+		else if (!strcmp(name, "update_gamedb"))
+			s->update_gamedb = atoi(value) != 0;
+		else if (!strcmp(name, "share_auto"))
+			s->share_auto = atoi(value) != 0;
+		else if (!strcmp(name, "share_url") && strlen(value) < sizeof(s->share_url) &&
+			 (!value[0] || !strncmp(value, "https://", 8)))
+			strcpy(s->share_url, value);
 	}
 	fclose(f);
 	if (s->monitor < -1)
@@ -144,6 +154,12 @@ int abox_settings_save(const abox_settings_t *s)
 	fprintf(f, "# monitor for fullscreen: 0 = automatic, 1 = first monitor, 2 = second...\n");
 	fprintf(f, "monitor = %d\n", s->monitor + 1);
 	fprintf(f, "smoothing = %d\n", s->smoothing);
+	fprintf(f, "# download reviewed, signed game database updates (only a plain file download)\n");
+	fprintf(f, "update_gamedb = %d\n", s->update_gamedb);
+	fprintf(f, "# share a game's controller layout when you save it (only the game name and buttons)\n");
+	fprintf(f, "share_auto = %d\n", s->share_auto);
+	fprintf(f, "# layout sharing service (https only); empty = open the GitHub form instead\n");
+	fprintf(f, "share_url = %s\n", s->share_url);
 	return fclose(f) ? -1 : 0;
 }
 

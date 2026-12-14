@@ -14,11 +14,12 @@ and you have everything. The program, ROMs and your games stay separate.
 | `user\configs\` | Settings generated for the last game launch. Rebuilt every launch; nothing to back up. |
 | `user\library.cfg` | The game folders shown in the library. |
 | `user\logs\` | Emulator log and crash dump (`arclog.txt`, `modules.dmp`), for bug reports. Safe to delete. |
-| `user\settings.cfg` | Library choices: machine, fullscreen, screen shape, monitor, smoothing, auto-start, fast loading. |
+| `user\settings.cfg` | Library choices: machine, fullscreen, screen shape, monitor, smoothing, auto-start, fast loading, database updates, sharing. |
 | `user\controls\` | Controller layouts: `default.cfg` for every game, and `<game>-<CRC>.cfg` for games with their own. Back these up. |
 | `user\gamedb-choices.cfg` | Which game each disc is, where you chose it in Controls. |
 | `user\gamedb\` | Your own game database entries (optional). |
-| `user\gamedb-export\` | Entries you exported to share. |
+| `user\gamedb-cache\` | Downloaded, signature-checked game database updates (and the previous copy). |
+| `user\shared-layouts\` | Layouts you saved from the Share window (game name and controls only). |
 | `user\library-cache.txt` | What's in each zip (so rescans are quick). Safe to delete; it's rebuilt on the next scan. No need to back it up. |
 
 ## Why games run from a copy

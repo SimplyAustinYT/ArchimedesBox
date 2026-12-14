@@ -44,7 +44,8 @@ See [docs/FRONTENDS.md](docs/FRONTENDS.md) for step-by-step setups.
 - **Zipped games** play directly
 - **Games are recognised** (by disc fingerprint, the programs on the disc or
   the title) and get the right controller layout from an open game
-  database ([docs/GAMEDB.md](docs/GAMEDB.md))
+  database ([docs/GAMEDB.md](docs/GAMEDB.md)), kept up to date with signed,
+  reviewed releases. Nothing about you is ever sent ([docs/PRIVACY.md](docs/PRIVACY.md))
 - **ROMs install themselves:** pick or drop your ROM (even still in its
   .zip/.7z/.rar) and it's identified and filed for you
 - **Front-end friendly:** simple command line; quits when the game closes

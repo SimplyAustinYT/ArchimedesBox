@@ -1,0 +1,17 @@
+{
+ "format": "archimedes-gamedb",
+ "version": 1,
+ "release": 5,
+ "notice": "Controls settings only, provided as is without warranty; use at your own risk.",
+ "licence": "CC0-1.0",
+ "games": [
+  {
+   "id": "test-game",
+   "title": "Test Game",
+   "pad": {
+    "mode": "keys",
+    "a": "Space"
+   }
+  }
+ ]
+}

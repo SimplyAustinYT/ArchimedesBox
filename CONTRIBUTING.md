@@ -55,7 +55,7 @@ autoreconf -fi && ./configure --enable-release-build && make
 
 ## Game database
 
-Adding or correcting games in `gamedb/games/` is the easiest way to help, and
-needs no programming: see [docs/GAMEDB.md](docs/GAMEDB.md). Only add what you
-have checked against the game's manual, its readme or actual play, and give
-the source.
+Adding or correcting games is the easiest way to help. The game database has
+its own public repository, https://github.com/SimplyAustinYT/archimedes-gamedb;
+see its CONTRIBUTING.md. Controller layouts can also be shared straight from
+**Controls... > Share this layout...** (only the game and its controls are sent).

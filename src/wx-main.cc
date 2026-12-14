@@ -6,12 +6,15 @@
   start screen.*/
 #include "wx-app.h"
 #include <SDL.h>
+#include <string>
+#include <thread>
 #include <wx/filename.h>
 #include "wx-config_sel.h"
 #include "wx-launch.h"
 extern "C"
 {
 	#include "abox_gamedb.h"
+	#include "abox_update.h"
 }
 
 extern "C"
@@ -156,6 +159,13 @@ int main(int argc, char **argv)
 	/*Saved settings (user/settings.cfg), then command-line overrides*/
 	abox_settings_load(&abox_settings);
 	abox_gamedb_load_all(exname); /*gamedb/archimedes-games.json + user/gamedb/*.json*/
+	if (abox_settings.update_gamedb)
+	{
+		/*At most once a day, in the background: a plain download of the public,
+		  signed database. A newer verified copy is used from the next start.*/
+		std::string dir = exname;
+		std::thread([dir]() { abox_gamedb_update(dir.c_str(), 0); }).detach();
+	}
 	if (opt_screen >= 0)
 		abox_settings.screen = opt_screen;
 	if (opt_monitor >= -1)

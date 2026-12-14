@@ -5,6 +5,21 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 
 ## [Unreleased] - 0.2.0-dev
 
+### Game database updates and layout sharing
+- The game database now lives in its own public repository
+  (SimplyAustinYT/archimedes-gamedb). Builds include its latest signed release.
+- Archimedes' Box fetches newer releases by itself, at most once a day, and
+  only uses one whose signature matches the built-in key and that is newer
+  than the copy it has. The previous copy is kept. `update_gamedb = 0` turns
+  it off.
+- **Share this layout...** in Controls replaces "Export for sharing". It
+  shows exactly what's sent (only the game's name, its database id and the
+  buttons), needs you to agree that it's controls settings only and used at
+  your own risk, then sends it for review or opens the GitHub form.
+- Optional "share automatically when I save" (off by default).
+- Removed: exported layouts no longer include disc checksums or file names.
+- New docs/PRIVACY.md.
+
 ### Added
 - **Game database** (`gamedb/`, CC0, documented in `docs/GAMEDB.md`): games
   are recognised by the player's own choice, then the disc image's SHA-1 or
@@ -19,7 +34,7 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
   **Export for sharing...** an entry for the database.
 - Layouts can choose which stick moves the mouse (`mouse_stick`), also in
   the in-game menu, and use Acorn key names (Shift, Ctrl, Copy, Break...).
-- `tools/build_gamedb.py` checks entries and builds the combined file; CI
+- (Since moved to the archimedes-gamedb repository.) `tools/build_gamedb.py` checked entries and built the combined file; CI
   checks it.
 - **Controllers**: Xbox, PlayStation, Switch and similar pads, found every
   half second, so a wireless pad can be switched on mid-game (a message says

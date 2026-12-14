@@ -5,6 +5,9 @@
 #include <string.h>
 #include "../src/abox.h"
 #include "../src/abox_gamedb.h"
+#include "../src/abox_update.h"
+#include "../src/thirdparty/cjson/cJSON.h"
+#include <stdlib.h>
 
 static int failures = 0;
 #define CHECK(cond) do { if (!(cond)) { printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond); failures++; } } while (0)
@@ -694,21 +697,47 @@ static void test_gamedb(void)
 	CHECK(abox_gamedb_choice_set(info.sha1, "") == 0); /*forget*/
 	CHECK(abox_gamedb_identify(&info, &how) == abox_gamedb_find("lander"));
 
-	/*Export a player's layout, load it back, and match it by hash*/
+	/*A shared layout holds ONLY the game's name, its database id and the
+	  controls: no checksums, file names, paths or anything about the player*/
 	abox_controls_defaults(&c, ABOX_CTRL_KEYS);
 	strcpy(c.action[ABOX_PAD_X], "Left Ctrl");
 	c.mouse_stick = ABOX_MOUSE_STICK_LEFT;
 	memset(img, 0x22, sizeof(img));
-	abox_disc_fingerprint_data(img, sizeof(img), "Mystery Game.adf", &info);
-	CHECK(abox_gamedb_export(&info, "Mystery Game", &c, "test_tmp/mystery.json") == 0);
-	CHECK(file_contains("test_tmp/mystery.json", "\"id\":\t\"mystery-game\""));
-	CHECK(file_contains("test_tmp/mystery.json", info.sha1));
-	CHECK(file_contains("test_tmp/mystery.json", "\"x\":\t\"Ctrl\"")); /*Acorn key names*/
-	CHECK(abox_gamedb_load_file("test_tmp/mystery.json") == 1);
-	abox_disc_fingerprint_data(img, sizeof(img), "renamed.adf", &info);
-	e = abox_gamedb_identify(&info, &how);
-	CHECK(e == abox_gamedb_find("mystery-game") && how == ABOX_MATCH_HASH);
-	CHECK(abox_gamedb_controls(e, &c) == 0 && c.mouse_stick == ABOX_MOUSE_STICK_LEFT && !strcmp(c.action[ABOX_PAD_X], "Ctrl"));
+	abox_disc_fingerprint_data(img, sizeof(img), "C:\\Users\\Austin\\Games\\Mystery Game (1992)[cr].adf", &info);
+	{
+		char *p = abox_layout_payload("Mystery_Game <script> C:\\Users\\Austin", "zarch", &c, 0);
+		cJSON *root, *item;
+		int keys = 0;
+		CHECK(p != NULL);
+		CHECK(p && !strstr(p, info.sha1) && !strstr(p, info.crc32) && !strstr(p, "Austin\\") &&
+		      !strstr(p, ".adf") && !strstr(p, "<") && !strstr(p, "\\"));
+		root = p ? cJSON_Parse(p) : NULL;
+		CHECK(root != NULL);
+		cJSON_ArrayForEach(item, root)
+		{
+			CHECK(!strcmp(item->string, "format") || !strcmp(item->string, "version") ||
+			      !strcmp(item->string, "title") || !strcmp(item->string, "game_id") ||
+			      !strcmp(item->string, "pad"));
+			keys++;
+		}
+		CHECK(keys == 5);
+		item = cJSON_GetObjectItemCaseSensitive(root, "title");
+		CHECK(cJSON_IsString(item) && !strcmp(item->valuestring, "Mystery Game script C:UsersAustin"));
+		item = cJSON_GetObjectItemCaseSensitive(cJSON_GetObjectItemCaseSensitive(root, "pad"), "x");
+		CHECK(cJSON_IsString(item) && !strcmp(item->valuestring, "Ctrl")); /*Acorn key names*/
+		cJSON_Delete(root);
+		abox_layout_free(p);
+		/*Not a database id: left out*/
+		p = abox_layout_payload("", "../etc", &c, 1);
+		CHECK(p && !strstr(p, "game_id") && strstr(p, "\"Unknown game\""));
+		CHECK(p && abox_layout_save(p, "test_tmp/layout.json") == 0);
+		abox_layout_free(p);
+	}
+	{
+		char t[96];
+		abox_layout_title("  Star   Fighter 3000  ", t, sizeof(t));
+		CHECK(!strcmp(t, "Star Fighter 3000"));
+	}
 
 	/*Zips are fingerprinted by the disc inside*/
 	CHECK(abox_disc_fingerprint("fixtures/stored.zip", &info) == 0);
@@ -717,6 +746,122 @@ static void test_gamedb(void)
 		CHECK(abox_disc_fingerprint("fixtures/deflated.zip", &plain) == 0);
 		CHECK(strcmp(info.sha1, plain.sha1) == 0); /*both hold the same "Disc 1" image*/
 	}
+	abox_gamedb_free();
+}
+
+static int fake_fetch_count;
+static const char *fake_release_dir = "data";
+static int fake_tamper;
+static int fake_fetch(const char *url, uint8_t **data, size_t *size, size_t max)
+{
+	char path[256];
+	FILE *f;
+	long len;
+	fake_fetch_count++;
+	CHECK(strncmp(url, "https://", 8) == 0);
+	CHECK(strchr(url, '?') == NULL); /*nothing added to the download address*/
+	snprintf(path, sizeof(path), "%s/%s", fake_release_dir,
+		 strstr(url, ".sig") ? "latest.json.sig" : "latest.json");
+	f = fopen(path, "rb");
+	if (!f)
+		return -1;
+	fseek(f, 0, SEEK_END);
+	len = ftell(f);
+	fseek(f, 0, SEEK_SET);
+	if ((size_t)len > max || !(*data = malloc((size_t)len + 1)) || fread(*data, 1, (size_t)len, f) != (size_t)len)
+	{
+		fclose(f);
+		return -1;
+	}
+	fclose(f);
+	*size = (size_t)len;
+	if (fake_tamper && !strstr(url, ".sig"))
+		(*data)[len / 2] ^= 1;
+	return 0;
+}
+
+static int copy_file(const char *from, const char *to)
+{
+	uint8_t buf[4096];
+	size_t n;
+	FILE *a = fopen(from, "rb"), *b = fopen(to, "wb");
+	if (!a || !b)
+	{
+		if (a) fclose(a);
+		if (b) fclose(b);
+		return -1;
+	}
+	while ((n = fread(buf, 1, sizeof(buf), a)) > 0)
+		fwrite(buf, 1, n, b);
+	fclose(a);
+	return fclose(b);
+}
+
+static void test_gamedb_update(void)
+{
+	char path[ABOX_PATH_MAX];
+	uint8_t data[512], sig[64];
+	FILE *f;
+	size_t size;
+
+	/*Signature checking with the real release key*/
+	f = fopen("data/signed-5.json", "rb");
+	size = f ? fread(data, 1, sizeof(data), f) : 0;
+	if (f) fclose(f);
+	f = fopen("data/signed-5.json.sig", "rb");
+	CHECK(f && fread(sig, 1, 64, f) == 64);
+	if (f) fclose(f);
+	CHECK(size > 0 && abox_gamedb_verify(data, size, sig, 64) == 0);
+	CHECK(abox_gamedb_release_of(data, size) == 5);
+	data[10] ^= 1;
+	CHECK(abox_gamedb_verify(data, size, sig, 64) != 0); /*tampered*/
+	data[10] ^= 1;
+	sig[0] ^= 1;
+	CHECK(abox_gamedb_verify(data, size, sig, 64) != 0); /*bad signature*/
+	CHECK(abox_gamedb_verify(data, size, sig, 63) != 0);
+
+	CHECK(abox_mkdir_p("test_tmp/upd/prog/gamedb") == 0 && abox_mkdir_p("test_tmp/upd/server") == 0);
+	CHECK(abox_init_user_dir("test_tmp/upd/prog/") == 0);
+	/*Shipped database has no release number: anything signed is newer*/
+	f = fopen("test_tmp/upd/prog/gamedb/archimedes-games.json", "wb");
+	if (f) { fputs("{\"games\":[]}\n", f); fclose(f); }
+	fake_release_dir = "test_tmp/upd/server";
+	CHECK(abox_gamedb_pick("test_tmp/upd/prog/", path, sizeof(path)) == 0);
+
+	/*A tampered download is ignored*/
+	copy_file("data/signed-5.json", "test_tmp/upd/server/latest.json");
+	copy_file("data/signed-5.json.sig", "test_tmp/upd/server/latest.json.sig");
+	fake_tamper = 1;
+	CHECK(abox_gamedb_update_with("test_tmp/upd/prog/", 1, fake_fetch) == -1);
+	CHECK(abox_gamedb_pick("test_tmp/upd/prog/", path, sizeof(path)) == 0);
+	fake_tamper = 0;
+	/*A genuine one is saved and picked*/
+	CHECK(abox_gamedb_update_with("test_tmp/upd/prog/", 1, fake_fetch) == 1);
+	CHECK(abox_gamedb_pick("test_tmp/upd/prog/", path, sizeof(path)) == 5 && strstr(path, "gamedb-cache"));
+	/*Checked recently: no download at all*/
+	fake_fetch_count = 0;
+	CHECK(abox_gamedb_update_with("test_tmp/upd/prog/", 0, fake_fetch) == 0 && fake_fetch_count == 0);
+	/*The same release again: nothing to do*/
+	CHECK(abox_gamedb_update_with("test_tmp/upd/prog/", 1, fake_fetch) == 0);
+	/*A newer one: saved, and 5 kept as the previous copy*/
+	copy_file("data/signed-7.json", "test_tmp/upd/server/latest.json");
+	copy_file("data/signed-7.json.sig", "test_tmp/upd/server/latest.json.sig");
+	CHECK(abox_gamedb_update_with("test_tmp/upd/prog/", 1, fake_fetch) == 1);
+	CHECK(abox_gamedb_pick("test_tmp/upd/prog/", path, sizeof(path)) == 7);
+	/*An older signed release replayed: refused*/
+	copy_file("data/signed-5.json", "test_tmp/upd/server/latest.json");
+	copy_file("data/signed-5.json.sig", "test_tmp/upd/server/latest.json.sig");
+	CHECK(abox_gamedb_update_with("test_tmp/upd/prog/", 1, fake_fetch) == 0);
+	CHECK(abox_gamedb_pick("test_tmp/upd/prog/", path, sizeof(path)) == 7);
+	/*If the current copy is damaged, the previous one is used, then the shipped one*/
+	abox_user_path(path, sizeof(path), "gamedb-cache/archimedes-games.json");
+	f = fopen(path, "ab");
+	if (f) { fputs(" ", f); fclose(f); }
+	CHECK(abox_gamedb_pick("test_tmp/upd/prog/", path, sizeof(path)) == 5 && strstr(path, "previous.json"));
+	abox_user_path(path, sizeof(path), "gamedb-cache/previous.json");
+	remove(path);
+	CHECK(abox_gamedb_pick("test_tmp/upd/prog/", path, sizeof(path)) == 0 && strstr(path, "prog"));
+	CHECK(abox_gamedb_load_all("test_tmp/upd/prog/") == 0);
 	abox_gamedb_free();
 }
 
@@ -735,6 +880,7 @@ int main(void)
 	test_boot_choice();
 	test_settings_and_controls();
 	test_gamedb();
+	test_gamedb_update();
 	test_write_config();
 	if (failures)
 	{

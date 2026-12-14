@@ -74,10 +74,14 @@ int abox_gamedb_controls(int index, abox_controls_t *c);
 int abox_gamedb_choice_get(const char *sha1, char *id, size_t size);
 int abox_gamedb_choice_set(const char *sha1, const char *id);
 
-/*Writes a database entry (in the gamedb/games format) for a game and the
-  player's controller layout, ready to share. Returns 0 on success.*/
-int abox_gamedb_export(const abox_disc_info_t *info, const char *title, const abox_controls_t *c,
-		       const char *out_path);
+/*Sharing a layout. The payload contains ONLY the game's name (cleaned to
+  letters, digits and simple punctuation), its database id when it has one,
+  and the controller layout. Nothing about the player, their PC or their copy
+  of the game is ever included.*/
+void abox_layout_title(const char *in, char *out, size_t size);
+char *abox_layout_payload(const char *title, const char *game_id, const abox_controls_t *c, int pretty);
+void abox_layout_free(char *payload);
+int abox_layout_save(const char *payload, const char *out_path);
 
 #ifdef __cplusplus
 }

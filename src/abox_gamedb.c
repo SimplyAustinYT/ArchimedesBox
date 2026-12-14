@@ -22,6 +22,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "abox_gamedb.h"
+#include "abox_update.h"
 #include <zlib.h>
 #include "thirdparty/cjson/cJSON.h"
 
@@ -320,7 +321,8 @@ int abox_gamedb_load_all(const char *program_dir)
 	struct dirent *e;
 
 	abox_gamedb_free();
-	snprintf(path, sizeof(path), "%sgamedb%carchimedes-games.json", program_dir, ABOX_SEP);
+	/*The shipped database, or a newer signed download of it*/
+	abox_gamedb_pick(program_dir, path, sizeof(path));
 	abox_gamedb_load_file(path);
 	abox_user_path(path, sizeof(path), "gamedb");
 	d = opendir(path);
@@ -598,82 +600,85 @@ static const char *acorn_key_name(const char *a)
 	return a;
 }
 
-int abox_gamedb_export(const abox_disc_info_t *info, const char *title, const abox_controls_t *c,
-		       const char *out_path)
-{
-	cJSON *root = cJSON_CreateObject(), *input, *pad, *match, *apps, *dumps, *dump, *sources, *src;
-	char id[96], *text;
-	size_t o = 0, i;
-	int b, n;
-	FILE *f;
+/* ---------------------------------------------------------------- sharing */
 
-	for (i = 0; title[i] && o + 1 < sizeof(id); i++)
+/*A shared layout holds the game's name (and database id, if recognised) and
+  the controller layout. Nothing else: no file names, checksums, paths,
+  versions, install numbers or anything about the player or their PC.*/
+
+static int title_char_ok(char ch)
+{
+	return isalnum((unsigned char)ch) || strchr(" '!&:.,()+-", ch) != NULL;
+}
+
+void abox_layout_title(const char *in, char *out, size_t size)
+{
+	size_t o = 0;
+	for (; in && *in && o + 1 < size && o < 80; in++)
 	{
-		if (isalnum((unsigned char)title[i]))
-			id[o++] = (char)tolower((unsigned char)title[i]);
-		else if (o && id[o - 1] != '-')
-			id[o++] = '-';
+		char ch = *in;
+		if (ch == '_' || ch == '\t')
+			ch = ' ';
+		if (!title_char_ok(ch) || (ch == ' ' && (!o || out[o - 1] == ' ')))
+			continue;
+		out[o++] = ch;
 	}
-	while (o && id[o - 1] == '-')
+	while (o && out[o - 1] == ' ')
 		o--;
-	id[o] = 0;
-	cJSON_AddStringToObject(root, "id", id[0] ? id : "unknown-game");
-	cJSON_AddStringToObject(root, "title", title);
-	cJSON_AddItemToObject(root, "aliases", cJSON_CreateArray());
-	input = cJSON_AddObjectToObject(root, "input");
-	cJSON_AddBoolToObject(input, "keyboard", 1);
-	cJSON_AddBoolToObject(input, "mouse", 1);
-	cJSON_AddItemToObject(input, "joystick", cJSON_CreateArray());
-	cJSON_AddItemToObject(root, "controls", cJSON_CreateArray());
+	out[o] = 0;
+	if (!o)
+		snprintf(out, size, "Unknown game");
+}
+
+static int game_id_ok(const char *id)
+{
+	size_t i, n = id ? strlen(id) : 0;
+	if (!n || n > 64 || id[0] == '-' || id[n - 1] == '-')
+		return 0;
+	for (i = 0; i < n; i++)
+		if (!(islower((unsigned char)id[i]) || isdigit((unsigned char)id[i]) ||
+		      (id[i] == '-' && id[i + 1] != '-')))
+			return 0;
+	return 1;
+}
+
+char *abox_layout_payload(const char *title, const char *game_id, const abox_controls_t *c, int pretty)
+{
+	cJSON *root = cJSON_CreateObject(), *pad;
+	char clean[96];
+	char *text;
+	int b;
+
+	abox_layout_title(title, clean, sizeof(clean));
+	cJSON_AddStringToObject(root, "format", "archimedes-layout");
+	cJSON_AddNumberToObject(root, "version", 1);
+	cJSON_AddStringToObject(root, "title", clean);
+	if (game_id_ok(game_id))
+		cJSON_AddStringToObject(root, "game_id", game_id);
 	pad = cJSON_AddObjectToObject(root, "pad");
 	cJSON_AddStringToObject(pad, "mode", abox_controls_mode_name(c->mode));
 	cJSON_AddStringToObject(pad, "mouse_stick", c->mouse_stick == ABOX_MOUSE_STICK_LEFT ? "left"
 				: c->mouse_stick == ABOX_MOUSE_STICK_NONE ? "none" : "right");
+	cJSON_AddNumberToObject(pad, "mouse_speed", c->mouse_speed < 1 ? 1 : c->mouse_speed > 10 ? 10 : c->mouse_speed);
 	for (b = 0; b < ABOX_PAD_COUNT; b++)
 		if (!abox_pad_button_reserved(b))
 			cJSON_AddStringToObject(pad, pad_names[b], c->action[b][0] ? acorn_key_name(c->action[b]) : "none");
-	match = cJSON_AddObjectToObject(root, "match");
-	apps = cJSON_AddArrayToObject(match, "disc_apps");
-	for (n = 0; n < info->name_count; n++)
-		if (info->names[n][0] == '!' && !ieq(info->names[n], "!Boot") && !ieq(info->names[n], "!System") &&
-		    !ieq(info->names[n], "!SysMerge") && !ieq(info->names[n], "!Scrap") && !ieq(info->names[n], "!Fonts"))
-			cJSON_AddItemToArray(apps, cJSON_CreateString(info->names[n]));
-	dumps = cJSON_AddArrayToObject(match, "dumps");
-	dump = cJSON_CreateObject();
-	cJSON_AddStringToObject(dump, "name", info->file_name);
-	{
-		const char *dot = strrchr(info->file_name, '.');
-		char fmt[8] = "";
-		for (i = 0; dot && dot[1 + i] && i < 7; i++)
-			fmt[i] = (char)tolower((unsigned char)dot[1 + i]);
-		fmt[i] = 0;
-		cJSON_AddStringToObject(dump, "format", fmt);
-	}
-	cJSON_AddNumberToObject(dump, "size", info->size);
-	cJSON_AddStringToObject(dump, "crc32", info->crc32);
-	cJSON_AddStringToObject(dump, "sha1", info->sha1);
-	cJSON_AddStringToObject(dump, "source", "player");
-	cJSON_AddItemToArray(dumps, dump);
-	cJSON_AddStringToObject(root, "notes", "");
-	sources = cJSON_AddArrayToObject(root, "sources");
-	src = cJSON_CreateObject();
-	cJSON_AddStringToObject(src, "what", "Layout tested by a player in Archimedes' Box");
-	cJSON_AddStringToObject(src, "url", "");
-	cJSON_AddItemToArray(sources, src);
-	cJSON_AddStringToObject(root, "status", "tested");
-
-	text = cJSON_Print(root);
+	text = pretty ? cJSON_Print(root) : cJSON_PrintUnformatted(root);
 	cJSON_Delete(root);
-	if (!text)
-		return -1;
-	f = fopen(out_path, "wb");
+	return text; /*free with abox_layout_free*/
+}
+
+void abox_layout_free(char *payload)
+{
+	cJSON_free(payload);
+}
+
+int abox_layout_save(const char *payload, const char *out_path)
+{
+	FILE *f = fopen(out_path, "wb");
 	if (!f)
-	{
-		cJSON_free(text);
 		return -1;
-	}
-	fputs(text, f);
+	fputs(payload, f);
 	fputc('\n', f);
-	cJSON_free(text);
 	return fclose(f) ? -1 : 0;
 }

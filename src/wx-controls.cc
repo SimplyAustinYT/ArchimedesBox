@@ -8,6 +8,9 @@
 #include <wx/wx.h>
 #include <wx/spinctrl.h>
 #include <wx/scrolwin.h>
+#include <wx/busyinfo.h>
+#include <thread>
+#include <string>
 #include "wx-controls.h"
 #include "wx-launch.h"
 
@@ -15,6 +18,7 @@ extern "C"
 {
 	#include "abox.h"
 	#include "abox_gamedb.h"
+	#include "abox_net.h"
 }
 
 class ControlsDialog : public wxDialog
@@ -31,7 +35,8 @@ private:
 	void OnRestore(wxCommandEvent &event);
 	void OnGameChoice(wxCommandEvent &event);
 	void OnUseDatabase(wxCommandEvent &event);
-	void OnExport(wxCommandEvent &event);
+	void OnShare(wxCommandEvent &event);
+	void ShareTitleAndId(wxString &title, std::string &id);
 	int ChosenEntry();
 	void SaveGameChoice();
 
@@ -47,7 +52,7 @@ private:
 	wxChoice *mouse_stick;
 };
 
-enum { ID_SAVE_GAME = wxID_HIGHEST + 300, ID_SAVE_DEFAULT, ID_RESTORE, ID_USE_DB, ID_EXPORT };
+enum { ID_SAVE_GAME = wxID_HIGHEST + 300, ID_SAVE_DEFAULT, ID_RESTORE, ID_USE_DB, ID_SHARE };
 
 static wxArrayString ActionChoices()
 {
@@ -168,8 +173,8 @@ ControlsDialog::ControlsDialog(wxWindow *parent, const wxString &name, const cha
 		buttons->Add(new wxButton(this, ID_SAVE_GAME, "Save for this game"), 0, wxRIGHT, 6);
 	buttons->Add(new wxButton(this, ID_SAVE_DEFAULT, "Save as default for all games"), 0, wxRIGHT, 6);
 	buttons->Add(new wxButton(this, ID_RESTORE, "Standard layout"), 0, wxRIGHT, 6);
-	if (have_info)
-		buttons->Add(new wxButton(this, ID_EXPORT, "Export for sharing..."), 0, wxRIGHT, 6);
+	if (!game_id.empty())
+		buttons->Add(new wxButton(this, ID_SHARE, "Share this layout..."), 0, wxRIGHT, 6);
 	buttons->AddStretchSpacer();
 	buttons->Add(new wxButton(this, wxID_CANCEL, "Close"), 0);
 	top->Add(buttons, 0, wxEXPAND | wxALL, 8);
@@ -181,7 +186,7 @@ ControlsDialog::ControlsDialog(wxWindow *parent, const wxString &name, const cha
 	Bind(wxEVT_BUTTON, &ControlsDialog::OnSaveDefault, this, ID_SAVE_DEFAULT);
 	Bind(wxEVT_BUTTON, &ControlsDialog::OnRestore, this, ID_RESTORE);
 	Bind(wxEVT_BUTTON, &ControlsDialog::OnUseDatabase, this, ID_USE_DB);
-	Bind(wxEVT_BUTTON, &ControlsDialog::OnExport, this, ID_EXPORT);
+	Bind(wxEVT_BUTTON, &ControlsDialog::OnShare, this, ID_SHARE);
 	if (game_choice)
 		game_choice->Bind(wxEVT_CHOICE, &ControlsDialog::OnGameChoice, this);
 	CentreOnParent();
@@ -268,25 +273,204 @@ void ControlsDialog::OnUseDatabase(wxCommandEvent &event)
 	abox_controls_delete(game_id.c_str());
 }
 
-void ControlsDialog::OnExport(wxCommandEvent &event)
+/* ------------------------------------------------------------------ sharing */
+
+/*What is shared is exactly abox_layout_payload(): the game's name, its
+  database id (if recognised) and the controller layout. Nothing else.*/
+
+static std::string url_encode(const char *in)
+{
+	static const char hex[] = "0123456789ABCDEF";
+	std::string out;
+	for (; *in; in++)
+	{
+		unsigned char ch = (unsigned char)*in;
+		if (isalnum(ch) || ch == '-' || ch == '_' || ch == '.' || ch == '~')
+			out += (char)ch;
+		else
+		{
+			out += '%';
+			out += hex[ch >> 4];
+			out += hex[ch & 15];
+		}
+	}
+	return out;
+}
+
+static void share_in_background(const char *payload)
+{
+	std::string url = abox_settings.share_url, body = payload;
+	if (url.empty())
+		return;
+	std::thread([url, body]() { abox_http_post_json(url.c_str(), body.c_str()); }).detach();
+}
+
+class ShareDialog : public wxDialog
+{
+public:
+	ShareDialog(wxWindow *parent, const wxString &title, const char *pretty, const char *compact, const char *file_id);
+private:
+	void OnShare(wxCommandEvent &event);
+	void OnSave(wxCommandEvent &event);
+	void OnUnderstood(wxCommandEvent &event);
+	wxCheckBox *understood, *auto_share = NULL;
+	wxButton *share;
+	wxString title;
+	std::string pretty, compact, file_id;
+};
+
+enum { ID_SHARE_SEND = wxID_HIGHEST + 350, ID_SHARE_SAVE };
+
+ShareDialog::ShareDialog(wxWindow *parent, const wxString &title_, const char *pretty_, const char *compact_,
+			 const char *file_id_)
+	: wxDialog(parent, wxID_ANY, wxString::FromUTF8(ABOX_NAME " - Share a controller layout"), wxDefaultPosition,
+		   wxDefaultSize, wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER),
+	  title(title_), pretty(pretty_), compact(compact_), file_id(file_id_)
+{
+	bool relay = abox_settings.share_url[0] && abox_net_available();
+	wxBoxSizer *top = new wxBoxSizer(wxVERTICAL);
+	wxStaticText *head = new wxStaticText(this, wxID_ANY, "Controls settings only");
+	wxFont f = head->GetFont();
+	f.MakeBold();
+	f.SetPointSize(f.GetPointSize() + 2);
+	head->SetFont(f);
+	top->Add(head, 0, wxLEFT | wxRIGHT | wxTOP, 10);
+
+	wxStaticText *info = new wxStaticText(this, wxID_ANY,
+		"This shares ONLY the game's name and which controller buttons press which keys, exactly as shown "
+		"below. Nothing about you, your PC, your location or your copy of the game is sent.\n\n"
+		"Shared layouts are checked and reviewed, then published openly in the Archimedes game database "
+		"(public domain, CC0). They are provided as is, without warranty: sharing and using them is at your "
+		"own risk.");
+	info->Wrap(FromDIP(460));
+	top->Add(info, 0, wxALL, 10);
+
+	wxTextCtrl *preview = new wxTextCtrl(this, wxID_ANY, wxString::FromUTF8(pretty.c_str()), wxDefaultPosition,
+					     FromDIP(wxSize(460, 220)), wxTE_MULTILINE | wxTE_READONLY | wxTE_DONTWRAP);
+	preview->SetFont(wxFont(wxFontInfo(9).Family(wxFONTFAMILY_TELETYPE)));
+	top->Add(preview, 1, wxEXPAND | wxLEFT | wxRIGHT, 10);
+
+	understood = new wxCheckBox(this, wxID_ANY,
+		"I understand: only these controls settings are shared, publicly, and they're used at everyone's own risk.");
+	top->Add(understood, 0, wxALL, 10);
+	if (relay)
+	{
+		auto_share = new wxCheckBox(this, wxID_ANY,
+			"Share automatically whenever I save a game's layout (only these settings)");
+		auto_share->SetValue(abox_settings.share_auto != 0);
+		top->Add(auto_share, 0, wxLEFT | wxRIGHT | wxBOTTOM, 10);
+	}
+	else
+	{
+		wxStaticText *how = new wxStaticText(this, wxID_ANY,
+			"Sharing opens the form on GitHub in your browser with this layout filled in. "
+			"Posting it needs a free GitHub account, and shows your GitHub name.");
+		how->Wrap(FromDIP(460));
+		top->Add(how, 0, wxLEFT | wxRIGHT | wxBOTTOM, 10);
+	}
+
+	wxBoxSizer *buttons = new wxBoxSizer(wxHORIZONTAL);
+	share = new wxButton(this, ID_SHARE_SEND, relay ? "Share" : "Open the GitHub form");
+	share->Disable();
+	buttons->Add(share, 0, wxRIGHT, 6);
+	buttons->Add(new wxButton(this, ID_SHARE_SAVE, "Save to a file..."), 0, wxRIGHT, 6);
+	buttons->Add(new wxButton(this, wxID_CANCEL, "Cancel"), 0);
+	top->Add(buttons, 0, wxALIGN_RIGHT | wxALL, 10);
+	SetSizerAndFit(top);
+	CentreOnParent();
+
+	understood->Bind(wxEVT_CHECKBOX, &ShareDialog::OnUnderstood, this);
+	Bind(wxEVT_BUTTON, &ShareDialog::OnShare, this, ID_SHARE_SEND);
+	Bind(wxEVT_BUTTON, &ShareDialog::OnSave, this, ID_SHARE_SAVE);
+}
+
+void ShareDialog::OnUnderstood(wxCommandEvent &event)
+{
+	share->Enable(understood->GetValue());
+}
+
+void ShareDialog::OnShare(wxCommandEvent &event)
+{
+	if (!understood->GetValue())
+		return;
+	if (auto_share && (auto_share->GetValue() ? 1 : 0) != abox_settings.share_auto)
+	{
+		abox_settings.share_auto = auto_share->GetValue() ? 1 : 0;
+		abox_settings_save(&abox_settings);
+	}
+	if (abox_settings.share_url[0] && abox_net_available())
+	{
+		int status;
+		{
+			wxBusyInfo busy("Sharing the layout...", this);
+			status = abox_http_post_json(abox_settings.share_url, compact.c_str());
+		}
+		if (status >= 200 && status < 300)
+		{
+			wxMessageBox("Thanks! The layout has been sent for review. Once it's approved, everyone gets it "
+				     "with the next database update.", wxString::FromUTF8(ABOX_NAME), wxOK | wxICON_INFORMATION, this);
+			EndModal(wxID_OK);
+			return;
+		}
+		if (status != 429 && status >= 400)
+		{
+			AboxShowError("The layout wasn't accepted. Opening the GitHub form instead.", this);
+		}
+		else if (status == 429)
+		{
+			AboxShowError("Lots of layouts have been shared recently. Please try again later.", this);
+			return;
+		}
+		else if (wxMessageBox("Couldn't reach the sharing service. Open the GitHub form in your browser instead?",
+				      wxString::FromUTF8(ABOX_NAME), wxYES_NO | wxICON_QUESTION, this) != wxYES)
+			return;
+	}
+	std::string url = std::string(ABOX_SHARE_FORM_URL) + "&title=" +
+			  url_encode((std::string("Layout: ") + (const char *)title.utf8_str()).c_str()) +
+			  "&layout=" + url_encode(pretty.c_str());
+	if (!wxLaunchDefaultBrowser(wxString::FromUTF8(url.c_str())))
+		AboxShowError("Couldn't open your web browser.", this);
+	else
+		EndModal(wxID_OK);
+}
+
+void ShareDialog::OnSave(wxCommandEvent &event)
+{
+	char dir[ABOX_PATH_MAX], path[ABOX_PATH_MAX];
+	abox_user_path(dir, sizeof(dir), "shared-layouts");
+	abox_mkdir_p(dir);
+	snprintf(path, sizeof(path), "%s%c%s.json", dir, ABOX_SEP, file_id.c_str());
+	if (abox_layout_save(pretty.c_str(), path))
+		AboxShowError("Couldn't write the file. Check the user folder isn't read-only.", this);
+	else
+		wxMessageBox(wxString::Format("Saved to:\n%s\n\nIt contains only the game's name and its controls.",
+			     wxString(path)), wxString::FromUTF8(ABOX_NAME), wxOK | wxICON_INFORMATION, this);
+}
+
+void ControlsDialog::ShareTitleAndId(wxString &title, std::string &id)
+{
+	title = ChosenEntry() >= 0 ? wxString::FromUTF8(abox_gamedb_title(ChosenEntry())) : game_name;
+	id = ChosenEntry() >= 0 ? abox_gamedb_id(ChosenEntry()) : "";
+}
+
+void ControlsDialog::OnShare(wxCommandEvent &event)
 {
 	abox_controls_t c;
-	char dir[ABOX_PATH_MAX], path[ABOX_PATH_MAX];
-	wxString title = ChosenEntry() >= 0 ? wxString::FromUTF8(abox_gamedb_title(ChosenEntry())) : game_name;
+	wxString title;
+	std::string id;
+	char *pretty, *compact;
 
 	Read(c);
-	abox_user_path(dir, sizeof(dir), "gamedb-export");
-	abox_mkdir_p(dir);
-	snprintf(path, sizeof(path), "%s%c%s.json", dir, ABOX_SEP, game_id.c_str());
-	if (abox_gamedb_export(&info, title.utf8_str(), &c, path))
+	ShareTitleAndId(title, id);
+	pretty = abox_layout_payload(title.utf8_str(), id.c_str(), &c, 1);
+	compact = abox_layout_payload(title.utf8_str(), id.c_str(), &c, 0);
+	if (pretty && compact)
 	{
-		AboxShowError("Couldn't write the export file. Check the user folder isn't read-only.", this);
-		return;
+		ShareDialog dlg(this, title, pretty, compact, game_id.c_str());
+		dlg.ShowModal();
 	}
-	wxMessageBox(wxString::Format("Saved a game database entry for %s to:\n%s\n\n"
-		"Add the original controls and a source (manual, readme) if you can, then share it on the "
-		"Archimedes' Box GitHub page (Issues or a pull request to gamedb/games/) so everyone gets it.",
-		title, wxString(path)), wxString::FromUTF8(ABOX_NAME), wxOK | wxICON_INFORMATION, this);
+	abox_layout_free(pretty);
+	abox_layout_free(compact);
 }
 
 void ControlsDialog::OnSaveGame(wxCommandEvent &event)
@@ -297,7 +481,20 @@ void ControlsDialog::OnSaveGame(wxCommandEvent &event)
 	if (abox_controls_save(&c, game_id.c_str()))
 		AboxShowError("Couldn't save the controller layout. Check the user folder isn't read-only.", this);
 	else
+	{
+		/*Opt-in only (set in the Share window): send the same controls-only payload*/
+		if (abox_settings.share_auto && abox_settings.share_url[0] && abox_net_available())
+		{
+			wxString title;
+			std::string id;
+			ShareTitleAndId(title, id);
+			char *compact = abox_layout_payload(title.utf8_str(), id.c_str(), &c, 0);
+			if (compact)
+				share_in_background(compact);
+			abox_layout_free(compact);
+		}
 		EndModal(wxID_OK);
+	}
 }
 
 void ControlsDialog::OnSaveDefault(wxCommandEvent &event)

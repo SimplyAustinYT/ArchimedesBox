@@ -49,3 +49,6 @@ roms/**/*
 .vscode/
 /src/archimedesbox
 /src/arculator
+.dirstamp
+tests/test_pad
+tests/test_abox

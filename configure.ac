@@ -74,6 +74,15 @@ AC_CHECK_LIB(archive, archive_read_new, [], \
           [echo "You need to install libarchive (libarchive-dev, or mingw-w64-ucrt-x86_64-libarchive on MSYS2)."
            exit -1])
 
+# libcurl: HTTPS for game database updates and layout sharing on Linux/macOS.
+# Windows uses the built-in WinHTTP instead. Optional: without it those are off.
+case "$host" in
+  *-*-cygwin* | *-*-mingw32*) ;;
+  *) AC_CHECK_LIB(curl, curl_easy_init,
+       [LIBS="$LIBS -lcurl"; AC_DEFINE([HAVE_LIBCURL], [1], [libcurl available])],
+       [AC_MSG_WARN([libcurl not found: game database updates and one-click sharing will be off])]) ;;
+esac
+
 AC_MSG_CHECKING([for libz])
 AC_CHECK_LIB(z, inflateEnd, [], \
           [echo "You need to install the Zlib library."

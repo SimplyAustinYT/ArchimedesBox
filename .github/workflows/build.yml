@@ -16,13 +16,13 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y build-essential autoconf automake libtool pkg-config \
-            libsdl2-dev libwxgtk3.2-dev zlib1g-dev libarchive-dev libasound2-dev
+            libsdl2-dev libwxgtk3.2-dev zlib1g-dev libarchive-dev libasound2-dev libcurl4-openssl-dev
 
       - name: Unit tests
         run: make -C tests check pad
 
-      - name: Check the game database
-        run: python3 tools/build_gamedb.py --check
+      - name: Get the game database (signed, from archimedes-gamedb)
+        run: sh tools/fetch_gamedb.sh
 
       - name: Build
         run: |
@@ -66,6 +66,10 @@ jobs:
           # configure selects mingw32-make on MinGW; run it directly so the
           # parallel-build jobserver works
           mingw32-make -j"$(nproc)"
+
+      - name: Get the game database (signed, from archimedes-gamedb)
+        shell: bash
+        run: sh tools/fetch_gamedb.sh
 
       - name: Package
         run: |
