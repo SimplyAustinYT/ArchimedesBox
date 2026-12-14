@@ -46,7 +46,10 @@ Run `ArchimedesBox.exe`. The **Game Library** opens.
   are not deleted.
 
 **Supported game files:** `.adf`, `.adl`, `.apd`, `.hfe`, `.scp`, `.fdi`
-(plus BBC-style `.ssd`/`.dsd`). `.jfd` and zipped games are planned.
+(plus BBC-style `.ssd`/`.dsd`), and **`.zip` files** holding one of these.
+A zip is unzipped into the game's save folder the first time you play it; if
+it holds several discs, the one whose name sorts first ("Disc 1") is used.
+`.jfd` discs: see "Experimental: JFD" below.
 
 ## 3. Play
 
@@ -58,10 +61,20 @@ Run `ArchimedesBox.exe`. The **Game Library** opens.
 - **Close the game window** to go back to the library. The game you played
   stays selected.
 
-**Starting the game:** at this stage RISC OS starts first. The game starts by
-itself only if its disc auto-boots; otherwise open the floppy icon at the
-bottom left of the desktop and double-click the game. Starting every game
-automatically is the next milestone.
+**Starting the game:** with **Start games automatically** ticked (the
+default), the game runs by itself: RISC OS starts, then runs the first `!`
+item on the disc, which is the disc's own `!Boot` or the game. While it starts,
+the emulator fast-forwards for a moment (the title bar says *Starting
+game...*) so you don't sit through the start-up.
+
+- This works on the RISC OS 3 machines (A3000, A3010, A5000). The RISC OS 2
+  and Arthur machines start at the desktop.
+- If a game doesn't start by itself (for example a disc with several
+  programs, or one that isn't a `!` application), untick **Start games
+  automatically**, then open the floppy icon at the bottom left of the
+  desktop and double-click what you want.
+- If you still see the start-up, or the fast-forward skips past something
+  you wanted to see, change its length with `--boot-ff` (see below).
 
 ## 4. Your saves
 
@@ -76,6 +89,8 @@ start a game afresh, delete its folder in `user\saves\`. See
 ArchimedesBox.exe                          open the game library
 ArchimedesBox.exe "C:\Games\Zarch.adf"      play a game directly
 ArchimedesBox.exe --fullscreen --profile=a5000 "C:\Games\Zarch.adf"
+ArchimedesBox.exe --no-autoboot "C:\Games\Zarch.adf"   start at the desktop
+ArchimedesBox.exe --boot-ff=8000 "C:\Games\Zarch.adf"   fast-forward 8 s (0 = off)
 ArchimedesBox.exe --list-profiles
 ```
 
@@ -89,6 +104,20 @@ for LaunchBox/Big Box, Playnite, ES-DE, RetroBat, Pegasus and Steam are in
 configuration picker, for building custom machines (hard discs, expansion
 cards and so on). Saved configurations can also be started by name:
 `ArchimedesBox.exe "My A3000"`.
+
+## Experimental: JFD discs
+
+Many games preserved by the JASPP project come as `.jfd` files. Arculator
+contains a JFD loader that its author marked as preliminary and switched
+off. Archimedes' Box can switch it on if you ask:
+
+```
+ArchimedesBox.exe --experimental-jfd "C:\Games\Game.jfd"
+```
+
+It hasn't been tested yet, so it may not work. A more reliable route, which
+runs JFDs through JASPP's own ADFFS tool inside RISC OS as Archimedes Live
+does, is on the roadmap.
 
 ## Limits
 

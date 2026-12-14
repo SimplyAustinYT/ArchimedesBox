@@ -77,3 +77,32 @@ placeholders: LaunchBox appends the quoted ROM path to the emulator's
 parameters; Playnite uses `{ImagePath}` and `{EmulatorDir}`; ES-DE uses
 `%ROM%` with `%EMULATOR_<NAME>%` find rules in `custom_systems`; Pegasus uses
 `{file.path}`; Steam ROM Manager uses `${filePath}`.
+
+## Auto-boot (implemented in 0.2.0-dev)
+
+- **Method:** Archimedes Live and kieranhj/arculator-libretro (both GPL v2)
+  configure the CMOS to boot from HostFS and put an Obey file `!Boot,feb` in
+  the HostFS root containing `desktop filer_run adfs::0.$.!*`, which runs the
+  first `!` item on the floppy.
+- **CMOS layout** (from Archimedes Live's `frontend/worker/cmos.js`):
+  logical 0x00-0xBF are physical 0x40-0xFF, and logical 0xC0-0xEF are
+  physical 0x10-0x3F. FileSystem is logical 5 (HostFS = 153); the Boot flag
+  is logical 16 bit 4. RISC OS 3's checksum at logical 0xEF is the low byte
+  of 1 plus the sum of logical 0x00-0xEE. We checked this against
+  Arculator's shipped `cmos/riscos3_old` and `riscos3_new` images: the
+  stored checksum (0x6D) matches.
+- **Our version:** the libretro core hard-codes the checksum byte, which is
+  only right for Arculator's default image. We recalculate it, so a player's
+  own saved settings keep working.
+- **Measured fast-forward:** about 9× real time for an A3000 on the 2-core
+  build machine, so the default 15 s of start-up takes under 2 s.
+
+## JFD
+
+- Arculator's `disc_jfd.c` is marked "preliminary" in its v2.0 changelog,
+  and its `loaders[]` entry is commented out in upstream and in all three
+  forks checked (pdjstone, kieranhj, Nyarlathotep7777).
+- kieranhj's core lists `.jfd` among its extensions, but its Arculator still
+  has the loader disabled.
+- Archimedes Live treats `.jfd` as a RISC OS file (type `&FCE`) to be opened
+  with JASPP's ADFFS inside the emulated machine.

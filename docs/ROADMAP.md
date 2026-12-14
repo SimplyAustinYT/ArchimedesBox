@@ -24,14 +24,21 @@ Legend: ✅ done · 🔨 in progress · ⬜ not started
 - ✅ Protected saves: games run from a per-game copy, originals never modified
 - 🔨 Confirm on Windows with real ROMs and games (needs user testing)
 
-## Milestone 1: Games start by themselves ⬜
+## Milestone 1: Games start by themselves 🔨
 
-- ⬜ Configure the emulated machine to boot from HostFS and write a `!Boot`
-  file that runs the game (the method Archimedes Live and the libretro ports use)
-- ⬜ Fast-forward through RISC OS startup so the player sees the game, not the desktop
-- ⬜ Fall back gracefully for discs with no `!` application
-- ⬜ JFD discs: `disc_jfd.c` exists upstream but its loader is disabled in `disc.c`
-- ⬜ Zipped games and `.m3u` multi-disc playlists (disc swap from the menu or pad)
+- ✅ Machine boots from HostFS; a generated `!Boot` runs the first `!` item on
+  the floppy (method from Archimedes Live and kieranhj/arculator-libretro)
+- ✅ CMOS settings derived from the player's own and the RISC OS 3 checksum fixed
+- ✅ Fast-forward past start-up (`--boot-ff`), silent and without drawing
+- ✅ On/off: `--no-autoboot` and a library option; RISC OS 2/Arthur start normally
+- ✅ Zipped games (unzipped into the save folder once)
+- ✅ JFD: Arculator's preliminary loader available behind `--experimental-jfd`
+- 🔨 Confirm with real ROMs and games; tune the default fast-forward length
+- ⬜ Per-game start commands and fast-forward lengths (with the game database, M2)
+- ⬜ Discs with no `!` item: open the disc's window instead
+- ⬜ JFD through JASPP's ADFFS inside RISC OS, as Archimedes Live does (check ADFFS licence first)
+- ⬜ `.m3u` multi-disc playlists and disc swapping (with hotkeys, M3)
+- ⬜ Spark/ArcFS archives (`.spk`, `,ddc`) unpacked to HostFS, as Archimedes Live and the libretro core do
 
 ## Milestone 2: Zero-effort setup ⬜
 

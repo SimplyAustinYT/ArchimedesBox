@@ -12,13 +12,18 @@ ArchimedesBox.exe [--fullscreen] [--profile=<id>] "<path to game>"
 - **Your original game files are never changed.** Each game runs from its own
   copy in `user\saves\`, where its saves are kept (see [USER-DATA.md](USER-DATA.md)).
 - `Ctrl+End` leaves fullscreen and releases the mouse.
-- Supported files: `.adf` `.adl` `.apd` `.hfe` `.scp` `.fdi`
-  (zip files: let the front end extract them; JFD: planned).
+- **Games start by themselves** on the RISC OS 3 machines, with a short
+  fast-forward past start-up (see [USING.md](USING.md)).
+- Supported files: `.adf` `.adl` `.apd` `.hfe` `.scp` `.fdi`, and `.zip`
+  files holding one of them, so no extraction is needed.
 
 | Option | Meaning |
 |---|---|
 | `--fullscreen` (or `-f`) | Start fullscreen. Recommended for Big Box and TV front ends. |
 | `--profile=<id>` | Machine to use: `a3000` (default), `a3010`, `a5000`, `a3000-ro2`, `a310-arthur`. |
+| `--no-autoboot` | Start at the RISC OS desktop instead of running the game. |
+| `--boot-ff=<ms>` | How much start-up to fast-forward (default 15000; `0` turns it off). |
+| `--experimental-jfd` | Also accept `.jfd` discs (preliminary loader, untested). |
 | `--list-profiles`, `--help` | Show the profiles and options. |
 
 > Tip: install Archimedes' Box somewhere writable, such as
@@ -36,7 +41,9 @@ ArchimedesBox.exe [--fullscreen] [--profile=<id>] "<path to game>"
    Leave "Remove quotes", "Remove file extension and folder path" and "Use
    file name only" **unticked**. LaunchBox adds the quoted game path itself.
 4. **Associated platforms:** add `Acorn Archimedes` and tick **Default emulator**.
-5. If your games are zipped, tick **Extract ROM archives before running**.
+5. Zipped games work as they are. Leave **Extract ROM archives before
+   running** unticked, so the zip itself is passed in and its saves stay in
+   one place.
 6. **Import:** *Tools → Import → ROM Files*, choose your Archimedes games
    folder, platform **Acorn Archimedes**, emulator **Archimedes' Box**.
    LaunchBox can scrape box art and details during the import.
@@ -60,7 +67,7 @@ settings, add a custom command line such as `--fullscreen --profile=a5000`.
    - **Executable:** `{EmulatorDir}\ArchimedesBox.exe`
    - **Arguments:** `--fullscreen "{ImagePath}"`
    - **Working directory:** `{EmulatorDir}`
-   - **Supported file types:** `adf, adl, apd, hfe, scp, fdi`
+   - **Supported file types:** `adf, adl, apd, hfe, scp, fdi, zip`
    - **Platform:** Acorn Archimedes
 4. Use **Add Game → Scan automatically**, point it at your games folder and
    pick this emulator profile.
@@ -94,7 +101,7 @@ Add a parser:
 - **ROMs directory:** your games folder
 - **Executable:** the full path to `ArchimedesBox.exe`
 - **Command line arguments:** `--fullscreen "${filePath}"`
-- **User's glob:** `${title}@(.adf|.ADF|.apd|.APD|.hfe|.HFE|.scp|.SCP)`
+- **User's glob:** `${title}@(.adf|.ADF|.apd|.APD|.hfe|.HFE|.scp|.SCP|.zip|.ZIP)`
 
 Then *Preview → Generate app list → Save to Steam*.
 

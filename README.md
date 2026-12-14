@@ -14,11 +14,14 @@ The name comes from the *loculus Archimedius*, or "Archimedes' box": the
 14-piece square on the same 12×12 grid.
 
 Emulation is provided by [Arculator](https://github.com/sarah-walker-pcem/arculator)
-by Sarah Walker, the most accurate Archimedes emulator around.
+by Sarah Walker, the most accurate Archimedes emulator around. The auto-start
+method follows [Archimedes Live](https://archi.medes.live) by Paul Stone and
+[arculator-libretro](https://github.com/kieranhj/arculator-libretro).
 
 > **Status:** early development (v0.2.0-dev). Working now: the game library,
-> one-click play, front-end launching, protected saves. Next: games that
-> start by themselves without the RISC OS desktop. See the [roadmap](docs/ROADMAP.md).
+> one-click play, games that start by themselves (RISC OS 3 machines),
+> zipped games, front-end launching and protected saves. Needs testing with
+> real ROMs and games. See the [roadmap](docs/ROADMAP.md).
 
 ## Quick start
 
@@ -37,10 +40,12 @@ See [docs/FRONTENDS.md](docs/FRONTENDS.md) for step-by-step setups.
 
 - **Game library:** add folders once; new games appear automatically; search as you type
 - **One click to play,** windowed or fullscreen, on a choice of machines (A3000, A3010, A5000…)
+- **Games start by themselves:** no RISC OS desktop or icon clicking, with a fast-forward past start-up
+- **Zipped games** play directly
 - **Front-end friendly:** simple command line; quits when the game closes
 - **Your files stay untouched:** each game runs from its own copy, so saves
   live in one backup-friendly `user\` folder ([details](docs/USER-DATA.md))
-- **Planned:** games that start by themselves, automatic ROM import, controller
+- **Planned:** automatic ROM import, controller
   setup, CRT shaders, a controller-only menu, a LaunchBox plugin, and backups to
   three places (local, cloud, your own folder)
 

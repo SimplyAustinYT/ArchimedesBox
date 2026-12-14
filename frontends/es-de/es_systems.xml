@@ -8,7 +8,7 @@
         <name>archimedes</name>
         <fullname>Acorn Archimedes</fullname>
         <path>%ROMPATH%/archimedes</path>
-        <extension>.adf .ADF .adl .ADL .apd .APD .hfe .HFE .scp .SCP .fdi .FDI</extension>
+        <extension>.adf .ADF .adl .ADL .apd .APD .hfe .HFE .scp .SCP .fdi .FDI .zip .ZIP</extension>
         <command label="Archimedes' Box">%EMULATOR_ARCHIMEDES-BOX% --fullscreen %ROM%</command>
         <platform>archimedes</platform>
         <theme>archimedes</theme>

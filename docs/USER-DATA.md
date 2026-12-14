@@ -9,7 +9,8 @@ and you have everything. The program, ROMs and your games stay separate.
 | Path | What it holds |
 |---|---|
 | `user\saves\<Game>-<code>\` | Your copy of each game you've played. Games save onto their disc, so **your saved games are here.** `source.txt` records which original file it came from. |
-| `user\cmos\` | The emulated machines' battery-backed settings (one file per machine profile). |
+| `user\cmos\` | The emulated machines' battery-backed settings (one file per machine profile). `*-autoboot.*` files are rebuilt from these at each launch with "boot from HostFS" switched on. |
+| `user\hostfs\` | The emulated machine's HostFS drive. Holds the generated `!Boot` that starts games, and anything a game or you save there. |
 | `user\configs\` | Settings generated for the last game launch. Rebuilt every launch; nothing to back up. |
 | `user\library.cfg` | The game folders shown in the library. |
 
@@ -27,6 +28,8 @@ copy:
   of the same game don't share saves.
 - **To reset a game** (start fresh with no saves), delete its folder in
   `user\saves\`.
+- A zipped game is unzipped into its save folder on first launch, and that
+  unzipped copy is used from then on.
 
 ## Backing up today
 

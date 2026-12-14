@@ -24,12 +24,27 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 - **Protected saves:** each game runs from its own copy in `user\saves\`,
   so original game files are never modified.
 
+- **Games start by themselves** on RISC OS 3 machines: the CMOS is set to
+  boot from HostFS (checksum recalculated, the player's own settings kept)
+  and a generated `!Boot` runs the first `!` item on the floppy. Method from
+  Archimedes Live and kieranhj/arculator-libretro.
+- **Fast-forward past start-up** (`--boot-ff=<ms>`, default 15000), without
+  sound or drawing; the title shows "Starting game...".
+- `--no-autoboot` and a "Start games automatically" library option.
+- **Zipped games:** `.zip` files holding a disc image play directly (the game
+  is unzipped into its save folder once) and appear in the library.
+- `--experimental-jfd` enables Arculator's preliminary JFD loader.
+- HostFS for these launches is `user\hostfs\`.
+
 ### Changed
 - Missing ROMs no longer stop the program at start-up; the library opens and
   each launch explains which ROM it needs.
 - Window titles and messages use the new name. Arculator's own dialogs are
   still available under "Advanced (Arculator)...".
 - The Windows package is now `ArchimedesBox-windows-x64`.
+
+- Save folder names keep brackets and other characters that are valid on
+  Windows (e.g. "Zarch (1987)(Superior)").
 
 ### Fixed
 - CMOS saving no longer crashes if its folder is read-only.
