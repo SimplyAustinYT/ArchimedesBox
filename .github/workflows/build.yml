@@ -1,0 +1,77 @@
+name: Build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  linux:
+    name: Linux build and unit tests
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential autoconf automake libtool pkg-config \
+            libsdl2-dev libwxgtk3.2-dev zlib1g-dev libasound2-dev
+
+      - name: Unit tests
+        run: make -C tests check
+
+      - name: Build
+        run: |
+          autoreconf -fi
+          ./configure --enable-release-build
+          make -j"$(nproc)"
+
+      - name: Smoke test
+        run: ./arculator --list-profiles
+
+  windows:
+    name: Windows build (MSYS2 UCRT64)
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            git make autoconf automake libtool
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-pkgconf
+            mingw-w64-ucrt-x86_64-SDL2
+            mingw-w64-ucrt-x86_64-wxwidgets3.2-msw
+            mingw-w64-ucrt-x86_64-zlib
+
+      - name: Unit tests
+        run: make -C tests check
+
+      - name: Build
+        run: |
+          autoreconf -fi
+          ./configure --enable-release-build --disable-podules
+          make -j"$(nproc)"
+
+      - name: Package
+        run: |
+          mkdir -p dist/ArcPlay
+          cp arculator.exe dist/ArcPlay/
+          # Copy the MinGW DLLs the executable depends on
+          ldd arculator.exe | awk '/ucrt64/ {print $3}' | xargs -r -I{} cp {} dist/ArcPlay/
+          cp -r roms cmos configs hostfs ddnoise dist/ArcPlay/
+          cp README.md COPYING CHANGELOG.md dist/ArcPlay/
+          cp -r docs dist/ArcPlay/
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ArcPlay-windows-x64
+          path: dist/ArcPlay

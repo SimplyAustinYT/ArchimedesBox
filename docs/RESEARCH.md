@@ -1,0 +1,62 @@
+# Research notes
+
+Background research behind ArcPlay's design (December 2026). Update this file
+when new findings change a decision.
+
+## Existing emulators
+
+| Project | Licence | Notes for ArcPlay |
+|---|---|---|
+| [Arculator](https://github.com/sarah-walker-pcem/arculator) | GPL v2 | **Our base.** Best Archimedes accuracy (A3xx to A5000, A4, ARM2/250/3). v2.2 added HFE v3/SCP images and a debugger. Emulates GamesPad, RTFM and Serial Port/Vertical Twist joysticks. Has HostFS. Upstream refuses AI-generated or AI-assisted contributions. |
+| [Archimedes Live](https://archi.medes.live) | n/a | Arculator compiled to WebAssembly. Auto-boots by writing a `!Boot` Obey file to HostFS and fast-forwards past startup; this only works on RISC OS 3. The model for Milestone 1. |
+| [kieranhj/arculator-libretro](https://github.com/kieranhj/arculator-libretro) | GPL v2 (Arculator) | libretro core for handhelds. Boots RISC OS from HostFS with a generated `!Boot` that Filer_Runs the floppy's first `!` application. Points to `arc.h` (`arc_*`) as the clean core/interface boundary. |
+| [Nyarlathotep7777/arculator-retroarch](https://github.com/Nyarlathotep7777/arculator-retroarch) | GPL v2 (Arculator) | libretro core; builds for Windows, Linux and macOS. Picks A3000/A4000/A5000 automatically from the content; M3U multi-disc; Core Options v2. Reference for profiles and disc swapping. |
+| [Clock Signal (CLK)](https://github.com/TomHarte/CLK) | MIT | Designed for single-click media loading; Archimedes support still "less rounded"; no Windows build listed. |
+| MAME (`aa310` etc.) | GPL/BSD mix | Works but fiddly (BIOS sets, software lists). `jfd_dsk.cpp` is a BSD-3 JFD reader we could learn from. |
+| ArcEm | GPL v2 | Last full release 1.50 (2012). Not used. |
+| RPCEmu | GPL | Emulates Risc PC/A7000, the wrong machines for most games. Not used. |
+
+## Disc formats
+
+- ADF is the common format. APD and JFD come from the JASPP preservation
+  project; JFD keeps copy-protection detail and was designed for use with
+  !ADFFS inside RISC OS.
+- Arculator's loaders: SSD, DSD, ADF (three sizes), ADL, FDI, APD, HFE, SCP.
+  `disc_jfd.c` exists but **its loader entry is commented out** in `disc.c`.
+
+## ROMs
+
+- ArcPlay cannot ship RISC OS ROMs; users supply their own (as Arculator,
+  DuckStation and others do).
+- Batocera's wiki lists an MD5 for RISC OS 3.11 (`ROM311`):
+  `b7e46ab8c832d720942fcd2c8a66c294`. This is a starting point for a
+  checksum table; every entry must be verified before use.
+
+## Game identification
+
+- TOSEC publishes Acorn Archimedes DAT files (checksums) for ADF, JFD and SCP
+  games, demos, coverdisks and public-domain libraries.
+- Archimedes Live has a software catalogue with auto-boot commands.
+- ScreenScraper's API is free for free, distributed applications. Archimedes
+  coverage is thin: one RetroPie user matched about 35 of 415 MAME
+  software-list files.
+
+## Controls
+
+- The Archimedes had no joystick port as standard (except the A3010).
+  Third-party interfaces: RTFM (Econet sockets), Serial Port (printer port),
+  and others. Many games are keyboard-only.
+- [SDL_GameControllerDB](https://github.com/mdqinc/SDL_GameControllerDB):
+  community controller mappings loaded at runtime with SDL2 or SDL3.
+
+## Display
+
+- [librashader](https://github.com/SnowflakePowered/librashader): RetroArch
+  slang shader runtime with a C API; OpenGL 3.3+, Vulkan, D3D11 and D3D12.
+
+## Front-end model
+
+- DuckStation's "Big Picture" full-screen UI (Dear ImGui) is fully
+  controller-navigable and asks for a BIOS on first launch. Its code is
+  GPL-3.0 or CC-BY-NC-ND, so it is a **design reference only**: build our
+  own with Dear ImGui (MIT).

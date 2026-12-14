@@ -1,2 +1,47 @@
-.vscode
+# Build outputs
+*.o
+*.lo
+*.la
+*.so
+*.dll
+*.exe
+*.res
+.deps/
+.libs/
+/arculator
+/libtool
+/config.log
+/config.status
+/configure~
+/autom4te.cache/
+src/wx-resources.cc
+tests/test_arcplay
+tests/test_launch.cfg
+podules/*/src/Makefile
+podules/*/src/Makefile.in
+!podules/aka31/src/Makefile.in
+!podules/lark/src/Makefile.in
+!podules/midimax/src/Makefile.in
+!podules/pccard/src/Makefile.in
+!podules/ultimatecdrom/src/Makefile.in
 
+# Files the emulator writes at run time
+/arc.cfg
+/arclog.txt
+/modules.dmp
+cmos/*.cmos.bin
+configs/*.cfg
+
+# ROMs and games must never be committed (folder readmes are kept)
+roms/**/*
+!roms/**/
+!roms/**/roms.txt
+!roms/podules/**
+*.adf
+*.apd
+*.jfd
+*.hfe
+*.scp
+
+# Editors
+.vscode/
