@@ -3,6 +3,18 @@
 This page describes what works in the **current** build. Planned features are
 in [ROADMAP.md](ROADMAP.md).
 
+## 0. Get ArcPlay
+
+Until the first public release, Windows builds come from the project's
+automatic builds:
+
+1. Open the repository's **Actions** tab and click the latest successful
+   **Build** run.
+2. Under **Artifacts**, download **ArcPlay-windows-x64** and unzip it
+   anywhere (e.g. `C:\ArcPlay`). Avoid `C:\Program Files`, because ArcPlay
+   saves settings next to the program.
+3. The program is `arculator.exe` (it will be renamed `ArcPlay.exe` later).
+
 ## 1. Add your ROMs (one-time)
 
 ArcPlay needs the Archimedes operating system ROM, just like a real machine.

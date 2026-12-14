@@ -17,7 +17,8 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 - Closing a quick-launched game exits the program instead of returning to
   the config picker.
 - Unit tests for the launcher layer (`make -C tests check`).
-- GitHub Actions workflow: Linux build and tests, Windows (MSYS2) build artifact.
+- GitHub Actions workflow: Linux build and tests, Windows (MSYS2) build
+  packaged with its DLLs as the `ArcPlay-windows-x64` artifact.
 - Project documentation: README, using, building, roadmap, architecture,
   research, contributing.
 

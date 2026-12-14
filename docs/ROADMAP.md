@@ -18,7 +18,7 @@ Legend: ✅ done · 🔨 in progress · ⬜ not started
 - ✅ Closing a quick-launched game exits the program
 - ✅ Unit tests for the launcher layer
 - ✅ Project docs and CI workflow (Linux build and tests, Windows build)
-- 🔨 First successful Windows CI build and downloadable `.exe`
+- ✅ First successful Windows CI build and downloadable `.exe`
 
 ## Milestone 1: Games start by themselves ⬜
 

@@ -35,8 +35,7 @@ Windows build is uploaded as a downloadable artifact.
 is kept in step (it includes `arcplay.o`) but expects wxWidgets at a fixed
 path; the MSYS2 route above is the supported one.
 
-> **Status:** the Windows CI job has not run yet, so the first run may need
-> small fixes. The Linux build below is verified.
+> **Status:** verified. Both the Windows (MSYS2) and Linux builds pass in CI.
 
 ## Linux (Ubuntu/Debian)
 
