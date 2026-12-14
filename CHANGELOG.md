@@ -47,6 +47,11 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
   Windows (e.g. "Zarch (1987)(Superior)").
 
 ### Fixed
+- Windows package: `SDL3.dll` was missing, so the program stopped with
+  "Failed loading SDL3 library" and error 0xc0000142. MSYS2's SDL2 is
+  sdl2-compat, which loads SDL3 at run time where `ldd` can't see it. The
+  package now bundles it and all nested DLL dependencies, and CI checks that
+  the packaged program starts outside MSYS2.
 - CMOS saving no longer crashes if its folder is read-only.
 
 ## 0.1.0-dev (as "ArcPlay")

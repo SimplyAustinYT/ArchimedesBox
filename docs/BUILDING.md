@@ -28,9 +28,11 @@ Windows build is uploaded as a downloadable artifact.
    ```
 
    This produces `archimedesbox.exe` in the top folder (the CI package
-   renames it `ArchimedesBox.exe`). To run it outside the
-   MSYS2 shell, copy the DLLs it needs next to it (the CI workflow shows how
-   with `ldd`).
+   renames it `ArchimedesBox.exe`). To run it outside the MSYS2 shell, copy
+   the DLLs it needs next to it. The CI workflow's Package step shows how.
+   Note that MSYS2's SDL2 is *sdl2-compat*, which loads **`SDL3.dll` at run
+   time**: `ldd` doesn't list it, so copy it yourself or the program stops
+   with "Failed loading SDL3 library".
 
 `src/Makefile.mingw` is Arculator's legacy hand-written Windows makefile. It
 is kept in step (it includes the Archimedes' Box files) but expects wxWidgets at a fixed

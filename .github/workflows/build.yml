@@ -67,13 +67,33 @@ jobs:
         run: |
           mkdir -p dist/ArchimedesBox
           cp archimedesbox.exe dist/ArchimedesBox/ArchimedesBox.exe
-          # Copy the MinGW DLLs the executable depends on
-          ldd archimedesbox.exe | awk '/ucrt64/ {print $3}' | xargs -r -I{} cp {} dist/ArchimedesBox/
+          # MSYS2's SDL2 is sdl2-compat, which loads SDL3.dll at run time, so
+          # ldd can't see it: bundle it explicitly.
+          for extra in SDL3.dll; do
+            if [ -f "/ucrt64/bin/$extra" ]; then cp "/ucrt64/bin/$extra" dist/ArchimedesBox/; fi
+          done
+          # Copy every MinGW DLL needed, including dependencies of dependencies
+          for pass in 1 2 3 4 5; do
+            for f in dist/ArchimedesBox/*.exe dist/ArchimedesBox/*.dll; do
+              ldd "$f" | awk '/ucrt64/ {print $3}'
+            done | sort -u | while read -r dll; do
+              [ -f "dist/ArchimedesBox/$(basename "$dll")" ] || cp "$dll" dist/ArchimedesBox/
+            done
+          done
+          ls dist/ArchimedesBox/*.dll
           cp -r roms cmos configs hostfs ddnoise frontends dist/ArchimedesBox/
           cp README.md COPYING CHANGELOG.md dist/ArchimedesBox/
           cp -r docs assets dist/ArchimedesBox/
-          # Smoke test: the packaged program runs and lists its profiles
-          ./dist/ArchimedesBox/ArchimedesBox.exe --list-profiles || true
+          # Check every DLL dependency resolves from the package folder alone,
+          # as on a PC without MSYS2 (no ucrt64 on PATH)
+          missing=$(cd dist/ArchimedesBox && PATH=/usr/bin ldd ArchimedesBox.exe *.dll | grep -i "not found" || true)
+          if [ -n "$missing" ]; then echo "Missing DLLs:"; echo "$missing"; exit 1; fi
+          for f in dist/ArchimedesBox/*.exe dist/ArchimedesBox/*.dll; do
+            if PATH=/usr/bin ldd "$f" | grep -q "/ucrt64/"; then echo "Still using MSYS2 copy: $f"; fi
+          done
+          test -f dist/ArchimedesBox/SDL3.dll || test ! -f /ucrt64/bin/SDL3.dll
+          # Smoke test: the packaged program starts outside MSYS2 and lists its profiles
+          (cd dist/ArchimedesBox && PATH=/c/Windows/System32:/c/Windows ./ArchimedesBox.exe --list-profiles)
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
