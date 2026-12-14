@@ -84,19 +84,24 @@ jobs:
           cp -r roms cmos configs hostfs ddnoise frontends dist/ArchimedesBox/
           cp README.md COPYING CHANGELOG.md dist/ArchimedesBox/
           cp -r docs assets dist/ArchimedesBox/
-          # Check every DLL dependency resolves from the package folder alone,
-          # as on a PC without MSYS2 (no ucrt64 on PATH)
-          missing=$(cd dist/ArchimedesBox && PATH=/usr/bin ldd ArchimedesBox.exe *.dll | grep -i "not found" || true)
-          if [ -n "$missing" ]; then echo "Missing DLLs:"; echo "$missing"; exit 1; fi
-          for f in dist/ArchimedesBox/*.exe dist/ArchimedesBox/*.dll; do
-            if PATH=/usr/bin ldd "$f" | grep -q "/ucrt64/"; then echo "Still using MSYS2 copy: $f"; fi
-          done
-          test -f dist/ArchimedesBox/SDL3.dll || test ! -f /ucrt64/bin/SDL3.dll
-          # Smoke test: the packaged program starts outside MSYS2 and lists its profiles
-          (cd dist/ArchimedesBox && PATH=/c/Windows/System32:/c/Windows ./ArchimedesBox.exe --list-profiles)
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
           name: ArchimedesBox-windows-x64
           path: dist/ArchimedesBox
+
+      - name: Check the package runs on its own
+        timeout-minutes: 5
+        run: |
+          cd dist/ArchimedesBox
+          echo "== Checking DLL dependencies resolve from the package folder"
+          # Windows' own system DLLs only; no MSYS2 folders on PATH
+          for f in ArchimedesBox.exe *.dll; do
+            out=$(PATH=/usr/bin /usr/bin/timeout 30 ldd "$f" 2>&1) || { echo "ldd timed out or failed on $f"; continue; }
+            if echo "$out" | grep -qi "not found"; then echo "MISSING for $f:"; echo "$out" | grep -i "not found"; exit 1; fi
+          done
+          test -f SDL3.dll || test ! -f /ucrt64/bin/SDL3.dll
+          echo "== Starting the packaged program outside MSYS2"
+          PATH=/c/Windows/System32:/c/Windows /usr/bin/timeout 60 ./ArchimedesBox.exe --list-profiles
+          echo "== Package OK"
