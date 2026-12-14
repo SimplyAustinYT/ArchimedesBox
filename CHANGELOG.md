@@ -24,6 +24,9 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 ### Fixed
 - `ide_hccs_a3k.c`: incomplete function prototypes that newer compilers
   (GCC 15, C23) reject, which broke the Windows build.
+- wx dialogs (`wx-config.cc`, `wx-console.cc`, `wx-hd_conf.cc`,
+  `wx-hd_new.cc`): explicit `wxString` to C string conversions, needed by
+  wxWidgets builds that disable implicit conversion (such as MSYS2's).
 
 ### Changed
 - Regenerated the autotools files (`configure`, `Makefile.in`) for the new
