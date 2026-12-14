@@ -21,6 +21,10 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 - Project documentation: README, using, building, roadmap, architecture,
   research, contributing.
 
+### Fixed
+- `ide_hccs_a3k.c`: incomplete function prototypes that newer compilers
+  (GCC 15, C23) reject, which broke the Windows build.
+
 ### Changed
 - Regenerated the autotools files (`configure`, `Makefile.in`) for the new
   source file.

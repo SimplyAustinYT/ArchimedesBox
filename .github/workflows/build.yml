@@ -59,7 +59,9 @@ jobs:
         run: |
           autoreconf -fi
           ./configure --enable-release-build --disable-podules
-          make -j"$(nproc)"
+          # configure selects mingw32-make on MinGW; run it directly so the
+          # parallel-build jobserver works
+          mingw32-make -j"$(nproc)"
 
       - name: Package
         run: |

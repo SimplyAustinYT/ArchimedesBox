@@ -24,7 +24,7 @@ Windows build is uploaded as a downloadable artifact.
    ```sh
    autoreconf -fi
    ./configure --enable-release-build --disable-podules
-   make -j$(nproc)
+   mingw32-make -j$(nproc)
    ```
 
    This produces `arculator.exe` in the top folder. To run it outside the
