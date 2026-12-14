@@ -14,7 +14,7 @@ Windows build is uploaded as a downloadable artifact.
 
    ```sh
    pacman -S --needed git make autoconf automake libtool \
-     mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-pkgconf \
+     mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-make mingw-w64-ucrt-x86_64-pkgconf \
      mingw-w64-ucrt-x86_64-SDL2 mingw-w64-ucrt-x86_64-wxwidgets3.2-msw \
      mingw-w64-ucrt-x86_64-zlib
    ```
