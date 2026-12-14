@@ -11,6 +11,7 @@
 #include "82c711_fdc.h"
 #include "arc.h"
 #include "abox.h"
+#include "abox_pad.h"
 #include "arm.h"
 #include "cmos.h"
 #include "config.h"
@@ -331,6 +332,17 @@ void arc_run()
 	joystick_poll_host();
 	mouse_poll_host();
 	keyboard_poll_host();
+	abox_pad_poll(); /*Archimedes' Box: controllers, hotkeys, menu, on-screen keyboard*/
+	if (abox_reset_request)
+	{
+		abox_reset_request = 0;
+		arc_reset();
+	}
+	if (abox_pad_paused())
+	{
+		video_renderer_redraw(); /*in-game menu: machine paused, keep the picture*/
+		return;
+	}
 	if (mousehack) doosmouse();
 	execarm((speed_mhz * 1000000) / 100);
 	abox_turbo_tick(); /*Archimedes' Box fast-forward: one 10 ms slice done*/

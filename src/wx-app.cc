@@ -29,6 +29,7 @@ extern "C"
 {
 	#include "arc.h"
 	#include "abox.h"
+	#include "abox_pad.h"
 	#include "config.h"
 	#include "debugger.h"
 	#include "disc.h"
@@ -69,8 +70,12 @@ bool App::OnInit()
 	  shows the ROM status, and a launch explains what a game needs.*/
 	AboxRefreshRoms(); /*unpacks/files any ROM archives in the roms folder*/
 
+	/*Controllers keep working when the window isn't focused (front ends,
+	  overlays, a second monitor)*/
+	SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
 	SDL_Init(SDL_INIT_EVERYTHING);
 	joystick_init();
+	abox_pad_init();
 
 	frame = new Frame(this, "null frame", wxPoint(500, 500),
 			wxSize(100, 100));
@@ -129,6 +134,21 @@ void Frame::RunEmulator()
 {
 	/*Fast-forward past the RISC OS start-up when the game auto-boots*/
 	abox_turbo_ms = abox_autoboot_active ? abox_boot_ff_ms : 0;
+	abox_overlay.menu_open = abox_overlay.kb_open = 0;
+	abox_overlay.kb_shift = abox_overlay.kb_ctrl = 0;
+	if (abox_launch_mode != ABOX_LAUNCH_NONE)
+		abox_pad_apply_controls();
+	else
+	{
+		/*Classic Arculator configs: the pad still gives mouse, menu and
+		  hotkeys, with the default layout*/
+		abox_current_game_id[0] = 0;
+		abox_controls_load(&abox_controls, NULL);
+		abox_controls.mode = ABOX_CTRL_KEYS;
+		abox_pad_apply_controls();
+	}
+	abox_pad_debug_show();
+	abox_overlay_reset_font();
 	arc_start_main_thread(this, this->menu);
 	if (abox_start_fullscreen)
 		arc_enter_fullscreen();

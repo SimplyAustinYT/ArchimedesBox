@@ -1,0 +1,337 @@
+/*Archimedes' Box - player settings and controller layouts
+
+  user/settings.cfg      what the library remembers (machine, fullscreen,
+                         screen shape, monitor...) - shared by all games
+  user/controls/default.cfg      the controller layout for every game
+  user/controls/<game id>.cfg    a game's own layout, if it has one
+
+  All are plain "name = value" text files so they can be edited by hand.
+  Licensed under GPL v2.0, see COPYING.*/
+
+#include <ctype.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include "abox.h"
+
+abox_settings_t abox_settings;
+abox_controls_t abox_controls;
+char abox_current_game_id[ABOX_GAME_ID_MAX];
+
+/* ------------------------------------------------------------------ helpers */
+
+static char *trim(char *s)
+{
+	char *end;
+	while (*s && isspace((unsigned char)*s))
+		s++;
+	end = s + strlen(s);
+	while (end > s && isspace((unsigned char)end[-1]))
+		*--end = 0;
+	return s;
+}
+
+/*Splits "name = value"; returns 0 for comments/blank/invalid lines.*/
+static int split_line(char *line, char **name, char **value)
+{
+	char *eq;
+	line = trim(line);
+	if (!*line || *line == '#' || !(eq = strchr(line, '=')))
+		return 0;
+	*eq = 0;
+	*name = trim(line);
+	*value = trim(eq + 1);
+	return **name != 0;
+}
+
+static int ieq(const char *a, const char *b)
+{
+	for (; *a && *b; a++, b++)
+		if (tolower((unsigned char)*a) != tolower((unsigned char)*b))
+			return 0;
+	return !*a && !*b;
+}
+
+/* ----------------------------------------------------------------- settings */
+
+static const char *const screen_names[ABOX_SCREEN_COUNT] = { "stretch", "4:3", "square", "integer" };
+static const char *const screen_labels[ABOX_SCREEN_COUNT] = {
+	"Stretch to fill", "4:3 (as on a monitor of the time)", "Square pixels", "Sharp whole-number scaling"
+};
+
+const char *abox_screen_mode_name(int mode)
+{
+	return (mode >= 0 && mode < ABOX_SCREEN_COUNT) ? screen_names[mode] : "4:3";
+}
+
+const char *abox_screen_mode_label(int mode)
+{
+	return (mode >= 0 && mode < ABOX_SCREEN_COUNT) ? screen_labels[mode] : screen_labels[ABOX_SCREEN_43];
+}
+
+int abox_screen_mode_from_name(const char *name)
+{
+	int c;
+	for (c = 0; c < ABOX_SCREEN_COUNT; c++)
+		if (ieq(name, screen_names[c]))
+			return c;
+	return -1;
+}
+
+void abox_settings_defaults(abox_settings_t *s)
+{
+	memset(s, 0, sizeof(*s));
+	strcpy(s->profile, "a3000");
+	s->fullscreen = 1;
+	s->autoboot = 1;
+	s->fast_load = 1;
+	s->screen = ABOX_SCREEN_43;
+	s->monitor = -1;
+	s->smoothing = 0;
+}
+
+int abox_settings_load(abox_settings_t *s)
+{
+	char path[ABOX_PATH_MAX], line[512], *name, *value;
+	FILE *f;
+
+	abox_settings_defaults(s);
+	abox_user_path(path, sizeof(path), "settings.cfg");
+	f = fopen(path, "rt");
+	if (!f)
+		return -1;
+	while (fgets(line, sizeof(line), f))
+	{
+		if (!split_line(line, &name, &value))
+			continue;
+		if (!strcmp(name, "profile") && strlen(value) < sizeof(s->profile))
+			strcpy(s->profile, value);
+		else if (!strcmp(name, "fullscreen"))
+			s->fullscreen = atoi(value) != 0;
+		else if (!strcmp(name, "autoboot"))
+			s->autoboot = atoi(value) != 0;
+		else if (!strcmp(name, "fast_load"))
+			s->fast_load = atoi(value) != 0;
+		else if (!strcmp(name, "screen") && abox_screen_mode_from_name(value) >= 0)
+			s->screen = abox_screen_mode_from_name(value);
+		else if (!strcmp(name, "monitor"))
+			s->monitor = atoi(value) - 1; /*1-based in the file; 0 = automatic*/
+		else if (!strcmp(name, "smoothing"))
+			s->smoothing = atoi(value) != 0;
+	}
+	fclose(f);
+	if (s->monitor < -1)
+		s->monitor = -1;
+	return 0;
+}
+
+int abox_settings_save(const abox_settings_t *s)
+{
+	char path[ABOX_PATH_MAX];
+	FILE *f;
+
+	abox_user_path(path, sizeof(path), "settings.cfg");
+	f = fopen(path, "wt");
+	if (!f)
+		return -1;
+	fprintf(f, "# %s settings (also changed from the library and the in-game menu)\n", ABOX_NAME);
+	fprintf(f, "profile = %s\n", s->profile);
+	fprintf(f, "fullscreen = %d\n", s->fullscreen);
+	fprintf(f, "autoboot = %d\n", s->autoboot);
+	fprintf(f, "fast_load = %d\n", s->fast_load);
+	fprintf(f, "# screen: stretch, 4:3, square or integer\n");
+	fprintf(f, "screen = %s\n", abox_screen_mode_name(s->screen));
+	fprintf(f, "# monitor for fullscreen: 0 = automatic, 1 = first monitor, 2 = second...\n");
+	fprintf(f, "monitor = %d\n", s->monitor + 1);
+	fprintf(f, "smoothing = %d\n", s->smoothing);
+	return fclose(f) ? -1 : 0;
+}
+
+/* ----------------------------------------------------------------- controls */
+
+static const char *const button_names[ABOX_PAD_COUNT] = {
+	"a", "b", "x", "y", "select", "guide", "start", "l3", "r3", "lb", "rb",
+	"up", "down", "left", "right", "lt", "rt"
+};
+static const char *const button_labels[ABOX_PAD_COUNT] = {
+	"A / Cross", "B / Circle", "X / Square", "Y / Triangle", "Select / Back / Share",
+	"Guide / PS / Home", "Start / Options", "Left stick click (L3)", "Right stick click (R3)",
+	"Left bumper (LB / L1)", "Right bumper (RB / R1)",
+	"Up (d-pad and left stick)", "Down (d-pad and left stick)", "Left (d-pad and left stick)",
+	"Right (d-pad and left stick)", "Left trigger (LT / L2)", "Right trigger (RT / R2)"
+};
+static const char *const mode_names[ABOX_CTRL_MODE_COUNT] = { "keys", "rtfm", "serial_port", "a3010", "gamespad" };
+static const char *const mode_labels[ABOX_CTRL_MODE_COUNT] = {
+	"Keyboard keys (works with every game)",
+	"Joystick: RTFM interface",
+	"Joystick: The Serial Port / Vertical Twist",
+	"Joystick: A3010 ports (A3010 machine only)",
+	"Joystick: GamesPad (SNES pads)"
+};
+
+const char *abox_pad_button_name(int b)  { return (b >= 0 && b < ABOX_PAD_COUNT) ? button_names[b] : ""; }
+const char *abox_pad_button_label(int b) { return (b >= 0 && b < ABOX_PAD_COUNT) ? button_labels[b] : ""; }
+const char *abox_controls_mode_name(int m)  { return (m >= 0 && m < ABOX_CTRL_MODE_COUNT) ? mode_names[m] : "keys"; }
+const char *abox_controls_mode_label(int m) { return (m >= 0 && m < ABOX_CTRL_MODE_COUNT) ? mode_labels[m] : mode_labels[0]; }
+
+int abox_pad_button_reserved(int b)
+{
+	return b == ABOX_PAD_SELECT || b == ABOX_PAD_GUIDE; /*keyboard, menu and quit*/
+}
+
+static void set_action(abox_controls_t *c, int b, const char *action)
+{
+	snprintf(c->action[b], sizeof(c->action[b]), "%s", action);
+}
+
+void abox_controls_defaults(abox_controls_t *c, int mode)
+{
+	memset(c, 0, sizeof(*c));
+	c->mode = (mode >= 0 && mode < ABOX_CTRL_MODE_COUNT) ? mode : ABOX_CTRL_KEYS;
+	c->mouse_speed = 5;
+	if (c->mode == ABOX_CTRL_KEYS)
+	{
+		set_action(c, ABOX_PAD_UP, "Up");
+		set_action(c, ABOX_PAD_DOWN, "Down");
+		set_action(c, ABOX_PAD_LEFT, "Left");
+		set_action(c, ABOX_PAD_RIGHT, "Right");
+		set_action(c, ABOX_PAD_A, "Space");
+		set_action(c, ABOX_PAD_B, "Return");
+		set_action(c, ABOX_PAD_X, "Left Ctrl");
+		set_action(c, ABOX_PAD_Y, "Left Shift");
+	}
+	else if (c->mode == ABOX_CTRL_GAMESPAD)
+	{
+		/*GamesPad: SNES pads, buttons A B X Y L R Start Select = fire 1-8*/
+		set_action(c, ABOX_PAD_UP, "Joy Up");
+		set_action(c, ABOX_PAD_DOWN, "Joy Down");
+		set_action(c, ABOX_PAD_LEFT, "Joy Left");
+		set_action(c, ABOX_PAD_RIGHT, "Joy Right");
+		set_action(c, ABOX_PAD_A, "Joy Fire 1");
+		set_action(c, ABOX_PAD_B, "Joy Fire 2");
+		set_action(c, ABOX_PAD_X, "Joy Fire 3");
+		set_action(c, ABOX_PAD_Y, "Joy Fire 4");
+		set_action(c, ABOX_PAD_LB, "Joy Fire 5");
+		set_action(c, ABOX_PAD_RB, "Joy Fire 6");
+		set_action(c, ABOX_PAD_START, "Joy Fire 7");
+		set_action(c, ABOX_PAD_RT, "Mouse Select");
+		set_action(c, ABOX_PAD_LT, "Mouse Adjust");
+		set_action(c, ABOX_PAD_R3, "Mouse Menu");
+		return;
+	}
+	else
+	{
+		set_action(c, ABOX_PAD_UP, "Joy Up");
+		set_action(c, ABOX_PAD_DOWN, "Joy Down");
+		set_action(c, ABOX_PAD_LEFT, "Joy Left");
+		set_action(c, ABOX_PAD_RIGHT, "Joy Right");
+		set_action(c, ABOX_PAD_A, "Joy Fire 1");
+		set_action(c, ABOX_PAD_B, "Joy Fire 2");
+		set_action(c, ABOX_PAD_X, "Space");
+		set_action(c, ABOX_PAD_Y, "Return");
+	}
+	set_action(c, ABOX_PAD_LB, "Z");
+	set_action(c, ABOX_PAD_RB, "X");
+	set_action(c, ABOX_PAD_START, "Return");
+	set_action(c, ABOX_PAD_RT, "Mouse Select");
+	set_action(c, ABOX_PAD_LT, "Mouse Adjust");
+	set_action(c, ABOX_PAD_R3, "Mouse Menu");
+}
+
+static void controls_path(char *path, size_t size, const char *game_id)
+{
+	char rel[ABOX_GAME_ID_MAX + 32];
+	snprintf(rel, sizeof(rel), "controls/%s.cfg", game_id ? game_id : "default");
+	abox_user_path(path, size, rel);
+}
+
+static int controls_read(abox_controls_t *c, const char *path)
+{
+	char line[256], *name, *value;
+	FILE *f = fopen(path, "rt");
+	int b;
+
+	if (!f)
+		return -1;
+	while (fgets(line, sizeof(line), f))
+	{
+		if (!split_line(line, &name, &value))
+			continue;
+		if (!strcmp(name, "mode"))
+		{
+			int m;
+			for (m = 0; m < ABOX_CTRL_MODE_COUNT; m++)
+				if (ieq(value, mode_names[m]))
+				{
+					/*a new mode starts from that mode's layout; lines after it override*/
+					int speed = c->mouse_speed;
+					abox_controls_defaults(c, m);
+					c->mouse_speed = speed;
+				}
+			continue;
+		}
+		if (!strcmp(name, "mouse_speed"))
+		{
+			int v = atoi(value);
+			c->mouse_speed = v < 1 ? 1 : v > 10 ? 10 : v;
+			continue;
+		}
+		for (b = 0; b < ABOX_PAD_COUNT; b++)
+			if (!strcmp(name, button_names[b]) && !abox_pad_button_reserved(b))
+				set_action(c, b, ieq(value, "none") ? "" : value);
+	}
+	fclose(f);
+	return 0;
+}
+
+int abox_controls_load(abox_controls_t *c, const char *game_id)
+{
+	char path[ABOX_PATH_MAX];
+
+	abox_controls_defaults(c, ABOX_CTRL_KEYS);
+	controls_path(path, sizeof(path), NULL);
+	controls_read(c, path);
+	if (game_id && *game_id)
+	{
+		controls_path(path, sizeof(path), game_id);
+		if (abox_file_exists(path))
+		{
+			abox_controls_t def = *c;
+			if (controls_read(c, path) == 0)
+				return 1;
+			*c = def;
+		}
+	}
+	return 0;
+}
+
+int abox_controls_save(const abox_controls_t *c, const char *game_id)
+{
+	char path[ABOX_PATH_MAX];
+	FILE *f;
+	int b;
+
+	abox_user_path(path, sizeof(path), "controls");
+	abox_mkdir_p(path);
+	controls_path(path, sizeof(path), game_id);
+	f = fopen(path, "wt");
+	if (!f)
+		return -1;
+	fprintf(f, "# %s controller layout%s\n", ABOX_NAME, game_id ? " for this game" : " for all games");
+	fprintf(f, "# Values: a key name (Space, Return, Left Ctrl, Z, F1...), Joy Up/Down/Left/Right,\n");
+	fprintf(f, "# Joy Fire 1, Joy Fire 2, Mouse Select, Mouse Menu, Mouse Adjust, or none.\n");
+	fprintf(f, "# Select and Guide are kept for the on-screen keyboard, menu and quit.\n");
+	fprintf(f, "mode = %s\n", abox_controls_mode_name(c->mode));
+	fprintf(f, "mouse_speed = %d\n", c->mouse_speed);
+	for (b = 0; b < ABOX_PAD_COUNT; b++)
+		if (!abox_pad_button_reserved(b))
+			fprintf(f, "%s = %s\n", button_names[b], c->action[b][0] ? c->action[b] : "none");
+	return fclose(f) ? -1 : 0;
+}
+
+int abox_controls_delete(const char *game_id)
+{
+	char path[ABOX_PATH_MAX];
+	controls_path(path, sizeof(path), game_id);
+	return remove(path);
+}

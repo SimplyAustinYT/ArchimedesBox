@@ -1,3 +1,4 @@
+#include "abox_pad.h"
 /*Arculator 2.2 by Sarah Walker
   SDL2 input handling*/
 #include <SDL.h>
@@ -76,11 +77,12 @@ void mouse_get_mickeys(int *x, int *y)
 	*x = mouse_x;
 	*y = mouse_y;
 	mouse_x = mouse_y = 0;
+	abox_pad_take_mouse(x, y); /*right stick*/
 }
 
 int mouse_get_buttons()
 {
-	return mouse_buttons;
+	return mouse_buttons | abox_pad_mouse_buttons();
 }
 
 

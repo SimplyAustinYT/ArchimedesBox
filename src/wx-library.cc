@@ -16,8 +16,10 @@
 #include <wx/filedlg.h>
 #include <wx/stopwatch.h>
 #include <wx/utils.h>
+#include <SDL.h>
 #include "wx-library.h"
 #include "wx-launch.h"
+#include "wx-controls.h"
 
 extern "C"
 {
@@ -70,15 +72,17 @@ private:
 	void OnRemoveFolder(wxCommandEvent &event);
 	void OnRefresh(wxCommandEvent &event) { LoadLibrary(); ShowGames(); }
 	void OnSearch(wxCommandEvent &event) { ShowGames(); }
-	void OnAdvanced(wxCommandEvent &event) { EndModal(LIBRARY_ADVANCED); }
+	void OnAdvanced(wxCommandEvent &event) { SaveOptions(); EndModal(LIBRARY_ADVANCED); }
 	void OnRomFolder(wxCommandEvent &event) { AboxOpenRomFolder(abox_profile_get(profile_choice->GetSelection())); ShowGames(); }
 	void OnAddRom(wxCommandEvent &event);
+	void OnControls(wxCommandEvent &event);
+	void SaveOptions();
 public:
 	void DropFiles(const wxArrayString &files);
 private:
 	bool AddFolder(const wxString &path);
-	void OnQuit(wxCommandEvent &event) { EndModal(LIBRARY_QUIT); }
-	void OnClose(wxCloseEvent &event) { EndModal(LIBRARY_QUIT); }
+	void OnQuit(wxCommandEvent &event) { SaveOptions(); EndModal(LIBRARY_QUIT); }
+	void OnClose(wxCloseEvent &event) { SaveOptions(); EndModal(LIBRARY_QUIT); }
 
 	char folders[ABOX_MAX_LIBRARY_FOLDERS][ABOX_PATH_MAX];
 	int folder_count;
@@ -91,6 +95,8 @@ private:
 	GameListCtrl *list;
 	wxStaticText *status;
 	wxCheckBox *fastload_check;
+	wxChoice *screen_choice;
+	wxChoice *monitor_choice;
 	wxChoice *profile_choice;
 	wxCheckBox *fullscreen_check;
 	wxCheckBox *autoboot_check;
@@ -102,7 +108,8 @@ enum
 	ID_REMOVE_FOLDER,
 	ID_ADVANCED,
 	ID_ROM_FOLDER,
-	ID_ADD_ROM
+	ID_ADD_ROM,
+	ID_CONTROLS
 };
 
 /*Dropping files on the library: ROM files/archives are installed, folders
@@ -120,11 +127,7 @@ private:
 	GameLibraryDialog *dlg;
 };
 
-/*Remembered between visits while the program runs.*/
-static int last_profile = 0;
-static bool last_fullscreen = false;
-static bool last_autoboot = true;
-static bool last_fastload = true;
+/*Options are kept in user/settings.cfg (abox_settings).*/
 static wxString last_game; /*Selected again when the library reopens*/
 
 GameLibraryDialog::GameLibraryDialog(wxWindow *parent)
@@ -155,22 +158,50 @@ GameLibraryDialog::GameLibraryDialog(wxWindow *parent)
 	profile_choice = new wxChoice(this, wxID_ANY);
 	for (int c = 0; c < abox_profile_count(); c++)
 		profile_choice->Append(wxString::FromUTF8(abox_profile_get(c)->label));
-	profile_choice->SetSelection(last_profile);
+	{
+		int sel = 0;
+		for (int c = 0; c < abox_profile_count(); c++)
+			if (!strcmp(abox_profile_get(c)->id, abox_settings.profile))
+				sel = c;
+		profile_choice->SetSelection(sel);
+	}
 	options->Add(profile_choice, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 16);
 	fullscreen_check = new wxCheckBox(this, wxID_ANY, "Play fullscreen");
-	fullscreen_check->SetValue(last_fullscreen);
+	fullscreen_check->SetValue(abox_settings.fullscreen != 0);
 	options->Add(fullscreen_check, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 16);
 	autoboot_check = new wxCheckBox(this, wxID_ANY, "Start games automatically");
-	autoboot_check->SetValue(last_autoboot);
+	autoboot_check->SetValue(abox_settings.autoboot != 0);
 	autoboot_check->SetToolTip("Runs the game straight away instead of stopping at the RISC OS desktop. "
 				   "Works on RISC OS 3 machines (A3000, A3010, A5000).");
 	options->Add(autoboot_check, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 16);
 	fastload_check = new wxCheckBox(this, wxID_ANY, "Fast loading");
-	fastload_check->SetValue(last_fastload);
+	fastload_check->SetValue(abox_settings.fast_load != 0);
 	fastload_check->SetToolTip("Speeds the emulator up while the floppy drive is loading, "
 				   "so games load in seconds instead of at real floppy speed.");
 	options->Add(fastload_check, 0, wxALIGN_CENTER_VERTICAL);
 	top->Add(options, 0, wxLEFT | wxRIGHT | wxBOTTOM, 8);
+
+	wxBoxSizer *display = new wxBoxSizer(wxHORIZONTAL);
+	display->Add(new wxStaticText(this, wxID_ANY, "Screen:"), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 6);
+	screen_choice = new wxChoice(this, wxID_ANY);
+	for (int c = 0; c < ABOX_SCREEN_COUNT; c++)
+		screen_choice->Append(wxString::FromUTF8(abox_screen_mode_label(c)));
+	screen_choice->SetSelection(abox_settings.screen);
+	screen_choice->SetToolTip("Shape of the picture in fullscreen. 4:3 matches the monitors of the time.");
+	display->Add(screen_choice, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 16);
+	display->Add(new wxStaticText(this, wxID_ANY, "Monitor:"), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 6);
+	monitor_choice = new wxChoice(this, wxID_ANY);
+	monitor_choice->Append("Automatic");
+	for (int c = 0; c < SDL_GetNumVideoDisplays(); c++)
+	{
+		const char *name = SDL_GetDisplayName(c);
+		monitor_choice->Append(wxString::Format("%d: %s", c + 1, name ? wxString::FromUTF8(name) : wxString("Monitor")));
+	}
+	monitor_choice->SetSelection(abox_settings.monitor + 1 < (int)monitor_choice->GetCount() ? abox_settings.monitor + 1 : 0);
+	monitor_choice->SetToolTip("Which monitor fullscreen games use.");
+	display->Add(monitor_choice, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 16);
+	display->Add(new wxButton(this, ID_CONTROLS, "&Controls..."), 0, wxALIGN_CENTER_VERTICAL);
+	top->Add(display, 0, wxLEFT | wxRIGHT | wxBOTTOM, 8);
 
 	wxBoxSizer *buttons = new wxBoxSizer(wxHORIZONTAL);
 	wxButton *play = new wxButton(this, wxID_OK, "&Play");
@@ -196,6 +227,7 @@ GameLibraryDialog::GameLibraryDialog(wxWindow *parent)
 	Bind(wxEVT_BUTTON, &GameLibraryDialog::OnAdvanced, this, ID_ADVANCED);
 	Bind(wxEVT_BUTTON, &GameLibraryDialog::OnRomFolder, this, ID_ROM_FOLDER);
 	Bind(wxEVT_BUTTON, &GameLibraryDialog::OnAddRom, this, ID_ADD_ROM);
+	Bind(wxEVT_BUTTON, &GameLibraryDialog::OnControls, this, ID_CONTROLS);
 	SetDropTarget(new LibraryDropTarget(this));
 	list->SetDropTarget(new LibraryDropTarget(this));
 	Bind(wxEVT_BUTTON, &GameLibraryDialog::OnQuit, this, wxID_EXIT);
@@ -346,22 +378,43 @@ void GameLibraryDialog::PlaySelected()
 		wxBell();
 		return;
 	}
-	last_profile = profile_choice->GetSelection();
-	last_fullscreen = fullscreen_check->GetValue();
-	last_autoboot = autoboot_check->GetValue();
-	last_fastload = fastload_check->GetValue();
-	abox_autoboot = last_autoboot ? 1 : 0;
-	abox_fast_load = last_fastload ? 1 : 0;
-	const abox_profile_t *profile = abox_profile_get(last_profile);
+	SaveOptions();
+	abox_autoboot = abox_settings.autoboot;
+	abox_fast_load = abox_settings.fast_load;
+	const abox_profile_t *profile = abox_profile_get(profile_choice->GetSelection());
 	if (!profile)
 		profile = abox_profile_default();
 
 	last_game = wxString(games.games[index].path);
 	if (AboxPrepareLaunch(last_game, profile, ABOX_LAUNCH_LIBRARY, this))
 	{
-		abox_start_fullscreen = last_fullscreen ? 1 : 0;
+		abox_start_fullscreen = abox_settings.fullscreen;
 		EndModal(LIBRARY_PLAY);
 	}
+}
+
+void GameLibraryDialog::SaveOptions()
+{
+	const abox_profile_t *p = abox_profile_get(profile_choice->GetSelection());
+	if (p)
+		snprintf(abox_settings.profile, sizeof(abox_settings.profile), "%s", p->id);
+	abox_settings.fullscreen = fullscreen_check->GetValue() ? 1 : 0;
+	abox_settings.autoboot = autoboot_check->GetValue() ? 1 : 0;
+	abox_settings.fast_load = fastload_check->GetValue() ? 1 : 0;
+	abox_settings.screen = screen_choice->GetSelection();
+	abox_settings.monitor = monitor_choice->GetSelection() - 1;
+	abox_settings_save(&abox_settings);
+}
+
+void GameLibraryDialog::OnControls(wxCommandEvent &event)
+{
+	int index = SelectedGame();
+	char id[ABOX_GAME_ID_MAX] = "";
+	wxString name;
+
+	if (index >= 0 && abox_game_id(games.games[index].path, id, sizeof(id)) == 0)
+		name = wxString::FromUTF8(games.games[index].name);
+	ShowControlsDialog(this, name, id[0] ? id : NULL);
 }
 
 bool GameLibraryDialog::AddFolder(const wxString &path)

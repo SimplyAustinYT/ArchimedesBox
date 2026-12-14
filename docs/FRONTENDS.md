@@ -12,6 +12,9 @@ ArchimedesBox.exe [--fullscreen] [--profile=<id>] "<path to game>"
 - **Your original game files are never changed.** Each game runs from its own
   copy in `user\saves\`, where its saves are kept (see [USER-DATA.md](USER-DATA.md)).
 - `Ctrl+End` leaves fullscreen and releases the mouse.
+- **Controller exit:** hold **Select + Start** for a second to quit back to
+  the front end. The Guide/PS button opens the in-game menu (see
+  [USING.md](USING.md#4-controllers)). Pads can be switched on after launch.
 - **Games start by themselves** on the RISC OS 3 machines, with a short
   fast-forward past start-up (see [USING.md](USING.md)).
 - Supported files: `.adf` `.adl` `.apd` `.hfe` `.scp` `.fdi`, and `.zip`
@@ -19,7 +22,11 @@ ArchimedesBox.exe [--fullscreen] [--profile=<id>] "<path to game>"
 
 | Option | Meaning |
 |---|---|
-| `--fullscreen` (or `-f`) | Start fullscreen. Recommended for Big Box and TV front ends. |
+| `--fullscreen` (or `-f`) | Start fullscreen. Recommended for Big Box and TV front ends. (Fullscreen is also the saved default.) |
+| `--windowed` (or `-w`) | Start in a window. |
+| `--screen=<shape>` | Fullscreen picture: `4:3` (default), `stretch`, `square` or `integer`. |
+| `--monitor=<n>` | Monitor for fullscreen: `1`, `2`, ... (`0` = automatic). |
+| `--no-fast-load` | Load from floppy at real speed. |
 | `--profile=<id>` | Machine to use: `a3000` (default), `a3010`, `a5000`, `a3000-ro2`, `a310-arthur`. |
 | `--no-autoboot` | Start at the RISC OS desktop instead of running the game. |
 | `--boot-ff=<ms>` | How much start-up to fast-forward (default 15000; `0` turns it off). |

@@ -19,7 +19,7 @@ jobs:
             libsdl2-dev libwxgtk3.2-dev zlib1g-dev libarchive-dev libasound2-dev
 
       - name: Unit tests
-        run: make -C tests check
+        run: make -C tests check pad
 
       - name: Build
         run: |

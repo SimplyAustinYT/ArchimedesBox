@@ -6,6 +6,32 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 ## [Unreleased] - 0.2.0-dev
 
 ### Added
+- **Controllers**: Xbox, PlayStation, Switch and similar pads, found every
+  half second, so a wireless pad can be switched on mid-game (a message says
+  when one connects or disconnects). By default the pad presses keys
+  (d-pad/left stick = cursor keys, A = Space, B = Return...), as the
+  joystick interfaces of the time did; the right stick moves the mouse and
+  the triggers/R3 are its buttons. Games that read a joystick directly can
+  use an emulated RTFM, Serial Port/Vertical Twist, A3010 or GamesPad
+  interface. A second pad is joystick 2.
+- **Hotkeys**: Guide/PS button (or Select + Y) opens the in-game menu,
+  Select opens the on-screen keyboard, Select + X switches fullscreen, and
+  holding Select + Start for a second quits, with a progress bar.
+- **In-game menu** (pauses the game): screen shape, fullscreen, monitor,
+  smoothing, pad mode, mouse speed, fast loading, on-screen keyboard, reset,
+  quit. Changes are saved at once.
+- **On-screen keyboard** for the pad, with latching Shift and Ctrl.
+- **Per-game controller layouts** (`user\controls\`), edited with the
+  library's new **Controls...** button or by hand.
+- **Fullscreen picture shapes**: 4:3 (new default), stretch, square pixels
+  and sharp whole-number scaling; optional smoothing.
+- **Monitor choice** for fullscreen (library, in-game menu, `--monitor=`).
+- New options `--windowed`, `--screen=` and `--monitor=`.
+- The menus, keyboard and messages are drawn in RISC OS desktop colours and
+  the RISC OS system font, read from the player's own ROM (nothing of
+  Acorn's is shipped); a look-alike made from DejaVu Sans Mono is the
+  fallback.
+- Controller tests using SDL virtual pads run in CI (`make -C tests pad`).
 - **Automatic ROM installation**: ROMs still inside a `.zip`, `.7z` or `.rar`
   (or loose chip files such as `IC24.ROM`...`IC27.ROM`) are unpacked,
   identified from the version string in the ROM, and filed in the right
@@ -64,6 +90,8 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
   library's status line says when a ROM is still needed.
 
 ### Changed
+- Fullscreen is now the default, and the library's choices are remembered
+  between runs in `user\settings.cfg`.
 - No start-up popup about missing ROMs. The library shows the ROM status, and
   a game that can't start explains what it needs and offers to open the ROM
   folder.
@@ -80,6 +108,8 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
   Windows (e.g. "Zarch (1987)(Superior)").
 
 ### Fixed
+- Overlays no longer leave a coloured area at the side of a fullscreen
+  picture (Arculator clears with the last draw colour).
 - **Black screen when the ROM was still in its archive**: Arculator loaded
   every file in the ROM folder as ROM data, including a `.7z`. The ROM
   loader now skips archives, text files, `Thumbs.db`, `desktop.ini` and

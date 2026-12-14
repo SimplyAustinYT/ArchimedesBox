@@ -9,6 +9,7 @@
 #include <wx/defs.h>
 #include "arc.h"
 #include "abox.h"
+#include "abox_pad.h"
 #include "debugger.h"
 #include "disc.h"
 #include "ioc.h"
@@ -44,6 +45,7 @@ LRESULT CALLBACK WindowProcedure (HWND, UINT, WPARAM, LPARAM);
 static int winsizex = 0, winsizey = 0;
 static int win_doresize = 0;
 static int win_dofullscreen = 0;
+static int abox_leave_fullscreen = 0, abox_reenter_fullscreen = 0;
 static int win_renderer_reset = 0;
 
 static int pause_main_thread = 0;
@@ -190,11 +192,34 @@ void mainthread(LPVOID param)
 			}
 		}
 
+		/*Archimedes' Box: requests from the controller / in-game menu*/
+		if (abox_quit_request)
+		{
+			abox_quit_request = 0;
+			arc_send_close();
+		}
+		abox_leave_fullscreen = 0;
+		if (abox_fullscreen_request)
+		{
+			int r = abox_fullscreen_request;
+			abox_fullscreen_request = ABOX_FS_NONE;
+			if (r == ABOX_FS_ENTER && !fullscreen)
+				win_dofullscreen = 1;
+			else if (r == ABOX_FS_LEAVE && fullscreen)
+				abox_leave_fullscreen = 1;
+			else if (r == ABOX_FS_MOVE && fullscreen)
+			{
+				abox_leave_fullscreen = 1; /*leave, then re-enter on the new monitor*/
+				abox_reenter_fullscreen = 1;
+			}
+		}
+
 		if (win_dofullscreen)
 		{
 			win_dofullscreen = 0;
 
 			SetMenu(ghwnd, 0);
+			abox_place_on_monitor(sdl_main_window);
 			SDL_RaiseWindow(sdl_main_window);
 			SDL_SetWindowFullscreen(sdl_main_window, SDL_WINDOW_FULLSCREEN_DESKTOP);
 			mouse_capture_enable();
@@ -213,7 +238,7 @@ void mainthread(LPVOID param)
 			}
 		}
 
-		if ((key[KEY_LCONTROL] || key[KEY_RCONTROL]) && key[KEY_END] && fullscreen)
+		if (((key[KEY_LCONTROL] || key[KEY_RCONTROL]) && key[KEY_END] && fullscreen) || abox_leave_fullscreen)
 		{
 			mouse_capture_disable();
 			SDL_SetWindowFullscreen(sdl_main_window, 0);
@@ -222,6 +247,11 @@ void mainthread(LPVOID param)
 			fullscreen=0;
 			if (fullborders) updatewindowsize(800,600);
 			else             updatewindowsize(672,544);
+		}
+		if (abox_reenter_fullscreen && !fullscreen)
+		{
+			abox_reenter_fullscreen = 0;
+			win_dofullscreen = 1;
 		}
 
 		if (updatemips)

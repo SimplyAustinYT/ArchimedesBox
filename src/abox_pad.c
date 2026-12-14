@@ -1,0 +1,706 @@
+/*Archimedes' Box - game controllers, hotkeys, in-game menu and on-screen
+  keyboard (input side; drawing is in video_sdl2.c)
+
+  Controllers are read through SDL's game controller API, so Xbox,
+  PlayStation, Switch and most other pads share one layout. Pads are looked
+  for every half second, so a wireless pad switched on mid-game just works.
+
+  Every 10 ms emulation slice (arc_run) calls abox_pad_poll(), which turns
+  the pads into Archimedes key presses, mouse movement and/or an emulated
+  joystick interface, according to abox_controls (the game's layout).
+
+  Hotkeys (inspired by RetroArch, RetroDECK and the libretro PUAE core):
+    Guide/PS/Home (tap)  in-game menu (pauses the game)
+    Select + Y           in-game menu (for pads without a Guide button)
+    Select (tap)         on-screen keyboard
+    Select + X           fullscreen on/off
+    Select + Start (hold 1 s)  quit the game
+
+  Licensed under GPL v2.0, see COPYING.*/
+
+#include <math.h>
+#include <stdlib.h>
+#include <stdio.h>
+#include <string.h>
+#include <SDL.h>
+#include "abox.h"
+#include "abox_pad.h"
+#include "arc.h"
+#include "config.h"
+#include "joystick.h"
+#include "plat_joystick.h"
+#include "video.h"
+
+extern int key[512];
+
+#define MAX_PADS 4
+#define AXIS_PRESS 16000     /*stick/trigger travel that counts as a press*/
+#define MOUSE_DEADZONE 7000
+
+abox_overlay_t abox_overlay;
+volatile int abox_fullscreen_request = 0;
+volatile int abox_quit_request = 0;
+volatile int abox_reset_request = 0;
+
+static SDL_GameController *pads[MAX_PADS];
+static int pad_count_shown = -1;
+static int poll_count = 0;
+static int ready = 0;
+
+/*Resolved layout*/
+typedef enum { ACT_NONE, ACT_KEY, ACT_MOUSE, ACT_JOY_DIR, ACT_JOY_FIRE } act_type_t;
+typedef struct { act_type_t type; int value; } act_t;
+static act_t acts[ABOX_PAD_COUNT];
+
+static int prev[ABOX_PAD_COUNT];     /*merged state last poll*/
+static int select_combo, guide_combo;
+static int quit_ms;
+static float mouse_fx, mouse_fy;
+static int mouse_dx, mouse_dy, mouse_buttons_pad;
+static int kb_key_down = -1;          /*scancode held by the on-screen keyboard*/
+static int nav_repeat_ms, nav_dir_prev;
+
+/* ------------------------------------------------------------ on-screen kb */
+
+const abox_osk_key_t abox_osk_layout[] = {
+	/*row, width (in key units * 2), label, scancode*/
+	{0, 2, "Esc", SDL_SCANCODE_ESCAPE}, {0, 2, "F1", SDL_SCANCODE_F1}, {0, 2, "F2", SDL_SCANCODE_F2},
+	{0, 2, "F3", SDL_SCANCODE_F3}, {0, 2, "F4", SDL_SCANCODE_F4}, {0, 2, "F5", SDL_SCANCODE_F5},
+	{0, 2, "F6", SDL_SCANCODE_F6}, {0, 2, "F7", SDL_SCANCODE_F7}, {0, 2, "F8", SDL_SCANCODE_F8},
+	{0, 2, "F9", SDL_SCANCODE_F9}, {0, 2, "F10", SDL_SCANCODE_F10}, {0, 2, "F11", SDL_SCANCODE_F11},
+	{0, 2, "F12", SDL_SCANCODE_F12}, {0, 3, "Break", SDL_SCANCODE_PAUSE},
+
+	{1, 2, "`", SDL_SCANCODE_GRAVE}, {1, 2, "1", SDL_SCANCODE_1}, {1, 2, "2", SDL_SCANCODE_2},
+	{1, 2, "3", SDL_SCANCODE_3}, {1, 2, "4", SDL_SCANCODE_4}, {1, 2, "5", SDL_SCANCODE_5},
+	{1, 2, "6", SDL_SCANCODE_6}, {1, 2, "7", SDL_SCANCODE_7}, {1, 2, "8", SDL_SCANCODE_8},
+	{1, 2, "9", SDL_SCANCODE_9}, {1, 2, "0", SDL_SCANCODE_0}, {1, 2, "-", SDL_SCANCODE_MINUS},
+	{1, 2, "=", SDL_SCANCODE_EQUALS}, {1, 3, "Bksp", SDL_SCANCODE_BACKSPACE},
+
+	{2, 3, "Tab", SDL_SCANCODE_TAB}, {2, 2, "Q", SDL_SCANCODE_Q}, {2, 2, "W", SDL_SCANCODE_W},
+	{2, 2, "E", SDL_SCANCODE_E}, {2, 2, "R", SDL_SCANCODE_R}, {2, 2, "T", SDL_SCANCODE_T},
+	{2, 2, "Y", SDL_SCANCODE_Y}, {2, 2, "U", SDL_SCANCODE_U}, {2, 2, "I", SDL_SCANCODE_I},
+	{2, 2, "O", SDL_SCANCODE_O}, {2, 2, "P", SDL_SCANCODE_P}, {2, 2, "[", SDL_SCANCODE_LEFTBRACKET},
+	{2, 2, "]", SDL_SCANCODE_RIGHTBRACKET}, {2, 2, "\\", SDL_SCANCODE_BACKSLASH},
+
+	{3, 3, "Ctrl", SDL_SCANCODE_LCTRL}, {3, 2, "A", SDL_SCANCODE_A}, {3, 2, "S", SDL_SCANCODE_S},
+	{3, 2, "D", SDL_SCANCODE_D}, {3, 2, "F", SDL_SCANCODE_F}, {3, 2, "G", SDL_SCANCODE_G},
+	{3, 2, "H", SDL_SCANCODE_H}, {3, 2, "J", SDL_SCANCODE_J}, {3, 2, "K", SDL_SCANCODE_K},
+	{3, 2, "L", SDL_SCANCODE_L}, {3, 2, ";", SDL_SCANCODE_SEMICOLON}, {3, 2, "'", SDL_SCANCODE_APOSTROPHE},
+	{3, 4, "Return", SDL_SCANCODE_RETURN},
+
+	{4, 4, "Shift", SDL_SCANCODE_LSHIFT}, {4, 2, "Z", SDL_SCANCODE_Z}, {4, 2, "X", SDL_SCANCODE_X},
+	{4, 2, "C", SDL_SCANCODE_C}, {4, 2, "V", SDL_SCANCODE_V}, {4, 2, "B", SDL_SCANCODE_B},
+	{4, 2, "N", SDL_SCANCODE_N}, {4, 2, "M", SDL_SCANCODE_M}, {4, 2, ",", SDL_SCANCODE_COMMA},
+	{4, 2, ".", SDL_SCANCODE_PERIOD}, {4, 2, "/", SDL_SCANCODE_SLASH}, {4, 4, "Shift", SDL_SCANCODE_RSHIFT},
+
+	{5, 3, "Alt", SDL_SCANCODE_LALT}, {5, 10, "Space", SDL_SCANCODE_SPACE}, {5, 2, "Ins", SDL_SCANCODE_INSERT},
+	{5, 2, "Del", SDL_SCANCODE_DELETE}, {5, 3, "Copy", SDL_SCANCODE_END}, {5, 2, "Lt", SDL_SCANCODE_LEFT},
+	{5, 2, "Up", SDL_SCANCODE_UP}, {5, 2, "Dn", SDL_SCANCODE_DOWN}, {5, 2, "Rt", SDL_SCANCODE_RIGHT},
+};
+const int abox_osk_count = sizeof(abox_osk_layout) / sizeof(abox_osk_layout[0]);
+
+/*Key under the cursor's x position (in half-units from the row start).*/
+static int osk_row_start(int row)
+{
+	int c;
+	for (c = 0; c < abox_osk_count; c++)
+		if (abox_osk_layout[c].row == row)
+			return c;
+	return -1;
+}
+
+static int osk_x_of(int index)
+{
+	int c, x = 0, row = abox_osk_layout[index].row;
+	for (c = osk_row_start(row); c < index; c++)
+		x += abox_osk_layout[c].width;
+	return x + abox_osk_layout[index].width / 2;
+}
+
+static int osk_key_at(int row, int x)
+{
+	int c, pos = 0, best = osk_row_start(row);
+	for (c = best; c >= 0 && c < abox_osk_count && abox_osk_layout[c].row == row; c++)
+	{
+		if (x >= pos && x < pos + abox_osk_layout[c].width)
+			return c;
+		pos += abox_osk_layout[c].width;
+		best = c;
+	}
+	return best;
+}
+
+static void osk_move(int dir)
+{
+	int i = abox_overlay.kb_index, row = abox_osk_layout[i].row;
+	int last_row = abox_osk_layout[abox_osk_count - 1].row;
+
+	if (dir == ABOX_PAD_LEFT && i > 0 && abox_osk_layout[i - 1].row == row)
+		i--;
+	else if (dir == ABOX_PAD_RIGHT && i + 1 < abox_osk_count && abox_osk_layout[i + 1].row == row)
+		i++;
+	else if (dir == ABOX_PAD_UP)
+		i = osk_key_at(row > 0 ? row - 1 : last_row, osk_x_of(i));
+	else if (dir == ABOX_PAD_DOWN)
+		i = osk_key_at(row < last_row ? row + 1 : 0, osk_x_of(i));
+	abox_overlay.kb_index = i;
+}
+
+/* ------------------------------------------------------------------- toasts */
+
+void abox_toast(const char *text)
+{
+	snprintf(abox_overlay.toast, sizeof(abox_overlay.toast), "%s", text);
+	abox_overlay.toast_until = SDL_GetTicks() + 3000;
+}
+
+/* ------------------------------------------------------------------- layout */
+
+static void resolve_layout(void)
+{
+	int b;
+
+	for (b = 0; b < ABOX_PAD_COUNT; b++)
+	{
+		const char *a = abox_controls.action[b];
+		act_t r = { ACT_NONE, 0 };
+
+		if (!a[0] || abox_pad_button_reserved(b))
+			;
+		else if (!strcmp(a, "Mouse Select"))  r.type = ACT_MOUSE, r.value = 1;
+		else if (!strcmp(a, "Mouse Adjust"))  r.type = ACT_MOUSE, r.value = 2;
+		else if (!strcmp(a, "Mouse Menu"))    r.type = ACT_MOUSE, r.value = 4;
+		else if (!strcmp(a, "Joy Up"))        r.type = ACT_JOY_DIR, r.value = 0;
+		else if (!strcmp(a, "Joy Down"))      r.type = ACT_JOY_DIR, r.value = 1;
+		else if (!strcmp(a, "Joy Left"))      r.type = ACT_JOY_DIR, r.value = 2;
+		else if (!strcmp(a, "Joy Right"))     r.type = ACT_JOY_DIR, r.value = 3;
+		else if (!strncmp(a, "Joy Fire ", 9)) r.type = ACT_JOY_FIRE, r.value = atoi(a + 9) - 1;
+		else
+		{
+			SDL_Scancode sc = SDL_GetScancodeFromName(a);
+			if (sc != SDL_SCANCODE_UNKNOWN)
+				r.type = ACT_KEY, r.value = sc;
+		}
+		if (r.type == ACT_JOY_FIRE && (r.value < 0 || r.value > 7))
+			r.type = ACT_NONE;
+		acts[b] = r;
+	}
+}
+
+void abox_pad_apply_controls(void)
+{
+	/*The emulated joystick interface follows the layout's mode. (A3010
+	  ports only exist on the A3010; ioeb.c ignores them elsewhere.)*/
+	if (abox_controls.mode != ABOX_CTRL_KEYS)
+	{
+		snprintf(joystick_if, sizeof(joystick_if), "%s", abox_controls_mode_name(abox_controls.mode));
+		joystick_type = joystick_get_type(joystick_if);
+		joystick_if_init();
+	}
+	resolve_layout();
+}
+
+/* -------------------------------------------------------------- controllers */
+
+void abox_pad_init(void)
+{
+	char path[ABOX_PATH_MAX];
+
+	if (ready)
+		return;
+	/*Extra controller mappings: user/gamecontrollerdb.txt, if present
+	  (community database: github.com/mdqinc/SDL_GameControllerDB)*/
+	abox_user_path(path, sizeof(path), "gamecontrollerdb.txt");
+	if (abox_file_exists(path))
+		SDL_GameControllerAddMappingsFromFile(path);
+	SDL_GameControllerEventState(SDL_IGNORE); /*we poll; don't fill the event queue*/
+	memset(&abox_overlay, 0, sizeof(abox_overlay));
+	ready = 1;
+}
+
+/*For screenshots and testing without a pad: ABOX_SHOW=menu or keyboard
+  opens that overlay when a game starts.*/
+void abox_pad_debug_show(void)
+{
+	const char *show = getenv("ABOX_SHOW");
+	if (show && !strcmp(show, "menu"))
+		abox_overlay.menu_open = 1;
+	else if (show && !strcmp(show, "keyboard"))
+		abox_overlay.kb_open = 1;
+}
+
+/*Opens new pads and closes ones that have gone.*/
+static void rescan_pads(void)
+{
+	int c, n, open_count = 0;
+	char msg[96];
+
+	for (c = 0; c < MAX_PADS; c++)
+	{
+		if (pads[c] && !SDL_GameControllerGetAttached(pads[c]))
+		{
+			snprintf(msg, sizeof(msg), "Controller disconnected: %s",
+				 SDL_GameControllerName(pads[c]) ? SDL_GameControllerName(pads[c]) : "pad");
+			SDL_GameControllerClose(pads[c]);
+			pads[c] = NULL;
+			abox_toast(msg);
+		}
+	}
+	n = SDL_NumJoysticks();
+	for (c = 0; c < n; c++)
+	{
+		SDL_JoystickID id;
+		int k, known = 0, slot = -1;
+
+		if (!SDL_IsGameController(c))
+			continue;
+		id = SDL_JoystickGetDeviceInstanceID(c);
+		for (k = 0; k < MAX_PADS; k++)
+		{
+			if (pads[k] && SDL_JoystickInstanceID(SDL_GameControllerGetJoystick(pads[k])) == id)
+				known = 1;
+			else if (!pads[k] && slot < 0)
+				slot = k;
+		}
+		if (known || slot < 0)
+			continue;
+		pads[slot] = SDL_GameControllerOpen(c);
+		if (pads[slot])
+		{
+			snprintf(msg, sizeof(msg), "Controller %d connected: %s", slot + 1,
+				 SDL_GameControllerName(pads[slot]) ? SDL_GameControllerName(pads[slot]) : "pad");
+			abox_toast(msg);
+		}
+	}
+	for (c = 0; c < MAX_PADS; c++)
+		open_count += pads[c] != NULL;
+	abox_overlay.pads = open_count;
+	pad_count_shown = open_count;
+}
+
+static void read_pad(SDL_GameController *p, int *s, int *rx, int *ry)
+{
+	int b;
+	Sint16 lx, ly;
+
+	for (b = 0; b <= ABOX_PAD_RIGHT; b++)
+		s[b] |= SDL_GameControllerGetButton(p, (SDL_GameControllerButton)b) ? 1 : 0;
+	/*The left stick works like the d-pad*/
+	lx = SDL_GameControllerGetAxis(p, SDL_CONTROLLER_AXIS_LEFTX);
+	ly = SDL_GameControllerGetAxis(p, SDL_CONTROLLER_AXIS_LEFTY);
+	if (lx < -AXIS_PRESS) s[ABOX_PAD_LEFT] = 1;
+	if (lx > AXIS_PRESS)  s[ABOX_PAD_RIGHT] = 1;
+	if (ly < -AXIS_PRESS) s[ABOX_PAD_UP] = 1;
+	if (ly > AXIS_PRESS)  s[ABOX_PAD_DOWN] = 1;
+	if (SDL_GameControllerGetAxis(p, SDL_CONTROLLER_AXIS_TRIGGERLEFT) > AXIS_PRESS)
+		s[ABOX_PAD_LT] = 1;
+	if (SDL_GameControllerGetAxis(p, SDL_CONTROLLER_AXIS_TRIGGERRIGHT) > AXIS_PRESS)
+		s[ABOX_PAD_RT] = 1;
+	{
+		int x = SDL_GameControllerGetAxis(p, SDL_CONTROLLER_AXIS_RIGHTX);
+		int y = SDL_GameControllerGetAxis(p, SDL_CONTROLLER_AXIS_RIGHTY);
+		if (abs(x) > abs(*rx)) *rx = x;
+		if (abs(y) > abs(*ry)) *ry = y;
+	}
+}
+
+/*Right stick -> mouse: dead zone, then a curve so small moves are precise.*/
+static void stick_to_mouse(int x, int y)
+{
+	float mag = sqrtf((float)x * x + (float)y * y), v, speed;
+	if (mag < MOUSE_DEADZONE)
+		return;
+	v = (mag - MOUSE_DEADZONE) / (32767.0f - MOUSE_DEADZONE);
+	if (v > 1.0f)
+		v = 1.0f;
+	speed = v * v * (2.0f + abox_controls.mouse_speed * 2.0f); /*pixels per 10 ms*/
+	mouse_fx += speed * x / mag;
+	mouse_fy += speed * y / mag;
+	mouse_dx += (int)mouse_fx;
+	mouse_dy += (int)mouse_fy;
+	mouse_fx -= (int)mouse_fx;
+	mouse_fy -= (int)mouse_fy;
+}
+
+void abox_pad_take_mouse(int *dx, int *dy)
+{
+	*dx += mouse_dx;
+	*dy += mouse_dy;
+	mouse_dx = mouse_dy = 0;
+}
+
+int abox_pad_mouse_buttons(void)
+{
+	return mouse_buttons_pad;
+}
+
+/* --------------------------------------------------------------------- menu */
+
+static const char *const screen_short[ABOX_SCREEN_COUNT] = { "Stretch", "4:3", "Square pixels", "Sharp (integer)" };
+static const char *const mode_short[ABOX_CTRL_MODE_COUNT] = { "Keyboard keys", "Joystick: RTFM", "Joystick: Serial Port",
+							       "Joystick: A3010", "Joystick: GamesPad" };
+
+enum { MI_RESUME, MI_SCREEN, MI_FULLSCREEN, MI_MONITOR, MI_SMOOTH, MI_CONTROLLER, MI_MOUSE, MI_FASTLOAD,
+       MI_KEYBOARD, MI_RESET, MI_QUIT, MI_COUNT };
+
+int abox_menu_count(void) { return MI_COUNT; }
+
+void abox_menu_label(int item, char *out, size_t size)
+{
+	switch (item)
+	{
+		case MI_RESUME:     snprintf(out, size, "Resume"); break;
+		case MI_SCREEN:     snprintf(out, size, "Screen: < %s >", screen_short[abox_settings.screen % ABOX_SCREEN_COUNT]); break;
+		case MI_FULLSCREEN: snprintf(out, size, "Fullscreen: < %s >", fullscreen ? "On" : "Off"); break;
+		case MI_MONITOR:
+		{
+			int n = SDL_GetNumVideoDisplays();
+			if (abox_settings.monitor < 0 || abox_settings.monitor >= n)
+				snprintf(out, size, "Monitor: < Automatic >");
+			else
+			{
+				const char *name = SDL_GetDisplayName(abox_settings.monitor);
+				snprintf(out, size, "Monitor: < %d%s%.20s >", abox_settings.monitor + 1, name ? " " : "", name ? name : "");
+			}
+			break;
+		}
+		case MI_SMOOTH:     snprintf(out, size, "Smoothing: < %s >", abox_settings.smoothing ? "On" : "Off"); break;
+		case MI_CONTROLLER: snprintf(out, size, "Pad: < %s >", mode_short[abox_controls.mode % ABOX_CTRL_MODE_COUNT]); break;
+		case MI_MOUSE:      snprintf(out, size, "Mouse speed: < %d >", abox_controls.mouse_speed); break;
+		case MI_FASTLOAD:   snprintf(out, size, "Fast loading: < %s >", abox_fast_load ? "On" : "Off"); break;
+		case MI_KEYBOARD:   snprintf(out, size, "On-screen keyboard"); break;
+		case MI_RESET:      snprintf(out, size, "Reset the machine"); break;
+		case MI_QUIT:       snprintf(out, size, "Quit game"); break;
+		default:            out[0] = 0;
+	}
+}
+
+static void save_game_controls(void)
+{
+	abox_controls_save(&abox_controls, abox_current_game_id[0] ? abox_current_game_id : NULL);
+}
+
+/*dir: -1 left, +1 right, 0 activate*/
+static void menu_change(int item, int dir)
+{
+	int n;
+
+	switch (item)
+	{
+		case MI_RESUME:
+		if (!dir)
+			abox_overlay.menu_open = 0;
+		break;
+		case MI_SCREEN:
+		abox_settings.screen = (abox_settings.screen + (dir < 0 ? ABOX_SCREEN_COUNT - 1 : 1)) % ABOX_SCREEN_COUNT;
+		video_fullscreen_scale = abox_settings.screen;
+		abox_settings_save(&abox_settings);
+		break;
+		case MI_FULLSCREEN:
+		abox_fullscreen_request = fullscreen ? ABOX_FS_LEAVE : ABOX_FS_ENTER;
+		abox_settings.fullscreen = !fullscreen;
+		abox_settings_save(&abox_settings);
+		break;
+		case MI_MONITOR:
+		n = SDL_GetNumVideoDisplays();
+		if (n < 1)
+			n = 1;
+		/*cycle: automatic, 1 .. n*/
+		abox_settings.monitor += dir < 0 ? -1 : 1;
+		if (abox_settings.monitor >= n)
+			abox_settings.monitor = -1;
+		if (abox_settings.monitor < -1)
+			abox_settings.monitor = n - 1;
+		abox_settings_save(&abox_settings);
+		if (fullscreen)
+			abox_fullscreen_request = ABOX_FS_MOVE;
+		break;
+		case MI_SMOOTH:
+		abox_settings.smoothing = !abox_settings.smoothing;
+		video_linear_filtering = abox_settings.smoothing;
+		abox_settings_save(&abox_settings);
+		arc_renderer_reset();
+		break;
+		case MI_CONTROLLER:
+		{
+			int speed = abox_controls.mouse_speed;
+			int m = (abox_controls.mode + (dir < 0 ? ABOX_CTRL_MODE_COUNT - 1 : 1)) % ABOX_CTRL_MODE_COUNT;
+			abox_controls_defaults(&abox_controls, m);
+			abox_controls.mouse_speed = speed;
+			abox_pad_apply_controls();
+			save_game_controls();
+			break;
+		}
+		case MI_MOUSE:
+		abox_controls.mouse_speed += dir < 0 ? -1 : 1;
+		if (abox_controls.mouse_speed < 1) abox_controls.mouse_speed = 1;
+		if (abox_controls.mouse_speed > 10) abox_controls.mouse_speed = 10;
+		save_game_controls();
+		break;
+		case MI_FASTLOAD:
+		abox_fast_load = !abox_fast_load;
+		abox_settings.fast_load = abox_fast_load;
+		abox_settings_save(&abox_settings);
+		break;
+		case MI_KEYBOARD:
+		if (!dir)
+		{
+			abox_overlay.menu_open = 0;
+			abox_overlay.kb_open = 1;
+		}
+		break;
+		case MI_RESET:
+		if (!dir)
+		{
+			abox_reset_request = 1;
+			abox_overlay.menu_open = 0;
+			abox_toast("Machine reset");
+		}
+		break;
+		case MI_QUIT:
+		if (!dir)
+		{
+			abox_overlay.menu_open = 0;
+			abox_quit_request = 1;
+		}
+		break;
+	}
+}
+
+/* --------------------------------------------------------------------- poll */
+
+static int pressed(const int *s, int b) { return s[b] && !prev[b]; }
+
+/*D-pad navigation with auto-repeat, for the menu and keyboard.*/
+static int nav_dir(const int *s)
+{
+	int d, dir = -1;
+	for (d = ABOX_PAD_UP; d <= ABOX_PAD_RIGHT; d++)
+		if (s[d])
+			dir = d;
+	if (dir < 0)
+	{
+		nav_dir_prev = -1;
+		return -1;
+	}
+	if (dir != nav_dir_prev)
+	{
+		nav_dir_prev = dir;
+		nav_repeat_ms = 350;
+		return dir;
+	}
+	nav_repeat_ms -= 10;
+	if (nav_repeat_ms <= 0)
+	{
+		nav_repeat_ms = 90;
+		return dir;
+	}
+	return -1;
+}
+
+static void release_osk_key(void)
+{
+	kb_key_down = -1;
+}
+
+void abox_pad_poll(void)
+{
+	int s[ABOX_PAD_COUNT], c, rx = 0, ry = 0, any_other = 0;
+	int joy_dir[2][4], joy_fire[2][8];
+
+	if (!ready)
+		return;
+	if (poll_count++ % 50 == 0) /*every 0.5 s*/
+		rescan_pads();
+	SDL_GameControllerUpdate();
+
+	memset(s, 0, sizeof(s));
+	memset(joy_dir, 0, sizeof(joy_dir));
+	memset(joy_fire, 0, sizeof(joy_fire));
+	mouse_buttons_pad = 0;
+	for (c = 0; c < MAX_PADS; c++)
+		if (pads[c])
+			read_pad(pads[c], s, &rx, &ry);
+
+	/* ---- hotkeys ---- */
+	for (c = 0; c < ABOX_PAD_COUNT; c++)
+		if (c != ABOX_PAD_SELECT && c != ABOX_PAD_GUIDE && s[c])
+			any_other = 1;
+
+	if (pressed(s, ABOX_PAD_SELECT))
+		select_combo = 0;
+	if (s[ABOX_PAD_SELECT] && any_other)
+		select_combo = 1;
+	if (s[ABOX_PAD_SELECT] && s[ABOX_PAD_START])
+	{
+		quit_ms += 10;
+		abox_overlay.quit_progress = quit_ms * 1000 / 1000;
+		if (quit_ms >= 1000)
+		{
+			abox_quit_request = 1;
+			quit_ms = 0;
+			abox_overlay.quit_progress = 0;
+		}
+	}
+	else
+	{
+		quit_ms = 0;
+		abox_overlay.quit_progress = 0;
+	}
+	if (s[ABOX_PAD_SELECT] && pressed(s, ABOX_PAD_Y))
+	{
+		abox_overlay.menu_open = !abox_overlay.menu_open;
+		abox_overlay.kb_open = 0;
+	}
+	if (s[ABOX_PAD_SELECT] && pressed(s, ABOX_PAD_X))
+	{
+		abox_fullscreen_request = fullscreen ? ABOX_FS_LEAVE : ABOX_FS_ENTER;
+		abox_settings.fullscreen = !fullscreen;
+		abox_settings_save(&abox_settings);
+	}
+	if (!s[ABOX_PAD_SELECT] && prev[ABOX_PAD_SELECT] && !select_combo)
+	{
+		abox_overlay.kb_open = !abox_overlay.kb_open;
+		abox_overlay.menu_open = 0;
+		release_osk_key();
+	}
+	if (pressed(s, ABOX_PAD_GUIDE))
+		guide_combo = 0;
+	if (s[ABOX_PAD_GUIDE] && any_other)
+		guide_combo = 1;
+	if (!s[ABOX_PAD_GUIDE] && prev[ABOX_PAD_GUIDE] && !guide_combo)
+	{
+		abox_overlay.menu_open = !abox_overlay.menu_open;
+		abox_overlay.kb_open = 0;
+		release_osk_key();
+	}
+
+	/* ---- menu: the game is paused, the pad drives the menu ---- */
+	if (abox_overlay.menu_open)
+	{
+		int d = nav_dir(s);
+		if (d == ABOX_PAD_UP)
+			abox_overlay.menu_sel = (abox_overlay.menu_sel + MI_COUNT - 1) % MI_COUNT;
+		else if (d == ABOX_PAD_DOWN)
+			abox_overlay.menu_sel = (abox_overlay.menu_sel + 1) % MI_COUNT;
+		else if (d == ABOX_PAD_LEFT)
+			menu_change(abox_overlay.menu_sel, -1);
+		else if (d == ABOX_PAD_RIGHT)
+			menu_change(abox_overlay.menu_sel, 1);
+		if (pressed(s, ABOX_PAD_A) && !s[ABOX_PAD_SELECT])
+			menu_change(abox_overlay.menu_sel, 0);
+		if (pressed(s, ABOX_PAD_B) || pressed(s, ABOX_PAD_START))
+			abox_overlay.menu_open = 0;
+		memcpy(prev, s, sizeof(prev));
+		return; /*no game input while the menu is open*/
+	}
+
+	/* ---- on-screen keyboard: d-pad moves, A types; the game keeps running ---- */
+	if (abox_overlay.kb_open)
+	{
+		int d = nav_dir(s);
+		if (d >= 0)
+			osk_move(d);
+		if (pressed(s, ABOX_PAD_X))
+			abox_overlay.kb_shift = !abox_overlay.kb_shift;
+		if (pressed(s, ABOX_PAD_Y))
+			abox_overlay.kb_ctrl = !abox_overlay.kb_ctrl;
+		if (pressed(s, ABOX_PAD_B))
+		{
+			abox_overlay.kb_open = 0;
+			abox_overlay.kb_shift = abox_overlay.kb_ctrl = 0;
+		}
+		kb_key_down = s[ABOX_PAD_A] ? abox_osk_layout[abox_overlay.kb_index].scancode : -1;
+		if (kb_key_down >= 0)
+			key[kb_key_down] = 1;
+		if (abox_overlay.kb_shift)
+			key[SDL_SCANCODE_LSHIFT] = 1;
+		if (abox_overlay.kb_ctrl)
+			key[SDL_SCANCODE_LCTRL] = 1;
+		if (s[ABOX_PAD_LB])
+			key[SDL_SCANCODE_BACKSPACE] = 1;
+		if (s[ABOX_PAD_RB])
+			key[SDL_SCANCODE_SPACE] = 1;
+		/*mouse keeps working*/
+		stick_to_mouse(rx, ry);
+		if (s[ABOX_PAD_RT]) mouse_buttons_pad |= 1;
+		if (s[ABOX_PAD_LT]) mouse_buttons_pad |= 2;
+		memcpy(prev, s, sizeof(prev));
+		return;
+	}
+
+	/* ---- the game ---- */
+	for (c = 0; c < ABOX_PAD_COUNT; c++)
+	{
+		if (!s[c] || abox_pad_button_reserved(c))
+			continue;
+		if (s[ABOX_PAD_SELECT] || (s[ABOX_PAD_GUIDE] && c != ABOX_PAD_START))
+			continue; /*buttons used in a hotkey combo don't reach the game*/
+		switch (acts[c].type)
+		{
+			case ACT_KEY:
+			if (acts[c].value > 0 && acts[c].value < 512)
+				key[acts[c].value] = 1;
+			break;
+			case ACT_MOUSE:
+			mouse_buttons_pad |= acts[c].value;
+			break;
+			case ACT_JOY_DIR:
+			joy_dir[0][acts[c].value] = 1;
+			break;
+			case ACT_JOY_FIRE:
+			joy_fire[0][acts[c].value] = 1;
+			break;
+			default:
+			break;
+		}
+	}
+	stick_to_mouse(rx, ry);
+
+	/*Emulated joystick interface: player 1 from all pads' layout above;
+	  a second pad also drives joystick 2 directly.*/
+	if (abox_controls.mode != ABOX_CTRL_KEYS)
+	{
+		int j;
+		if (pads[1])
+		{
+			int s2[ABOX_PAD_COUNT], dummy_x = 0, dummy_y = 0;
+			memset(s2, 0, sizeof(s2));
+			read_pad(pads[1], s2, &dummy_x, &dummy_y);
+			joy_dir[1][0] = s2[ABOX_PAD_UP];
+			joy_dir[1][1] = s2[ABOX_PAD_DOWN];
+			joy_dir[1][2] = s2[ABOX_PAD_LEFT];
+			joy_dir[1][3] = s2[ABOX_PAD_RIGHT];
+			joy_fire[1][0] = s2[ABOX_PAD_A];
+			joy_fire[1][1] = s2[ABOX_PAD_B];
+		}
+		for (j = 0; j < 2; j++)
+		{
+			int b;
+			joystick_state[j].axis[0] = joy_dir[j][2] ? -32767 : joy_dir[j][3] ? 32767 : 0;
+			joystick_state[j].axis[1] = joy_dir[j][0] ? -32767 : joy_dir[j][1] ? 32767 : 0;
+			for (b = 0; b < 8; b++)
+				joystick_state[j].button[b] = joy_fire[j][b];
+		}
+	}
+	memcpy(prev, s, sizeof(prev));
+}
+
+int abox_pad_paused(void)
+{
+	return abox_overlay.menu_open;
+}
+
+/*Moves the window onto the chosen monitor before it goes fullscreen.*/
+void abox_place_on_monitor(SDL_Window *window)
+{
+	SDL_Rect b;
+	int w, h;
+
+	if (!window || abox_settings.monitor < 0 || abox_settings.monitor >= SDL_GetNumVideoDisplays())
+		return;
+	if (SDL_GetDisplayBounds(abox_settings.monitor, &b))
+		return;
+	SDL_GetWindowSize(window, &w, &h);
+	SDL_SetWindowPosition(window, b.x + (b.w > w ? (b.w - w) / 2 : 0), b.y + (b.h > h ? (b.h - h) / 2 : 0));
+}

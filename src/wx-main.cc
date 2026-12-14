@@ -31,7 +31,10 @@ static void print_usage(void)
 	printf("  ArchimedesBox [options] <game file>    Play a game (front ends use this)\n");
 	printf("  ArchimedesBox <config name>            Start a saved Arculator configuration\n\n");
 	printf("Options:\n");
-	printf("  --fullscreen       Start the game fullscreen\n");
+	printf("  --fullscreen       Start the game fullscreen (the default; see settings)\n");
+	printf("  --windowed         Start the game in a window\n");
+	printf("  --screen=<shape>   Fullscreen picture: 4:3 (default), stretch, square or integer\n");
+	printf("  --monitor=<n>      Monitor for fullscreen: 1, 2, ... (0 = automatic)\n");
 	printf("  --profile=<id>     Machine to use (default: %s)\n", abox_profile_default()->id);
 	printf("  --no-autoboot      Start at the RISC OS desktop instead of running the game\n");
 	printf("  --no-fast-load     Load from floppy at real speed (fast loading is on by default)\n");
@@ -46,6 +49,8 @@ static void print_usage(void)
 		const abox_profile_t *p = abox_profile_get(c);
 		printf("  %-12s %s%s\n", p->id, p->label, c ? "" : "  (default)");
 	}
+	printf("\nController: Guide/PS button = menu, Select = on-screen keyboard,\n");
+	printf("Select+Start (hold) = quit, Select+X = fullscreen, right stick = mouse.\n");
 	printf("\nSupported game files: .adf .adl .apd .hfe .scp .fdi .ssd .dsd, or a .zip holding one\n");
 }
 
@@ -53,7 +58,7 @@ int main(int argc, char **argv)
 {
 	const abox_profile_t *profile = abox_profile_default();
 	const char *target = NULL;
-	int c;
+	int c, opt_fullscreen = -1, opt_fast_load = -1, opt_autoboot = -1, opt_screen = -1, opt_monitor = -2;
 
 #ifndef _WIN32
 	XInitThreads();
@@ -72,13 +77,35 @@ int main(int argc, char **argv)
 			return 0;
 		}
 		else if (!strcmp(argv[c], "--fullscreen") || !strcmp(argv[c], "-f"))
-			abox_start_fullscreen = 1;
+			opt_fullscreen = 1;
+		else if (!strcmp(argv[c], "--windowed") || !strcmp(argv[c], "-w"))
+			opt_fullscreen = 0;
+		else if (!strncmp(argv[c], "--screen=", 9))
+		{
+			opt_screen = abox_screen_mode_from_name(argv[c] + 9);
+			if (opt_screen < 0)
+			{
+				AboxShowError("--screen must be 4:3, stretch, square or integer.");
+				return -1;
+			}
+		}
+		else if (!strncmp(argv[c], "--monitor=", 10))
+		{
+			char *end;
+			long n = strtol(argv[c] + 10, &end, 10);
+			if (*end || n < 0 || n > 16)
+			{
+				AboxShowError("--monitor needs a monitor number: 1, 2, ... (0 = automatic).");
+				return -1;
+			}
+			opt_monitor = (int)n - 1;
+		}
 		else if (!strcmp(argv[c], "--experimental-jfd"))
 			abox_experimental_jfd = 1;
 		else if (!strcmp(argv[c], "--no-fast-load"))
-			abox_fast_load = 0;
+			opt_fast_load = 0;
 		else if (!strcmp(argv[c], "--no-autoboot"))
-			abox_autoboot = 0;
+			opt_autoboot = 0;
 		else if (!strncmp(argv[c], "--boot-ff=", 10))
 		{
 			char *end;
@@ -117,6 +144,16 @@ int main(int argc, char **argv)
 			abox_user_dir(), wxString::FromUTF8(ABOX_NAME)));
 		return -1;
 	}
+
+	/*Saved settings (user/settings.cfg), then command-line overrides*/
+	abox_settings_load(&abox_settings);
+	if (opt_screen >= 0)
+		abox_settings.screen = opt_screen;
+	if (opt_monitor >= -1)
+		abox_settings.monitor = opt_monitor;
+	abox_fast_load = opt_fast_load >= 0 ? opt_fast_load : abox_settings.fast_load;
+	abox_autoboot = opt_autoboot >= 0 ? opt_autoboot : abox_settings.autoboot;
+	abox_start_fullscreen = opt_fullscreen >= 0 ? opt_fullscreen : abox_settings.fullscreen;
 
 	if (target)
 	{

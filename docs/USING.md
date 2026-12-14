@@ -71,8 +71,16 @@ it holds several discs, the one whose name sorts first ("Disc 1") is used.
 - **Double-click** a game (or select it and press **Enter**, or click **Play**).
 - **Machine:** the A3000 suits most games. If one doesn't work, try the A5000
   or another machine.
-- **Play fullscreen:** start in fullscreen. `Ctrl+End` leaves fullscreen and
-  releases the mouse.
+- **Play fullscreen** (on by default): start in fullscreen. `Ctrl+End`, or
+  **Select + X** on a controller, switches back to a window.
+- **Screen:** the shape of the fullscreen picture. **4:3** (the default) looks
+  like a monitor of the time; **Stretch** fills the screen; **Square pixels**
+  shows the pixels unstretched; **Sharp (integer)** scales by whole numbers for
+  crisp pixels.
+- **Monitor:** which monitor fullscreen games use (**Automatic** uses the one
+  the window is on).
+- **Controls...:** the controller layout for the selected game (see below).
+- These choices are remembered (in `user\settings.cfg`).
 - **Close the game window** to go back to the library. The game you played
   stays selected.
 
@@ -102,7 +110,65 @@ loading** or use `--no-fast-load`.
 - If you still see the start-up, or the fast-forward skips past something
   you wanted to see, change its length with `--boot-ff` (see below).
 
-## 4. Your saves
+## 4. Controllers
+
+Any Xbox, PlayStation, Switch Pro, 8BitDo or similar pad works, wired or
+wireless, and you can **switch it on at any time**, even mid-game: a message
+at the top left says when it connects or disconnects. Most Archimedes games
+were played with the keyboard, so by default the pad presses keys:
+
+| Pad | Archimedes |
+|---|---|
+| D-pad / left stick | Cursor keys |
+| A / Cross | Space |
+| B / Circle | Return |
+| X / Square | Ctrl |
+| Y / Triangle | Shift |
+| LB / L1, RB / R1 | Z, X |
+| Start / Options | Return |
+| Right stick | Mouse |
+| RT / R2, R3, LT / L2 | Mouse buttons Select, Menu, Adjust |
+
+**Always available:**
+
+| Pad | Does |
+|---|---|
+| Guide / PS / Home button | In-game menu (pauses the game) |
+| Select + Y | In-game menu (for pads without a Guide button) |
+| Select (tap) | On-screen keyboard |
+| Select + X | Fullscreen on/off |
+| Hold Select + Start for 1 second | Quit the game |
+
+**In-game menu:** screen shape, fullscreen, monitor, smoothing, what the pad
+drives, mouse speed, fast loading, the on-screen keyboard, reset and quit.
+Up/Down chooses, Left/Right changes, A selects, B closes. Changes are saved
+straight away: picture settings for every game, pad settings for this game.
+
+**On-screen keyboard:** move with the d-pad, **A** presses the key (held as
+long as you hold A), **X** and **Y** latch Shift and Ctrl, **LB** is
+Backspace, **RB** is Space, **B** closes it. The game keeps running, and the
+right stick still moves the mouse.
+
+**Games with joystick support:** a few games read a joystick directly. On the
+real machines that needed an add-on interface, so pick the one the game
+supports under **Pad** in the in-game menu (or **Controls...** in the
+library): RTFM, The Serial Port / Vertical Twist, the A3010's own ports
+(A3010 machine only), or GamesPad. The pad then works as that joystick, and
+a second pad is joystick 2.
+
+**Your own layout:** **Controls...** in the library lets you set every
+button for the selected game (**Save for this game**) or for all games
+(**Save as default**). Layouts are text files in `user\controls\` that you
+can also edit by hand. Unusual pads can be added by putting a
+`gamecontrollerdb.txt` (from the SDL_GameControllerDB project) in `user\`.
+
+Steam Deck or Steam Controller: Steam's gamepad template gives the right
+trackpad as the right stick, which moves the mouse.
+
+The menus and keyboard use the RISC OS desktop's colours and the system font
+from your own ROM, so they look like the machine's own.
+
+## 5. Your saves
 
 Each game runs from its own copy in `user\saves\`, so your original files are
 never changed and your saved games are kept together for easy backup. To
@@ -115,13 +181,17 @@ start a game afresh, delete its folder in `user\saves\`. See
 ArchimedesBox.exe                          open the game library
 ArchimedesBox.exe "C:\Games\Zarch.adf"      play a game directly
 ArchimedesBox.exe --fullscreen --profile=a5000 "C:\Games\Zarch.adf"
+ArchimedesBox.exe --windowed "C:\Games\Zarch.adf"       play in a window
+ArchimedesBox.exe --screen=integer --monitor=2 "C:\Games\Zarch.adf"
 ArchimedesBox.exe --no-autoboot "C:\Games\Zarch.adf"   start at the desktop
 ArchimedesBox.exe --boot-ff=8000 "C:\Games\Zarch.adf"   fast-forward 8 s (0 = off)
 ArchimedesBox.exe --no-fast-load "C:\Games\Zarch.adf"  load at real floppy speed
 ArchimedesBox.exe --list-profiles
 ```
 
-A game started this way quits back to the launcher when you close it. Setups
+Without `--fullscreen`/`--windowed`, `--screen` or `--monitor`, the choices
+saved in the library are used. A game started this way quits back to the
+launcher when you close it (or hold Select + Start). Setups
 for LaunchBox/Big Box, Playnite, ES-DE, RetroBat, Pegasus and Steam are in
 [FRONTENDS.md](FRONTENDS.md).
 

@@ -589,3 +589,29 @@ int abox_rom_import_files(const char *program_dir, const char *const *paths, int
 		report_add(report, report_size, "No RISC OS ROM was found in %s.%s\n", count == 1 ? base_name(paths[0]) : "those files", "");
 	return installed;
 }
+
+/*Finds the RISC OS VDU system font (8x8, characters 32-127) in a ROM image,
+  so the in-game menus can use the machine's own font without it being
+  shipped with Archimedes' Box. Recognised by the shapes of space, "!" and
+  "A", which are the same in Arthur, RISC OS 2 and RISC OS 3.*/
+long abox_rom_find_system_font(const uint8_t *rom, size_t size)
+{
+	static const uint8_t glyph_a[8] = { 0x3c, 0x66, 0x66, 0x7e, 0x66, 0x66, 0x66, 0x00 };
+	static const uint8_t glyph_bang[8] = { 0x18, 0x18, 0x18, 0x18, 0x18, 0x00, 0x18, 0x00 };
+	static const uint8_t blank[8] = { 0 };
+	size_t i;
+
+	if (!rom || size < 96 * 8)
+		return -1;
+	for (i = 33 * 8; i + 8 <= size; i++)
+	{
+		size_t base;
+		if (rom[i] != 0x3c || memcmp(rom + i, glyph_a, 8))
+			continue;
+		base = i - 33 * 8; /*"A" is character 65, the table starts at 32*/
+		if (base + 96 * 8 <= size && !memcmp(rom + base, blank, 8) && !memcmp(rom + base + 8, glyph_bang, 8))
+			return (long)base;
+	}
+	return -1;
+}
+

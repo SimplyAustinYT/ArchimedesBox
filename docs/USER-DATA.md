@@ -13,6 +13,8 @@ and you have everything. The program, ROMs and your games stay separate.
 | `user\hostfs\` | The emulated machine's HostFS drive. Holds the generated `!Boot` that starts games, and anything a game or you save there. |
 | `user\configs\` | Settings generated for the last game launch. Rebuilt every launch; nothing to back up. |
 | `user\library.cfg` | The game folders shown in the library. |
+| `user\settings.cfg` | Library choices: machine, fullscreen, screen shape, monitor, smoothing, auto-start, fast loading. |
+| `user\controls\` | Controller layouts: `default.cfg` for every game, and `<game>-<CRC>.cfg` for games with their own. Back these up. |
 | `user\library-cache.txt` | What's in each zip (so rescans are quick). Safe to delete; it's rebuilt on the next scan. No need to back it up. |
 
 ## Why games run from a copy

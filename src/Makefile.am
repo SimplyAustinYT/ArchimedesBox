@@ -29,12 +29,12 @@ wx-resources.cc : arculator.xrc
 	-wxrc -c arculator.xrc -o wx-resources.cc
 
 # Arculator
-archimedesbox_SOURCES = 82c711.c 82c711_fdc.c abox.c abox_rom.c abox_zip.c arm.c bmu.c cmos.c colourcard.c config.c cp15.c ddnoise.c \
+archimedesbox_SOURCES = 82c711.c 82c711_fdc.c abox.c abox_pad.c abox_rom.c abox_settings.c abox_zip.c arm.c bmu.c cmos.c colourcard.c config.c cp15.c ddnoise.c \
  debugger.c debugger_swis.c disc.c disc_adf.c disc_apd.c disc_fdi.c disc_hfe.c disc_jfd.c disc_mfm_common.c disc_scp.c ds2401.c \
  eterna.c fdi2raw.c fpa.c g16.c g332.c hostfs.c ide.c ide_a3in.c ide_config.c ide_hccs_a3k.c ide_idea.c \
  ide_riscdev.c ide_zidefs.c ide_zidefs_a3k.c ioc.c ioeb.c joystick.c keyboard.c lc.c main.c \
  mem.c memc.c podules.c printer.c riscdev_hdfc.c romload.c sound.c sound_sdl2.c st506.c st506_akd52.c \
- timer.c vidc.c wd1770.c wx-app.cc wx-config.cc wx-config_sel.cc wx-hd_conf.cc wx-console.cc \
+ timer.c vidc.c wd1770.c wx-app.cc wx-config.cc wx-controls.cc wx-config_sel.cc wx-hd_conf.cc wx-console.cc \
  wx-hd_new.cc wx-joystick-config.cc wx-launch.cc wx-library.cc wx-main.cc wx-podule-config.cc wx-resources.cc wx-sdl2-joystick.c
 
 archimedesbox_CFLAGS = $(WX_CFLAGS) $(SDL_CFLAGS) $(X_CFLAGS) -O0 -g3

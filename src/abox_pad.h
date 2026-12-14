@@ -1,0 +1,61 @@
+/*Archimedes' Box - controllers, hotkeys, in-game menu and on-screen keyboard.
+  See abox_pad.c. Licensed under GPL v2.0, see COPYING.*/
+#ifndef ABOX_PAD_H
+#define ABOX_PAD_H
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#include <stdint.h>
+#include <stddef.h>
+
+typedef struct abox_osk_key_t
+{
+	int row, width;      /*width in half key-units*/
+	const char *label;
+	int scancode;
+} abox_osk_key_t;
+
+extern const abox_osk_key_t abox_osk_layout[];
+extern const int abox_osk_count;
+
+/*What the overlays should show (read by video_sdl2.c)*/
+typedef struct abox_overlay_t
+{
+	int menu_open, menu_sel;
+	int kb_open, kb_index, kb_shift, kb_ctrl;
+	int quit_progress;   /*0-1000 while Select+Start is held*/
+	int pads;            /*controllers connected*/
+	char toast[96];
+	uint32_t toast_until;
+} abox_overlay_t;
+
+extern abox_overlay_t abox_overlay;
+
+/*Requests handled by the main loops (wx-win32.c / wx-sdl2.c)*/
+enum { ABOX_FS_NONE = 0, ABOX_FS_ENTER, ABOX_FS_LEAVE, ABOX_FS_MOVE };
+extern volatile int abox_fullscreen_request;
+extern volatile int abox_quit_request;
+extern volatile int abox_reset_request;
+
+void abox_pad_init(void);           /*after SDL_Init*/
+void abox_pad_debug_show(void);     /*ABOX_SHOW=menu|keyboard*/
+void abox_overlay_reset_font(void); /*video_sdl2.c: re-read the ROM font*/
+void abox_pad_apply_controls(void); /*after abox_controls changes*/
+void abox_pad_poll(void);           /*every emulation slice*/
+int abox_pad_paused(void);          /*in-game menu open: don't run the machine*/
+void abox_pad_take_mouse(int *dx, int *dy);
+int abox_pad_mouse_buttons(void);
+void abox_toast(const char *text);
+int abox_menu_count(void);
+void abox_menu_label(int item, char *out, size_t size);
+
+struct SDL_Window;
+void abox_place_on_monitor(struct SDL_Window *window);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif

@@ -140,6 +140,12 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 		return false;
 	}
 
+	/*The game's controller layout (user/controls/<game id>.cfg, or the
+	  default one); it also decides the emulated joystick interface*/
+	if (abox_game_id(game_path.mb_str(), abox_current_game_id, sizeof(abox_current_game_id)))
+		abox_current_game_id[0] = 0;
+	abox_controls_load(&abox_controls, abox_current_game_id);
+
 	abox_user_path(cfg_path, sizeof(cfg_path), "configs/game-launch.cfg");
 	if (strlen(cfg_path) >= sizeof(machine_config_file))
 	{

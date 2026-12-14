@@ -292,99 +292,274 @@ static void sdl_scale(int scale, SDL_Rect src, SDL_Rect *dst, int w, int h)
 	dst->h = b - t;
 }
 
-/* Archimedes' Box: "STARTING GAME" / "FAST LOADING" indicator drawn over the
-   picture while the emulator fast-forwards, so it's clear something is
-   happening. A tiny built-in 5x7 font avoids needing a font library. */
-static const char *abox_glyph(char c)
+/* Archimedes' Box overlays, drawn over the picture: the start-up/fast
+   loading bar, controller messages, the Select+Start quit bar, the in-game
+   menu and the on-screen keyboard.
+
+   They are styled like the RISC OS 3 desktop: its standard Wimp colours
+   (greys, cream, green) with black borders, and text in the machine's own
+   system font, read from the ROM that is running (so no Acorn font is
+   shipped with Archimedes' Box). Like the 640x256 desktop modes, each font
+   pixel is drawn twice as tall as it is wide. If the font can't be found,
+   a built-in look-alike (abox_font.h, from DejaVu Sans Mono) is used. */
+#include "abox_font.h"
+#include "abox_pad.h"
+
+/*RISC OS Wimp colours*/
+#define RO_WHITE  0xff, 0xff, 0xff
+#define RO_GREY1  0xdd, 0xdd, 0xdd /*work areas, icon bar*/
+#define RO_GREY2  0xbb, 0xbb, 0xbb /*title bars*/
+#define RO_GREY3  0x99, 0x99, 0x99
+#define RO_GREY4  0x77, 0x77, 0x77
+#define RO_GREY5  0x55, 0x55, 0x55 /*desktop background*/
+#define RO_BLACK  0x00, 0x00, 0x00
+#define RO_CREAM  0xee, 0xee, 0xbb /*title of the window with the input focus*/
+#define RO_GREEN  0x00, 0xcc, 0x00
+
+static int ov_w, ov_h, ov_px; /*output size and font pixel size*/
+static uint8_t sysfont[96][8];
+static int sysfont_state; /*0 not looked for, 1 found, -1 not found*/
+
+static void ov_fill(int x, int y, int w, int h, int r, int g, int b, int a)
 {
-	switch (c)
+	SDL_Rect rect = { x, y, w, h };
+	SDL_SetRenderDrawColor(renderer, r, g, b, a);
+	SDL_RenderFillRect(renderer, &rect);
+}
+
+/*A RISC OS style box: black border round a filled area.*/
+static void ov_box(int x, int y, int w, int h, int r, int g, int b)
+{
+	int t = ov_px > 1 ? ov_px : 1;
+	ov_fill(x - t, y - t, w + 2 * t, h + 2 * t, RO_BLACK, 255);
+	ov_fill(x, y, w, h, r, g, b, 255);
+}
+
+static void ov_find_font(void)
+{
+	long off;
+	if (sysfont_state)
+		return;
+	sysfont_state = -1;
+	if (rom && (off = abox_rom_find_system_font((const uint8_t *)rom, 0x200000)) >= 0)
 	{
-		case 'A': return " ### #   ##   #######   ##   ##   #";
-		case 'D': return "#### #   ##   ##   ##   ##   ##### ";
-		case 'E': return "######    #    #### #    #    #####";
-		case 'F': return "######    #    #### #    #    #    ";
-		case 'G': return " ### #   ##    # ####   ##   # ### ";
-		case 'I': return " ###   #    #    #    #    #   ### ";
-		case 'L': return "#    #    #    #    #    #    #####";
-		case 'M': return "#   ### ### # ##   ##   ##   ##   #";
-		case 'N': return "#   ###  ## # ##  ###   ##   ##   #";
-		case 'O': return " ### #   ##   ##   ##   ##   # ### ";
-		case 'R': return "#### #   ##   ##### # #  #  # #   #";
-		case 'S': return " #####    #     ###     #    ##### ";
-		case 'T': return "#####  #    #    #    #    #    #  ";
-		case '.': return "                              #    ";
-		default:  return NULL;
+		memcpy(sysfont, (const uint8_t *)rom + off, sizeof(sysfont));
+		sysfont_state = 1;
 	}
 }
 
-static void abox_draw_text(int x, int y, int px, const char *text)
+static int ov_char_w(void) { return 8 * ov_px; }
+static int ov_char_h(void) { return sysfont_state == 1 ? 16 * ov_px : (ABOX_FONT_H + 2) * ov_px; }
+
+static int ov_text_w(const char *t)
 {
-	for (; *text; text++, x += 6 * px)
+	return (int)strlen(t) * ov_char_w();
+}
+
+static void ov_text(int x, int y, const char *t, int r, int g, int b)
+{
+	SDL_SetRenderDrawColor(renderer, r, g, b, 255);
+	for (; *t; t++, x += ov_char_w())
 	{
-		const char *g = abox_glyph(*text);
-		int r, c;
-		if (!g)
-			continue;
-		for (r = 0; r < 7; r++)
-			for (c = 0; c < 5; c++)
-				if (g[r * 5 + c] == '#')
-				{
-					SDL_Rect dot = { x + c * px, y + r * px, px, px };
-					SDL_RenderFillRect(renderer, &dot);
-				}
+		int ch = (unsigned char)*t, row, col;
+		if (ch < 32 || ch > 126)
+			ch = '?';
+		if (sysfont_state == 1)
+		{
+			for (row = 0; row < 8; row++)
+			{
+				int bits = sysfont[ch - 32][row];
+				for (col = 0; col < 8; col++)
+					if (bits & (0x80 >> col))
+					{
+						SDL_Rect dot = { x + col * ov_px, y + row * 2 * ov_px, ov_px, 2 * ov_px };
+						SDL_RenderFillRect(renderer, &dot);
+					}
+			}
+		}
+		else
+		{
+			for (row = 0; row < ABOX_FONT_H; row++)
+			{
+				int bits = abox_font[ch - 32][row];
+				for (col = 0; col < ABOX_FONT_W; col++)
+					if (bits & (1 << (ABOX_FONT_W - 1 - col)))
+					{
+						SDL_Rect dot = { x + col * ov_px, y + ov_px + row * ov_px, ov_px, ov_px };
+						SDL_RenderFillRect(renderer, &dot);
+					}
+			}
+		}
 	}
 }
 
-static void abox_draw_turbo_overlay(abox_turbo_state_t turbo)
+/*Progress box near the bottom: black text on light grey, green progress.*/
+static void ov_bar(const char *label, int progress, int animate)
 {
-	int w, h, px, box_w, box_h, box_x, box_y, bar_w, bar_h, bar_x, bar_y;
-	const char *label = (turbo == ABOX_TURBO_STARTING) ? "STARTING GAME..." : "FAST LOADING...";
-	SDL_Rect r;
+	int ch = ov_char_h(), tw = ov_text_w(label), pad = 6 * ov_px;
+	int bw = tw + 2 * pad, bh = ch + 3 * pad, bx, by, x0, w, ty;
 
-	SDL_GetRendererOutputSize(renderer, &w, &h);
-	px = h / 160;
-	if (px < 2)
-		px = 2;
-	box_w = (int)strlen(label) * 6 * px + 8 * px;
-	if (box_w < w / 3)
-		box_w = w / 3;
-	box_h = 7 * px + 4 * px + 3 * px + 4 * px;
-	box_x = (w - box_w) / 2;
-	box_y = h - box_h - 6 * px;
+	if (bw < ov_w / 3)
+		bw = ov_w / 3;
+	bx = (ov_w - bw) / 2;
+	by = ov_h - bh - 10 * ov_px;
+	ov_box(bx, by, bw, bh, RO_GREY1);
+	ov_text(bx + (bw - tw) / 2, by + pad / 2, label, RO_BLACK);
+	x0 = bx + pad;
+	w = bw - 2 * pad;
+	ty = by + ch + pad;
+	ov_box(x0, ty, w, pad, RO_GREY3);
+	if (animate)
+	{
+		int seg = w / 4, pos = (int)((SDL_GetTicks() / 4) % (Uint32)(w + seg)) - seg;
+		int sx = pos < 0 ? 0 : pos, ex = pos + seg > w ? w : pos + seg;
+		if (ex > sx)
+			ov_fill(x0 + sx, ty, ex - sx, pad, RO_GREEN, 255);
+	}
+	else if (progress > 0)
+		ov_fill(x0, ty, w * progress / 1000, pad, RO_GREEN, 255);
+}
 
+/*In-game menu, like a RISC OS window: dark grey title bar with white text,
+  light grey work area with black text, the chosen item in green.*/
+static void ov_menu(void)
+{
+	int n = abox_menu_count(), i, ch = ov_char_h(), line_h = ch + 4 * ov_px;
+	int bw = 0, bh, bx, by, title_h = ch + 6 * ov_px, pad = 8 * ov_px;
+	char label[160];
+	const char *title = "Archimedes' Box", *help = "Left/Right change  A select  B close";
+
+	for (i = 0; i < n; i++)
+	{
+		abox_menu_label(i, label, sizeof(label));
+		if (ov_text_w(label) > bw)
+			bw = ov_text_w(label);
+	}
+	if (ov_text_w(help) > bw)
+		bw = ov_text_w(help);
+	bw += 2 * pad;
+	bh = title_h + line_h * n + ch + 3 * pad;
+	bx = (ov_w - bw) / 2;
+	by = (ov_h - bh) / 2;
+	ov_fill(0, 0, ov_w, ov_h, RO_BLACK, 110); /*dim the paused game*/
+	ov_box(bx, by, bw, bh, RO_GREY1);
+	ov_fill(bx, by, bw, title_h, RO_GREY5, 255);
+	ov_fill(bx, by + title_h, bw, ov_px > 1 ? ov_px : 1, RO_BLACK, 255);
+	ov_text(bx + (bw - ov_text_w(title)) / 2, by + 3 * ov_px, title, RO_WHITE);
+	for (i = 0; i < n; i++)
+	{
+		int y = by + title_h + pad / 2 + line_h * i;
+		abox_menu_label(i, label, sizeof(label));
+		if (i == abox_overlay.menu_sel)
+			ov_fill(bx + 2 * ov_px, y, bw - 4 * ov_px, line_h, RO_GREEN, 255);
+		ov_text(bx + pad, y + 2 * ov_px, label, RO_BLACK);
+	}
+	ov_text(bx + pad, by + bh - ch - pad, help, RO_GREY5);
+}
+
+/*On-screen keyboard: light grey keys with black borders on a dark grey
+  panel; the chosen key green, Shift/Ctrl in cream while latched.*/
+static void ov_keyboard(void)
+{
+	int units = 0, row_units = 0, last_row = abox_osk_layout[abox_osk_count - 1].row;
+	int i, unit, key_h, kb_w, kb_h, kx, ky, row = -1, x = 0, ch = ov_char_h(), gap;
+	const char *help = ov_w >= 900 ? "D-pad move  A press  X shift  Y ctrl  LB bksp  RB space  B close"
+				       : "A press  X shift  Y ctrl  B close";
+
+	for (i = 0; i < abox_osk_count; i++)
+	{
+		if (abox_osk_layout[i].row != row)
+		{
+			row = abox_osk_layout[i].row;
+			row_units = 0;
+		}
+		row_units += abox_osk_layout[i].width;
+		if (row_units > units)
+			units = row_units;
+	}
+	unit = (ov_w * 9 / 10) / units;
+	key_h = ch + 6 * ov_px;
+	gap = ov_px > 1 ? ov_px : 1;
+	kb_w = unit * units;
+	kb_h = key_h * (last_row + 1) + ch + 4 * ov_px;
+	kx = (ov_w - kb_w) / 2;
+	ky = ov_h - kb_h - 6 * ov_px;
+	ov_box(kx - 4 * ov_px, ky - 4 * ov_px, kb_w + 8 * ov_px, kb_h + 8 * ov_px, RO_GREY4);
+	row = -1;
+	for (i = 0; i < abox_osk_count; i++)
+	{
+		const abox_osk_key_t *k = &abox_osk_layout[i];
+		int kw, tw, sel = i == abox_overlay.kb_index;
+		int latched = (k->scancode == SDL_SCANCODE_LSHIFT && abox_overlay.kb_shift) ||
+			      (k->scancode == SDL_SCANCODE_LCTRL && abox_overlay.kb_ctrl);
+		if (k->row != row)
+		{
+			row = k->row;
+			x = 0;
+		}
+		kw = k->width * unit;
+		ov_fill(kx + x + gap, ky + row * key_h + gap, kw - 2 * gap, key_h - 2 * gap, RO_BLACK, 255);
+		if (sel)
+			ov_fill(kx + x + 2 * gap, ky + row * key_h + 2 * gap, kw - 4 * gap, key_h - 4 * gap, RO_GREEN, 255);
+		else if (latched)
+			ov_fill(kx + x + 2 * gap, ky + row * key_h + 2 * gap, kw - 4 * gap, key_h - 4 * gap, RO_CREAM, 255);
+		else
+			ov_fill(kx + x + 2 * gap, ky + row * key_h + 2 * gap, kw - 4 * gap, key_h - 4 * gap, RO_GREY1, 255);
+		tw = ov_text_w(k->label);
+		ov_text(kx + x + (kw - tw) / 2, ky + row * key_h + (key_h - ch) / 2, k->label, RO_BLACK);
+		x += kw;
+	}
+	ov_text(kx, ky + key_h * (last_row + 1) + 2 * ov_px, help, RO_WHITE);
+}
+
+static void abox_draw_overlays(void)
+{
+	abox_turbo_state_t turbo = abox_turbo_state();
+
+	SDL_GetRendererOutputSize(renderer, &ov_w, &ov_h);
+	/*Same size as the desktop's own text: one font pixel per emulated
+	  640x512 pixel*/
+	ov_px = ov_h / 512;
+	if (ov_px < 1)
+		ov_px = 1;
+	ov_find_font();
 	SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
-	SDL_SetRenderDrawColor(renderer, 0, 0, 0, 190);
-	r.x = box_x; r.y = box_y; r.w = box_w; r.h = box_h;
-	SDL_RenderFillRect(renderer, &r);
 
-	SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
-	abox_draw_text(box_x + (box_w - ((int)strlen(label) * 6 - 1) * px) / 2, box_y + 2 * px, px, label);
-
-	bar_x = box_x + 4 * px;
-	bar_w = box_w - 8 * px;
-	bar_y = box_y + 2 * px + 7 * px + 2 * px;
-	bar_h = 3 * px;
-	SDL_SetRenderDrawColor(renderer, 70, 70, 70, 255);
-	r.x = bar_x; r.y = bar_y; r.w = bar_w; r.h = bar_h;
-	SDL_RenderFillRect(renderer, &r);
-
-	SDL_SetRenderDrawColor(renderer, 230, 180, 40, 255);
 	if (turbo == ABOX_TURBO_STARTING)
+		ov_bar("Starting game...", abox_turbo_progress(), 0);
+	else if (turbo == ABOX_TURBO_LOADING)
+		ov_bar("Fast loading...", 0, 1);
+	if (abox_overlay.quit_progress > 0)
+		ov_bar("Keep holding Select + Start to quit", abox_overlay.quit_progress, 0);
+	if (abox_overlay.kb_open)
+		ov_keyboard();
+	if (abox_overlay.menu_open)
+		ov_menu();
+	if (abox_overlay.toast[0] && !SDL_TICKS_PASSED(SDL_GetTicks(), abox_overlay.toast_until))
 	{
-		r.w = bar_w * abox_turbo_progress() / 1000;
+		int tw = ov_text_w(abox_overlay.toast), ch = ov_char_h();
+		ov_box(10 * ov_px, 10 * ov_px, tw + 12 * ov_px, ch + 6 * ov_px, RO_CREAM);
+		ov_text(16 * ov_px, 13 * ov_px, abox_overlay.toast, RO_BLACK);
 	}
-	else
-	{
-		int seg = bar_w / 4, span = bar_w + seg;
-		r.x = bar_x - seg + (int)((SDL_GetTicks() / 4) % (Uint32)span);
-		r.w = seg;
-		if (r.x < bar_x) { r.w -= bar_x - r.x; r.x = bar_x; }
-		if (r.x + r.w > bar_x + bar_w) r.w = bar_x + bar_w - r.x;
-	}
-	if (r.w > 0)
-		SDL_RenderFillRect(renderer, &r);
 	SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_NONE);
+	/*Arculator clears the screen with the current draw colour: put black back*/
+	SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
 }
+
+/*A new game may run a different ROM: look for its font again.*/
+void abox_overlay_reset_font(void)
+{
+	sysfont_state = 0;
+}
+
+static int abox_overlay_visible(void)
+{
+	return abox_turbo_state() != ABOX_TURBO_OFF || abox_overlay.quit_progress > 0 || abox_overlay.kb_open ||
+	       abox_overlay.menu_open || (abox_overlay.toast[0] && !SDL_TICKS_PASSED(SDL_GetTicks(), abox_overlay.toast_until));
+}
+
+/*Last frame's source area, for video_renderer_redraw()*/
+static int last_src_x, last_src_y, last_src_w, last_src_h, last_dblscan, have_last_frame;
 
 /*Render display texture to video window.*/
 void video_renderer_present(int src_x, int src_y, int src_w, int src_h, int dblscan)
@@ -392,6 +567,8 @@ void video_renderer_present(int src_x, int src_y, int src_w, int src_h, int dbls
 	LOG_VIDEO_FRAMES("video_renderer_present: %d,%d + %d,%d\n", src_x, src_y, src_w, src_h);
 
 	abox_turbo_state_t turbo = abox_turbo_state();
+	last_src_x = src_x; last_src_y = src_y; last_src_w = src_w; last_src_h = src_h;
+	last_dblscan = dblscan; have_last_frame = 1;
 	if (turbo != ABOX_TURBO_OFF) /*Archimedes' Box: ~10 frames a second while fast-forwarding*/
 	{
 		static Uint32 last_turbo_present;
@@ -426,8 +603,30 @@ void video_renderer_present(int src_x, int src_y, int src_w, int src_h, int dbls
 						window_rect.x, window_rect.y, window_rect.w, window_rect.h);*/
 	/*Copy texture to backbuffer*/
 	SDL_RenderCopy(renderer, texture, &texture_rect, &window_rect);
-	if (turbo != ABOX_TURBO_OFF)
-		abox_draw_turbo_overlay(turbo);
+	if (abox_overlay_visible())
+		abox_draw_overlays();
 	/*Present backbuffer to window*/
 	SDL_RenderPresent(renderer);
+}
+
+/*Archimedes' Box: present the last frame again (with overlays) about 30
+  times a second, e.g. while the in-game menu has the machine paused.*/
+void video_renderer_redraw(void)
+{
+	static Uint32 last;
+	Uint32 now = SDL_GetTicks();
+
+	if (now - last < 33)
+		return;
+	last = now;
+	if (have_last_frame)
+		video_renderer_present(last_src_x, last_src_y, last_src_w, last_src_h, last_dblscan);
+	else if (renderer)
+	{
+		/*Nothing drawn yet (paused straight away): overlays on black*/
+		SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
+		SDL_RenderClear(renderer);
+		abox_draw_overlays();
+		SDL_RenderPresent(renderer);
+	}
 }

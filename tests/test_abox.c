@@ -409,6 +409,21 @@ static void test_rom_import(void)
 	buf[0] = '7'; buf[1] = 'z'; buf[2] = 0xbc; buf[3] = 0xaf; /*a 7z archive*/
 	CHECK(!abox_rom_data_valid(buf, sizeof(buf)));
 
+	/*The system font is found by its glyph shapes*/
+	{
+		static uint8_t fake[8192];
+		static const uint8_t a[8] = { 0x3c, 0x66, 0x66, 0x7e, 0x66, 0x66, 0x66, 0x00 };
+		static const uint8_t bang[8] = { 0x18, 0x18, 0x18, 0x18, 0x18, 0x00, 0x18, 0x00 };
+		memset(fake, 0x55, sizeof(fake));
+		memcpy(fake + 100, a, 8); /*a stray "A" pattern without the table around it*/
+		memset(fake + 4000, 0, 8);
+		memcpy(fake + 4008, bang, 8);
+		memcpy(fake + 4000 + 33 * 8, a, 8);
+		CHECK(abox_rom_find_system_font(fake, sizeof(fake)) == 4000);
+		CHECK(abox_rom_find_system_font(fake, 4200) == -1);
+		CHECK(abox_rom_find_system_font(NULL, 0) == -1);
+	}
+
 	/*Files the ROM loader skips*/
 	CHECK(abox_rom_is_ignored_file("readme.txt"));
 	CHECK(abox_rom_is_ignored_file("RISC_OS_3.11_ROM_Acorn.7z"));
@@ -539,6 +554,76 @@ static void test_boot_choice(void)
 	}
 }
 
+static void test_settings_and_controls(void)
+{
+	abox_settings_t st;
+	abox_controls_t c, d;
+	char path[ABOX_PATH_MAX], id[ABOX_GAME_ID_MAX];
+
+	CHECK(abox_init_user_dir("test_tmp/setprog/") == 0);
+	/*Defaults: fullscreen, 4:3, automatic monitor*/
+	CHECK(abox_settings_load(&st) == -1);
+	CHECK(st.fullscreen == 1 && st.screen == ABOX_SCREEN_43 && st.monitor == -1 && st.fast_load == 1);
+	st.screen = ABOX_SCREEN_INTEGER;
+	st.monitor = 1;
+	st.fullscreen = 0;
+	strcpy(st.profile, "a5000");
+	CHECK(abox_settings_save(&st) == 0);
+	memset(&st, 0, sizeof(st));
+	CHECK(abox_settings_load(&st) == 0);
+	CHECK(st.screen == ABOX_SCREEN_INTEGER && st.monitor == 1 && st.fullscreen == 0 && !strcmp(st.profile, "a5000"));
+	abox_user_path(path, sizeof(path), "settings.cfg");
+	CHECK(file_contains(path, "screen = integer"));
+	CHECK(file_contains(path, "monitor = 2")); /*1-based in the file*/
+	CHECK(abox_screen_mode_from_name("4:3") == ABOX_SCREEN_43);
+	CHECK(abox_screen_mode_from_name("STRETCH") == ABOX_SCREEN_STRETCH);
+	CHECK(abox_screen_mode_from_name("wide") == -1);
+
+	/*Controller layouts*/
+	abox_controls_defaults(&c, ABOX_CTRL_KEYS);
+	CHECK(!strcmp(c.action[ABOX_PAD_A], "Space"));
+	CHECK(!strcmp(c.action[ABOX_PAD_UP], "Up"));
+	CHECK(!strcmp(c.action[ABOX_PAD_RT], "Mouse Select"));
+	CHECK(c.action[ABOX_PAD_SELECT][0] == 0 && c.action[ABOX_PAD_GUIDE][0] == 0);
+	abox_controls_defaults(&c, ABOX_CTRL_RTFM);
+	CHECK(!strcmp(c.action[ABOX_PAD_A], "Joy Fire 1") && !strcmp(c.action[ABOX_PAD_LEFT], "Joy Left"));
+	abox_controls_defaults(&c, ABOX_CTRL_GAMESPAD);
+	CHECK(!strcmp(c.action[ABOX_PAD_START], "Joy Fire 7"));
+
+	/*No files: built-in keyboard layout, not the game's own*/
+	CHECK(abox_controls_load(&c, "Zarch-12345678") == 0);
+	CHECK(c.mode == ABOX_CTRL_KEYS);
+	/*Default layout for every game*/
+	c.mouse_speed = 8;
+	strcpy(c.action[ABOX_PAD_B], "Escape");
+	CHECK(abox_controls_save(&c, NULL) == 0);
+	CHECK(abox_controls_load(&d, "Zarch-12345678") == 0);
+	CHECK(d.mouse_speed == 8 && !strcmp(d.action[ABOX_PAD_B], "Escape"));
+	/*A game's own layout wins*/
+	abox_controls_defaults(&c, ABOX_CTRL_SERIAL_PORT);
+	c.action[ABOX_PAD_Y][0] = 0; /*none*/
+	CHECK(abox_controls_save(&c, "Speedball-ABCDEF01") == 0);
+	CHECK(abox_controls_load(&d, "Speedball-ABCDEF01") == 1);
+	CHECK(d.mode == ABOX_CTRL_SERIAL_PORT && !strcmp(d.action[ABOX_PAD_A], "Joy Fire 1"));
+	CHECK(d.action[ABOX_PAD_Y][0] == 0);
+	abox_user_path(path, sizeof(path), "controls/Speedball-ABCDEF01.cfg");
+	CHECK(file_contains(path, "mode = serial_port"));
+	CHECK(file_contains(path, "y = none"));
+	CHECK(!file_contains(path, "guide ="));
+	/*Reserved buttons can't be mapped by hand-editing*/
+	CHECK(write_file(path, "mode = keys\nselect = Space\nguide = Return\nmouse_speed = 99\n") == 0);
+	CHECK(abox_controls_load(&d, "Speedball-ABCDEF01") == 1);
+	CHECK(d.action[ABOX_PAD_SELECT][0] == 0 && d.action[ABOX_PAD_GUIDE][0] == 0 && d.mouse_speed == 10);
+	CHECK(abox_controls_delete("Speedball-ABCDEF01") == 0);
+	CHECK(abox_controls_load(&d, "Speedball-ABCDEF01") == 0);
+
+	/*Game ids match save folder names*/
+	CHECK(write_file("test_tmp/Fire_and_Ice.adf", "x") == 0);
+	CHECK(abox_game_id("test_tmp/Fire_and_Ice.adf", id, sizeof(id)) == 0);
+	CHECK(!strncmp(id, "Fire and Ice-", 13));
+	CHECK(abox_game_id("test_tmp/missing.adf", id, sizeof(id)) == -1);
+}
+
 int main(void)
 {
 	CHECK(abox_mkdir_p("test_tmp") == 0);
@@ -552,6 +637,7 @@ int main(void)
 	test_zip();
 	test_rom_import();
 	test_boot_choice();
+	test_settings_and_controls();
 	test_write_config();
 	if (failures)
 	{

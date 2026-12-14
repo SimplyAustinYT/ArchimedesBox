@@ -147,6 +147,86 @@ abox_turbo_state_t abox_turbo_state(void);
 /*0..1000 for the start-up progress bar.*/
 int abox_turbo_progress(void);
 
+/* ------------------------------------------------- settings and controls */
+
+/*Fullscreen picture shapes; the values match Arculator's FULLSCR_SCALE_*.*/
+enum
+{
+	ABOX_SCREEN_STRETCH = 0, /*fill the screen*/
+	ABOX_SCREEN_43,          /*4:3, as on a monitor of the time (default)*/
+	ABOX_SCREEN_SQUARE,      /*square pixels*/
+	ABOX_SCREEN_INTEGER,     /*sharp, whole-number scaling*/
+	ABOX_SCREEN_COUNT
+};
+
+typedef struct abox_settings_t
+{
+	char profile[32];
+	int fullscreen, autoboot, fast_load;
+	int screen;     /*ABOX_SCREEN_*/
+	int monitor;    /*-1 automatic, else 0-based monitor number*/
+	int smoothing;  /*linear filtering*/
+} abox_settings_t;
+
+extern abox_settings_t abox_settings; /*user/settings.cfg*/
+void abox_settings_defaults(abox_settings_t *s);
+int abox_settings_load(abox_settings_t *s);
+int abox_settings_save(const abox_settings_t *s);
+const char *abox_screen_mode_name(int mode);   /*file name: "4:3"*/
+const char *abox_screen_mode_label(int mode);  /*for menus*/
+int abox_screen_mode_from_name(const char *name);
+
+/*Controller buttons. 0-14 are SDL_GameControllerButton values.*/
+enum
+{
+	ABOX_PAD_A = 0, ABOX_PAD_B, ABOX_PAD_X, ABOX_PAD_Y,
+	ABOX_PAD_SELECT, ABOX_PAD_GUIDE, ABOX_PAD_START,
+	ABOX_PAD_L3, ABOX_PAD_R3, ABOX_PAD_LB, ABOX_PAD_RB,
+	ABOX_PAD_UP, ABOX_PAD_DOWN, ABOX_PAD_LEFT, ABOX_PAD_RIGHT,
+	ABOX_PAD_LT, ABOX_PAD_RT,
+	ABOX_PAD_COUNT
+};
+
+/*What the controller drives: keyboard keys, or an emulated joystick
+  interface (the value written as Arculator's joystick_if).*/
+enum
+{
+	ABOX_CTRL_KEYS = 0, ABOX_CTRL_RTFM, ABOX_CTRL_SERIAL_PORT, ABOX_CTRL_A3010, ABOX_CTRL_GAMESPAD,
+	ABOX_CTRL_MODE_COUNT
+};
+
+/*A controller layout. Each button's action is a key name (SDL scancode
+  name, e.g. "Space", "Left Ctrl", "Z"), "Joy Up/Down/Left/Right",
+  "Joy Fire 1/2", "Mouse Select/Menu/Adjust", or "" for nothing.
+  The right stick always moves the mouse.*/
+typedef struct abox_controls_t
+{
+	int mode;         /*ABOX_CTRL_*/
+	int mouse_speed;  /*1-10*/
+	char action[ABOX_PAD_COUNT][32];
+} abox_controls_t;
+
+#define ABOX_GAME_ID_MAX 96
+extern abox_controls_t abox_controls;            /*layout of the running game*/
+extern char abox_current_game_id[ABOX_GAME_ID_MAX]; /*"" if none*/
+
+const char *abox_pad_button_name(int b);   /*file name, e.g. "lb"*/
+const char *abox_pad_button_label(int b);  /*e.g. "Left bumper (LB / L1)"*/
+int abox_pad_button_reserved(int b);       /*Select and Guide: not mappable*/
+const char *abox_controls_mode_name(int m);
+const char *abox_controls_mode_label(int m);
+void abox_controls_defaults(abox_controls_t *c, int mode);
+/*Loads user/controls/default.cfg, then the game's own file if it has one
+  (returns 1 then, else 0). Missing files give the built-in defaults.*/
+int abox_controls_load(abox_controls_t *c, const char *game_id);
+/*Saves for a game, or as everyone's default when game_id is NULL.*/
+int abox_controls_save(const abox_controls_t *c, const char *game_id);
+int abox_controls_delete(const char *game_id);
+
+/*A game's id, "<Title>-<CRC32>": names its save folder and its controller
+  layout. Returns 0 on success.*/
+int abox_game_id(const char *game_path, char *id, size_t size);
+
 /* ------------------------------------------------------- ROM installation */
 
 /*See abox_rom.c. Unpacks ROM archives (.7z/.zip/.rar) and loose ROM files
@@ -163,6 +243,8 @@ int abox_rom_is_ignored_file(const char *name);
 int abox_rom_is_archive(const char *name);
 int abox_rom_data_valid(const uint8_t *data, size_t size);
 const char *abox_rom_detect_set(const uint8_t *data, size_t size);
+/*Offset of the 8x8 system font (characters 32-127) in a ROM, or -1.*/
+long abox_rom_find_system_font(const uint8_t *rom, size_t size);
 
 /* ------------------------------------------------------------- file helpers */
 

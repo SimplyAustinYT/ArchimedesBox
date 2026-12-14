@@ -386,21 +386,31 @@ static void safe_folder_name(const char *in, char *out, size_t out_size)
 		strcpy(out, "Game");
 }
 
-int abox_prepare_save_disc(const char *game_path, char *out, size_t out_size,
-			   char *err, size_t err_size)
+int abox_game_id(const char *game_path, char *id, size_t size)
 {
-	char title[128], folder_name[80], rel[160], dir[ABOX_PATH_MAX];
-	const char *file_name;
+	char title[128], folder_name[80];
 	uint32_t crc;
 
 	if (abox_crc32_file(game_path, &crc))
+		return -1;
+	abox_display_name(game_path, title, sizeof(title));
+	safe_folder_name(title, folder_name, sizeof(folder_name));
+	snprintf(id, size, "%s-%08X", folder_name, (unsigned)crc);
+	return 0;
+}
+
+int abox_prepare_save_disc(const char *game_path, char *out, size_t out_size,
+			   char *err, size_t err_size)
+{
+	char id[ABOX_GAME_ID_MAX], rel[ABOX_GAME_ID_MAX + 16], dir[ABOX_PATH_MAX];
+	const char *file_name;
+
+	if (abox_game_id(game_path, id, sizeof(id)))
 	{
 		snprintf(err, err_size, "Could not read the game file:\n%s", game_path);
 		return -1;
 	}
-	abox_display_name(game_path, title, sizeof(title));
-	safe_folder_name(title, folder_name, sizeof(folder_name));
-	snprintf(rel, sizeof(rel), "saves/%s-%08X", folder_name, (unsigned)crc);
+	snprintf(rel, sizeof(rel), "saves/%s", id);
 	abox_user_path(dir, sizeof(dir), rel);
 	if (abox_mkdir_p(dir))
 	{
@@ -439,7 +449,8 @@ int abox_prepare_save_disc(const char *game_path, char *out, size_t out_size,
 		f = fopen(note, "wt");
 		if (f)
 		{
-			fprintf(f, "Original game file: %s\nCRC-32: %08X\n", game_path, (unsigned)crc);
+			const char *dash = strrchr(id, '-');
+			fprintf(f, "Original game file: %s\nCRC-32: %s\n", game_path, dash ? dash + 1 : "?");
 			fclose(f);
 		}
 	}
@@ -866,8 +877,15 @@ int abox_write_launch_config(const abox_profile_t *profile, const char *game_pat
 	fprintf(f, "st506_present = %d\n", profile->st506_present);
 	fprintf(f, "rom_set = %s\n", profile->rom_set);
 	fprintf(f, "monitor_type = %s\n", profile->monitor_type);
-	if (profile->joystick_if[0])
+	/*Controller: an emulated joystick interface if the game's layout uses
+	  one, else the machine's own (the A3010's ports)*/
+	if (abox_controls.mode != ABOX_CTRL_KEYS)
+		fprintf(f, "joystick_if = %s\n", abox_controls_mode_name(abox_controls.mode));
+	else if (profile->joystick_if[0])
 		fprintf(f, "joystick_if = %s\n", profile->joystick_if);
+	/*Picture (user/settings.cfg)*/
+	fprintf(f, "video_fullscreen_scale = %d\n", abox_settings.screen);
+	fprintf(f, "video_linear_filtering = %d\n", abox_settings.smoothing ? 1 : 0);
 	/*Arculator's support ROM (roms/arcrom_ext) provides HostFS, which a later
 	  milestone uses to auto-start games. It is a built-in ROM area, not a
 	  podule, so no podule slot is needed.*/

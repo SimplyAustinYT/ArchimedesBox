@@ -50,18 +50,23 @@ Legend: ✅ done · 🔨 in progress · ⬜ not started
   machine and controls for each game, with user overrides
 - ⬜ Settings for each game remembered in the library
 
-## Milestone 3: Controls ⬜
+## Milestone 3: Controls 🔨
 
-- ⬜ SDL controller support with SDL_GameControllerDB, so most pads work instantly
-- ⬜ Emulated joystick interfaces chosen for each game (A3010 port, RTFM, GamesPad, Serial Port)
-- ⬜ Pad-to-key mapping for keyboard-only games; stick as mouse
-- ⬜ Visual "press a button, then press a key" mapping editor
-- ⬜ Hotkeys: menu, save state, disc swap, fast-forward, quit
+- ✅ SDL controller support (optional `user\gamecontrollerdb.txt`); pads can be switched on mid-game
+- ✅ Emulated joystick interfaces chosen for each game (A3010 port, RTFM, GamesPad, Serial Port)
+- ✅ Pad-to-key mapping for keyboard-only games; right stick as mouse
+- ✅ Per-game layouts with an editor (Controls...) and an in-game menu
+- ✅ Hotkeys: menu (Guide, Select+Y), on-screen keyboard (Select), fullscreen (Select+X), quit (hold Select+Start)
+- ⬜ "Press a button, then press a key" mapping editor that works with the pad
+- ⬜ Hotkeys for disc swap and fast-forward; save states if Arculator can support them
+- ⬜ Game database with layouts for known games
 
 ## Milestone 4: Looks ⬜
 
 - ⬜ librashader: RetroArch slang shaders (CRT, Mega Bezel)
-- ⬜ Integer scaling, aspect modes, bezels, shader presets with previews
+- ✅ Aspect modes: 4:3 (default), stretch, square pixels, integer; smoothing on/off
+- ✅ Choice of monitor for fullscreen
+- ⬜ Bezels, shader presets with previews
 
 ## Milestone 5: Controller-first front end ⬜
 
