@@ -26,6 +26,7 @@
 extern "C"
 {
 	#include "arc.h"
+	#include "arcplay.h"
 	#include "config.h"
 	#include "debugger.h"
 	#include "disc.h"
@@ -142,6 +143,14 @@ void Frame::OnStopEmulationEvent(wxCommandEvent &event)
 	arc_stop_main_thread();
 
 	debug_end();
+
+	/*ArcPlay: a game launched directly closes the program when it stops,
+	  rather than dropping the player into the config picker.*/
+	if (arcplay_quick_launch)
+	{
+		Quit(0);
+		return;
+	}
 
 	if (!ShowConfigSelection())
 		arc_start_main_thread(this, this->menu);
