@@ -114,19 +114,19 @@ CONFIG_CLEAN_FILES =
 CONFIG_CLEAN_VPATH_FILES =
 am__installdirs = "$(DESTDIR)$(bindir)"
 PROGRAMS = $(bin_PROGRAMS)
-am__archimedesbox_SOURCES_DIST = 82c711.c 82c711_fdc.c abox.c arm.c \
-	bmu.c cmos.c colourcard.c config.c cp15.c ddnoise.c debugger.c \
-	debugger_swis.c disc.c disc_adf.c disc_apd.c disc_fdi.c \
-	disc_hfe.c disc_jfd.c disc_mfm_common.c disc_scp.c ds2401.c \
-	eterna.c fdi2raw.c fpa.c g16.c g332.c hostfs.c ide.c \
-	ide_a3in.c ide_config.c ide_hccs_a3k.c ide_idea.c \
-	ide_riscdev.c ide_zidefs.c ide_zidefs_a3k.c ioc.c ioeb.c \
-	joystick.c keyboard.c lc.c main.c mem.c memc.c podules.c \
-	printer.c riscdev_hdfc.c romload.c sound.c sound_sdl2.c \
-	st506.c st506_akd52.c timer.c vidc.c wd1770.c wx-app.cc \
-	wx-config.cc wx-config_sel.cc wx-hd_conf.cc wx-console.cc \
-	wx-hd_new.cc wx-joystick-config.cc wx-launch.cc wx-library.cc \
-	wx-main.cc wx-podule-config.cc wx-resources.cc \
+am__archimedesbox_SOURCES_DIST = 82c711.c 82c711_fdc.c abox.c \
+	abox_zip.c arm.c bmu.c cmos.c colourcard.c config.c cp15.c \
+	ddnoise.c debugger.c debugger_swis.c disc.c disc_adf.c \
+	disc_apd.c disc_fdi.c disc_hfe.c disc_jfd.c disc_mfm_common.c \
+	disc_scp.c ds2401.c eterna.c fdi2raw.c fpa.c g16.c g332.c \
+	hostfs.c ide.c ide_a3in.c ide_config.c ide_hccs_a3k.c \
+	ide_idea.c ide_riscdev.c ide_zidefs.c ide_zidefs_a3k.c ioc.c \
+	ioeb.c joystick.c keyboard.c lc.c main.c mem.c memc.c \
+	podules.c printer.c riscdev_hdfc.c romload.c sound.c \
+	sound_sdl2.c st506.c st506_akd52.c timer.c vidc.c wd1770.c \
+	wx-app.cc wx-config.cc wx-config_sel.cc wx-hd_conf.cc \
+	wx-console.cc wx-hd_new.cc wx-joystick-config.cc wx-launch.cc \
+	wx-library.cc wx-main.cc wx-podule-config.cc wx-resources.cc \
 	wx-sdl2-joystick.c hostfs-win.c input_sdl2.c podules-win.c \
 	video_sdl2.c wx-win32.c input_wx.c video_wx.c wx-mainwindow.cc \
 	wx-sdl2.c hostfs-unix.c podules-unix.c
@@ -145,8 +145,9 @@ am__archimedesbox_SOURCES_DIST = 82c711.c 82c711_fdc.c abox.c arm.c \
 @OS_WINDOWS_FALSE@	archimedesbox-podules-unix.$(OBJEXT)
 am_archimedesbox_OBJECTS = archimedesbox-82c711.$(OBJEXT) \
 	archimedesbox-82c711_fdc.$(OBJEXT) \
-	archimedesbox-abox.$(OBJEXT) archimedesbox-arm.$(OBJEXT) \
-	archimedesbox-bmu.$(OBJEXT) archimedesbox-cmos.$(OBJEXT) \
+	archimedesbox-abox.$(OBJEXT) archimedesbox-abox_zip.$(OBJEXT) \
+	archimedesbox-arm.$(OBJEXT) archimedesbox-bmu.$(OBJEXT) \
+	archimedesbox-cmos.$(OBJEXT) \
 	archimedesbox-colourcard.$(OBJEXT) \
 	archimedesbox-config.$(OBJEXT) archimedesbox-cp15.$(OBJEXT) \
 	archimedesbox-ddnoise.$(OBJEXT) \
@@ -226,6 +227,7 @@ am__maybe_remake_depfiles = depfiles
 am__depfiles_remade = ./$(DEPDIR)/archimedesbox-82c711.Po \
 	./$(DEPDIR)/archimedesbox-82c711_fdc.Po \
 	./$(DEPDIR)/archimedesbox-abox.Po \
+	./$(DEPDIR)/archimedesbox-abox_zip.Po \
 	./$(DEPDIR)/archimedesbox-arm.Po \
 	./$(DEPDIR)/archimedesbox-bmu.Po \
 	./$(DEPDIR)/archimedesbox-cmos.Po \
@@ -521,8 +523,8 @@ CLEANFILES = $(am__append_1) $(am__append_3)
 EXTRA_DIST = archimedesbox.rc archimedesbox.ico
 
 # Arculator
-archimedesbox_SOURCES = 82c711.c 82c711_fdc.c abox.c arm.c bmu.c \
-	cmos.c colourcard.c config.c cp15.c ddnoise.c debugger.c \
+archimedesbox_SOURCES = 82c711.c 82c711_fdc.c abox.c abox_zip.c arm.c \
+	bmu.c cmos.c colourcard.c config.c cp15.c ddnoise.c debugger.c \
 	debugger_swis.c disc.c disc_adf.c disc_apd.c disc_fdi.c \
 	disc_hfe.c disc_jfd.c disc_mfm_common.c disc_scp.c ds2401.c \
 	eterna.c fdi2raw.c fpa.c g16.c g332.c hostfs.c ide.c \
@@ -635,6 +637,7 @@ distclean-compile:
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/archimedesbox-82c711.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/archimedesbox-82c711_fdc.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/archimedesbox-abox.Po@am__quote@ # am--include-marker
+@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/archimedesbox-abox_zip.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/archimedesbox-arm.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/archimedesbox-bmu.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/archimedesbox-cmos.Po@am__quote@ # am--include-marker
@@ -782,6 +785,20 @@ archimedesbox-abox.obj: abox.c
 @AMDEP_TRUE@@am__fastdepCC_FALSE@	$(AM_V_CC)source='abox.c' object='archimedesbox-abox.obj' libtool=no @AMDEPBACKSLASH@
 @AMDEP_TRUE@@am__fastdepCC_FALSE@	DEPDIR=$(DEPDIR) $(CCDEPMODE) $(depcomp) @AMDEPBACKSLASH@
 @am__fastdepCC_FALSE@	$(AM_V_CC@am__nodep@)$(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(archimedesbox_CFLAGS) $(CFLAGS) -c -o archimedesbox-abox.obj `if test -f 'abox.c'; then $(CYGPATH_W) 'abox.c'; else $(CYGPATH_W) '$(srcdir)/abox.c'; fi`
+
+archimedesbox-abox_zip.o: abox_zip.c
+@am__fastdepCC_TRUE@	$(AM_V_CC)$(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(archimedesbox_CFLAGS) $(CFLAGS) -MT archimedesbox-abox_zip.o -MD -MP -MF $(DEPDIR)/archimedesbox-abox_zip.Tpo -c -o archimedesbox-abox_zip.o `test -f 'abox_zip.c' || echo '$(srcdir)/'`abox_zip.c
+@am__fastdepCC_TRUE@	$(AM_V_at)$(am__mv) $(DEPDIR)/archimedesbox-abox_zip.Tpo $(DEPDIR)/archimedesbox-abox_zip.Po
+@AMDEP_TRUE@@am__fastdepCC_FALSE@	$(AM_V_CC)source='abox_zip.c' object='archimedesbox-abox_zip.o' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCC_FALSE@	DEPDIR=$(DEPDIR) $(CCDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCC_FALSE@	$(AM_V_CC@am__nodep@)$(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(archimedesbox_CFLAGS) $(CFLAGS) -c -o archimedesbox-abox_zip.o `test -f 'abox_zip.c' || echo '$(srcdir)/'`abox_zip.c
+
+archimedesbox-abox_zip.obj: abox_zip.c
+@am__fastdepCC_TRUE@	$(AM_V_CC)$(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(archimedesbox_CFLAGS) $(CFLAGS) -MT archimedesbox-abox_zip.obj -MD -MP -MF $(DEPDIR)/archimedesbox-abox_zip.Tpo -c -o archimedesbox-abox_zip.obj `if test -f 'abox_zip.c'; then $(CYGPATH_W) 'abox_zip.c'; else $(CYGPATH_W) '$(srcdir)/abox_zip.c'; fi`
+@am__fastdepCC_TRUE@	$(AM_V_at)$(am__mv) $(DEPDIR)/archimedesbox-abox_zip.Tpo $(DEPDIR)/archimedesbox-abox_zip.Po
+@AMDEP_TRUE@@am__fastdepCC_FALSE@	$(AM_V_CC)source='abox_zip.c' object='archimedesbox-abox_zip.obj' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCC_FALSE@	DEPDIR=$(DEPDIR) $(CCDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCC_FALSE@	$(AM_V_CC@am__nodep@)$(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(archimedesbox_CFLAGS) $(CFLAGS) -c -o archimedesbox-abox_zip.obj `if test -f 'abox_zip.c'; then $(CYGPATH_W) 'abox_zip.c'; else $(CYGPATH_W) '$(srcdir)/abox_zip.c'; fi`
 
 archimedesbox-arm.o: arm.c
 @am__fastdepCC_TRUE@	$(AM_V_CC)$(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(archimedesbox_CFLAGS) $(CFLAGS) -MT archimedesbox-arm.o -MD -MP -MF $(DEPDIR)/archimedesbox-arm.Tpo -c -o archimedesbox-arm.o `test -f 'arm.c' || echo '$(srcdir)/'`arm.c
@@ -1993,6 +2010,7 @@ distclean: distclean-am
 		-rm -f ./$(DEPDIR)/archimedesbox-82c711.Po
 	-rm -f ./$(DEPDIR)/archimedesbox-82c711_fdc.Po
 	-rm -f ./$(DEPDIR)/archimedesbox-abox.Po
+	-rm -f ./$(DEPDIR)/archimedesbox-abox_zip.Po
 	-rm -f ./$(DEPDIR)/archimedesbox-arm.Po
 	-rm -f ./$(DEPDIR)/archimedesbox-bmu.Po
 	-rm -f ./$(DEPDIR)/archimedesbox-cmos.Po
@@ -2116,6 +2134,7 @@ maintainer-clean: maintainer-clean-am
 		-rm -f ./$(DEPDIR)/archimedesbox-82c711.Po
 	-rm -f ./$(DEPDIR)/archimedesbox-82c711_fdc.Po
 	-rm -f ./$(DEPDIR)/archimedesbox-abox.Po
+	-rm -f ./$(DEPDIR)/archimedesbox-abox_zip.Po
 	-rm -f ./$(DEPDIR)/archimedesbox-arm.Po
 	-rm -f ./$(DEPDIR)/archimedesbox-bmu.Po
 	-rm -f ./$(DEPDIR)/archimedesbox-cmos.Po

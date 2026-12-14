@@ -36,6 +36,7 @@ static void print_usage(void)
 	printf("  --no-autoboot      Start at the RISC OS desktop instead of running the game\n");
 	printf("  --boot-ff=<ms>     Fast-forward this much emulated time when a game\n");
 	printf("                     auto-starts (default %d; 0 = off)\n", ABOX_DEFAULT_BOOT_FF_MS);
+	printf("  --experimental-jfd Accept JASPP .jfd discs (preliminary loader, untested)\n");
 	printf("  --list-profiles    Show the machine profiles\n");
 	printf("  --help             Show this help\n\n");
 	printf("Machine profiles:\n");
@@ -44,7 +45,7 @@ static void print_usage(void)
 		const abox_profile_t *p = abox_profile_get(c);
 		printf("  %-12s %s%s\n", p->id, p->label, c ? "" : "  (default)");
 	}
-	printf("\nSupported game files: .adf .adl .apd .hfe .scp .fdi .ssd .dsd\n");
+	printf("\nSupported game files: .adf .adl .apd .hfe .scp .fdi .ssd .dsd, or a .zip holding one\n");
 }
 
 int main(int argc, char **argv)
@@ -71,6 +72,8 @@ int main(int argc, char **argv)
 		}
 		else if (!strcmp(argv[c], "--fullscreen") || !strcmp(argv[c], "-f"))
 			abox_start_fullscreen = 1;
+		else if (!strcmp(argv[c], "--experimental-jfd"))
+			abox_experimental_jfd = 1;
 		else if (!strcmp(argv[c], "--no-autoboot"))
 			abox_autoboot = 0;
 		else if (!strncmp(argv[c], "--boot-ff=", 10))
@@ -114,7 +117,7 @@ int main(int argc, char **argv)
 
 	if (target)
 	{
-		if (abox_is_game_file(target))
+		if (abox_is_launchable_file(target))
 		{
 			if (!AboxPrepareLaunch(wxString::FromUTF8(target), profile, ABOX_LAUNCH_DIRECT))
 				exit(-1);

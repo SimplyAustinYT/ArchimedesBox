@@ -72,7 +72,9 @@ loaders[]=
 	{"APD", apd_load,       -1},
 	{"HFE", hfe_load,       -1},
 	{"SCP", scp_load,       -1},
-//        {"JFD", jfd_load,       -1},
+	/*Archimedes' Box: enabled for --experimental-jfd (upstream: "preliminary";
+	  only reached when the player opts in, see abox_is_game_file)*/
+	{"JFD", jfd_load,       -1},
 	{0,0,0}
 };
 

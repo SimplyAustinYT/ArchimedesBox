@@ -27,6 +27,7 @@ int abox_autoboot = 1;
 int abox_autoboot_active = 0;
 int abox_boot_ff_ms = ABOX_DEFAULT_BOOT_FF_MS;
 volatile int abox_turbo_ms = 0;
+int abox_experimental_jfd = 0;
 
 /* ---------------------------------------------------------------- profiles */
 
@@ -155,7 +156,36 @@ int abox_is_game_file(const char *path)
 		if (!strcmp(ext, game_extensions[c]))
 			return 1;
 	}
+	if (abox_experimental_jfd && !strcmp(ext, "jfd"))
+		return 1;
 	return 0;
+}
+
+int abox_is_launchable_file(const char *path)
+{
+	return abox_is_game_file(path) || (abox_is_zip_file(path) && abox_zip_contains_game(path));
+}
+
+/*Returns 0 and the path of the first game disc image in dir, if any.*/
+static int find_game_in_dir(const char *dir, char *out, size_t out_size)
+{
+	DIR *d = opendir(dir);
+	struct dirent *e;
+	int found = -1;
+
+	if (!d)
+		return -1;
+	while ((e = readdir(d)) != NULL)
+	{
+		if (e->d_name[0] != '.' && abox_is_game_file(e->d_name))
+		{
+			snprintf(out, out_size, "%s%c%s", dir, ABOX_SEP, e->d_name);
+			found = 0;
+			break;
+		}
+	}
+	closedir(d);
+	return found;
 }
 
 int abox_file_exists(const char *path)
@@ -346,7 +376,7 @@ static void safe_folder_name(const char *in, char *out, size_t out_size)
 	for (c = 0; in[c] && o + 1 < out_size && o < 60; c++)
 	{
 		unsigned char ch = (unsigned char)in[c];
-		out[o++] = (isalnum(ch) || ch == ' ' || ch == '-' || ch == '_' || ch == '.' || ch >= 0x80) ? (char)ch : '_';
+		out[o++] = (isalnum(ch) || ch >= 0x80 || strchr(" -_.()[],&+'!", ch)) ? (char)ch : '_';
 	}
 	while (o && (out[o - 1] == ' ' || out[o - 1] == '.')) /*Windows dislikes these at the end*/
 		o--;
@@ -375,6 +405,14 @@ int abox_prepare_save_disc(const char *game_path, char *out, size_t out_size,
 	{
 		snprintf(err, err_size, "Could not create the save folder:\n%s\nCheck that the %s folder is not read-only.", dir, ABOX_NAME);
 		return -1;
+	}
+
+	if (abox_is_zip_file(game_path))
+	{
+		/*Unzip on first launch; afterwards reuse the unzipped copy (it holds the saves)*/
+		if (find_game_in_dir(dir, out, out_size) == 0)
+			return 0;
+		return abox_zip_extract_game(game_path, dir, out, out_size, err, err_size);
 	}
 
 	file_name = last_sep(game_path);
@@ -503,7 +541,8 @@ static int scan_dir(const char *dir, abox_game_list_t *list, int depth)
 			continue;
 		if (abox_dir_exists(path))
 			added += scan_dir(path, list, depth + 1);
-		else if (abox_is_game_file(path) && !list_add(list, path))
+		else if ((abox_is_game_file(path) || (abox_is_zip_file(path) && abox_zip_contains_game(path))) &&
+			 !list_add(list, path))
 			added++;
 	}
 	closedir(d);

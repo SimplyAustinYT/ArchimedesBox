@@ -116,6 +116,9 @@ static void test_user_dir_and_saves(void)
 	CHECK(file_contains(save, "disc with a saved game"));
 	CHECK(file_contains("test_tmp/Fire_and_Ice.adf", "original disc")); /*original untouched*/
 	CHECK(abox_prepare_save_disc("test_tmp/nope.adf", save, sizeof(save), err, sizeof(err)) == -1);
+	CHECK(write_file("test_tmp/Zarch (1987)(Superior) [a].adf", "x") == 0);
+	CHECK(abox_prepare_save_disc("test_tmp/Zarch (1987)(Superior) [a].adf", save, sizeof(save), err, sizeof(err)) == 0);
+	CHECK(strstr(save, "Zarch (1987)(Superior) [a]-") != NULL);
 }
 
 static void test_library(void)
@@ -242,6 +245,60 @@ static void test_autoboot(void)
 	CHECK(!abox_turbo_active());
 }
 
+static void test_zip(void)
+{
+	char out[ABOX_PATH_MAX], err[512], save[ABOX_PATH_MAX];
+	uint8_t buf[256];
+
+	CHECK(abox_is_zip_file("Game.ZIP"));
+	CHECK(!abox_is_zip_file("Game.adf"));
+	CHECK(abox_zip_contains_game("fixtures/stored.zip"));
+	CHECK(abox_zip_contains_game("fixtures/deflated.zip"));
+	CHECK(!abox_zip_contains_game("fixtures/nogame.zip"));
+	CHECK(!abox_zip_contains_game("fixtures/missing.zip"));
+	CHECK(abox_is_launchable_file("fixtures/deflated.zip"));
+	CHECK(!abox_is_launchable_file("fixtures/nogame.zip"));
+
+	CHECK(abox_mkdir_p("test_tmp/unzip") == 0);
+	CHECK(abox_zip_extract_game("fixtures/stored.zip", "test_tmp/unzip", out, sizeof(out), err, sizeof(err)) == 0);
+	CHECK(strstr(out, "Game.adf") != NULL);
+	CHECK(read_bytes(out, buf, 256) == 0 && buf[0] == 0 && buf[255] == 255);
+
+	/*Deflated, inside a folder, two discs: "Disc 1" is chosen*/
+	CHECK(abox_zip_extract_game("fixtures/deflated.zip", "test_tmp/unzip/", out, sizeof(out), err, sizeof(err)) == 0);
+	CHECK(strstr(out, "Disc 1.adf") != NULL);
+	CHECK(strstr(out, "Game Folder") == NULL); /*folders inside the zip are dropped*/
+	CHECK(read_bytes(out, buf, 256) == 0 && buf[10] == 10);
+
+	/*A name trying to escape the folder is reduced to its bare file name*/
+	CHECK(abox_zip_extract_game("fixtures/slip.zip", "test_tmp/unzip", out, sizeof(out), err, sizeof(err)) == 0);
+	CHECK(strstr(out, "..") == NULL);
+	CHECK(abox_file_exists("test_tmp/unzip/escape.adf"));
+
+	CHECK(abox_zip_extract_game("fixtures/nogame.zip", "test_tmp/unzip", out, sizeof(out), err, sizeof(err)) == -1);
+	CHECK(abox_zip_extract_game("fixtures/corrupt.zip", "test_tmp/unzip/c", out, sizeof(out), err, sizeof(err)) == -1);
+
+	/*Save copies: a zip is unzipped into its save folder once, then reused*/
+	CHECK(abox_prepare_save_disc("fixtures/deflated.zip", save, sizeof(save), err, sizeof(err)) == 0);
+	CHECK(strstr(save, "deflated-") != NULL && strstr(save, "Disc 1.adf") != NULL);
+	CHECK(write_file(save, "saved progress") == 0);
+	CHECK(abox_prepare_save_disc("fixtures/deflated.zip", save, sizeof(save), err, sizeof(err)) == 0);
+	CHECK(file_contains(save, "saved progress"));
+
+	/*The library lists zips that hold a game*/
+	{
+		abox_game_list_t list = {0};
+		CHECK(abox_scan_folder("fixtures", &list) == 4); /*stored, deflated, slip, corrupt*/
+		abox_game_list_free(&list);
+	}
+
+	/*JFD only when opted in*/
+	CHECK(!abox_is_game_file("x.jfd"));
+	abox_experimental_jfd = 1;
+	CHECK(abox_is_game_file("x.jfd"));
+	abox_experimental_jfd = 0;
+}
+
 static void test_write_config(void)
 {
 	char err[512];
@@ -277,6 +334,7 @@ int main(void)
 	test_user_dir_and_saves();
 	test_library();
 	test_autoboot();
+	test_zip();
 	test_write_config();
 	if (failures)
 	{

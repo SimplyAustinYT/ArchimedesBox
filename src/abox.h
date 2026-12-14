@@ -124,6 +124,21 @@ void abox_turbo_tick(void);
 void abox_get_program_dir(const char *argv0, char *dir, size_t size);
 
 int abox_is_game_file(const char *path);  /*1 if the extension is a supported disc image*/
+/*1 for a disc image, or a .zip that contains one*/
+int abox_is_launchable_file(const char *path);
+/*Opt-in: also accept JASPP .jfd discs, using Arculator's preliminary JFD
+  loader (disabled upstream). Set by --experimental-jfd.*/
+extern int abox_experimental_jfd;
+
+/* --------------------------------------------------------------------- zip */
+
+int abox_is_zip_file(const char *path);
+int abox_zip_contains_game(const char *zip_path);
+/*Extracts the game disc image from a zip (the supported image whose name
+  sorts first) into dest_dir. Returns 0 and the extracted file's path, or
+  -1 with a user-facing message.*/
+int abox_zip_extract_game(const char *zip_path, const char *dest_dir, char *out, size_t out_size,
+			  char *err, size_t err_size);
 int abox_file_exists(const char *path);   /*1 for an existing regular file*/
 int abox_dir_exists(const char *path);    /*1 for an existing directory*/
 int abox_mkdir_p(const char *path);       /*Create a directory and its parents; 0 on success*/
@@ -149,7 +164,8 @@ void abox_user_path(char *out, size_t out_size, const char *rel);
 
 /*Games write their saves back to the floppy image. To keep the user's
   original files untouched, each game runs from a copy in
-  user/saves/<title>-<crc>/, made on first launch. Returns 0 and the copy's
+  user/saves/<title>-<crc>/, made on first launch (for a .zip, the game is
+  unzipped there). Returns 0 and the copy's
   path, or -1 with a user-facing message.*/
 int abox_prepare_save_disc(const char *game_path, char *out, size_t out_size,
 			   char *err, size_t err_size);

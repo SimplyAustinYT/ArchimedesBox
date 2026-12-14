@@ -186,9 +186,9 @@ void GameLibraryDialog::ShowGames()
 
 	if (!folder_count)
 		status->SetLabel("No game folders yet. Click \"Add folder...\" and choose a folder containing "
-				 "Archimedes disc images (.adf, .apd, .hfe, .scp).");
+				 "Archimedes disc images (.adf, .apd, .hfe, .scp, or zipped).");
 	else if (!games.count)
-		status->SetLabel(wxString::Format("No games found in your %d folder(s). Supported files: .adf, .adl, .apd, .hfe, .scp, .fdi.", folder_count));
+		status->SetLabel(wxString::Format("No games found in your %d folder(s). Supported files: .adf, .adl, .apd, .hfe, .scp, .fdi, or a .zip holding one.", folder_count));
 	else
 	{
 		wxString label = wxString::Format("%d game(s) in %d folder(s)", games.count, folder_count);
