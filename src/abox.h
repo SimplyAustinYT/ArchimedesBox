@@ -11,6 +11,7 @@
 
 #include <stddef.h>
 #include <stdint.h>
+#include <stdio.h>
 
 #ifdef __cplusplus
 extern "C" {
@@ -253,6 +254,11 @@ int abox_rom_data_valid(const uint8_t *data, size_t size);
 const char *abox_rom_detect_set(const uint8_t *data, size_t size);
 /*Offset of the 8x8 system font (characters 32-127) in a ROM, or -1.*/
 long abox_rom_find_system_font(const uint8_t *rom, size_t size);
+
+/* -------------------------------------------------------------- portability */
+
+/*Logs and dumps go to user/logs/ next to the program (see abox.c).*/
+FILE *abox_fopen_log(const char *name, const char *mode);
 
 /* ------------------------------------------------------------- file helpers */
 

@@ -1244,3 +1244,24 @@ void abox_turbo_tick(void)
 	else if (disc_motor_on && fast_load_budget_ms > 0)
 		fast_load_budget_ms -= 10;
 }
+
+/* -------------------------------------------------------------- portability */
+
+/*Opens a log or dump file inside the program's own folder (user/logs/),
+  never the current directory: front ends often start emulators from their
+  own folder, and Archimedes' Box keeps everything next to the program.*/
+FILE *abox_fopen_log(const char *name, const char *mode)
+{
+	char path[ABOX_PATH_MAX];
+
+	if (user_dir[0])
+	{
+		abox_user_path(path, sizeof(path), "logs");
+		abox_mkdir_p(path);
+		snprintf(path + strlen(path), sizeof(path) - strlen(path), "%c%s", ABOX_SEP, name);
+	}
+	else
+		snprintf(path, sizeof(path), "%s", name);
+	return fopen(path, mode);
+}
+

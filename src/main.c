@@ -90,7 +90,7 @@ void rpclog(const char *format, ...)
 
    if (!rlog)
    {
-	   rlog=fopen("arclog.txt","wt");
+	   rlog=abox_fopen_log("arclog.txt","wt");
 	   if (!rlog)
 	   {
 		   perror("fopen");
@@ -114,7 +114,7 @@ void fatal(const char *format, ...)
 {
    char buf[1024];
 
-   if (!rlog) rlog=fopen("arclog.txt","wt");
+   if (!rlog) rlog=abox_fopen_log("arclog.txt","wt");
 
    va_list ap;
    va_start(ap, format);
@@ -132,7 +132,7 @@ void error(const char *format, ...)
 {
    char buf[1024];
 
-   if (!rlog) rlog=fopen("arclog.txt","wt");
+   if (!rlog) rlog=abox_fopen_log("arclog.txt","wt");
 
    va_list ap;
    va_start(ap, format);

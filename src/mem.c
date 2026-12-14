@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "arc.h"
+#include "abox.h"
 #include "arm.h"
 #include "82c711.h"
 #include "82c711_fdc.h"
@@ -248,7 +249,7 @@ uint8_t readmemfb(uint32_t a)
 //        if (((a)&~3)==0x2D8D0)
 /*        if (a==0x7DC)
 	{
-		if (!olog) olog=fopen("olog.txt","wt");
+		if (!olog) olog=abox_fopen_log("olog.txt","wt");
 		sprintf(err2,"Read byte %08X %07X\n",a,PC);
 		fputs(err2,olog);
 		return mempointb[((a)>>15)&0x7FF][((a)&0x7FFF)];
@@ -382,7 +383,7 @@ uint32_t readmemfl(uint32_t a)
 //        uint32_t temp;
 /*        if (a==0x7DC)
 	{
-		if (!olog) olog=fopen("olog.txt","wt");
+		if (!olog) olog=abox_fopen_log("olog.txt","wt");
 		sprintf(err2,"Read word %08X %07X\n",a,PC);
 		fputs(err2,olog);
 		return mempointb[((a)>>15)&0x7FF][((a)&0x7FFF)];

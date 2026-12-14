@@ -105,6 +105,12 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
   library's status line says when a ROM is still needed.
 
 ### Changed
+- **Fully portable**: the emulator log (`arclog.txt`) and crash dump
+  (`modules.dmp`) now go to `user\logs\` instead of the folder the program
+  was started from (a front end's folder, for example), and the user folder
+  is set up before anything else runs. Checked by starting it from another
+  folder with an empty home folder: nothing is written outside the program
+  folder.
 - Fullscreen is now the default, and the library's choices are remembered
   between runs in `user\settings.cfg`.
 - No start-up popup about missing ROMs. The library shows the ROM status, and

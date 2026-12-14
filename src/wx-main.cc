@@ -73,6 +73,18 @@ int main(int argc, char **argv)
 	  alone (often relative) is not reliable.*/
 	abox_get_program_dir(argv[0], exname, 512);
 
+	/*Everything Archimedes' Box writes stays in the user folder next to the
+	  program (portable: nothing in AppData, the registry or the folder a
+	  front end starts us from), so set it up first.*/
+	if (abox_init_user_dir(exname))
+	{
+		AboxShowError(wxString::Format("Could not create the user data folder:\n%s\n"
+			"Move %s out of a protected folder such as Program Files.",
+			abox_user_dir(), wxString::FromUTF8(ABOX_NAME)));
+		return -1;
+	}
+
+
 	for (c = 1; c < argc; c++)
 	{
 		if (!strcmp(argv[c], "--help") || !strcmp(argv[c], "-h") || !strcmp(argv[c], "--list-profiles"))
@@ -139,14 +151,6 @@ int main(int argc, char **argv)
 		}
 		else if (!target)
 			target = argv[c];
-	}
-
-	if (abox_init_user_dir(exname))
-	{
-		AboxShowError(wxString::Format("Could not create the user data folder:\n%s\n"
-			"Move %s out of a protected folder such as Program Files.",
-			abox_user_dir(), wxString::FromUTF8(ABOX_NAME)));
-		return -1;
 	}
 
 	/*Saved settings (user/settings.cfg), then command-line overrides*/

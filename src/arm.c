@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "arc.h"
+#include "abox.h"
 #include "arm.h"
 #include "cp15.h"
 #include "debugger.h"
@@ -739,7 +740,7 @@ void dumpregs()
 
 	memmode = MEMMODE_SUPER;
 
-	f=fopen("modules.dmp","wb");
+	f=abox_fopen_log("modules.dmp","wb");
 	for (c=0x0000;c<0x100000;c+=4)
 	{
 		l=readmeml(c+0x1800000);

@@ -13,6 +13,7 @@ and you have everything. The program, ROMs and your games stay separate.
 | `user\hostfs\` | The emulated machine's HostFS drive. Holds the generated `!Boot` that starts games, and anything a game or you save there. |
 | `user\configs\` | Settings generated for the last game launch. Rebuilt every launch; nothing to back up. |
 | `user\library.cfg` | The game folders shown in the library. |
+| `user\logs\` | Emulator log and crash dump (`arclog.txt`, `modules.dmp`), for bug reports. Safe to delete. |
 | `user\settings.cfg` | Library choices: machine, fullscreen, screen shape, monitor, smoothing, auto-start, fast loading. |
 | `user\controls\` | Controller layouts: `default.cfg` for every game, and `<game>-<CRC>.cfg` for games with their own. Back these up. |
 | `user\gamedb-choices.cfg` | Which game each disc is, where you chose it in Controls. |
@@ -67,3 +68,17 @@ So several people can share one installation, `user\` will become one
 profile among several (`users\<name>\`), each with its own saves and
 settings, and each backed up the same way. Until then everything is in
 `user\`.
+
+## Portable
+
+Archimedes' Box is fully portable: everything it writes goes in `user\`
+(and `roms\` when it installs a ROM) next to the program. Nothing goes in
+AppData, the registry, Documents, or the folder a front end starts it from.
+Copy the whole folder to another PC, a USB stick or a NAS and it carries on
+with your saves, settings and controls. Keep it somewhere you can write to
+(not `C:\Program Files`).
+
+The only things outside the folder are Windows' own, not ours: the
+graphics driver's shader cache, and the file dialog remembering the last
+folder you browsed to.
+
