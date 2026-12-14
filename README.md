@@ -42,10 +42,12 @@ See [docs/FRONTENDS.md](docs/FRONTENDS.md) for step-by-step setups.
 - **One click to play,** windowed or fullscreen, on a choice of machines (A3000, A3010, A5000…)
 - **Games start by themselves:** no RISC OS desktop or icon clicking, with a fast-forward past start-up
 - **Zipped games** play directly
+- **ROMs install themselves:** pick or drop your ROM (even still in its
+  .zip/.7z/.rar) and it's identified and filed for you
 - **Front-end friendly:** simple command line; quits when the game closes
 - **Your files stay untouched:** each game runs from its own copy, so saves
   live in one backup-friendly `user\` folder ([details](docs/USER-DATA.md))
-- **Planned:** automatic ROM import, controller
+- **Planned:** controller
   setup, CRT shaders, a controller-only menu, a LaunchBox plugin, and backups to
   three places (local, cloud, your own folder)
 
@@ -75,4 +77,5 @@ v2.0**, the same licence as Arculator (see [COPYING](COPYING)).
   Archimedes' Box is an independent fork developed with AI assistance, so
   **its changes must not be submitted upstream to Arculator**.
   See [CONTRIBUTING.md](CONTRIBUTING.md).
+- Archives are read with **zlib** and **libarchive** (BSD licence).
 - The icon is original artwork made for this project (GPL v2, see `assets/`).

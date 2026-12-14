@@ -1,5 +1,6 @@
 /*Archimedes' Box - preparing a game launch (shared by the command line and
   the game library). Licensed under GPL v2.0, see COPYING.*/
+#include <vector>
 #include <wx/dir.h>
 #include <wx/filename.h>
 #include <wx/utils.h>
@@ -21,25 +22,19 @@ void AboxShowError(const wxString &message, wxWindow *parent)
   where to put the ROM files.*/
 static bool CheckRoms(const abox_profile_t *profile, wxWindow *parent)
 {
-	int c;
+	wxString report = AboxRefreshRoms(); /*picks up ROMs added since the library opened*/
 
-	if (rom_establish_availability() == 0)
-	{
-		for (c = 0; c < ROM_MAX; c++)
-		{
-			if (!strcmp(config_get_romset_name(c), profile->rom_set))
-			{
-				if (romset_available_mask & (1 << c))
-					return true;
-				break;
-			}
-		}
-	}
+	if (AboxRomsInstalled(profile))
+		return true;
 
+	wxString problem;
+	if (!report.empty())
+		problem = report + "\n\n";
 	wxChar sep = wxFileName::GetPathSeparator();
-	int answer = wxMessageBox(wxString::Format(
+	int answer = wxMessageBox(problem + wxString::Format(
 		"This game needs the %s ROM, which isn't installed yet.\n\n"
-		"Put the ROM file(s) in this folder:\n%sroms%c%s%c\n\n"
+		"Put the ROM file(s) - or the .zip/.7z they came in - in this folder:\n%sroms%c%s%c\n"
+		"(or use \"Add ROM...\" in the library)\n\n"
 		"%s does not include RISC OS ROMs; use ROM files you own.\n\n"
 		"Open that folder now?",
 		profile->rom_set, exname, sep, profile->rom_set, sep, wxString::FromUTF8(ABOX_NAME)),
@@ -55,22 +50,60 @@ static wxString RomFolder(const abox_profile_t *profile)
 	return wxString(exname) + "roms" + sep + wxString(profile->rom_set);
 }
 
+static int RomSetIndex(const char *name)
+{
+	for (int c = 0; c < ROM_MAX; c++)
+		if (!strcmp(config_get_romset_name(c), name))
+			return c;
+	return -1;
+}
+
+static wxString pending_rom_report;
+
+wxString AboxRefreshRoms()
+{
+	char report[4096];
+
+	abox_rom_import_folder(exname, report, sizeof(report));
+	romset_available_mask = 0;
+	rom_establish_availability();
+	wxString r = wxString(report).Trim();
+	if (!r.empty())
+		pending_rom_report = r;
+	return r;
+}
+
+wxString AboxTakeRomReport()
+{
+	wxString r = pending_rom_report;
+	pending_rom_report.clear();
+	return r;
+}
+
+wxString AboxImportRomFiles(const wxArrayString &paths, int *installed)
+{
+	char report[4096];
+	std::vector<wxCharBuffer> bufs;
+	std::vector<const char *> ptrs;
+
+	for (size_t c = 0; c < paths.size(); c++)
+		bufs.push_back(paths[c].mb_str());
+	for (size_t c = 0; c < bufs.size(); c++)
+		ptrs.push_back(bufs[c].data());
+	int n = abox_rom_import_files(exname, ptrs.data(), (int)ptrs.size(), report, sizeof(report));
+	if (installed)
+		*installed = n;
+	romset_available_mask = 0;
+	rom_establish_availability();
+	return wxString(report).Trim();
+}
+
 bool AboxRomsInstalled(const abox_profile_t *profile)
 {
 	if (!profile)
 		return false;
-	if (!wxDirExists(RomFolder(profile)))
-		return false;
-	wxDir dir(RomFolder(profile));
-	if (!dir.IsOpened())
-		return false;
-	wxString name;
-	for (bool more = dir.GetFirst(&name, wxEmptyString, wxDIR_FILES); more; more = dir.GetNext(&name))
-	{
-		if (!name.Lower().EndsWith(".txt"))
-			return true;
-	}
-	return false;
+	int set = RomSetIndex(profile->rom_set);
+	return set >= 0 && (romset_available_mask & (1 << set));
 }
 
 void AboxOpenRomFolder(const abox_profile_t *profile)
@@ -129,7 +162,7 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 	abox_autoboot_active = 0;
 	if (abox_autoboot && abox_profile_can_autoboot(profile))
 	{
-		if (abox_prepare_autoboot(profile, exname, err, sizeof(err)) == 0)
+		if (abox_prepare_autoboot(profile, exname, save_path, err, sizeof(err)) == 0)
 			abox_autoboot_active = 1;
 		else
 			rpclog("Archimedes' Box: auto-boot not set up: %s\n", err);

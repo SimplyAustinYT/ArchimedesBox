@@ -938,8 +938,134 @@ static int read_cmos_file(const char *path, uint8_t cmos[256])
 	return n == 256 ? 0 : -1;
 }
 
+/* Choosing what auto-boot runs. "filer_run adfs::0.$.!*" (the Archimedes
+   Live method) runs whichever "!" object sorts first, which on some discs is
+   a text file ("!ReadMe") rather than the game. Instead we read the floppy's
+   root directory ourselves and pick: the disc's !Boot; else its first
+   application (a "!" directory), skipping RISC OS resource folders like
+   !System; else the first program file. */
+
+typedef struct adf_entry_t
+{
+	char name[11];
+	int is_dir;
+	int type; /*RISC OS filetype, or -1 if untyped*/
+} adf_entry_t;
+
+static int read_adf_dir(const uint8_t *d, size_t size, size_t base, int old_format, adf_entry_t *out, int max)
+{
+	int n = 0, i;
+
+	if (base + 2048 > size)
+		return -1;
+	if (memcmp(d + base + 1, "Hugo", 4) && memcmp(d + base + 1, "Nick", 4))
+		return -1;
+	for (i = 0; i < 77 && n < max; i++)
+	{
+		const uint8_t *e = d + base + 5 + i * 26;
+		uint32_t load;
+		int c;
+
+		if (e + 26 > d + size || e[0] == 0)
+			break;
+		for (c = 0; c < 10; c++)
+		{
+			uint8_t ch = e[c] & 0x7f;
+			if (ch < 0x21)
+				break;
+			out[n].name[c] = (char)ch;
+		}
+		out[n].name[c] = 0;
+		if (!c)
+			continue;
+		load = e[10] | (e[11] << 8) | (e[12] << 16) | ((uint32_t)e[13] << 24);
+		out[n].type = (load & 0xfff00000u) == 0xfff00000u ? (int)((load >> 8) & 0xfff) : -1;
+		/*Old (L-format) directories keep the attributes in the top bits of
+		  the name; later ones in byte 25 (bit 3 = directory).*/
+		out[n].is_dir = old_format ? (e[3] & 0x80) != 0 : (e[25] & 0x08) != 0;
+		n++;
+	}
+	return n;
+}
+
+static int name_ieq(const char *a, const char *b)
+{
+	for (; *a && *b; a++, b++)
+		if (tolower((unsigned char)*a) != tolower((unsigned char)*b))
+			return 0;
+	return !*a && !*b;
+}
+
+int abox_adf_choose_boot(const uint8_t *d, size_t size, char *name, size_t name_size)
+{
+	static const char *const skip[] = { "!System", "!SysMerge", "!Scrap", "!Fonts", "!Boot", "!Help", "!Configure", NULL };
+	adf_entry_t e[77];
+	int n = -1, c, k;
+
+	/*Root directory: E/F-format floppies at 0x800, D-format at 0x400,
+	  L-format (old directories) at 0x200.*/
+	n = read_adf_dir(d, size, 0x800, 0, e, 77);
+	if (n < 0)
+		n = read_adf_dir(d, size, 0x400, 0, e, 77);
+	if (n < 0)
+		n = read_adf_dir(d, size, 0x200, 1, e, 77);
+	if (n < 0)
+		return -1;
+
+	for (c = 0; c < n; c++) /*1. the disc's own !Boot*/
+		if (name_ieq(e[c].name, "!Boot"))
+			goto found;
+	for (c = 0; c < n; c++) /*2. the first application*/
+	{
+		if (!e[c].is_dir || e[c].name[0] != '!')
+			continue;
+		for (k = 0; skip[k] && !name_ieq(e[c].name, skip[k]); k++)
+			;
+		if (!skip[k])
+			goto found;
+	}
+	for (c = 0; c < n; c++) /*3. a program: Obey, BASIC, Absolute, Utility*/
+		if (!e[c].is_dir && (e[c].type == 0xfeb || e[c].type == 0xffb || e[c].type == 0xff8 || e[c].type == 0xffc))
+			goto found;
+	return 0;
+found:
+	snprintf(name, name_size, "%s", e[c].name);
+	return 1;
+}
+
+static int has_ext(const char *path, const char *ext)
+{
+	const char *dot = strrchr(path, '.'), *slash = last_sep(path);
+	return dot && (!slash || dot > slash) && name_ieq(dot + 1, ext);
+}
+
+/*Builds the auto-boot command for a disc image file.*/
+void abox_autoboot_command(const char *disc_path, char *cmd, size_t size)
+{
+	char name[16];
+	int r = -1;
+
+	if (disc_path && (has_ext(disc_path, "adf") || has_ext(disc_path, "adl")))
+	{
+		FILE *f = fopen(disc_path, "rb");
+		if (f)
+		{
+			static uint8_t buf[0x3000];
+			size_t got = fread(buf, 1, sizeof(buf), f);
+			fclose(f);
+			r = abox_adf_choose_boot(buf, got, name, sizeof(name));
+		}
+	}
+	if (r == 1)
+		snprintf(cmd, size, "desktop filer_run adfs::0.$.%s", name);
+	else if (r == 0)
+		snprintf(cmd, size, "desktop filer_opendir adfs::0.$"); /*nothing to run: show the disc*/
+	else
+		snprintf(cmd, size, "%s", ABOX_BOOT_COMMAND); /*other formats: first "!" object*/
+}
+
 int abox_prepare_autoboot(const abox_profile_t *profile, const char *program_dir,
-			  char *err, size_t err_size)
+			  const char *disc_path, char *err, size_t err_size)
 {
 	const char *set = abox_cmos_set_name(profile);
 	char rel[160], path[ABOX_PATH_MAX];
@@ -996,7 +1122,12 @@ int abox_prepare_autoboot(const abox_profile_t *profile, const char *program_dir
 		snprintf(err, err_size, "Could not write the auto-start file:\n%s", path);
 		return -1;
 	}
-	fprintf(f, "%s\n", ABOX_BOOT_COMMAND); /*RISC OS line ending: LF*/
+	{
+		char cmd[64];
+		abox_autoboot_command(disc_path, cmd, sizeof(cmd));
+		/*RISC OS line endings are LF; "|" starts a comment in Obey files*/
+		fprintf(f, "%s\n%s\n", ABOX_BOOT_MARKER, cmd);
+	}
 	if (fclose(f))
 	{
 		snprintf(err, err_size, "Could not write the auto-start file:\n%s", path);
@@ -1018,7 +1149,8 @@ void abox_remove_autoboot_file(void)
 	n = fread(buf, 1, sizeof(buf) - 1, f);
 	fclose(f);
 	buf[n] = 0;
-	if (!strncmp(buf, ABOX_BOOT_COMMAND, strlen(ABOX_BOOT_COMMAND)))
+	if (!strncmp(buf, ABOX_BOOT_MARKER, strlen(ABOX_BOOT_MARKER)) ||
+	    !strncmp(buf, ABOX_BOOT_COMMAND, strlen(ABOX_BOOT_COMMAND))) /*0.2.0-dev builds*/
 		remove(path);
 }
 

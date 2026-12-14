@@ -16,7 +16,7 @@ Windows build is uploaded as a downloadable artifact.
    pacman -S --needed git make autoconf automake libtool \
      mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-make mingw-w64-ucrt-x86_64-pkgconf \
      mingw-w64-ucrt-x86_64-SDL2 mingw-w64-ucrt-x86_64-wxwidgets3.2-msw \
-     mingw-w64-ucrt-x86_64-zlib
+     mingw-w64-ucrt-x86_64-zlib mingw-w64-ucrt-x86_64-libarchive
    ```
 
 3. Build:
@@ -44,7 +44,7 @@ path; the MSYS2 route above is the supported one.
 
 ```sh
 sudo apt install build-essential autoconf automake libtool pkg-config \
-  libsdl2-dev libwxgtk3.2-dev zlib1g-dev libasound2-dev
+  libsdl2-dev libwxgtk3.2-dev zlib1g-dev libarchive-dev libasound2-dev
 autoreconf -fi
 ./configure --enable-release-build
 make -j$(nproc)

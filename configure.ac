@@ -69,6 +69,11 @@ else
 fi
 AM_CONDITIONAL(RELEASE_BUILD, [test "$enable_release_build" = "yes"])
 
+AC_MSG_CHECKING([for libarchive])
+AC_CHECK_LIB(archive, archive_read_new, [], \
+          [echo "You need to install libarchive (libarchive-dev, or mingw-w64-ucrt-x86_64-libarchive on MSYS2)."
+           exit -1])
+
 AC_MSG_CHECKING([for libz])
 AC_CHECK_LIB(z, inflateEnd, [], \
           [echo "You need to install the Zlib library."

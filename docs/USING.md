@@ -20,7 +20,16 @@ automatic builds:
 Archimedes' Box needs the Archimedes operating system ROM, just like a real
 machine. It does not ship with one: use ROM files you own.
 
-Put the ROM file(s) in the folder for that version, next to the program:
+**Easiest:** in the Game Library click **Add ROM...** and pick your ROM:
+the ROM file(s), or the `.zip`, `.7z` or `.rar` they came in. You can also
+drag it onto the library window, or just drop it into the `roms` folder next
+to the program. Archimedes' Box unpacks it, works out which RISC OS version
+it is from the ROM itself, and files it in the right place. Text files in
+the archive are ignored, and an archive found in the `roms` folder is moved
+to `roms\_imported\` afterwards.
+
+If you'd rather do it by hand, the unpacked ROM file(s) go in the folder for
+that version:
 
 | Folder | Operating system | Used by machines |
 |---|---|---|
@@ -28,12 +37,11 @@ Put the ROM file(s) in the folder for that version, next to the program:
 | `roms\riscos200\` | RISC OS 2.00 | A3000 with RISC OS 2 |
 | `roms\arthur120\` | Arthur 1.20 | Archimedes 310 |
 
-The files can have any name. If a ROM is split into several files, they're
-loaded in alphabetical order. If a game needs a ROM you haven't added, you're
-told which folder it goes in, and offered to open it. The **ROM folder...**
-button in the library opens it too, and the library's status line says if
-the selected machine's ROM is still missing. (Planned: drop any ROM file in and it's
-identified and filed automatically.)
+The files can have any name. If a ROM is split into several files (e.g.
+`IC24.ROM` to `IC27.ROM`), they're loaded in alphabetical order. Files that
+aren't a working ROM are not loaded, so you get a clear message rather than
+a black screen. The library's status line says if the selected machine's ROM
+is missing, and **ROM folder** opens the folder.
 
 ## 2. Build your library
 
@@ -69,8 +77,12 @@ it holds several discs, the one whose name sorts first ("Disc 1") is used.
   stays selected.
 
 **Starting the game:** with **Start games automatically** ticked (the
-default), the game runs by itself: RISC OS starts, then runs the first `!`
-item on the disc, which is the disc's own `!Boot` or the game. While it starts,
+default), the game runs by itself: RISC OS starts, then runs the game
+on the disc. Archimedes' Box reads the disc's directory and runs its
+own `!Boot` if it has one, otherwise its application (the `!` folder, never
+a readme or `!System`), otherwise its first program file. Some games are
+desktop programs: they put an icon on the icon bar at the bottom right,
+and you click it to play (Chess 3D works this way). While it starts,
 the emulator fast-forwards for a moment so you don't sit through the
 start-up. A **STARTING GAME...** bar at the bottom of the screen shows the
 progress.

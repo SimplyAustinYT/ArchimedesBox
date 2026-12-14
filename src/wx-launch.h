@@ -16,8 +16,18 @@ extern "C"
 bool AboxPrepareLaunch(const wxString &game_path, const abox_profile_t *profile,
 		       abox_launch_mode_t mode, wxWindow *parent = NULL);
 
-/*Quick check (no ROM data read) that the profile's ROM folder holds a ROM
-  file, for the library's status line.*/
+/*Installs any ROM archives/files waiting in the roms folder (see
+  abox_rom.c) and re-checks which ROMs are available. Returns what happened
+  (empty if nothing changed).*/
+wxString AboxRefreshRoms();
+/*The latest non-empty AboxRefreshRoms result, once (for the library's
+  status line), then empty.*/
+wxString AboxTakeRomReport();
+/*Installs ROMs from files the player picked or dropped. Returns a message.*/
+wxString AboxImportRomFiles(const wxArrayString &paths, int *installed = NULL);
+
+/*True if the profile's ROM set is installed and valid (uses the result of
+  the last AboxRefreshRoms / rom_establish_availability).*/
 bool AboxRomsInstalled(const abox_profile_t *profile);
 /*Creates roms/<set>/ if needed and opens it in the file manager.*/
 void AboxOpenRomFolder(const abox_profile_t *profile);

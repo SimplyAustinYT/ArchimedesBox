@@ -6,6 +6,20 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 ## [Unreleased] - 0.2.0-dev
 
 ### Added
+- **Automatic ROM installation**: ROMs still inside a `.zip`, `.7z` or `.rar`
+  (or loose chip files such as `IC24.ROM`...`IC27.ROM`) are unpacked,
+  identified from the version string in the ROM, and filed in the right
+  `roms\<version>\` folder. It happens at start-up and before each launch
+  for anything put in the `roms` folder (including an archive left inside
+  `roms\riscos311\`), and with the library's new **Add ROM...** button or
+  by dragging files onto the library. Used archives move to
+  `roms\_imported\`. Uses libarchive (BSD licence).
+- **Drag and drop on the library**: drop ROMs to install them, or game
+  folders/games to add them to the library.
+- **Smarter auto-start**: Archimedes' Box reads the floppy's root directory
+  (ADFS L, D and E formats) and runs the disc's `!Boot`, else its
+  application, else its first program, instead of the first `!` item (which
+  on some discs is a readme, so Edit opened instead of the game).
 - **Renamed to Archimedes' Box** (`ArchimedesBox.exe`), with a new icon (a
   14-piece square on a 12×12 grid, after Archimedes' Stomachion puzzle)
   embedded in the Windows program along with version information.
@@ -66,6 +80,11 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
   Windows (e.g. "Zarch (1987)(Superior)").
 
 ### Fixed
+- **Black screen when the ROM was still in its archive**: Arculator loaded
+  every file in the ROM folder as ROM data, including a `.7z`. The ROM
+  loader now skips archives, text files, `Thumbs.db`, `desktop.ini` and
+  hidden files, and refuses data that doesn't start like an ARM ROM, so a
+  bad ROM gives a clear message instead of a black screen.
 - Windows package: `SDL3.dll` was missing, so the program stopped with
   "Failed loading SDL3 library" and error 0xc0000142. MSYS2's SDL2 is
   sdl2-compat, which loads SDL3 at run time where `ldd` can't see it. The

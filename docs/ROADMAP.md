@@ -42,7 +42,9 @@ Legend: ✅ done · 🔨 in progress · ⬜ not started
 
 ## Milestone 2: Zero-effort setup ⬜
 
-- ⬜ ROM import: drop any file or folder in; ROMs are identified by checksum and filed
+- ✅ ROM import: ROM files or .zip/.7z/.rar archives picked, dropped on the library
+  or put in `roms\` are unpacked, identified from the ROM's version string and filed
+- ⬜ ROM identification by checksum (to tell apart A500/variant ROM sets)
 - ⬜ ROM status screen (installed, missing, which games need what)
 - ⬜ Game recognition using TOSEC checksum lists: proper titles and the right
   machine and controls for each game, with user overrides

@@ -1,3 +1,4 @@
+#include <stdint.h>
 /*Unit tests for src/abox.c - build and run with: make -C tests check
   Files are created under tests/test_tmp/, which "make clean" removes.*/
 #include <stdio.h>
@@ -217,12 +218,13 @@ static void test_autoboot(void)
 	}
 
 	/*prepare_autoboot reads the program's default CMOS (program dir "../")*/
-	CHECK(abox_prepare_autoboot(a3000, "../", err, sizeof(err)) == 0);
+	CHECK(abox_prepare_autoboot(a3000, "../", NULL, err, sizeof(err)) == 0);
 	abox_user_path(path, sizeof(path), "cmos/a3000-autoboot.riscos3_old.cmos.bin");
 	CHECK(read_bytes(path, cmos, 256) == 0);
 	CHECK(cmos[69] == 153 && (cmos[80] & 0x10) && abox_cmos_checksum(cmos) == cmos[63]);
 	abox_user_path(path, sizeof(path), "hostfs/!Boot,feb");
-	CHECK(file_contains(path, "desktop filer_run adfs::0.$.!*"));
+	CHECK(file_contains(path, "desktop filer_run adfs::0.$.!*")); /*no disc given: fallback*/
+	CHECK(file_contains(path, ABOX_BOOT_MARKER));
 
 	/*A profile's own saved CMOS is used as the base when it exists*/
 	def[abox_cmos_physical(10)] ^= 0x01; /*change an unrelated setting*/
@@ -232,15 +234,15 @@ static void test_autoboot(void)
 		CHECK(f != NULL);
 		if (f) { fwrite(def, 1, 256, f); fclose(f); }
 	}
-	CHECK(abox_prepare_autoboot(a3000, "../", err, sizeof(err)) == 0);
+	CHECK(abox_prepare_autoboot(a3000, "../", NULL, err, sizeof(err)) == 0);
 	abox_user_path(path, sizeof(path), "cmos/a3000-autoboot.riscos3_old.cmos.bin");
 	CHECK(read_bytes(path, cmos, 256) == 0);
 	CHECK(cmos[abox_cmos_physical(10)] == def[abox_cmos_physical(10)]);
 	CHECK(abox_cmos_checksum(cmos) == cmos[63]);
 
 	/*Unsupported OS and missing defaults fail cleanly*/
-	CHECK(abox_prepare_autoboot(abox_profile_find("a310-arthur"), "../", err, sizeof(err)) == -1);
-	CHECK(abox_prepare_autoboot(a5000, "no_such_dir/", err, sizeof(err)) == -1);
+	CHECK(abox_prepare_autoboot(abox_profile_find("a310-arthur"), "../", NULL, err, sizeof(err)) == -1);
+	CHECK(abox_prepare_autoboot(a5000, "no_such_dir/", NULL, err, sizeof(err)) == -1);
 
 	/*Only our own !Boot is removed*/
 	abox_remove_autoboot_file();
@@ -385,6 +387,158 @@ static void test_write_config(void)
 	CHECK(abox_write_launch_config(p, "ok.adf", "no_such_dir/x.cfg", err, sizeof(err)) == -1);
 }
 
+static void test_rom_import(void)
+{
+	char report[2048];
+	const char *prog = "test_tmp/romprog/";
+	uint8_t buf[300000];
+
+	/*Detection and validity on raw data*/
+	memset(buf, 0, sizeof(buf));
+	buf[0] = 0x69; buf[1] = 0x00; buf[2] = 0xe0; buf[3] = 0xea;
+	memcpy(buf + 1000, "RISC OS\t\t3.11 (29 Sep 1992)", 27);
+	CHECK(abox_rom_data_valid(buf, sizeof(buf)));
+	CHECK(!strcmp(abox_rom_detect_set(buf, sizeof(buf)), "riscos311"));
+	memcpy(buf + 1000, "RISC OS 2.00 xxxxxxxxxxxxxxx", 27);
+	CHECK(!strcmp(abox_rom_detect_set(buf, sizeof(buf)), "riscos200"));
+	memset(buf + 1000, 0, 27);
+	CHECK(abox_rom_detect_set(buf, sizeof(buf)) == NULL);
+	CHECK(!abox_rom_data_valid(buf, 1000)); /*too small*/
+	buf[3] = 0x00;
+	CHECK(!abox_rom_data_valid(buf, sizeof(buf))); /*no branch at reset*/
+	buf[0] = '7'; buf[1] = 'z'; buf[2] = 0xbc; buf[3] = 0xaf; /*a 7z archive*/
+	CHECK(!abox_rom_data_valid(buf, sizeof(buf)));
+
+	/*Files the ROM loader skips*/
+	CHECK(abox_rom_is_ignored_file("readme.txt"));
+	CHECK(abox_rom_is_ignored_file("RISC_OS_3.11_ROM_Acorn.7z"));
+	CHECK(abox_rom_is_ignored_file("Thumbs.db"));
+	CHECK(abox_rom_is_ignored_file("desktop.ini"));
+	CHECK(abox_rom_is_ignored_file(".DS_Store"));
+	CHECK(abox_rom_is_ignored_file("_imported"));
+	CHECK(!abox_rom_is_ignored_file("IC24.ROM"));
+	CHECK(!abox_rom_is_ignored_file("ros311"));
+
+	/*The reported case: a .7z put, still packed, in roms/riscos311*/
+	CHECK(abox_mkdir_p("test_tmp/romprog/roms/riscos311") == 0);
+	CHECK(abox_copy_file("fixtures/roms/fake311.7z", "test_tmp/romprog/roms/riscos311/RISC_OS_3.11_ROM_Acorn.7z") == 0);
+	CHECK(abox_rom_import_folder(prog, report, sizeof(report)) == 1);
+	CHECK(strstr(report, "RISC OS 3.11") != NULL);
+	CHECK(abox_file_exists("test_tmp/romprog/roms/riscos311/IC24.ROM"));
+	CHECK(abox_file_exists("test_tmp/romprog/roms/riscos311/IC27.ROM"));
+	CHECK(!abox_file_exists("test_tmp/romprog/roms/riscos311/Abzone.txt"));
+	CHECK(!abox_file_exists("test_tmp/romprog/roms/riscos311/RISC_OS_3.11_ROM_Acorn.7z"));
+	CHECK(abox_file_exists("test_tmp/romprog/roms/_imported/RISC_OS_3.11_ROM_Acorn.7z"));
+	/*Nothing left to do the second time*/
+	CHECK(abox_rom_import_folder(prog, report, sizeof(report)) == 0);
+	CHECK(report[0] == 0);
+
+	/*A zip dropped in roms/ itself is identified and filed by version*/
+	CHECK(abox_copy_file("fixtures/roms/fake310.zip", "test_tmp/romprog/roms/something.zip") == 0);
+	CHECK(abox_rom_import_folder(prog, report, sizeof(report)) == 1);
+	CHECK(abox_file_exists("test_tmp/romprog/roms/riscos310/riscos310.rom"));
+	CHECK(!abox_file_exists("test_tmp/romprog/roms/something.zip"));
+
+	/*A zip of the same ROM again: already installed, no complaint*/
+	CHECK(abox_copy_file("fixtures/roms/fake311.zip", "test_tmp/romprog/roms/again.zip") == 0);
+	CHECK(abox_rom_import_folder(prog, report, sizeof(report)) == 1);
+	CHECK(report[0] == 0);
+
+	/*Junk in a ROM folder is moved out of the way and reported*/
+	CHECK(abox_mkdir_p("test_tmp/romprog/roms/riscos200") == 0);
+	CHECK(abox_copy_file("fixtures/roms/notrom.zip", "test_tmp/romprog/roms/riscos200/notrom.zip") == 0);
+	CHECK(abox_rom_import_folder(prog, report, sizeof(report)) == 0);
+	CHECK(strstr(report, "notrom.zip") != NULL);
+	CHECK(!abox_file_exists("test_tmp/romprog/roms/riscos200/notrom.zip"));
+
+	/*Files picked with "Add ROM...": originals are left where they are*/
+	{
+		const char *files[] = { "fixtures/roms/fake311.zip" };
+		const char *junk[] = { "fixtures/roms/notrom.zip" };
+		CHECK(abox_mkdir_p("test_tmp/romprog2/roms") == 0);
+		CHECK(abox_rom_import_files("test_tmp/romprog2/", files, 1, report, sizeof(report)) == 1);
+		CHECK(abox_file_exists("test_tmp/romprog2/roms/riscos311/IC26.ROM"));
+		CHECK(abox_file_exists("fixtures/roms/fake311.zip"));
+		CHECK(abox_rom_import_files("test_tmp/romprog2/", junk, 1, report, sizeof(report)) == 0);
+		CHECK(strstr(report, "No RISC OS ROM") != NULL);
+	}
+}
+
+/*Builds a fake E-format root directory at 0x800 with the given entries.*/
+static void fake_dir(uint8_t *img, size_t base, const char *const *names, const int *dirs, const int *types, int n, int old)
+{
+	int c;
+	memcpy(img + base + 1, old ? "Hugo" : "Nick", 4);
+	for (c = 0; c < n; c++)
+	{
+		uint8_t *e = img + base + 5 + c * 26;
+		uint32_t load = types[c] >= 0 ? 0xfff00000u | ((uint32_t)types[c] << 8) : 0x8000;
+		memset(e, 0x0d, 10);
+		memcpy(e, names[c], strlen(names[c]));
+		e[10] = load & 0xff; e[11] = (load >> 8) & 0xff; e[12] = (load >> 16) & 0xff; e[13] = load >> 24;
+		if (old)
+			e[3] |= dirs[c] ? 0x80 : 0;
+		else
+			e[25] = dirs[c] ? 0x08 : 0x03;
+	}
+}
+
+static void test_boot_choice(void)
+{
+	static uint8_t img[0x3000];
+	char name[16], cmd[64];
+
+	/*The reported problem: a "!" text file sorting before the game*/
+	{
+		const char *n[] = { "!!ReadMe", "!Speedball", "!System" };
+		int d[] = { 0, 1, 1 }, t[] = { 0xfff, 0xffd, 0xffd };
+		memset(img, 0, sizeof(img));
+		fake_dir(img, 0x800, n, d, t, 3, 0);
+		CHECK(abox_adf_choose_boot(img, sizeof(img), name, sizeof(name)) == 1);
+		CHECK(!strcmp(name, "!Speedball"));
+	}
+	/*A disc !Boot wins; resource folders are never run*/
+	{
+		const char *n[] = { "!Boot", "!Game" };
+		int d[] = { 0, 1 }, t[] = { 0xfeb, 0xffd };
+		memset(img, 0, sizeof(img));
+		fake_dir(img, 0x800, n, d, t, 2, 0);
+		CHECK(abox_adf_choose_boot(img, sizeof(img), name, sizeof(name)) == 1 && !strcmp(name, "!Boot"));
+	}
+	{
+		const char *n[] = { "!Scrap", "!System", "Zarch" };
+		int d[] = { 1, 1, 0 }, t[] = { 0xffd, 0xffd, 0xff8 };
+		memset(img, 0, sizeof(img));
+		fake_dir(img, 0x400, n, d, t, 3, 0); /*D format*/
+		CHECK(abox_adf_choose_boot(img, sizeof(img), name, sizeof(name)) == 1 && !strcmp(name, "Zarch"));
+	}
+	{
+		const char *n[] = { "ReadMe", "Data" };
+		int d[] = { 0, 1 }, t[] = { 0xfff, -1 };
+		memset(img, 0, sizeof(img));
+		fake_dir(img, 0x200, n, d, t, 2, 1); /*L format: nothing runnable*/
+		CHECK(abox_adf_choose_boot(img, sizeof(img), name, sizeof(name)) == 0);
+	}
+	memset(img, 0, sizeof(img));
+	CHECK(abox_adf_choose_boot(img, sizeof(img), name, sizeof(name)) == -1);
+
+	/*Commands written to the boot file*/
+	{
+		const char *n[] = { "!ReadMe", "!Chess3D" };
+		int d[] = { 0, 1 }, t[] = { 0xfff, 0xffd };
+		FILE *f;
+		memset(img, 0, sizeof(img));
+		fake_dir(img, 0x800, n, d, t, 2, 0);
+		f = fopen("test_tmp/boot.adf", "wb");
+		CHECK(f != NULL);
+		if (f) { fwrite(img, 1, sizeof(img), f); fclose(f); }
+		abox_autoboot_command("test_tmp/boot.adf", cmd, sizeof(cmd));
+		CHECK(!strcmp(cmd, "desktop filer_run adfs::0.$.!Chess3D"));
+		abox_autoboot_command("test_tmp/boot.hfe", cmd, sizeof(cmd));
+		CHECK(!strcmp(cmd, ABOX_BOOT_COMMAND));
+	}
+}
+
 int main(void)
 {
 	CHECK(abox_mkdir_p("test_tmp") == 0);
@@ -396,6 +550,8 @@ int main(void)
 	test_library();
 	test_autoboot();
 	test_zip();
+	test_rom_import();
+	test_boot_choice();
 	test_write_config();
 	if (failures)
 	{

@@ -73,11 +73,13 @@ extern const abox_profile_t *abox_active_profile;
 /* ---------------------------------------------------------------- auto-boot */
 
 /*Auto-boot makes RISC OS start the game by itself: the machine's CMOS is set
-  to boot from HostFS, and user/hostfs/!Boot runs the first "!" object on the
-  floppy (the disc's own !Boot, or else its application). This is the method
-  used by Archimedes Live (archi.medes.live) and kieranhj/arculator-libretro.
+  to boot from HostFS, and user/hostfs/!Boot runs the game on the floppy:
+  the disc's own !Boot, or else its application, chosen by reading the
+  disc's directory (see abox_adf_choose_boot). The HostFS-boot method is the
+  one used by Archimedes Live (archi.medes.live) and kieranhj/arculator-libretro.
   It needs RISC OS 3, whose extension ROM provides HostFS.*/
-#define ABOX_BOOT_COMMAND "desktop filer_run adfs::0.$.!*"
+#define ABOX_BOOT_COMMAND "desktop filer_run adfs::0.$.!*" /*fallback for non-ADF discs*/
+#define ABOX_BOOT_MARKER "| Archimedes' Box auto-start (rewritten for each game)"
 #define ABOX_DEFAULT_BOOT_FF_MS 15000
 
 extern int abox_autoboot;          /*User setting: try to auto-boot (default on)*/
@@ -105,7 +107,16 @@ void abox_cmos_enable_hostfs_boot(uint8_t cmos[256]);
   Returns 0 on success; -1 with a message if it can't (the game then starts
   normally, at the desktop).*/
 int abox_prepare_autoboot(const abox_profile_t *profile, const char *program_dir,
-			  char *err, size_t err_size);
+			  const char *disc_path, char *err, size_t err_size);
+/*Reads an ADFS floppy image's root directory (data = the start of the
+  image) and picks what to run: the disc's !Boot, else its first application
+  (skipping !System, !Scrap...), else its first Obey/BASIC/Absolute file.
+  Returns 1 with the name, 0 if there's nothing to run, -1 if the root
+  directory wasn't found.*/
+int abox_adf_choose_boot(const uint8_t *data, size_t size, char *name, size_t name_size);
+/*The auto-boot command for a disc: run the chosen object, open the disc if
+  there's nothing to run, or the first "!" object for non-ADF formats.*/
+void abox_autoboot_command(const char *disc_path, char *cmd, size_t size);
 /*Removes user/hostfs/!Boot,feb if (and only if) Archimedes' Box wrote it.*/
 void abox_remove_autoboot_file(void);
 
@@ -135,6 +146,23 @@ abox_turbo_state_t abox_turbo_state(void);
 #define abox_turbo_active() (abox_turbo_state() != ABOX_TURBO_OFF)
 /*0..1000 for the start-up progress bar.*/
 int abox_turbo_progress(void);
+
+/* ------------------------------------------------------- ROM installation */
+
+/*See abox_rom.c. Unpacks ROM archives (.7z/.zip/.rar) and loose ROM files
+  found in <program>/roms/ or inside roms/<set>/, identifies the RISC OS
+  version from the ROM itself, writes the files to roms/<set>/ and moves the
+  originals to roms/_imported/. Returns how many ROMs were installed; report
+  gets one line per ROM installed or problem found.*/
+int abox_rom_import_folder(const char *program_dir, char *report, size_t report_size);
+/*Same for files the player picked or dropped (the originals are left alone).*/
+int abox_rom_import_files(const char *program_dir, const char *const *paths, int count,
+			  char *report, size_t report_size);
+/*1 for files Arculator's ROM loader must skip (text, archives, Thumbs.db...)*/
+int abox_rom_is_ignored_file(const char *name);
+int abox_rom_is_archive(const char *name);
+int abox_rom_data_valid(const uint8_t *data, size_t size);
+const char *abox_rom_detect_set(const uint8_t *data, size_t size);
 
 /* ------------------------------------------------------------- file helpers */
 

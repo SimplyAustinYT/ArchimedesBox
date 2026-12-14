@@ -23,6 +23,7 @@
 #include "wx-config_sel.h"
 #include "wx-console.h"
 #include "wx-library.h"
+#include "wx-launch.h"
 
 extern "C"
 {
@@ -66,7 +67,7 @@ bool App::OnInit()
 
 	/*Archimedes' Box: no start-up message about missing ROMs. The library
 	  shows the ROM status, and a launch explains what a game needs.*/
-	rom_establish_availability();
+	AboxRefreshRoms(); /*unpacks/files any ROM archives in the roms folder*/
 
 	SDL_Init(SDL_INIT_EVERYTHING);
 	joystick_init();

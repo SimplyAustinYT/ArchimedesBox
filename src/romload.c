@@ -12,6 +12,7 @@
 #include "arc.h"
 #include "config.h"
 #include "mem.h"
+#include "abox.h"
 
 char romfns[17][256];
 int firstromload=1;
@@ -112,7 +113,6 @@ int loadrom()
 //        char s[256];
 	char fn[512];
 	char s[512];
-	char *ext;
 #ifdef WIN32
 	struct _finddata_t finddata;
 #else
@@ -150,8 +150,8 @@ int loadrom()
 	}
 	while (!finished && file<16)
 	{
-		ext = (char *)get_extension(finddata.name);
-		if (stricmp(ext,"txt") && strcmp(finddata.name, ".") && strcmp(finddata.name, ".."))
+		/*Archimedes' Box: skip folders, archives, text, Thumbs.db etc.*/
+		if (!(finddata.attrib & _A_SUBDIR) && !abox_rom_is_ignored_file(finddata.name))
 		{
 //                        rpclog("Found %s\n",ff.name);
 			strcpy(romfns[file],finddata.name);
@@ -179,8 +179,7 @@ int loadrom()
 				continue;
 			if (dp->d_name[0] != '.')
 			{
-				ext=get_extension(dp->d_name);
-				if (strcasecmp(ext,"txt"))
+				if (!abox_rom_is_ignored_file(dp->d_name))
 				{
 					rpclog("Found %s\n", dp->d_name);
 					strcpy(romfns[file], dp->d_name);
@@ -234,6 +233,13 @@ int loadrom()
 			break;
 	}
 	chdir(olddir);
+	/*Archimedes' Box: refuse data that isn't an ARM ROM (e.g. an archive
+	  that was never unpacked), rather than starting to a black screen.*/
+	if (!abox_rom_data_valid(romb, pos))
+	{
+		rpclog("ROM set %d in %s is not a valid ROM\n", romset, fn);
+		return -1;
+	}
 //        rpclog("Successfully loaded!\n");
 	return 0;
 }

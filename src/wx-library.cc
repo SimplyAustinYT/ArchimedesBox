@@ -12,6 +12,8 @@
 #include <wx/dirdlg.h>
 #include <wx/filename.h>
 #include <wx/progdlg.h>
+#include <wx/dnd.h>
+#include <wx/filedlg.h>
 #include <wx/stopwatch.h>
 #include <wx/utils.h>
 #include "wx-library.h"
@@ -70,6 +72,11 @@ private:
 	void OnSearch(wxCommandEvent &event) { ShowGames(); }
 	void OnAdvanced(wxCommandEvent &event) { EndModal(LIBRARY_ADVANCED); }
 	void OnRomFolder(wxCommandEvent &event) { AboxOpenRomFolder(abox_profile_get(profile_choice->GetSelection())); ShowGames(); }
+	void OnAddRom(wxCommandEvent &event);
+public:
+	void DropFiles(const wxArrayString &files);
+private:
+	bool AddFolder(const wxString &path);
 	void OnQuit(wxCommandEvent &event) { EndModal(LIBRARY_QUIT); }
 	void OnClose(wxCloseEvent &event) { EndModal(LIBRARY_QUIT); }
 
@@ -78,6 +85,7 @@ private:
 	abox_game_list_t games;
 	wxArrayInt shown; /*list row -> index into games*/
 	bool scan_cancelled = false;
+	wxString rom_message; /*ROMs just installed, or problems found*/
 
 	wxSearchCtrl *search;
 	GameListCtrl *list;
@@ -93,7 +101,23 @@ enum
 	ID_ADD_FOLDER = wxID_HIGHEST + 100,
 	ID_REMOVE_FOLDER,
 	ID_ADVANCED,
-	ID_ROM_FOLDER
+	ID_ROM_FOLDER,
+	ID_ADD_ROM
+};
+
+/*Dropping files on the library: ROM files/archives are installed, folders
+  are added to the library.*/
+class LibraryDropTarget : public wxFileDropTarget
+{
+public:
+	LibraryDropTarget(GameLibraryDialog *dlg) : dlg(dlg) {}
+	bool OnDropFiles(wxCoord x, wxCoord y, const wxArrayString &files) override
+	{
+		dlg->CallAfter([this, files]() { dlg->DropFiles(files); });
+		return true;
+	}
+private:
+	GameLibraryDialog *dlg;
 };
 
 /*Remembered between visits while the program runs.*/
@@ -154,7 +178,8 @@ GameLibraryDialog::GameLibraryDialog(wxWindow *parent)
 	buttons->Add(new wxButton(this, ID_ADD_FOLDER, "&Add folder..."), 0, wxRIGHT, 6);
 	buttons->Add(new wxButton(this, ID_REMOVE_FOLDER, "&Remove folder..."), 0, wxRIGHT, 6);
 	buttons->Add(new wxButton(this, wxID_REFRESH, "Re&fresh"), 0, wxRIGHT, 6);
-	buttons->Add(new wxButton(this, ID_ROM_FOLDER, "R&OM folder..."), 0, wxRIGHT, 6);
+	buttons->Add(new wxButton(this, ID_ADD_ROM, "Add R&OM..."), 0, wxRIGHT, 6);
+	buttons->Add(new wxButton(this, ID_ROM_FOLDER, "ROM fol&der"), 0, wxRIGHT, 6);
 	buttons->AddStretchSpacer();
 	buttons->Add(new wxButton(this, ID_ADVANCED, "Ad&vanced (Arculator)..."), 0, wxRIGHT, 6);
 	buttons->Add(new wxButton(this, wxID_EXIT, "&Quit"), 0);
@@ -170,6 +195,9 @@ GameLibraryDialog::GameLibraryDialog(wxWindow *parent)
 	Bind(wxEVT_BUTTON, &GameLibraryDialog::OnRefresh, this, wxID_REFRESH);
 	Bind(wxEVT_BUTTON, &GameLibraryDialog::OnAdvanced, this, ID_ADVANCED);
 	Bind(wxEVT_BUTTON, &GameLibraryDialog::OnRomFolder, this, ID_ROM_FOLDER);
+	Bind(wxEVT_BUTTON, &GameLibraryDialog::OnAddRom, this, ID_ADD_ROM);
+	SetDropTarget(new LibraryDropTarget(this));
+	list->SetDropTarget(new LibraryDropTarget(this));
 	Bind(wxEVT_BUTTON, &GameLibraryDialog::OnQuit, this, wxID_EXIT);
 	Bind(wxEVT_CLOSE_WINDOW, &GameLibraryDialog::OnClose, this);
 	Bind(wxEVT_LIST_ITEM_ACTIVATED, &GameLibraryDialog::OnActivate, this);
@@ -223,6 +251,10 @@ void GameLibraryDialog::LoadLibrary()
 {
 	ScanProgress progress;
 
+	AboxRefreshRoms();
+	wxString roms = AboxTakeRomReport();
+	if (!roms.empty())
+		rom_message = roms;
 	abox_game_list_free(&games);
 	shown.Clear();
 	folder_count = abox_library_load_folders(folders, ABOX_MAX_LIBRARY_FOLDERS);
@@ -273,10 +305,12 @@ void GameLibraryDialog::ShowGames()
 
 	wxString rom_note;
 	const abox_profile_t *profile = abox_profile_get(profile_choice->GetSelection());
+	if (!rom_message.empty())
+		rom_note = rom_message + "\n";
 	if (profile && !AboxRomsInstalled(profile))
-		rom_note = wxString::Format("RISC OS ROM needed: put your %s ROM file in the roms%c%s folder "
-					    "(click \"ROM folder...\"). Games can't start without it.\n",
-					    profile->rom_set, wxFileName::GetPathSeparator(), profile->rom_set);
+		rom_note += wxString::Format("RISC OS ROM needed for this machine (%s): click \"Add ROM...\" and pick the ROM "
+					    "file or the .zip/.7z it came in, or drag it onto this window. Games can't start without it.\n",
+					    profile->rom_set);
 
 	if (!folder_count)
 		status->SetLabel(rom_note + "No game folders yet. Click \"Add folder...\" and choose a folder containing "
@@ -330,31 +364,91 @@ void GameLibraryDialog::PlaySelected()
 	}
 }
 
-void GameLibraryDialog::OnAddFolder(wxCommandEvent &event)
+bool GameLibraryDialog::AddFolder(const wxString &path)
 {
 	if (folder_count >= ABOX_MAX_LIBRARY_FOLDERS)
 	{
 		AboxShowError(wxString::Format("The library can hold up to %d folders. Remove one first.", ABOX_MAX_LIBRARY_FOLDERS), this);
-		return;
+		return false;
 	}
-	wxDirDialog dlg(this, "Choose a folder containing Archimedes games", "", wxDD_DEFAULT_STYLE | wxDD_DIR_MUST_EXIST);
-	if (dlg.ShowModal() != wxID_OK)
-		return;
-	wxString path = dlg.GetPath();
 	if (path.length() >= ABOX_PATH_MAX)
 	{
 		AboxShowError("That folder's path is too long.", this);
-		return;
+		return false;
 	}
 	for (int c = 0; c < folder_count; c++)
 	{
 		if (path == wxString(folders[c]))
-			return; /*already in the library*/
+			return false; /*already in the library*/
 	}
 	strcpy(folders[folder_count++], path.mb_str());
 	if (abox_library_save_folders(folders, folder_count))
 		AboxShowError("Could not save the library settings. Check that the user folder is not read-only.", this);
-	LoadLibrary();
+	return true;
+}
+
+void GameLibraryDialog::OnAddFolder(wxCommandEvent &event)
+{
+	wxDirDialog dlg(this, "Choose a folder containing Archimedes games", "", wxDD_DEFAULT_STYLE | wxDD_DIR_MUST_EXIST);
+	if (dlg.ShowModal() != wxID_OK)
+		return;
+	if (AddFolder(dlg.GetPath()))
+	{
+		LoadLibrary();
+		ShowGames();
+	}
+}
+
+void GameLibraryDialog::OnAddRom(wxCommandEvent &event)
+{
+	wxFileDialog dlg(this, "Choose your RISC OS ROM file(s), or the .zip/.7z they came in", "", "",
+			 "ROM files and archives (*.rom;*.bin;*.zip;*.7z;*.rar)|*.rom;*.bin;*.zip;*.7z;*.rar|All files (*.*)|*.*",
+			 wxFD_OPEN | wxFD_FILE_MUST_EXIST | wxFD_MULTIPLE);
+	if (dlg.ShowModal() != wxID_OK)
+		return;
+	wxArrayString files;
+	dlg.GetPaths(files);
+	int installed = 0;
+	wxString report = AboxImportRomFiles(files, &installed);
+	rom_message = report;
+	wxMessageBox(report.empty() ? wxString("No RISC OS ROM was found in those files.") : report,
+		     wxString::FromUTF8(ABOX_NAME), wxOK | wxCENTRE | (installed ? wxICON_INFORMATION : wxICON_WARNING), this);
+	ShowGames();
+}
+
+void GameLibraryDialog::DropFiles(const wxArrayString &files)
+{
+	wxArrayString others;
+	int folders_added = 0, installed = 0;
+
+	for (size_t c = 0; c < files.size(); c++)
+	{
+		if (wxDirExists(files[c]))
+			folders_added += AddFolder(files[c]) ? 1 : 0;
+		else
+			others.Add(files[c]);
+	}
+	wxString report;
+	if (!others.empty())
+	{
+		report = AboxImportRomFiles(others, &installed);
+		if (!installed)
+		{
+			/*Not ROMs: dropped games add their folder to the library*/
+			for (size_t c = 0; c < others.size(); c++)
+				if (abox_is_launchable_file(others[c].mb_str()))
+					folders_added += AddFolder(wxFileName(others[c]).GetPath()) ? 1 : 0;
+			if (folders_added)
+				report.clear();
+		}
+	}
+	if (!report.empty())
+	{
+		rom_message = report;
+		wxMessageBox(report, wxString::FromUTF8(ABOX_NAME), wxOK | wxCENTRE | (installed ? wxICON_INFORMATION : wxICON_WARNING), this);
+	}
+	if (folders_added)
+		LoadLibrary();
 	ShowGames();
 }
 
