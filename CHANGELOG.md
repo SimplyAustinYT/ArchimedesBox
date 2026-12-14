@@ -3,7 +3,38 @@
 All notable ArcPlay changes are listed here. Arculator's own history is in
 `changes.txt` and the git log.
 
-## [Unreleased] - 0.1.0-dev
+## [Unreleased] - 0.2.0-dev
+
+### Added
+- **Renamed to Archimedes' Box** (`ArchimedesBox.exe`), with a new icon (a
+  14-piece square on a 12×12 grid, after Archimedes' Stomachion puzzle)
+  embedded in the Windows program along with version information.
+- **Game library** (the new start screen): add game folders, which are
+  searched recursively and rescanned each time; search box; machine choice;
+  fullscreen option; double-click or Enter to play; closing a game returns to
+  the library with that game still selected.
+- **Front-end support:** `--fullscreen`, `--profile=`, `--help`; direct
+  launches quit when the game closes; works from any working folder.
+  Setup guides for LaunchBox/Big Box, Playnite, ES-DE, RetroBat, Pegasus and
+  Steam ROM Manager (`docs/FRONTENDS.md`), plus ES-DE and Pegasus templates
+  (`frontends/`).
+- **User data folder** `user\` holding saves, CMOS settings and the library
+  (`docs/USER-DATA.md`), designed for the planned 3-place backups and player
+  profiles.
+- **Protected saves:** each game runs from its own copy in `user\saves\`,
+  so original game files are never modified.
+
+### Changed
+- Missing ROMs no longer stop the program at start-up; the library opens and
+  each launch explains which ROM it needs.
+- Window titles and messages use the new name. Arculator's own dialogs are
+  still available under "Advanced (Arculator)...".
+- The Windows package is now `ArchimedesBox-windows-x64`.
+
+### Fixed
+- CMOS saving no longer crashes if its folder is read-only.
+
+## 0.1.0-dev (as "ArcPlay")
 
 ### Added
 - Quick launch: pass a disc image on the command line, or drop it onto the

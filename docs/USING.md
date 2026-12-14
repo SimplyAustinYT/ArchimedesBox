@@ -1,94 +1,96 @@
-# Using ArcPlay
+# Using Archimedes' Box
 
-This page describes what works in the **current** build. Planned features are
-in [ROADMAP.md](ROADMAP.md).
+This page covers what works in the **current** build. Planned features are in
+[ROADMAP.md](ROADMAP.md).
 
-## 0. Get ArcPlay
+## 0. Get Archimedes' Box
 
 Until the first public release, Windows builds come from the project's
 automatic builds:
 
-1. Open the repository's **Actions** tab and click the latest successful
-   **Build** run.
-2. Under **Artifacts**, download **ArcPlay-windows-x64** and unzip it
-   anywhere (e.g. `C:\ArcPlay`). Avoid `C:\Program Files`, because ArcPlay
-   saves settings next to the program.
-3. The program is `arculator.exe` (it will be renamed `ArcPlay.exe` later).
+1. Open the repository's **Actions** tab and click the latest successful **Build** run.
+2. Under **Artifacts**, download **ArchimedesBox-windows-x64** and unzip it
+   somewhere writable, e.g. `C:\Emulators\ArchimedesBox`.
+   Avoid `C:\Program Files`, because your saves and settings are stored next
+   to the program.
+3. The program is `ArchimedesBox.exe`.
 
 ## 1. Add your ROMs (one-time)
 
-ArcPlay needs the Archimedes operating system ROM, just like a real machine.
-It does not ship with one: use ROM files you own.
+Archimedes' Box needs the Archimedes operating system ROM, just like a real
+machine. It does not ship with one: use ROM files you own.
 
 Put the ROM file(s) in the folder for that version, next to the program:
 
-| Folder | Operating system | Used by profiles |
+| Folder | Operating system | Used by machines |
 |---|---|---|
-| `roms/riscos311/` | RISC OS 3.11 | `a3000` (default), `a3010`, `a5000` |
-| `roms/riscos200/` | RISC OS 2.00 | `a3000-ro2` |
-| `roms/arthur120/` | Arthur 1.20 | `a310-arthur` |
+| `roms\riscos311\` | RISC OS 3.11 | A3000 (default), A3010, A5000 |
+| `roms\riscos200\` | RISC OS 2.00 | A3000 with RISC OS 2 |
+| `roms\arthur120\` | Arthur 1.20 | Archimedes 310 |
 
-The files can have any name. If a ROM is split into several files, they are
-loaded in alphabetical order.
+The files can have any name. If a ROM is split into several files, they're
+loaded in alphabetical order. If a game needs a ROM you haven't added, you're
+told which folder it goes in. (Planned: drop any ROM file in and it's
+identified and filed automatically.)
 
-If a ROM is missing, ArcPlay tells you which folder it expects it in.
-(Planned: drop any ROM file onto ArcPlay and it's identified and filed
-automatically.)
+## 2. Build your library
 
-## 2. Play a game
+Run `ArchimedesBox.exe`. The **Game Library** opens.
 
-Either:
+- **Add folder...**: pick a folder that holds Archimedes games. All
+  subfolders are searched too. Add as many folders as you like.
+- Every time the library opens it rescans your folders, so **new games appear
+  automatically**. **Refresh** rescans without reopening.
+- Type in the **search box** to filter the list.
+- **Remove folder...** takes a folder out of the library. The games themselves
+  are not deleted.
 
-- **Drag and drop** the game's disc image onto `arculator.exe`, or
-- run it from a command prompt:
+**Supported game files:** `.adf`, `.adl`, `.apd`, `.hfe`, `.scp`, `.fdi`
+(plus BBC-style `.ssd`/`.dsd`). `.jfd` and zipped games are planned.
 
-  ```
-  arculator "C:\Games\Archimedes\Zarch.adf"
-  ```
+## 3. Play
 
-The machine starts with the game in floppy drive 0. Close the window to quit;
-you go straight back to Windows rather than to a settings screen.
+- **Double-click** a game (or select it and press **Enter**, or click **Play**).
+- **Machine:** the A3000 suits most games. If one doesn't work, try the A5000
+  or another machine.
+- **Play fullscreen:** start in fullscreen. `Ctrl+End` leaves fullscreen and
+  releases the mouse.
+- **Close the game window** to go back to the library. The game you played
+  stays selected.
 
-**Supported disc images:** `.adf`, `.adl`, `.apd`, `.hfe`, `.scp`, `.fdi`,
-`.ssd`, `.dsd`.
-`.jfd` files are not supported yet (see the roadmap).
-
-**Starting the game:** at this stage RISC OS boots normally, and the game only
-starts on its own if the disc auto-boots. Otherwise open the floppy icon at
-the bottom left of the desktop and double-click the game. Starting games
+**Starting the game:** at this stage RISC OS starts first. The game starts by
+itself only if its disc auto-boots; otherwise open the floppy icon at the
+bottom left of the desktop and double-click the game. Starting every game
 automatically is the next milestone.
 
-**Path length:** keep game paths under 230 characters (for example
-`C:\Games\Archimedes\...`). Longer paths are refused with an explanation.
+## 4. Your saves
 
-## 3. Choose a machine (optional)
+Each game runs from its own copy in `user\saves\`, so your original files are
+never changed and your saved games are kept together for easy backup. To
+start a game afresh, delete its folder in `user\saves\`. See
+[USER-DATA.md](USER-DATA.md) for details and backup tips.
 
-Most games run on the default A3000 profile. If one doesn't, try another:
+## Command line and front ends
 
 ```
-arculator --profile=a5000 "C:\Games\Archimedes\Game.adf"
-arculator --list-profiles
+ArchimedesBox.exe                          open the game library
+ArchimedesBox.exe "C:\Games\Zarch.adf"      play a game directly
+ArchimedesBox.exe --fullscreen --profile=a5000 "C:\Games\Zarch.adf"
+ArchimedesBox.exe --list-profiles
 ```
 
-| Profile | Machine |
-|---|---|
-| `a3000` | A3000: ARM2, 2 MB, RISC OS 3.11 (default) |
-| `a3010` | A3010: ARM250, 2 MB, RISC OS 3.11, built-in joystick port |
-| `a5000` | A5000: ARM3 at 25 MHz, 4 MB, RISC OS 3.11 |
-| `a3000-ro2` | A3000: ARM2, 1 MB, RISC OS 2 (for older games) |
-| `a310-arthur` | Archimedes 310: ARM2, 1 MB, Arthur 1.20 |
+A game started this way quits back to the launcher when you close it. Setups
+for LaunchBox/Big Box, Playnite, ES-DE, RetroBat, Pegasus and Steam are in
+[FRONTENDS.md](FRONTENDS.md).
 
-(Planned: ArcPlay recognises each game and picks the right profile for you.)
+## Advanced: Arculator mode
 
-## Classic Arculator mode
+**Advanced (Arculator)...** in the library opens Arculator's original
+configuration picker, for building custom machines (hard discs, expansion
+cards and so on). Saved configurations can also be started by name:
+`ArchimedesBox.exe "My A3000"`.
 
-Running the program with no arguments opens Arculator's own configuration
-picker, exactly as before. Saved configurations still work by name:
-`arculator "My A3000"`.
+## Limits
 
-## Files ArcPlay creates
-
-- `configs/ArcPlay Quick Launch.cfg`: the machine settings for the last quick
-  launch. Rewritten every time you launch a game; you don't need to edit it.
-- `cmos/ArcPlay Quick Launch.*.cmos.bin`: the emulated machine's saved CMOS
-  settings.
+- Keep game paths under 230 characters.
+- Install somewhere writable (not Program Files).

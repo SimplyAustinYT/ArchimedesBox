@@ -1,11 +1,11 @@
 # Research notes
 
-Background research behind ArcPlay's design (December 2026). Update this file
+Background research behind Archimedes' Box's design (December 2026). Update this file
 when new findings change a decision.
 
 ## Existing emulators
 
-| Project | Licence | Notes for ArcPlay |
+| Project | Licence | Notes for Archimedes' Box |
 |---|---|---|
 | [Arculator](https://github.com/sarah-walker-pcem/arculator) | GPL v2 | **Our base.** Best Archimedes accuracy (A3xx to A5000, A4, ARM2/250/3). v2.2 added HFE v3/SCP images and a debugger. Emulates GamesPad, RTFM and Serial Port/Vertical Twist joysticks. Has HostFS. Upstream refuses AI-generated or AI-assisted contributions. |
 | [Archimedes Live](https://archi.medes.live) | n/a | Arculator compiled to WebAssembly. Auto-boots by writing a `!Boot` Obey file to HostFS and fast-forwards past startup; this only works on RISC OS 3. The model for Milestone 1. |
@@ -26,7 +26,7 @@ when new findings change a decision.
 
 ## ROMs
 
-- ArcPlay cannot ship RISC OS ROMs; users supply their own (as Arculator,
+- Archimedes' Box cannot ship RISC OS ROMs; users supply their own (as Arculator,
   DuckStation and others do).
 - Batocera's wiki lists an MD5 for RISC OS 3.11 (`ROM311`):
   `b7e46ab8c832d720942fcd2c8a66c294`. This is a starting point for a
@@ -60,3 +60,20 @@ when new findings change a decision.
   controller-navigable and asks for a BIOS on first launch. Its code is
   GPL-3.0 or CC-BY-NC-ND, so it is a **design reference only**: build our
   own with Dear ImGui (MIT).
+
+## The name and icon
+
+"Archimedes' Box" (*loculus Archimedius*) is a Latin name for the Stomachion,
+the 14-piece square dissection puzzle described in manuscripts attributed to
+Archimedes, with every corner on a 12×12 grid (Wolfram MathWorld,
+"Stomachion"). The icon is an original 14-piece square on that grid. The
+exact historical piece coordinates weren't found in a machine-readable source,
+so it is a tribute, not a reproduction. Its source is `assets/archimedesbox-icon.svg`.
+
+## Front ends
+
+Command-line conventions checked against each launcher's documented
+placeholders: LaunchBox appends the quoted ROM path to the emulator's
+parameters; Playnite uses `{ImagePath}` and `{EmulatorDir}`; ES-DE uses
+`%ROM%` with `%EMULATOR_<NAME>%` find rules in `custom_systems`; Pegasus uses
+`{file.path}`; Steam ROM Manager uses `${filePath}`.

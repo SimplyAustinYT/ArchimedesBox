@@ -1,77 +1,86 @@
 # Roadmap
 
-The aim: **pick a game, play it.** No emulator knowledge needed, and in the
-end fully usable with a controller.
+The aim: **pick a game, play it.** No emulator knowledge needed, usable
+from any front end, and in the end fully usable with a controller.
 
 Legend: ✅ done · 🔨 in progress · ⬜ not started
 
 ## Milestone 0: Foundation ✅
 
 - ✅ Fork Arculator 2.2 with full history (GPL v2)
-- ✅ Verified Linux build
-- ✅ Quick launch: a disc image on the command line or dropped onto the exe
-  boots straight into the emulator with the disc in drive 0, skipping the
-  config picker
-- ✅ Built-in machine profiles (A3000, A3010, A5000, A3000 with RISC OS 2,
-  A310 with Arthur) with `--profile=` and `--list-profiles`
-- ✅ Friendly messages for missing ROMs, missing files and paths that are too long
-- ✅ Closing a quick-launched game exits the program
-- ✅ Unit tests for the launcher layer
-- ✅ Project docs and CI workflow (Linux build and tests, Windows build)
-- ✅ First successful Windows CI build and downloadable `.exe`
+- ✅ Quick launch from the command line or by dropping a game onto the exe
+- ✅ Machine profiles (A3000, A3010, A5000, A3000 with RISC OS 2, A310 with Arthur)
+- ✅ Friendly errors (missing ROMs, files, over-long paths)
+- ✅ Unit tests; CI builds for Linux and Windows with a downloadable Windows package
+- ✅ Fixed upstream build problems with newer compilers and libraries (GCC 15/C23, MSYS2 wxWidgets, libtool)
+
+## Milestone 0.2: Archimedes' Box core ✅
+
+- ✅ Renamed to Archimedes' Box (`ArchimedesBox.exe`), with its own icon embedded in the exe
+- ✅ Game library: add folders, recursive scan, automatic refresh, search, click to play, return to library
+- ✅ Front-end support: `--fullscreen`, `--profile=`, quit on close, works from any working folder
+- ✅ Front-end guides and templates: LaunchBox/Big Box, Playnite, ES-DE, RetroBat, Pegasus, Steam ROM Manager
+- ✅ All user data in one `user\` folder: saves, CMOS settings, library
+- ✅ Protected saves: games run from a per-game copy, originals never modified
+- 🔨 Confirm on Windows with real ROMs and games (needs user testing)
 
 ## Milestone 1: Games start by themselves ⬜
 
 - ⬜ Configure the emulated machine to boot from HostFS and write a `!Boot`
-  Obey file that runs the game (the method Archimedes Live and the libretro
-  ports use)
-- ⬜ Fast-forward through the RISC OS startup so the player sees the game, not the desktop
+  file that runs the game (the method Archimedes Live and the libretro ports use)
+- ⬜ Fast-forward through RISC OS startup so the player sees the game, not the desktop
 - ⬜ Fall back gracefully for discs with no `!` application
-- ⬜ Enable JFD discs: `disc_jfd.c` exists upstream but its loader entry is
-  commented out in `disc.c`; find out why and fix it or work around it
-- ⬜ Load games from `.zip` files
+- ⬜ JFD discs: `disc_jfd.c` exists upstream but its loader is disabled in `disc.c`
+- ⬜ Zipped games and `.m3u` multi-disc playlists (disc swap from the menu or pad)
 
 ## Milestone 2: Zero-effort setup ⬜
 
-- ⬜ ROM import: drop or choose any file or folder; ROMs are identified by
-  checksum, renamed and filed in the right `roms/` folder
-- ⬜ ROM status screen (what's installed, what's missing, which games need it)
-- ⬜ Game recognition using TOSEC checksum lists
-- ⬜ Game database: profile, start command and controls for each game, with
-  user overrides
-- ⬜ Settings stored in the user's folder (no admin rights or read-only problems)
+- ⬜ ROM import: drop any file or folder in; ROMs are identified by checksum and filed
+- ⬜ ROM status screen (installed, missing, which games need what)
+- ⬜ Game recognition using TOSEC checksum lists: proper titles and the right
+  machine and controls for each game, with user overrides
+- ⬜ Settings for each game remembered in the library
 
 ## Milestone 3: Controls ⬜
 
 - ⬜ SDL controller support with SDL_GameControllerDB, so most pads work instantly
-- ⬜ Emulated joystick interfaces chosen for each game (A3010 port, RTFM,
-  GamesPad, Serial Port), all already emulated by Arculator
-- ⬜ Pad-to-key mapping for keyboard-only games, set for each game
-- ⬜ Stick as mouse for desktop-style games
+- ⬜ Emulated joystick interfaces chosen for each game (A3010 port, RTFM, GamesPad, Serial Port)
+- ⬜ Pad-to-key mapping for keyboard-only games; stick as mouse
 - ⬜ Visual "press a button, then press a key" mapping editor
-- ⬜ Hotkeys (menu, save state, disc swap, fast-forward)
+- ⬜ Hotkeys: menu, save state, disc swap, fast-forward, quit
 
 ## Milestone 4: Looks ⬜
 
-- ⬜ librashader integration: RetroArch "slang" shaders (CRT, Mega Bezel)
+- ⬜ librashader: RetroArch slang shaders (CRT, Mega Bezel)
 - ⬜ Integer scaling, aspect modes, bezels, shader presets with previews
 
 ## Milestone 5: Controller-first front end ⬜
 
-- ⬜ Full-screen menu (Dear ImGui) usable entirely with a controller
-- ⬜ Game grid with box art, first-run setup wizard, settings and mapping screens
-- ⬜ Box art and info from ScreenScraper (coverage for this machine is thin)
+- ⬜ Full-screen Dear ImGui interface usable entirely with a controller
+  (library grid with box art, settings, mapping, first-run wizard)
+- ⬜ Box art and info from ScreenScraper or LaunchBox's games database
 
-## Milestone 6: Extras ⬜
+## Milestone 6: Launcher integrations ⬜
 
+- ⬜ LaunchBox plugin: one-click setup (emulator, platform, import, controller exit)
+- ⬜ Playnite emulator definition, so Playnite can auto-detect Archimedes' Box
+- ⬜ Exportable ES-DE/RetroBat/Pegasus configs from the app
+
+## Milestone 7: Backups and player profiles ⬜
+
+- ⬜ Automatic local snapshots of `user\` (dated, keep the last N)
+- ⬜ Optional cloud backup through rclone (Google Drive, OneDrive, Dropbox…)
+- ⬜ Optional backup to a folder of the user's choice (second drive, NAS, USB)
+- ⬜ Restore from any of the three places
+- ⬜ Player profiles (`users\<name>\`), each with its own saves, settings and backups
 - ⬜ Save states (check whether Arculator has any snapshot support first)
-- ⬜ Multi-disc games and disc swapping from the pad
-- ⬜ Optional LaunchBox integration
-- ⬜ Public release: installer, user guide, contribution guide
+
+## Milestone 8: Release ⬜
+
+- ⬜ Installer or portable zip, user guide, public repository
 
 ## Open questions
 
-- Is Arculator licensed "GPL v2 only" or "v2 or later"? This decides
-  whether any GPL-3 code (e.g. from DuckStation) could ever be reused.
-  Until it's settled, treat it as v2-only.
+- Is Arculator "GPL v2 only" or "v2 or later"? This decides whether any GPL-3
+  code could ever be reused. Until it's settled, treat it as v2-only.
 - Which RISC OS ROM checksums to recognise: needs a verified list.

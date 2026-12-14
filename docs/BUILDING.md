@@ -1,10 +1,10 @@
-# Building ArcPlay
+# Building Archimedes' Box
 
-ArcPlay uses Arculator's autotools build. Every push is also built
+Archimedes' Box uses Arculator's autotools build. Every push is also built
 automatically by GitHub Actions (see `.github/workflows/build.yml`), and the
 Windows build is uploaded as a downloadable artifact.
 
-> Because ArcPlay adds new source files, always run `autoreconf -fi` before
+> Because Archimedes' Box adds new source files, always run `autoreconf -fi` before
 > `./configure` after pulling changes to any `Makefile.am`.
 
 ## Windows (MSYS2, UCRT64)
@@ -27,12 +27,13 @@ Windows build is uploaded as a downloadable artifact.
    mingw32-make -j$(nproc)
    ```
 
-   This produces `arculator.exe` in the top folder. To run it outside the
+   This produces `archimedesbox.exe` in the top folder (the CI package
+   renames it `ArchimedesBox.exe`). To run it outside the
    MSYS2 shell, copy the DLLs it needs next to it (the CI workflow shows how
    with `ldd`).
 
 `src/Makefile.mingw` is Arculator's legacy hand-written Windows makefile. It
-is kept in step (it includes `arcplay.o`) but expects wxWidgets at a fixed
+is kept in step (it includes the Archimedes' Box files) but expects wxWidgets at a fixed
 path; the MSYS2 route above is the supported one.
 
 > **Status:** verified. Both the Windows (MSYS2) and Linux builds pass in CI.
@@ -45,12 +46,12 @@ sudo apt install build-essential autoconf automake libtool pkg-config \
 autoreconf -fi
 ./configure --enable-release-build
 make -j$(nproc)
-./arculator --help
+./archimedesbox --help
 ```
 
 ## Unit tests
 
-ArcPlay's launcher code (`src/arcplay.c`) has standalone tests that need no
+The core code (`src/abox.c`) has standalone tests that need no
 libraries:
 
 ```sh
