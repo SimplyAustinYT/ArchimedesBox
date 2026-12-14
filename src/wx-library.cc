@@ -1,21 +1,54 @@
 /*Archimedes' Box - game library window
 
   Lists every disc image found in the user's game folders. Folders are
-  rescanned each time the library opens, so new games appear automatically.
-  Double-click (or Enter) plays a game.
+  rescanned each time the library opens, so new games appear automatically;
+  zips that haven't changed come from user/library-cache.txt, so rescans are
+  quick. A progress window appears if a scan takes a while. Double-click (or
+  Enter) plays a game.
 
   Licensed under GPL v2.0, see COPYING.*/
 #include <wx/listctrl.h>
 #include <wx/srchctrl.h>
 #include <wx/dirdlg.h>
 #include <wx/filename.h>
+#include <wx/progdlg.h>
+#include <wx/stopwatch.h>
+#include <wx/utils.h>
 #include "wx-library.h"
 #include "wx-launch.h"
 
 extern "C"
 {
 	#include "abox.h"
+	#include "arc.h"
+	#include "romload.h"
 }
+
+/*Virtual list: rows are drawn on demand, so big libraries show instantly.*/
+class GameListCtrl : public wxListCtrl
+{
+public:
+	GameListCtrl(wxWindow *parent, abox_game_list_t *games, wxArrayInt *shown)
+		: wxListCtrl(parent, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxLC_REPORT | wxLC_SINGLE_SEL | wxLC_VIRTUAL),
+		  games(games), shown(shown) {}
+
+	wxString OnGetItemText(long item, long column) const override
+	{
+		if (item < 0 || item >= (long)shown->size())
+			return "";
+		const abox_game_t *g = &games->games[(*shown)[item]];
+		if (column == 0)
+		{
+			wxString name = wxString::FromUTF8(g->name);
+			return name.empty() ? wxString(g->name) : name;
+		}
+		return wxFileName(wxString(g->path)).GetPath();
+	}
+
+private:
+	abox_game_list_t *games;
+	wxArrayInt *shown;
+};
 
 class GameLibraryDialog : public wxDialog
 {
@@ -36,6 +69,7 @@ private:
 	void OnRefresh(wxCommandEvent &event) { LoadLibrary(); ShowGames(); }
 	void OnSearch(wxCommandEvent &event) { ShowGames(); }
 	void OnAdvanced(wxCommandEvent &event) { EndModal(LIBRARY_ADVANCED); }
+	void OnRomFolder(wxCommandEvent &event) { AboxOpenRomFolder(abox_profile_get(profile_choice->GetSelection())); ShowGames(); }
 	void OnQuit(wxCommandEvent &event) { EndModal(LIBRARY_QUIT); }
 	void OnClose(wxCloseEvent &event) { EndModal(LIBRARY_QUIT); }
 
@@ -43,10 +77,12 @@ private:
 	int folder_count;
 	abox_game_list_t games;
 	wxArrayInt shown; /*list row -> index into games*/
+	bool scan_cancelled = false;
 
 	wxSearchCtrl *search;
-	wxListCtrl *list;
+	GameListCtrl *list;
 	wxStaticText *status;
+	wxCheckBox *fastload_check;
 	wxChoice *profile_choice;
 	wxCheckBox *fullscreen_check;
 	wxCheckBox *autoboot_check;
@@ -56,13 +92,15 @@ enum
 {
 	ID_ADD_FOLDER = wxID_HIGHEST + 100,
 	ID_REMOVE_FOLDER,
-	ID_ADVANCED
+	ID_ADVANCED,
+	ID_ROM_FOLDER
 };
 
 /*Remembered between visits while the program runs.*/
 static int last_profile = 0;
 static bool last_fullscreen = false;
 static bool last_autoboot = true;
+static bool last_fastload = true;
 static wxString last_game; /*Selected again when the library reopens*/
 
 GameLibraryDialog::GameLibraryDialog(wxWindow *parent)
@@ -80,7 +118,7 @@ GameLibraryDialog::GameLibraryDialog(wxWindow *parent)
 	search_row->Add(search, 1, wxEXPAND);
 	top->Add(search_row, 0, wxEXPAND | wxALL, 8);
 
-	list = new wxListCtrl(this, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxLC_REPORT | wxLC_SINGLE_SEL);
+	list = new GameListCtrl(this, &games, &shown);
 	list->AppendColumn("Game", wxLIST_FORMAT_LEFT, 300);
 	list->AppendColumn("Location", wxLIST_FORMAT_LEFT, 400);
 	top->Add(list, 1, wxEXPAND | wxLEFT | wxRIGHT, 8);
@@ -102,7 +140,12 @@ GameLibraryDialog::GameLibraryDialog(wxWindow *parent)
 	autoboot_check->SetValue(last_autoboot);
 	autoboot_check->SetToolTip("Runs the game straight away instead of stopping at the RISC OS desktop. "
 				   "Works on RISC OS 3 machines (A3000, A3010, A5000).");
-	options->Add(autoboot_check, 0, wxALIGN_CENTER_VERTICAL);
+	options->Add(autoboot_check, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 16);
+	fastload_check = new wxCheckBox(this, wxID_ANY, "Fast loading");
+	fastload_check->SetValue(last_fastload);
+	fastload_check->SetToolTip("Speeds the emulator up while the floppy drive is loading, "
+				   "so games load in seconds instead of at real floppy speed.");
+	options->Add(fastload_check, 0, wxALIGN_CENTER_VERTICAL);
 	top->Add(options, 0, wxLEFT | wxRIGHT | wxBOTTOM, 8);
 
 	wxBoxSizer *buttons = new wxBoxSizer(wxHORIZONTAL);
@@ -111,6 +154,7 @@ GameLibraryDialog::GameLibraryDialog(wxWindow *parent)
 	buttons->Add(new wxButton(this, ID_ADD_FOLDER, "&Add folder..."), 0, wxRIGHT, 6);
 	buttons->Add(new wxButton(this, ID_REMOVE_FOLDER, "&Remove folder..."), 0, wxRIGHT, 6);
 	buttons->Add(new wxButton(this, wxID_REFRESH, "Re&fresh"), 0, wxRIGHT, 6);
+	buttons->Add(new wxButton(this, ID_ROM_FOLDER, "R&OM folder..."), 0, wxRIGHT, 6);
 	buttons->AddStretchSpacer();
 	buttons->Add(new wxButton(this, ID_ADVANCED, "Ad&vanced (Arculator)..."), 0, wxRIGHT, 6);
 	buttons->Add(new wxButton(this, wxID_EXIT, "&Quit"), 0);
@@ -125,10 +169,12 @@ GameLibraryDialog::GameLibraryDialog(wxWindow *parent)
 	Bind(wxEVT_BUTTON, &GameLibraryDialog::OnRemoveFolder, this, ID_REMOVE_FOLDER);
 	Bind(wxEVT_BUTTON, &GameLibraryDialog::OnRefresh, this, wxID_REFRESH);
 	Bind(wxEVT_BUTTON, &GameLibraryDialog::OnAdvanced, this, ID_ADVANCED);
+	Bind(wxEVT_BUTTON, &GameLibraryDialog::OnRomFolder, this, ID_ROM_FOLDER);
 	Bind(wxEVT_BUTTON, &GameLibraryDialog::OnQuit, this, wxID_EXIT);
 	Bind(wxEVT_CLOSE_WINDOW, &GameLibraryDialog::OnClose, this);
 	Bind(wxEVT_LIST_ITEM_ACTIVATED, &GameLibraryDialog::OnActivate, this);
 	search->Bind(wxEVT_TEXT, &GameLibraryDialog::OnSearch, this);
+	profile_choice->Bind(wxEVT_CHOICE, &GameLibraryDialog::OnSearch, this);
 
 	LoadLibrary();
 	ShowGames();
@@ -141,12 +187,53 @@ GameLibraryDialog::~GameLibraryDialog()
 	abox_game_list_free(&games);
 }
 
+/*Progress for a folder scan. The window only appears if the scan is still
+  running after a moment, so quick rescans don't flash a dialog.*/
+struct ScanProgress
+{
+	wxWindow *parent;
+	wxProgressDialog *dlg;
+	wxStopWatch watch;
+	long last_update;
+	wxString folder;
+};
+
+static int scan_progress(void *user, int files_checked, int games_found, const char *folder)
+{
+	ScanProgress *p = (ScanProgress *)user;
+	long now = p->watch.Time();
+
+	if (folder)
+		p->folder = wxString(folder);
+	if (now < 300 || now - p->last_update < 100)
+		return 0;
+	p->last_update = now;
+	wxString msg = wxString::Format("Looking for games... %d found so far (%d files checked)\n%s",
+					games_found, files_checked, p->folder);
+	if (!p->dlg)
+	{
+		p->dlg = new wxProgressDialog(wxString::FromUTF8(ABOX_NAME " - Scanning game folders"),
+					      msg + "\n\n", 100, p->parent,
+					      wxPD_APP_MODAL | wxPD_CAN_ABORT | wxPD_ELAPSED_TIME | wxPD_SMOOTH);
+	}
+	return p->dlg->Pulse(msg) ? 0 : 1;
+}
+
 void GameLibraryDialog::LoadLibrary()
 {
+	ScanProgress progress;
+
 	abox_game_list_free(&games);
+	shown.Clear();
 	folder_count = abox_library_load_folders(folders, ABOX_MAX_LIBRARY_FOLDERS);
-	for (int c = 0; c < folder_count; c++)
-		abox_scan_folder(folders[c], &games);
+	progress.parent = IsShown() ? (wxWindow *)this : NULL;
+	progress.dlg = NULL;
+	progress.last_update = 0;
+	{
+		wxBusyCursor busy;
+		scan_cancelled = abox_scan_folders(folders, folder_count, &games, scan_progress, &progress) != 0;
+	}
+	delete progress.dlg;
 	abox_game_list_sort(&games);
 }
 
@@ -154,21 +241,21 @@ void GameLibraryDialog::ShowGames()
 {
 	wxString filter = search->GetValue().Lower();
 
-	list->Freeze();
-	list->DeleteAllItems();
 	shown.Clear();
 	for (int c = 0; c < games.count; c++)
 	{
-		wxString name = wxString::FromUTF8(games.games[c].name);
-		if (name.empty())
-			name = wxString(games.games[c].name);
-		if (!filter.empty() && !name.Lower().Contains(filter))
-			continue;
-		long row = list->InsertItem(list->GetItemCount(), name);
-		list->SetItem(row, 1, wxFileName(wxString(games.games[c].path)).GetPath());
+		if (!filter.empty())
+		{
+			wxString name = wxString::FromUTF8(games.games[c].name);
+			if (name.empty())
+				name = wxString(games.games[c].name);
+			if (!name.Lower().Contains(filter))
+				continue;
+		}
 		shown.Add(c);
 	}
-	list->Thaw();
+	list->SetItemCount((long)shown.size());
+	list->Refresh();
 	if (list->GetItemCount())
 	{
 		long select = 0;
@@ -184,17 +271,26 @@ void GameLibraryDialog::ShowGames()
 		list->EnsureVisible(select);
 	}
 
+	wxString rom_note;
+	const abox_profile_t *profile = abox_profile_get(profile_choice->GetSelection());
+	if (profile && !AboxRomsInstalled(profile))
+		rom_note = wxString::Format("RISC OS ROM needed: put your %s ROM file in the roms%c%s folder "
+					    "(click \"ROM folder...\"). Games can't start without it.\n",
+					    profile->rom_set, wxFileName::GetPathSeparator(), profile->rom_set);
+
 	if (!folder_count)
-		status->SetLabel("No game folders yet. Click \"Add folder...\" and choose a folder containing "
+		status->SetLabel(rom_note + "No game folders yet. Click \"Add folder...\" and choose a folder containing "
 				 "Archimedes disc images (.adf, .apd, .hfe, .scp, or zipped).");
 	else if (!games.count)
-		status->SetLabel(wxString::Format("No games found in your %d folder(s). Supported files: .adf, .adl, .apd, .hfe, .scp, .fdi, or a .zip holding one.", folder_count));
+		status->SetLabel(rom_note + wxString::Format("No games found in your %d folder(s). Supported files: .adf, .adl, .apd, .hfe, .scp, .fdi, or a .zip holding one.", folder_count));
 	else
 	{
 		wxString label = wxString::Format("%d game(s) in %d folder(s)", games.count, folder_count);
 		if (!filter.empty())
 			label += wxString::Format(", %d shown", (int)shown.size());
-		status->SetLabel(label + ". Double-click a game or press Enter to play.");
+		if (scan_cancelled)
+			label += " (scan stopped early - click Refresh to finish it)";
+		status->SetLabel(rom_note + label + ". Double-click a game or press Enter to play.");
 	}
 	status->Wrap(GetClientSize().x - 16);
 	Layout();
@@ -219,7 +315,9 @@ void GameLibraryDialog::PlaySelected()
 	last_profile = profile_choice->GetSelection();
 	last_fullscreen = fullscreen_check->GetValue();
 	last_autoboot = autoboot_check->GetValue();
+	last_fastload = fastload_check->GetValue();
 	abox_autoboot = last_autoboot ? 1 : 0;
+	abox_fast_load = last_fastload ? 1 : 0;
 	const abox_profile_t *profile = abox_profile_get(last_profile);
 	if (!profile)
 		profile = abox_profile_default();

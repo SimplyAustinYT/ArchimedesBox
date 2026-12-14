@@ -16,6 +16,19 @@ static int write_file(const char *path, const char *data)
 	return fclose(f);
 }
 
+static int count_progress(void *user, int files, int games, const char *folder)
+{
+	(void)files; (void)games; (void)folder;
+	(*(int *)user)++;
+	return 0;
+}
+
+static int cancel_progress(void *user, int files, int games, const char *folder)
+{
+	(void)user; (void)files; (void)games; (void)folder;
+	return 1;
+}
+
 static int file_contains(const char *fn, const char *text)
 {
 	char buf[8192];
@@ -290,6 +303,54 @@ static void test_zip(void)
 		abox_game_list_t list = {0};
 		CHECK(abox_scan_folder("fixtures", &list) == 4); /*stored, deflated, slip, corrupt*/
 		abox_game_list_free(&list);
+	}
+
+	/*Library scan with cache and progress: the second scan reads results
+	  from user/library-cache.txt; cancelling stops the scan.*/
+	{
+		abox_game_list_t list = {0};
+		char folders[1][ABOX_PATH_MAX] = { "fixtures" };
+		char cache[ABOX_PATH_MAX];
+		int calls = 0;
+
+		abox_user_path(cache, sizeof(cache), "library-cache.txt");
+		remove(cache);
+		CHECK(abox_scan_folders(folders, 1, &list, count_progress, &calls) == 0);
+		CHECK(list.count == 4);
+		CHECK(calls > 0);
+		CHECK(abox_file_exists(cache));
+		CHECK(file_contains(cache, "nogame.zip")); /*remembers zips without games too*/
+		abox_game_list_free(&list);
+
+		CHECK(abox_scan_folders(folders, 1, &list, NULL, NULL) == 0);
+		CHECK(list.count == 4);
+		abox_game_list_free(&list);
+
+		/*A cache entry that matches the file's size and date is trusted*/
+		{
+			FILE *f = fopen(cache, "rt");
+			char line[2048], body[16384] = "";
+			while (f && fgets(line, sizeof(line), f))
+			{
+				if (strstr(line, "nogame.zip"))
+				{
+					char *p = strstr(line, " 0 ");
+					if (p)
+						p[1] = '1';
+				}
+				strcat(body, line);
+			}
+			if (f)
+				fclose(f);
+			CHECK(write_file(cache, body) == 0);
+		}
+		CHECK(abox_scan_folders(folders, 1, &list, NULL, NULL) == 0);
+		CHECK(list.count == 5);
+		abox_game_list_free(&list);
+
+		CHECK(abox_scan_folders(folders, 1, &list, cancel_progress, NULL) == 1);
+		abox_game_list_free(&list);
+		remove(cache);
 	}
 
 	/*JFD only when opted in*/

@@ -36,9 +36,28 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 - `--experimental-jfd` enables Arculator's preliminary JFD loader.
 - HostFS for these launches is `user\hostfs\`.
 
+- **Fast loading** (on by default): while the floppy drive is loading, the
+  emulator runs flat out, so games load in seconds instead of at real floppy
+  speed. Each spin-up can be sped up by at most 60 s of emulated time. Turn
+  it off with the library's **Fast loading** box or `--no-fast-load`.
+- **On-screen loading indicator**: while starting or fast-loading, the game
+  window updates about 10 times a second and shows a "STARTING GAME..."
+  progress bar or a "FAST LOADING..." animation, so it's clear it is working.
+- **Scan progress**: if scanning your game folders takes more than a moment,
+  a progress window shows the games found so far and the folder being
+  searched, with a Cancel button.
+- **ROM folder...** button in the library opens the right ROM folder; the
+  library's status line says when a ROM is still needed.
+
 ### Changed
-- Missing ROMs no longer stop the program at start-up; the library opens and
-  each launch explains which ROM it needs.
+- No start-up popup about missing ROMs. The library shows the ROM status, and
+  a game that can't start explains what it needs and offers to open the ROM
+  folder.
+- **Much faster library rescans**: results for zips are cached in
+  `user\library-cache.txt` (keyed by file size and date), so unchanged zips
+  are not opened again. On Windows the folder listing itself supplies file
+  details, and each zip check reads only its last 4 KB in the normal case.
+  The game list draws rows on demand, so large libraries appear instantly.
 - Window titles and messages use the new name. Arculator's own dialogs are
   still available under "Advanced (Arculator)...".
 - The Windows package is now `ArchimedesBox-windows-x64`.

@@ -6,6 +6,7 @@
 #include "config.h"
 
 #include "disc.h"
+#include "abox.h"
 
 #include "disc_adf.h"
 #include "disc_apd.h"
@@ -313,6 +314,7 @@ void disc_stop(int drive)
 
 void disc_set_motor(int enable)
 {
+	abox_disc_motor_changed(enable); /*Archimedes' Box fast loading*/
 	if (!enable)
 		timer_disable(&disc_timer);
 	else if (!timer_is_enabled(&disc_timer))

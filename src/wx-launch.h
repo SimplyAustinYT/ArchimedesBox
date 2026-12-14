@@ -16,6 +16,12 @@ extern "C"
 bool AboxPrepareLaunch(const wxString &game_path, const abox_profile_t *profile,
 		       abox_launch_mode_t mode, wxWindow *parent = NULL);
 
+/*Quick check (no ROM data read) that the profile's ROM folder holds a ROM
+  file, for the library's status line.*/
+bool AboxRomsInstalled(const abox_profile_t *profile);
+/*Creates roms/<set>/ if needed and opens it in the file manager.*/
+void AboxOpenRomFolder(const abox_profile_t *profile);
+
 /*Shows an error message box with the program's name as its title.*/
 void AboxShowError(const wxString &message, wxWindow *parent = NULL);
 

@@ -11,6 +11,7 @@
 #ifdef _WIN32
 #include <windows.h>
 #include <direct.h>
+#include <io.h>
 #define abox_getcwd _getcwd
 #define abox_mkdir_one(p) _mkdir(p)
 #else
@@ -518,42 +519,271 @@ static int list_add(abox_game_list_t *list, const char *path)
 #define ABOX_SCAN_MAX_DEPTH 8
 #define ABOX_SCAN_MAX_GAMES 50000
 
-static int scan_dir(const char *dir, abox_game_list_t *list, int depth)
+/* Scan cache: user/library-cache.txt remembers, for each zip seen, its size,
+   modification time and whether it holds a game, so a rescan does not open
+   every zip again (slow on network drives and with antivirus scanning). One
+   line per zip: "<size> <mtime> <0|1> <path>". */
+typedef struct scan_cache_entry_t
 {
-	DIR *d;
-	struct dirent *e;
-	int added = 0;
-	size_t dir_len = strlen(dir);
-	int has_sep = dir_len && (dir[dir_len - 1] == '/' || dir[dir_len - 1] == '\\');
+	char *path;
+	long long size, mtime;
+	int is_game;
+	int used;
+} scan_cache_entry_t;
 
-	if (depth > ABOX_SCAN_MAX_DEPTH)
-		return 0;
-	d = opendir(dir);
-	if (!d)
-		return 0;
-	while ((e = readdir(d)) != NULL && list->count < ABOX_SCAN_MAX_GAMES)
+typedef struct scan_state_t
+{
+	abox_game_list_t *list;
+	scan_cache_entry_t *old_entries; /*sorted by path, from the cache file*/
+	int old_count;
+	scan_cache_entry_t *new_entries; /*zips checked during this scan*/
+	int new_count, new_cap;
+	int files_checked;
+	int cancelled;
+	abox_scan_progress_fn progress;
+	void *user;
+} scan_state_t;
+
+static int cache_cmp(const void *a, const void *b)
+{
+	return strcmp(((const scan_cache_entry_t *)a)->path, ((const scan_cache_entry_t *)b)->path);
+}
+
+static void cache_load(scan_state_t *st)
+{
+	char path[ABOX_PATH_MAX], line[ABOX_PATH_MAX + 64];
+	int cap = 0;
+	FILE *f;
+
+	abox_user_path(path, sizeof(path), "library-cache.txt");
+	f = fopen(path, "rt");
+	if (!f)
+		return;
+	while (fgets(line, sizeof(line), f))
 	{
-		char path[ABOX_PATH_MAX];
+		long long size, mtime;
+		int is_game, pos = 0;
+		size_t len;
 
-		if (e->d_name[0] == '.') /*".", ".." and hidden folders*/
+		if (sscanf(line, "%lld %lld %d %n", &size, &mtime, &is_game, &pos) < 3 || !pos)
 			continue;
-		if (snprintf(path, sizeof(path), "%s%s%s", dir, has_sep ? "" : (char[]){ABOX_SEP, 0}, e->d_name) >= (int)sizeof(path))
+		len = strlen(line + pos);
+		while (len && (line[pos + len - 1] == '\n' || line[pos + len - 1] == '\r'))
+			line[pos + --len] = 0;
+		if (!len)
 			continue;
-		if (abox_dir_exists(path))
-			added += scan_dir(path, list, depth + 1);
-		else if ((abox_is_game_file(path) || (abox_is_zip_file(path) && abox_zip_contains_game(path))) &&
-			 !list_add(list, path))
-			added++;
+		if (st->old_count == cap)
+		{
+			int nc = cap ? cap * 2 : 256;
+			scan_cache_entry_t *n = realloc(st->old_entries, (size_t)nc * sizeof(*n));
+			if (!n)
+				break;
+			st->old_entries = n;
+			cap = nc;
+		}
+		st->old_entries[st->old_count].path = strdup(line + pos);
+		if (!st->old_entries[st->old_count].path)
+			break;
+		st->old_entries[st->old_count].size = size;
+		st->old_entries[st->old_count].mtime = mtime;
+		st->old_entries[st->old_count].is_game = is_game ? 1 : 0;
+		st->old_entries[st->old_count].used = 0;
+		st->old_count++;
 	}
-	closedir(d);
-	return added;
+	fclose(f);
+	if (st->old_count > 1)
+		qsort(st->old_entries, (size_t)st->old_count, sizeof(scan_cache_entry_t), cache_cmp);
+}
+
+/*Writes the zips seen in this scan (forgetting ones that have gone).*/
+static void cache_save(scan_state_t *st)
+{
+	char path[ABOX_PATH_MAX];
+	int c;
+	FILE *f;
+
+	abox_user_path(path, sizeof(path), "library-cache.txt");
+	f = fopen(path, "wt");
+	if (!f)
+		return;
+	for (c = 0; c < st->old_count; c++)
+		if (st->old_entries[c].used)
+			fprintf(f, "%lld %lld %d %s\n", st->old_entries[c].size, st->old_entries[c].mtime,
+				st->old_entries[c].is_game, st->old_entries[c].path);
+	for (c = 0; c < st->new_count; c++)
+		fprintf(f, "%lld %lld %d %s\n", st->new_entries[c].size, st->new_entries[c].mtime,
+			st->new_entries[c].is_game, st->new_entries[c].path);
+	fclose(f);
+}
+
+static void cache_free(scan_state_t *st)
+{
+	int c;
+
+	for (c = 0; c < st->old_count; c++)
+		free(st->old_entries[c].path);
+	for (c = 0; c < st->new_count; c++)
+		free(st->new_entries[c].path);
+	free(st->old_entries);
+	free(st->new_entries);
+	st->old_entries = st->new_entries = NULL;
+	st->old_count = st->new_count = st->new_cap = 0;
+}
+
+/*1 if the zip holds a game, using the cache when the file is unchanged.*/
+static int zip_has_game_cached(scan_state_t *st, const char *path, long long size, long long mtime)
+{
+	scan_cache_entry_t key, *hit = NULL;
+	int is_game;
+
+	key.path = (char *)path;
+	if (st->old_count)
+		hit = bsearch(&key, st->old_entries, (size_t)st->old_count, sizeof(key), cache_cmp);
+	if (hit && hit->size == size && hit->mtime == mtime)
+	{
+		hit->used = 1;
+		return hit->is_game;
+	}
+
+	is_game = abox_zip_contains_game(path);
+	if (strchr(path, '\n') || strchr(path, '\r'))
+		return is_game;
+	if (st->new_count == st->new_cap)
+	{
+		int nc = st->new_cap ? st->new_cap * 2 : 64;
+		scan_cache_entry_t *n = realloc(st->new_entries, (size_t)nc * sizeof(*n));
+		if (!n)
+			return is_game;
+		st->new_entries = n;
+		st->new_cap = nc;
+	}
+	st->new_entries[st->new_count].path = strdup(path);
+	if (st->new_entries[st->new_count].path)
+	{
+		st->new_entries[st->new_count].size = size;
+		st->new_entries[st->new_count].mtime = mtime;
+		st->new_entries[st->new_count].is_game = is_game;
+		st->new_count++;
+	}
+	return is_game;
+}
+
+static void scan_report(scan_state_t *st, const char *where)
+{
+	if (st->progress && !st->cancelled &&
+	    st->progress(st->user, st->files_checked, st->list->count, where))
+		st->cancelled = 1;
+}
+
+/*Looks at one directory entry. is_dir/size/mtime come from the directory
+  listing itself, so no extra file access is needed for plain disc images.*/
+static void scan_entry(scan_state_t *st, const char *path, int is_dir, long long size, long long mtime, int depth);
+
+static void scan_dir(scan_state_t *st, const char *dir, int depth)
+{
+	size_t dir_len = strlen(dir);
+	const char *sep = (dir_len && (dir[dir_len - 1] == '/' || dir[dir_len - 1] == '\\')) ? "" : (const char[]){ABOX_SEP, 0};
+	char path[ABOX_PATH_MAX];
+
+	if (depth > ABOX_SCAN_MAX_DEPTH || st->cancelled)
+		return;
+	scan_report(st, dir);
+#ifdef _WIN32
+	{
+		struct __finddata64_t fd;
+		intptr_t h;
+
+		if (snprintf(path, sizeof(path), "%s%s*", dir, sep) >= (int)sizeof(path))
+			return;
+		h = _findfirst64(path, &fd);
+		if (h == -1)
+			return;
+		do
+		{
+			if (fd.name[0] == '.')
+				continue;
+			if ((fd.attrib & _A_SUBDIR) && (fd.attrib & (_A_SYSTEM | _A_HIDDEN)))
+				continue; /*$RECYCLE.BIN, System Volume Information...*/
+			if (snprintf(path, sizeof(path), "%s%s%s", dir, sep, fd.name) >= (int)sizeof(path))
+				continue;
+			scan_entry(st, path, (fd.attrib & _A_SUBDIR) != 0, (long long)fd.size, (long long)fd.time_write, depth);
+		} while (!st->cancelled && st->list->count < ABOX_SCAN_MAX_GAMES && _findnext64(h, &fd) == 0);
+		_findclose(h);
+	}
+#else
+	{
+		DIR *d = opendir(dir);
+		struct dirent *e;
+
+		if (!d)
+			return;
+		while (!st->cancelled && st->list->count < ABOX_SCAN_MAX_GAMES && (e = readdir(d)) != NULL)
+		{
+			struct stat sb;
+
+			if (e->d_name[0] == '.')
+				continue;
+			if (snprintf(path, sizeof(path), "%s%s%s", dir, sep, e->d_name) >= (int)sizeof(path))
+				continue;
+			if (stat(path, &sb))
+				continue;
+			scan_entry(st, path, S_ISDIR(sb.st_mode), (long long)sb.st_size, (long long)sb.st_mtime, depth);
+		}
+		closedir(d);
+	}
+#endif
+}
+
+static void scan_entry(scan_state_t *st, const char *path, int is_dir, long long size, long long mtime, int depth)
+{
+	if (is_dir)
+	{
+		scan_dir(st, path, depth + 1);
+		return;
+	}
+	st->files_checked++;
+	if (abox_is_game_file(path))
+		list_add(st->list, path);
+	else if (abox_is_zip_file(path) && zip_has_game_cached(st, path, size, mtime))
+		list_add(st->list, path);
+	if ((st->files_checked & 31) == 0)
+		scan_report(st, NULL);
+}
+
+int abox_scan_folders(char folders[][ABOX_PATH_MAX], int count, abox_game_list_t *list,
+		      abox_scan_progress_fn progress, void *user)
+{
+	scan_state_t st;
+	int c;
+
+	if (!list)
+		return 0;
+	memset(&st, 0, sizeof(st));
+	st.list = list;
+	st.progress = progress;
+	st.user = user;
+	cache_load(&st);
+	for (c = 0; c < count && !st.cancelled; c++)
+		scan_dir(&st, folders[c], 0);
+	if (!st.cancelled)
+		cache_save(&st); /*a partial scan would forget zips it didn't reach*/
+	cache_free(&st);
+	return st.cancelled;
 }
 
 int abox_scan_folder(const char *dir, abox_game_list_t *list)
 {
+	scan_state_t st;
+	int before;
+
 	if (!dir || !list)
 		return 0;
-	return scan_dir(dir, list, 0);
+	memset(&st, 0, sizeof(st));
+	st.list = list;
+	before = list->count;
+	scan_dir(&st, dir, 0);
+	cache_free(&st);
+	return list->count - before;
 }
 
 static int compare_ci(const char *a, const char *b)
@@ -794,8 +1024,42 @@ void abox_remove_autoboot_file(void)
 
 /* ------------------------------------------------------------- fast-forward */
 
+int abox_fast_load = 1;
+static volatile int disc_motor_on = 0;
+static volatile int fast_load_budget_ms = 0;
+
+void abox_disc_motor_changed(int on)
+{
+	if (on && !disc_motor_on)
+		fast_load_budget_ms = ABOX_FAST_LOAD_MAX_MS;
+	disc_motor_on = on ? 1 : 0;
+}
+
+abox_turbo_state_t abox_turbo_state(void)
+{
+	if (abox_turbo_ms > 0)
+		return ABOX_TURBO_STARTING;
+	if (abox_fast_load && abox_launch_mode != ABOX_LAUNCH_NONE && disc_motor_on && fast_load_budget_ms > 0)
+		return ABOX_TURBO_LOADING;
+	return ABOX_TURBO_OFF;
+}
+
+int abox_turbo_progress(void)
+{
+	int total = abox_boot_ff_ms > 0 ? abox_boot_ff_ms : 1;
+	int left = abox_turbo_ms;
+
+	if (left <= 0)
+		return 1000;
+	if (left > total)
+		left = total;
+	return (int)(1000LL * (total - left) / total);
+}
+
 void abox_turbo_tick(void)
 {
 	if (abox_turbo_ms > 0)
 		abox_turbo_ms -= 10;
+	else if (disc_motor_on && fast_load_budget_ms > 0)
+		fast_load_budget_ms -= 10;
 }

@@ -1,6 +1,8 @@
 /*Archimedes' Box - preparing a game launch (shared by the command line and
   the game library). Licensed under GPL v2.0, see COPYING.*/
+#include <wx/dir.h>
 #include <wx/filename.h>
+#include <wx/utils.h>
 #include "wx-launch.h"
 
 extern "C"
@@ -35,12 +37,50 @@ static bool CheckRoms(const abox_profile_t *profile, wxWindow *parent)
 	}
 
 	wxChar sep = wxFileName::GetPathSeparator();
-	AboxShowError(wxString::Format(
+	int answer = wxMessageBox(wxString::Format(
 		"This game needs the %s ROM, which isn't installed yet.\n\n"
 		"Put the ROM file(s) in this folder:\n%sroms%c%s%c\n\n"
-		"%s does not include RISC OS ROMs; use ROM files you own.",
-		profile->rom_set, exname, sep, profile->rom_set, sep, wxString::FromUTF8(ABOX_NAME)), parent);
+		"%s does not include RISC OS ROMs; use ROM files you own.\n\n"
+		"Open that folder now?",
+		profile->rom_set, exname, sep, profile->rom_set, sep, wxString::FromUTF8(ABOX_NAME)),
+		wxString::FromUTF8(ABOX_NAME), wxYES_NO | wxCENTRE | wxSTAY_ON_TOP | wxICON_WARNING, parent);
+	if (answer == wxYES)
+		AboxOpenRomFolder(profile);
 	return false;
+}
+
+static wxString RomFolder(const abox_profile_t *profile)
+{
+	wxChar sep = wxFileName::GetPathSeparator();
+	return wxString(exname) + "roms" + sep + wxString(profile->rom_set);
+}
+
+bool AboxRomsInstalled(const abox_profile_t *profile)
+{
+	if (!profile)
+		return false;
+	if (!wxDirExists(RomFolder(profile)))
+		return false;
+	wxDir dir(RomFolder(profile));
+	if (!dir.IsOpened())
+		return false;
+	wxString name;
+	for (bool more = dir.GetFirst(&name, wxEmptyString, wxDIR_FILES); more; more = dir.GetNext(&name))
+	{
+		if (!name.Lower().EndsWith(".txt"))
+			return true;
+	}
+	return false;
+}
+
+void AboxOpenRomFolder(const abox_profile_t *profile)
+{
+	if (!profile)
+		profile = abox_profile_default();
+	wxString folder = RomFolder(profile);
+	if (!wxDirExists(folder))
+		wxFileName::Mkdir(folder, wxS_DIR_DEFAULT, wxPATH_MKDIR_FULL);
+	wxLaunchDefaultApplication(folder);
 }
 
 bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profile,

@@ -292,13 +292,114 @@ static void sdl_scale(int scale, SDL_Rect src, SDL_Rect *dst, int w, int h)
 	dst->h = b - t;
 }
 
+/* Archimedes' Box: "STARTING GAME" / "FAST LOADING" indicator drawn over the
+   picture while the emulator fast-forwards, so it's clear something is
+   happening. A tiny built-in 5x7 font avoids needing a font library. */
+static const char *abox_glyph(char c)
+{
+	switch (c)
+	{
+		case 'A': return " ### #   ##   #######   ##   ##   #";
+		case 'D': return "#### #   ##   ##   ##   ##   ##### ";
+		case 'E': return "######    #    #### #    #    #####";
+		case 'F': return "######    #    #### #    #    #    ";
+		case 'G': return " ### #   ##    # ####   ##   # ### ";
+		case 'I': return " ###   #    #    #    #    #   ### ";
+		case 'L': return "#    #    #    #    #    #    #####";
+		case 'M': return "#   ### ### # ##   ##   ##   ##   #";
+		case 'N': return "#   ###  ## # ##  ###   ##   ##   #";
+		case 'O': return " ### #   ##   ##   ##   ##   # ### ";
+		case 'R': return "#### #   ##   ##### # #  #  # #   #";
+		case 'S': return " #####    #     ###     #    ##### ";
+		case 'T': return "#####  #    #    #    #    #    #  ";
+		case '.': return "                              #    ";
+		default:  return NULL;
+	}
+}
+
+static void abox_draw_text(int x, int y, int px, const char *text)
+{
+	for (; *text; text++, x += 6 * px)
+	{
+		const char *g = abox_glyph(*text);
+		int r, c;
+		if (!g)
+			continue;
+		for (r = 0; r < 7; r++)
+			for (c = 0; c < 5; c++)
+				if (g[r * 5 + c] == '#')
+				{
+					SDL_Rect dot = { x + c * px, y + r * px, px, px };
+					SDL_RenderFillRect(renderer, &dot);
+				}
+	}
+}
+
+static void abox_draw_turbo_overlay(abox_turbo_state_t turbo)
+{
+	int w, h, px, box_w, box_h, box_x, box_y, bar_w, bar_h, bar_x, bar_y;
+	const char *label = (turbo == ABOX_TURBO_STARTING) ? "STARTING GAME..." : "FAST LOADING...";
+	SDL_Rect r;
+
+	SDL_GetRendererOutputSize(renderer, &w, &h);
+	px = h / 160;
+	if (px < 2)
+		px = 2;
+	box_w = (int)strlen(label) * 6 * px + 8 * px;
+	if (box_w < w / 3)
+		box_w = w / 3;
+	box_h = 7 * px + 4 * px + 3 * px + 4 * px;
+	box_x = (w - box_w) / 2;
+	box_y = h - box_h - 6 * px;
+
+	SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
+	SDL_SetRenderDrawColor(renderer, 0, 0, 0, 190);
+	r.x = box_x; r.y = box_y; r.w = box_w; r.h = box_h;
+	SDL_RenderFillRect(renderer, &r);
+
+	SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
+	abox_draw_text(box_x + (box_w - ((int)strlen(label) * 6 - 1) * px) / 2, box_y + 2 * px, px, label);
+
+	bar_x = box_x + 4 * px;
+	bar_w = box_w - 8 * px;
+	bar_y = box_y + 2 * px + 7 * px + 2 * px;
+	bar_h = 3 * px;
+	SDL_SetRenderDrawColor(renderer, 70, 70, 70, 255);
+	r.x = bar_x; r.y = bar_y; r.w = bar_w; r.h = bar_h;
+	SDL_RenderFillRect(renderer, &r);
+
+	SDL_SetRenderDrawColor(renderer, 230, 180, 40, 255);
+	if (turbo == ABOX_TURBO_STARTING)
+	{
+		r.w = bar_w * abox_turbo_progress() / 1000;
+	}
+	else
+	{
+		int seg = bar_w / 4, span = bar_w + seg;
+		r.x = bar_x - seg + (int)((SDL_GetTicks() / 4) % (Uint32)span);
+		r.w = seg;
+		if (r.x < bar_x) { r.w -= bar_x - r.x; r.x = bar_x; }
+		if (r.x + r.w > bar_x + bar_w) r.w = bar_x + bar_w - r.x;
+	}
+	if (r.w > 0)
+		SDL_RenderFillRect(renderer, &r);
+	SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_NONE);
+}
+
 /*Render display texture to video window.*/
 void video_renderer_present(int src_x, int src_y, int src_w, int src_h, int dblscan)
 {
 	LOG_VIDEO_FRAMES("video_renderer_present: %d,%d + %d,%d\n", src_x, src_y, src_w, src_h);
 
-	if (abox_turbo_active()) /*Archimedes' Box: no frames while fast-forwarding*/
-		return;
+	abox_turbo_state_t turbo = abox_turbo_state();
+	if (turbo != ABOX_TURBO_OFF) /*Archimedes' Box: ~10 frames a second while fast-forwarding*/
+	{
+		static Uint32 last_turbo_present;
+		Uint32 now = SDL_GetTicks();
+		if (now - last_turbo_present < 100)
+			return;
+		last_turbo_present = now;
+	}
 
 	SDL_Rect window_rect;
 
@@ -325,6 +426,8 @@ void video_renderer_present(int src_x, int src_y, int src_w, int src_h, int dbls
 						window_rect.x, window_rect.y, window_rect.w, window_rect.h);*/
 	/*Copy texture to backbuffer*/
 	SDL_RenderCopy(renderer, texture, &texture_rect, &window_rect);
+	if (turbo != ABOX_TURBO_OFF)
+		abox_draw_turbo_overlay(turbo);
 	/*Present backbuffer to window*/
 	SDL_RenderPresent(renderer);
 }

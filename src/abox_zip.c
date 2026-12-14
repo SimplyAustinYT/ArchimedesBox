@@ -57,25 +57,33 @@ static int find_game_entry(FILE *f, zip_entry_t *best)
 	long file_size, start;
 	size_t n, i;
 	uint32_t cd_offset, cd_count, e;
-	int found = 0, have_eocd = 0;
+	int found = 0, have_eocd = 0, pass;
 
 	if (fseek(f, 0, SEEK_END))
 		return -1;
 	file_size = ftell(f);
 	if (file_size < 22)
 		return -1;
-	start = file_size > (long)sizeof(buf) ? file_size - (long)sizeof(buf) : 0;
-	if (fseek(f, start, SEEK_SET))
-		return -1;
-	n = fread(buf, 1, sizeof(buf), f);
-	if (n < 22)
-		return -1;
-	for (i = n - 22 + 1; i-- > 0;)
+	/*The end record is normally in the last few hundred bytes; only read
+	  the full 64 KB (the most a zip comment allows) if it isn't.*/
+	for (pass = 0; pass < 2 && !have_eocd; pass++)
 	{
-		if (rd32(buf + i) == ZIP_EOCD_SIG)
+		long want = pass ? (long)sizeof(buf) : 4096;
+		start = file_size > want ? file_size - want : 0;
+		if (pass && start == 0 && file_size <= 4096)
+			break; /*already read the whole file*/
+		if (fseek(f, start, SEEK_SET))
+			return -1;
+		n = fread(buf, 1, (size_t)(file_size - start), f);
+		if (n < 22)
+			return -1;
+		for (i = n - 22 + 1; i-- > 0;)
 		{
-			have_eocd = 1;
-			break;
+			if (rd32(buf + i) == ZIP_EOCD_SIG)
+			{
+				have_eocd = 1;
+				break;
+			}
 		}
 	}
 	if (!have_eocd)

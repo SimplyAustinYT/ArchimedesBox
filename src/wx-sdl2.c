@@ -214,7 +214,7 @@ static int arc_main_thread(void *p)
 			char s[80];
 
 			if (abox_turbo_active())
-				sprintf(s, "%s - Starting game...", ABOX_NAME);
+				sprintf(s, "%s - %s", ABOX_NAME, abox_turbo_state() == ABOX_TURBO_STARTING ? "Starting game..." : "Fast loading...");
 			else
 				sprintf(s, "%s - %i%% - %s", ABOX_NAME, inssec, mousecapture ? "Press CTRL-END to release mouse" : "Click to capture mouse");
 			vidc_framecount = 0;

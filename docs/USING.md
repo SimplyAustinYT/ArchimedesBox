@@ -30,7 +30,9 @@ Put the ROM file(s) in the folder for that version, next to the program:
 
 The files can have any name. If a ROM is split into several files, they're
 loaded in alphabetical order. If a game needs a ROM you haven't added, you're
-told which folder it goes in. (Planned: drop any ROM file in and it's
+told which folder it goes in, and offered to open it. The **ROM folder...**
+button in the library opens it too, and the library's status line says if
+the selected machine's ROM is still missing. (Planned: drop any ROM file in and it's
 identified and filed automatically.)
 
 ## 2. Build your library
@@ -41,6 +43,11 @@ Run `ArchimedesBox.exe`. The **Game Library** opens.
   subfolders are searched too. Add as many folders as you like.
 - Every time the library opens it rescans your folders, so **new games appear
   automatically**. **Refresh** rescans without reopening.
+- The first scan of a big folder (especially one full of zips, or on a
+  network drive) can take a while; a progress window shows how many games
+  have been found and lets you cancel. Later scans are quick, because what's
+  in each zip is remembered in `user\library-cache.txt` until the zip
+  changes.
 - Type in the **search box** to filter the list.
 - **Remove folder...** takes a folder out of the library. The games themselves
   are not deleted.
@@ -64,8 +71,15 @@ it holds several discs, the one whose name sorts first ("Disc 1") is used.
 **Starting the game:** with **Start games automatically** ticked (the
 default), the game runs by itself: RISC OS starts, then runs the first `!`
 item on the disc, which is the disc's own `!Boot` or the game. While it starts,
-the emulator fast-forwards for a moment (the title bar says *Starting
-game...*) so you don't sit through the start-up.
+the emulator fast-forwards for a moment so you don't sit through the
+start-up. A **STARTING GAME...** bar at the bottom of the screen shows the
+progress.
+
+**Fast loading:** with **Fast loading** ticked (the default), the emulator
+also speeds up whenever the floppy drive is loading, shown by **FAST
+LOADING...** at the bottom of the screen. Sound is muted while it does this.
+If a game misbehaves (for example it plays music from disc), untick **Fast
+loading** or use `--no-fast-load`.
 
 - This works on the RISC OS 3 machines (A3000, A3010, A5000). The RISC OS 2
   and Arthur machines start at the desktop.
@@ -91,6 +105,7 @@ ArchimedesBox.exe "C:\Games\Zarch.adf"      play a game directly
 ArchimedesBox.exe --fullscreen --profile=a5000 "C:\Games\Zarch.adf"
 ArchimedesBox.exe --no-autoboot "C:\Games\Zarch.adf"   start at the desktop
 ArchimedesBox.exe --boot-ff=8000 "C:\Games\Zarch.adf"   fast-forward 8 s (0 = off)
+ArchimedesBox.exe --no-fast-load "C:\Games\Zarch.adf"  load at real floppy speed
 ArchimedesBox.exe --list-profiles
 ```
 

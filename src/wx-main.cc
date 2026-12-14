@@ -34,6 +34,7 @@ static void print_usage(void)
 	printf("  --fullscreen       Start the game fullscreen\n");
 	printf("  --profile=<id>     Machine to use (default: %s)\n", abox_profile_default()->id);
 	printf("  --no-autoboot      Start at the RISC OS desktop instead of running the game\n");
+	printf("  --no-fast-load     Load from floppy at real speed (fast loading is on by default)\n");
 	printf("  --boot-ff=<ms>     Fast-forward this much emulated time when a game\n");
 	printf("                     auto-starts (default %d; 0 = off)\n", ABOX_DEFAULT_BOOT_FF_MS);
 	printf("  --experimental-jfd Accept JASPP .jfd discs (preliminary loader, untested)\n");
@@ -74,6 +75,8 @@ int main(int argc, char **argv)
 			abox_start_fullscreen = 1;
 		else if (!strcmp(argv[c], "--experimental-jfd"))
 			abox_experimental_jfd = 1;
+		else if (!strcmp(argv[c], "--no-fast-load"))
+			abox_fast_load = 0;
 		else if (!strcmp(argv[c], "--no-autoboot"))
 			abox_autoboot = 0;
 		else if (!strncmp(argv[c], "--boot-ff=", 10))

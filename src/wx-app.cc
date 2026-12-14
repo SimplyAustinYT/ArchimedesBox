@@ -64,13 +64,9 @@ bool App::OnInit()
 	wxXmlResource::Get()->InitAllHandlers();
 	InitXmlResource();
 
-	/*Archimedes' Box: missing ROMs are not fatal - the game library still
-	  opens, and each launch explains which ROM a game needs.*/
-	if (rom_establish_availability() && abox_launch_mode == ABOX_LAUNCH_NONE && !machine_config_name[0])
-	{
-		wxMessageBox("No RISC OS ROMs found yet.\n\nPut your RISC OS 3.11 ROM file(s) in the roms\\riscos311 folder next to the program. "
-			"You can still set up your game library now.", wxString::FromUTF8(ABOX_NAME), wxOK | wxCENTRE | wxSTAY_ON_TOP | wxICON_INFORMATION);
-	}
+	/*Archimedes' Box: no start-up message about missing ROMs. The library
+	  shows the ROM status, and a launch explains what a game needs.*/
+	rom_establish_availability();
 
 	SDL_Init(SDL_INIT_EVERYTHING);
 	joystick_init();

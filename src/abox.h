@@ -114,8 +114,27 @@ void abox_remove_autoboot_file(void);
 /*While positive, the emulator runs flat out with sound and video skipped.
   Each 10 ms emulation slice counts it down (see arc_run in main.c).*/
 extern volatile int abox_turbo_ms;
-#define abox_turbo_active() (abox_turbo_ms > 0)
 void abox_turbo_tick(void);
+
+/*Fast loading: while the floppy motor is on, the emulator also runs flat out,
+  so games load in seconds instead of at real 1990s floppy speed. Each
+  spin-up may fast-forward at most ABOX_FAST_LOAD_MAX_MS of emulated time,
+  so a game that leaves the motor running can't stay sped up. On by default
+  for Archimedes' Box launches; --no-fast-load turns it off.*/
+#define ABOX_FAST_LOAD_MAX_MS 60000
+extern int abox_fast_load;
+void abox_disc_motor_changed(int on); /*called by disc.c*/
+
+typedef enum abox_turbo_state_t
+{
+	ABOX_TURBO_OFF = 0,
+	ABOX_TURBO_STARTING, /*auto-boot fast-forward*/
+	ABOX_TURBO_LOADING   /*fast floppy loading*/
+} abox_turbo_state_t;
+abox_turbo_state_t abox_turbo_state(void);
+#define abox_turbo_active() (abox_turbo_state() != ABOX_TURBO_OFF)
+/*0..1000 for the start-up progress bar.*/
+int abox_turbo_progress(void);
 
 /* ------------------------------------------------------------- file helpers */
 
@@ -194,6 +213,14 @@ int abox_library_save_folders(char folders[][ABOX_PATH_MAX], int count);
 /*Adds every supported disc image under dir (searching up to 8 folders
   deep) to list. Returns the number of games added.*/
 int abox_scan_folder(const char *dir, abox_game_list_t *list);
+/*Progress report during a scan: files looked at so far, games found so far,
+  and the folder being entered (NULL between folders). Return nonzero to
+  cancel the scan.*/
+typedef int (*abox_scan_progress_fn)(void *user, int files_checked, int games_found, const char *folder);
+/*Scans all library folders, using and updating user/library-cache.txt so
+  zips that haven't changed are not opened again. Returns 1 if cancelled.*/
+int abox_scan_folders(char folders[][ABOX_PATH_MAX], int count, abox_game_list_t *list,
+		      abox_scan_progress_fn progress, void *user);
 void abox_game_list_sort(abox_game_list_t *list);
 void abox_game_list_free(abox_game_list_t *list);
 
