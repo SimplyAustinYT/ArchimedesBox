@@ -46,6 +46,7 @@ static int winsizex = 0, winsizey = 0;
 static int win_doresize = 0;
 static int win_dofullscreen = 0;
 static int abox_leave_fullscreen = 0, abox_reenter_fullscreen = 0;
+void arc_send_close(void);
 static int win_renderer_reset = 0;
 
 static int pause_main_thread = 0;
