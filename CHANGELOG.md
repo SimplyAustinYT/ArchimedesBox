@@ -27,9 +27,10 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 - wx dialogs (`wx-config.cc`, `wx-console.cc`, `wx-hd_conf.cc`,
   `wx-hd_new.cc`): explicit `wxString` to C string conversions, needed by
   wxWidgets builds that disable implicit conversion (such as MSYS2's).
-- `configure.ac`: `--disable-podules` no longer breaks the build (`SO_EXT`
-  was left undefined), and enabling podules no longer discards the
-  debug/optimisation flags.
+- `configure.ac`: `SO_EXT` is now always defined (it was missing with
+  `--disable-podules`) and passed as a compile-time define instead of a
+  quoted compiler flag, which broke libtool's link step on Windows.
+  Enabling podules also no longer discards the debug/optimisation flags.
 
 ### Changed
 - Regenerated the autotools files (`configure`, `Makefile.in`) for the new
