@@ -43,7 +43,7 @@ static int file_contains(const char *fn, const char *text)
 {
 	char buf[4096];
 	size_t n;
-	FILE *f = fopen(fn, "rb");
+	FILE *f = fopen(fn, "r"); /*text mode: Windows writes CRLF*/
 	if (!f)
 		return 0;
 	n = fread(buf, 1, sizeof(buf) - 1, f);
