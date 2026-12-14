@@ -8,6 +8,7 @@
 #include <windows.h>
 #endif
 #include "arc.h"
+#include "abox.h"
 #include "bmu.h"
 #include "cmos.h"
 #include "config.h"
@@ -72,6 +73,23 @@ static const int rtc_days_in_month[12] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31
 
 static void cmos_get_time();
 
+/*Archimedes' Box: games it launches keep their CMOS in the user data
+  folder, one file per machine profile, so it is backed up with the
+  rest of the user data. Classic Arculator configs are unchanged.*/
+static void cmos_get_path(char *fn, int size)
+{
+	char cmos_name[512];
+
+	if (abox_launch_mode != ABOX_LAUNCH_NONE && abox_active_profile)
+	{
+		snprintf(cmos_name, sizeof(cmos_name), "cmos/%s.%s.cmos.bin", abox_active_profile->id, config_get_cmos_name(romset, fdctype));
+		abox_user_path(fn, size, cmos_name);
+		return;
+	}
+	snprintf(cmos_name, sizeof(cmos_name), "cmos/%s.%s.cmos.bin", machine_config_name, config_get_cmos_name(romset, fdctype));
+	append_filename(fn, exname, cmos_name, size);
+}
+
 void cmos_load()
 {
 	char fn[512];
@@ -79,8 +97,7 @@ void cmos_load()
 	FILE *cmosf;
 
 	LOG_CMOS("Read cmos %i\n", romset);
-	snprintf(cmos_name, sizeof(cmos_name), "cmos/%s.%s.cmos.bin", machine_config_name, config_get_cmos_name(romset, fdctype));
-	append_filename(fn, exname, cmos_name, 511);
+	cmos_get_path(fn, 511);
 
 	cmosf = fopen(fn, "rb");
 	if (cmosf)
@@ -110,15 +127,15 @@ void cmos_load()
 void cmos_save()
 {
 	char fn[512];
-	char cmos_name[512];
 	FILE *cmosf;
 
 	LOG_CMOS("Writing CMOS %i\n", romset);
-	snprintf(cmos_name, sizeof(cmos_name), "cmos/%s.%s.cmos.bin", machine_config_name, config_get_cmos_name(romset, fdctype));
-	append_filename(fn, exname, cmos_name, 511);
+	cmos_get_path(fn, 511);
 
 	LOG_CMOS("Writing %s\n", fn);
 	cmosf = fopen(fn, "wb");
+	if (!cmosf) /*Archimedes' Box: don't crash on a read-only folder*/
+		return;
 	fwrite(cmos.ram, 256, 1, cmosf);
 	fclose(cmosf);
 }

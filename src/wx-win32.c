@@ -8,6 +8,7 @@
 #include <stdlib.h>
 #include <wx/defs.h>
 #include "arc.h"
+#include "abox.h"
 #include "debugger.h"
 #include "disc.h"
 #include "ioc.h"
@@ -222,7 +223,7 @@ void mainthread(LPVOID param)
 		if (updatemips)
 		{
 			char s[80];
-			sprintf(s, "Arculator %s - %i%% - %s", VERSION_STRING, inssec, mousecapture ? "Press CTRL-END to release mouse" : "Click to capture mouse");
+			sprintf(s, "%s - %i%% - %s", ABOX_NAME, inssec, mousecapture ? "Press CTRL-END to release mouse" : "Click to capture mouse");
 			vidc_framecount = 0;
 			if (!fullscreen) SetWindowText(ghwnd, s);
 			updatemips=0;

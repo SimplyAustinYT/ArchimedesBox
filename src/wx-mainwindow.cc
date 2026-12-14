@@ -14,6 +14,7 @@
 extern "C"
 {
 	#include "arc.h"
+#include "abox.h"
 	#include "disc.h"
 	#include "ioc.h"
 	#include "plat_input.h"
@@ -294,7 +295,7 @@ extern "C" int arc_main_thread(void *p)
 		{
 			char s[80];
 
-			sprintf(s, "Arculator %s - %i%% - %s", VERSION_STRING, inssec, mousecapture ? "Press CTRL-END to release mouse" : "Click to capture mouse");
+			sprintf(s, "%s - %i%% - %s", ABOX_NAME, inssec, mousecapture ? "Press CTRL-END to release mouse" : "Click to capture mouse");
 			vidc_framecount = 0;
 			if (!fullscreen)
 				arcFrame->SetLabel(s);

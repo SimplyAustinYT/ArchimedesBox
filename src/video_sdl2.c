@@ -10,6 +10,7 @@
 
 #include <stdio.h>
 #include "arc.h"
+#include "abox.h"
 #include "plat_video.h"
 #include "vidc.h"
 #include "video.h"
@@ -116,7 +117,7 @@ int video_renderer_init(void *main_window)
 	if (main_window == NULL)
 	{
 		sdl_main_window = SDL_CreateWindow(
-			"Arculator",
+			ABOX_NAME,
 			SDL_WINDOWPOS_CENTERED,
 			SDL_WINDOWPOS_CENTERED,
 			768,

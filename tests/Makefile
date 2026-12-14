@@ -1,14 +1,15 @@
-# Standalone unit tests for ArcPlay's launcher layer (no wxWidgets/SDL needed).
+# Standalone unit tests for Archimedes' Box's core layer (no wxWidgets/SDL needed).
 CC ?= gcc
 CFLAGS ?= -Wall -Wextra -Werror -O1 -g
 
-test_arcplay: test_arcplay.c ../src/arcplay.c ../src/arcplay.h
-	$(CC) $(CFLAGS) -o $@ test_arcplay.c ../src/arcplay.c
+test_abox: test_abox.c ../src/abox.c ../src/abox.h
+	$(CC) $(CFLAGS) -o $@ test_abox.c ../src/abox.c
 
-check: test_arcplay
-	./test_arcplay
+check: test_abox
+	rm -rf test_tmp
+	./test_abox
 
 clean:
-	rm -f test_arcplay test_arcplay.exe test_launch.cfg
+	rm -rf test_abox test_abox.exe test_tmp
 
 .PHONY: check clean

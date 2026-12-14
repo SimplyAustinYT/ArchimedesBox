@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<!-- Tells ES-DE where Archimedes' Box is. Copy to ES-DE\custom_systems\.
+     The first matching entry is used; edit the paths to match your setup. -->
+<ruleList>
+    <emulator name="ARCHIMEDES-BOX">
+        <rule type="staticpath">
+            <entry>%ESPATH%\Emulators\ArchimedesBox\ArchimedesBox.exe</entry>
+            <entry>C:\ArchimedesBox\ArchimedesBox.exe</entry>
+        </rule>
+    </emulator>
+</ruleList>

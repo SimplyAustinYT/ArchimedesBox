@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<!-- Archimedes' Box system for ES-DE.
+     Copy this file (and es_find_rules.xml) to ES-DE\custom_systems\ and put your
+     games in ROMs\archimedes\. If ES-DE already has an es_systems.xml in
+     custom_systems, add just the <system> block below to it. -->
+<systemList>
+    <system>
+        <name>archimedes</name>
+        <fullname>Acorn Archimedes</fullname>
+        <path>%ROMPATH%/archimedes</path>
+        <extension>.adf .ADF .adl .ADL .apd .APD .hfe .HFE .scp .SCP .fdi .FDI</extension>
+        <command label="Archimedes' Box">%EMULATOR_ARCHIMEDES-BOX% --fullscreen %ROM%</command>
+        <platform>archimedes</platform>
+        <theme>archimedes</theme>
+    </system>
+</systemList>

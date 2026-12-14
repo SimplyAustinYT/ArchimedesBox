@@ -1,0 +1,149 @@
+/*Archimedes' Box - game-first front end for the Arculator emulator core
+  Licensed under GPL v2.0, see COPYING.
+
+  This module holds everything Archimedes' Box adds on top of Arculator that
+  does not depend on wxWidgets or SDL: machine profiles, game-file detection,
+  the user-data folder, protected save copies, the game library and the
+  launch-config writer. It is unit-tested on its own (tests/test_abox.c).*/
+
+#ifndef __ABOX_H__
+#define __ABOX_H__
+
+#include <stddef.h>
+#include <stdint.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#define ABOX_NAME     "Archimedes' Box"
+#define ABOX_VERSION  "0.2.0-dev"
+
+/*Arculator's config parser reads lines of at most 255 characters, so a
+  "disc_name_0 = <path>" line must stay below that.*/
+#define ABOX_MAX_GAME_PATH 230
+#define ABOX_PATH_MAX      512
+
+#ifdef _WIN32
+#define ABOX_SEP '\\'
+#else
+#define ABOX_SEP '/'
+#endif
+
+/* ---------------------------------------------------------------- profiles */
+
+typedef struct abox_profile_t
+{
+	const char *id;          /*Used on the command line: --profile=<id>*/
+	const char *label;       /*Shown to the user*/
+	const char *machine;     /*Arculator preset config name, e.g. "a3000"*/
+	int cpu_type;            /*Arculator CPU enum (0 = ARM2, 1 = ARM250, 3 = ARM3 25MHz)*/
+	int memc_type;           /*Arculator MEMC enum (0 = MEMC1, 1 = MEMC1a 8MHz, 2 = MEMC1a 12MHz)*/
+	int fpu_type;            /*0 for ARM3 machines, 1 otherwise (matches the config dialog)*/
+	int mem_size_kb;
+	const char *rom_set;     /*Folder name under roms/, e.g. "riscos311"*/
+	int fdc_type;            /*0 = old IO (WD1770), 1 = new IO (82C711)*/
+	int st506_present;
+	const char *monitor_type;
+	const char *joystick_if; /*"" for none, or "a3010", "gamespad", "rtfm", "serial_port"*/
+} abox_profile_t;
+
+int abox_profile_count(void);
+const abox_profile_t *abox_profile_get(int index);
+const abox_profile_t *abox_profile_find(const char *id); /*NULL if unknown*/
+const abox_profile_t *abox_profile_default(void);
+
+/* ----------------------------------------------------------- launch state */
+
+typedef enum
+{
+	ABOX_LAUNCH_NONE = 0,  /*Classic Arculator configuration*/
+	ABOX_LAUNCH_DIRECT,    /*Game given on the command line / by a front end*/
+	ABOX_LAUNCH_LIBRARY    /*Game picked in the built-in library*/
+} abox_launch_mode_t;
+
+/*How the running game was started. Direct launches quit when the game is
+  closed (what front ends expect); library launches return to the library.*/
+extern abox_launch_mode_t abox_launch_mode;
+/*Set by --fullscreen (or the library's fullscreen option).*/
+extern int abox_start_fullscreen;
+/*Profile of the running game; used to name its CMOS file.*/
+extern const abox_profile_t *abox_active_profile;
+
+/* ------------------------------------------------------------- file helpers */
+
+/*Fills dir with the program's folder as an absolute path ending in a
+  separator (front ends may start us from another working folder).*/
+void abox_get_program_dir(const char *argv0, char *dir, size_t size);
+
+int abox_is_game_file(const char *path);  /*1 if the extension is a supported disc image*/
+int abox_file_exists(const char *path);   /*1 for an existing regular file*/
+int abox_dir_exists(const char *path);    /*1 for an existing directory*/
+int abox_mkdir_p(const char *path);       /*Create a directory and its parents; 0 on success*/
+int abox_copy_file(const char *src, const char *dst); /*0 on success*/
+/*Game title from a path: file name without folder or extension, with
+  underscores shown as spaces.*/
+void abox_display_name(const char *path, char *out, size_t out_size);
+/*CRC-32 of a file's contents. Returns 0 on success.*/
+int abox_crc32_file(const char *path, uint32_t *crc);
+
+/* --------------------------------------------------------------- user data */
+
+/*All user data lives under one folder so it can be backed up as a unit:
+    user/configs/   generated machine configs
+    user/cmos/      emulated machines' CMOS memory (per profile)
+    user/saves/     protected copies of game discs; games save into these
+    user/library.cfg  game folders shown in the library
+  abox_init_user_dir() points it at <program folder>/user/ and creates it.*/
+int abox_init_user_dir(const char *program_dir);
+const char *abox_user_dir(void); /*Ends with a separator*/
+/*Builds <user dir><rel>; rel uses '/' and is converted for the platform.*/
+void abox_user_path(char *out, size_t out_size, const char *rel);
+
+/*Games write their saves back to the floppy image. To keep the user's
+  original files untouched, each game runs from a copy in
+  user/saves/<title>-<crc>/, made on first launch. Returns 0 and the copy's
+  path, or -1 with a user-facing message.*/
+int abox_prepare_save_disc(const char *game_path, char *out, size_t out_size,
+			   char *err, size_t err_size);
+
+/* ----------------------------------------------------------------- library */
+
+#define ABOX_MAX_LIBRARY_FOLDERS 32
+
+typedef struct abox_game_t
+{
+	char path[ABOX_PATH_MAX];
+	char name[128];
+} abox_game_t;
+
+typedef struct abox_game_list_t
+{
+	abox_game_t *games;
+	int count;
+	int capacity;
+} abox_game_list_t;
+
+/*Library folders are stored in user/library.cfg, one "folder = <path>" per line.*/
+int abox_library_load_folders(char folders[][ABOX_PATH_MAX], int max_folders);
+int abox_library_save_folders(char folders[][ABOX_PATH_MAX], int count);
+
+/*Adds every supported disc image under dir (searching up to 8 folders
+  deep) to list. Returns the number of games added.*/
+int abox_scan_folder(const char *dir, abox_game_list_t *list);
+void abox_game_list_sort(abox_game_list_t *list);
+void abox_game_list_free(abox_game_list_t *list);
+
+/* ------------------------------------------------------------ launch config */
+
+/*Writes an Arculator machine config that boots the given profile with the
+  game in drive 0. Returns 0 on success; on failure returns -1 and writes a
+  user-facing explanation into err.*/
+int abox_write_launch_config(const abox_profile_t *profile, const char *game_path,
+			     const char *cfg_path, char *err, size_t err_size);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif /*__ABOX_H__*/

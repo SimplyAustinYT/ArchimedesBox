@@ -120,6 +120,8 @@ public:
 	virtual ~Frame();
 
 	void Start();
+	void RunEmulator();
+	void ShowStartScreen();
 
 	void UpdateMenu();
 

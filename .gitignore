@@ -9,14 +9,15 @@
 .deps/
 .libs/
 /arculator
+/archimedesbox
 /libtool
 /config.log
 /config.status
 /configure~
 /autom4te.cache/
 src/wx-resources.cc
-tests/test_arcplay
-tests/test_launch.cfg
+tests/test_abox
+tests/test_tmp/
 podules/*/src/Makefile
 podules/*/src/Makefile.in
 !podules/aka31/src/Makefile.in
@@ -25,7 +26,8 @@ podules/*/src/Makefile.in
 !podules/pccard/src/Makefile.in
 !podules/ultimatecdrom/src/Makefile.in
 
-# Files the emulator writes at run time
+# Files the emulator writes at run time (user/ holds all Archimedes' Box user data)
+/user/
 /arc.cfg
 /arclog.txt
 /modules.dmp
@@ -45,3 +47,5 @@ roms/**/*
 
 # Editors
 .vscode/
+/src/archimedesbox
+/src/arculator

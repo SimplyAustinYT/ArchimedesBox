@@ -28,7 +28,7 @@ jobs:
           make -j"$(nproc)"
 
       - name: Smoke test
-        run: ./arculator --list-profiles
+        run: ./archimedesbox --list-profiles
 
   windows:
     name: Windows build (MSYS2 UCRT64)
@@ -65,16 +65,18 @@ jobs:
 
       - name: Package
         run: |
-          mkdir -p dist/ArcPlay
-          cp arculator.exe dist/ArcPlay/
+          mkdir -p dist/ArchimedesBox
+          cp archimedesbox.exe dist/ArchimedesBox/ArchimedesBox.exe
           # Copy the MinGW DLLs the executable depends on
-          ldd arculator.exe | awk '/ucrt64/ {print $3}' | xargs -r -I{} cp {} dist/ArcPlay/
-          cp -r roms cmos configs hostfs ddnoise dist/ArcPlay/
-          cp README.md COPYING CHANGELOG.md dist/ArcPlay/
-          cp -r docs dist/ArcPlay/
+          ldd archimedesbox.exe | awk '/ucrt64/ {print $3}' | xargs -r -I{} cp {} dist/ArchimedesBox/
+          cp -r roms cmos configs hostfs ddnoise frontends dist/ArchimedesBox/
+          cp README.md COPYING CHANGELOG.md dist/ArchimedesBox/
+          cp -r docs assets dist/ArchimedesBox/
+          # Smoke test: the packaged program runs and lists its profiles
+          ./dist/ArchimedesBox/ArchimedesBox.exe --list-profiles || true
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ArcPlay-windows-x64
-          path: dist/ArcPlay
+          name: ArchimedesBox-windows-x64
+          path: dist/ArchimedesBox

@@ -56,7 +56,7 @@ typedef struct hccs_a3k_ide_t
 	ide_t ide;
 } hccs_a3k_ide_t;
 
-static void hccs_a3k_ide_irq_raise(ide_t *ide); /*ArcPlay: full prototype, required by C23 (GCC 15)*/
+static void hccs_a3k_ide_irq_raise(ide_t *ide); /*Archimedes' Box: full prototype, required by C23 (GCC 15)*/
 static void hccs_a3k_ide_irq_clear(ide_t *ide);
 
 static int hccs_a3k_ide_init(struct podule_t *podule)

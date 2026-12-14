@@ -22,11 +22,12 @@
 #include "wx-config.h"
 #include "wx-config_sel.h"
 #include "wx-console.h"
+#include "wx-library.h"
 
 extern "C"
 {
 	#include "arc.h"
-	#include "arcplay.h"
+	#include "abox.h"
 	#include "config.h"
 	#include "debugger.h"
 	#include "disc.h"
@@ -63,10 +64,12 @@ bool App::OnInit()
 	wxXmlResource::Get()->InitAllHandlers();
 	InitXmlResource();
 
-	if (rom_establish_availability())
+	/*Archimedes' Box: missing ROMs are not fatal - the game library still
+	  opens, and each launch explains which ROM a game needs.*/
+	if (rom_establish_availability() && abox_launch_mode == ABOX_LAUNCH_NONE && !machine_config_name[0])
 	{
-		wxMessageBox("No ROMs available\nArculator needs at least one ROM set present to run", "Arculator", wxOK | wxCENTRE | wxSTAY_ON_TOP);
-		exit(-1);
+		wxMessageBox("No RISC OS ROMs found yet.\n\nPut your RISC OS 3.11 ROM file(s) in the roms\\riscos311 folder next to the program. "
+			"You can still set up your game library now.", wxString::FromUTF8(ABOX_NAME), wxOK | wxCENTRE | wxSTAY_ON_TOP | wxICON_INFORMATION);
 	}
 
 	SDL_Init(SDL_INIT_EVERYTHING);
@@ -124,12 +127,45 @@ Frame::~Frame()
 	main_frame = NULL;
 }
 
+/*Archimedes' Box: starts the selected game, entering fullscreen if asked.*/
+void Frame::RunEmulator()
+{
+	arc_start_main_thread(this, this->menu);
+	if (abox_start_fullscreen)
+		arc_enter_fullscreen();
+}
+
+/*Archimedes' Box: the game library is the start screen. Its "Advanced"
+  button opens Arculator's classic configuration picker.*/
+void Frame::ShowStartScreen()
+{
+	switch (ShowGameLibrary(this))
+	{
+		case LIBRARY_PLAY:
+		RunEmulator();
+		break;
+
+		case LIBRARY_ADVANCED:
+		abox_launch_mode = ABOX_LAUNCH_NONE;
+		abox_start_fullscreen = 0;
+		if (!ShowConfigSelection())
+			RunEmulator();
+		else
+			ShowStartScreen();
+		break;
+
+		default:
+		Quit(0);
+		break;
+	}
+}
+
 void Frame::Start()
 {
-	if (strlen(machine_config_name) != 0 || !ShowConfigSelection())
-		arc_start_main_thread(this, this->menu);
+	if (strlen(machine_config_name) != 0)
+		RunEmulator();
 	else
-		Quit(0);
+		ShowStartScreen();
 }
 
 void Frame::Quit(bool stop_emulator)
@@ -144,23 +180,30 @@ void Frame::OnStopEmulationEvent(wxCommandEvent &event)
 
 	debug_end();
 
-	/*ArcPlay: a game launched directly closes the program when it stops,
-	  rather than dropping the player into the config picker.*/
-	if (arcplay_quick_launch)
+	/*Archimedes' Box: a game started by a front end or the command line
+	  closes the program when it stops (what front ends expect); a game
+	  started from the library returns to the library.*/
+	if (abox_launch_mode == ABOX_LAUNCH_DIRECT)
 	{
 		Quit(0);
 		return;
 	}
+	if (abox_launch_mode == ABOX_LAUNCH_LIBRARY)
+	{
+		machine_config_name[0] = 0;
+		ShowStartScreen();
+		return;
+	}
 
 	if (!ShowConfigSelection())
-		arc_start_main_thread(this, this->menu);
+		RunEmulator();
 	else
-		Quit(0);
+		ShowStartScreen();
 }
 
 void Frame::OnPrintErrorEvent(wxCommandEvent &event)
 {
-	wxMessageBox(event.GetString(), "Arculator", wxOK | wxCENTRE | wxSTAY_ON_TOP | wxICON_ERROR, this);
+	wxMessageBox(event.GetString(), wxString::FromUTF8(ABOX_NAME), wxOK | wxCENTRE | wxSTAY_ON_TOP | wxICON_ERROR, this);
 }
 
 void Frame::UpdateMenu()
