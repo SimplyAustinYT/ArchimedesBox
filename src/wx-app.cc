@@ -130,6 +130,8 @@ Frame::~Frame()
 /*Archimedes' Box: starts the selected game, entering fullscreen if asked.*/
 void Frame::RunEmulator()
 {
+	/*Fast-forward past the RISC OS start-up when the game auto-boots*/
+	abox_turbo_ms = abox_autoboot_active ? abox_boot_ff_ms : 0;
 	arc_start_main_thread(this, this->menu);
 	if (abox_start_fullscreen)
 		arc_enter_fullscreen();
@@ -148,6 +150,7 @@ void Frame::ShowStartScreen()
 		case LIBRARY_ADVANCED:
 		abox_launch_mode = ABOX_LAUNCH_NONE;
 		abox_start_fullscreen = 0;
+		abox_autoboot_active = 0;
 		if (!ShowConfigSelection())
 			RunEmulator();
 		else

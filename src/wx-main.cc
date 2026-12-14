@@ -33,6 +33,9 @@ static void print_usage(void)
 	printf("Options:\n");
 	printf("  --fullscreen       Start the game fullscreen\n");
 	printf("  --profile=<id>     Machine to use (default: %s)\n", abox_profile_default()->id);
+	printf("  --no-autoboot      Start at the RISC OS desktop instead of running the game\n");
+	printf("  --boot-ff=<ms>     Fast-forward this much emulated time when a game\n");
+	printf("                     auto-starts (default %d; 0 = off)\n", ABOX_DEFAULT_BOOT_FF_MS);
 	printf("  --list-profiles    Show the machine profiles\n");
 	printf("  --help             Show this help\n\n");
 	printf("Machine profiles:\n");
@@ -68,6 +71,19 @@ int main(int argc, char **argv)
 		}
 		else if (!strcmp(argv[c], "--fullscreen") || !strcmp(argv[c], "-f"))
 			abox_start_fullscreen = 1;
+		else if (!strcmp(argv[c], "--no-autoboot"))
+			abox_autoboot = 0;
+		else if (!strncmp(argv[c], "--boot-ff=", 10))
+		{
+			char *end;
+			long ms = strtol(argv[c] + 10, &end, 10);
+			if (*end || ms < 0 || ms > 600000)
+			{
+				AboxShowError("--boot-ff needs a number of milliseconds between 0 and 600000.");
+				return -1;
+			}
+			abox_boot_ff_ms = (int)ms;
+		}
 		else if (!strncmp(argv[c], "--profile=", 10))
 		{
 			profile = abox_profile_find(argv[c] + 10);

@@ -49,6 +49,7 @@ private:
 	wxStaticText *status;
 	wxChoice *profile_choice;
 	wxCheckBox *fullscreen_check;
+	wxCheckBox *autoboot_check;
 };
 
 enum
@@ -61,6 +62,7 @@ enum
 /*Remembered between visits while the program runs.*/
 static int last_profile = 0;
 static bool last_fullscreen = false;
+static bool last_autoboot = true;
 static wxString last_game; /*Selected again when the library reopens*/
 
 GameLibraryDialog::GameLibraryDialog(wxWindow *parent)
@@ -95,7 +97,12 @@ GameLibraryDialog::GameLibraryDialog(wxWindow *parent)
 	options->Add(profile_choice, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 16);
 	fullscreen_check = new wxCheckBox(this, wxID_ANY, "Play fullscreen");
 	fullscreen_check->SetValue(last_fullscreen);
-	options->Add(fullscreen_check, 0, wxALIGN_CENTER_VERTICAL);
+	options->Add(fullscreen_check, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 16);
+	autoboot_check = new wxCheckBox(this, wxID_ANY, "Start games automatically");
+	autoboot_check->SetValue(last_autoboot);
+	autoboot_check->SetToolTip("Runs the game straight away instead of stopping at the RISC OS desktop. "
+				   "Works on RISC OS 3 machines (A3000, A3010, A5000).");
+	options->Add(autoboot_check, 0, wxALIGN_CENTER_VERTICAL);
 	top->Add(options, 0, wxLEFT | wxRIGHT | wxBOTTOM, 8);
 
 	wxBoxSizer *buttons = new wxBoxSizer(wxHORIZONTAL);
@@ -211,6 +218,8 @@ void GameLibraryDialog::PlaySelected()
 	}
 	last_profile = profile_choice->GetSelection();
 	last_fullscreen = fullscreen_check->GetValue();
+	last_autoboot = autoboot_check->GetValue();
+	abox_autoboot = last_autoboot ? 1 : 0;
 	const abox_profile_t *profile = abox_profile_get(last_profile);
 	if (!profile)
 		profile = abox_profile_default();

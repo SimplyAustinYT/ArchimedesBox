@@ -152,6 +152,96 @@ static void test_library(void)
 	CHECK(list.count == 0 && list.games == NULL);
 }
 
+static int read_bytes(const char *path, uint8_t *buf, size_t n)
+{
+	FILE *f = fopen(path, "rb");
+	size_t got;
+	if (!f)
+		return -1;
+	got = fread(buf, 1, n, f);
+	fclose(f);
+	return got == n ? 0 : -1;
+}
+
+static void test_autoboot(void)
+{
+	uint8_t def[256], cmos[256];
+	char err[512], path[ABOX_PATH_MAX];
+	const abox_profile_t *a3000 = abox_profile_find("a3000");
+	const abox_profile_t *a5000 = abox_profile_find("a5000");
+
+	/*Logical-to-physical mapping (PRM 5a): FileSystem, MiscFlags, checksum*/
+	CHECK(abox_cmos_physical(5) == 69);
+	CHECK(abox_cmos_physical(16) == 80);
+	CHECK(abox_cmos_physical(0xef) == 63);
+	CHECK(abox_cmos_physical(0xc0) == 0x10);
+	CHECK(abox_cmos_physical(0xbf) == 0xff);
+
+	CHECK(abox_profile_can_autoboot(a3000));
+	CHECK(abox_profile_can_autoboot(a5000));
+	CHECK(!abox_profile_can_autoboot(abox_profile_find("a3000-ro2")));
+	CHECK(!abox_profile_can_autoboot(abox_profile_find("a310-arthur")));
+	CHECK(!strcmp(abox_cmos_set_name(a3000), "riscos3_old"));
+	CHECK(!strcmp(abox_cmos_set_name(a5000), "riscos3_new"));
+
+	/*Arculator's shipped default CMOS has a valid checksum*/
+	CHECK(read_bytes("../cmos/riscos3_old/cmos.bin", def, 256) == 0);
+	CHECK(abox_cmos_checksum(def) == def[63]);
+	memcpy(cmos, def, 256);
+	abox_cmos_enable_hostfs_boot(cmos);
+	CHECK(cmos[69] == 153);              /*FileSystem HostFS*/
+	CHECK(cmos[80] == (def[80] | 0x10)); /*Boot*/
+	CHECK(abox_cmos_checksum(cmos) == cmos[63]);
+	CHECK(cmos[63] != def[63]);
+	/*Nothing else changed*/
+	for (int c = 0; c < 256; c++)
+	{
+		if (c != 69 && c != 80 && c != 63)
+			CHECK(cmos[c] == def[c]);
+	}
+
+	/*prepare_autoboot reads the program's default CMOS (program dir "../")*/
+	CHECK(abox_prepare_autoboot(a3000, "../", err, sizeof(err)) == 0);
+	abox_user_path(path, sizeof(path), "cmos/a3000-autoboot.riscos3_old.cmos.bin");
+	CHECK(read_bytes(path, cmos, 256) == 0);
+	CHECK(cmos[69] == 153 && (cmos[80] & 0x10) && abox_cmos_checksum(cmos) == cmos[63]);
+	abox_user_path(path, sizeof(path), "hostfs/!Boot,feb");
+	CHECK(file_contains(path, "desktop filer_run adfs::0.$.!*"));
+
+	/*A profile's own saved CMOS is used as the base when it exists*/
+	def[abox_cmos_physical(10)] ^= 0x01; /*change an unrelated setting*/
+	abox_user_path(path, sizeof(path), "cmos/a3000.riscos3_old.cmos.bin");
+	{
+		FILE *f = fopen(path, "wb");
+		CHECK(f != NULL);
+		if (f) { fwrite(def, 1, 256, f); fclose(f); }
+	}
+	CHECK(abox_prepare_autoboot(a3000, "../", err, sizeof(err)) == 0);
+	abox_user_path(path, sizeof(path), "cmos/a3000-autoboot.riscos3_old.cmos.bin");
+	CHECK(read_bytes(path, cmos, 256) == 0);
+	CHECK(cmos[abox_cmos_physical(10)] == def[abox_cmos_physical(10)]);
+	CHECK(abox_cmos_checksum(cmos) == cmos[63]);
+
+	/*Unsupported OS and missing defaults fail cleanly*/
+	CHECK(abox_prepare_autoboot(abox_profile_find("a310-arthur"), "../", err, sizeof(err)) == -1);
+	CHECK(abox_prepare_autoboot(a5000, "no_such_dir/", err, sizeof(err)) == -1);
+
+	/*Only our own !Boot is removed*/
+	abox_remove_autoboot_file();
+	abox_user_path(path, sizeof(path), "hostfs/!Boot,feb");
+	CHECK(!abox_file_exists(path));
+	CHECK(write_file(path, "| the player's own boot file") == 0);
+	abox_remove_autoboot_file();
+	CHECK(abox_file_exists(path));
+	remove(path);
+
+	/*Fast-forward counts down in 10 ms slices*/
+	abox_turbo_ms = 25;
+	CHECK(abox_turbo_active());
+	abox_turbo_tick(); abox_turbo_tick(); abox_turbo_tick();
+	CHECK(!abox_turbo_active());
+}
+
 static void test_write_config(void)
 {
 	char err[512];
@@ -186,6 +276,7 @@ int main(void)
 	test_profiles();
 	test_user_dir_and_saves();
 	test_library();
+	test_autoboot();
 	test_write_config();
 	if (failures)
 	{

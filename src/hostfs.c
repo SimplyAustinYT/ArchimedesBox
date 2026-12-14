@@ -37,6 +37,7 @@
 #include <stdbool.h>
 
 #include "arc.h"
+#include "abox.h"
 #include "config.h"
 #include "hostfs.h"
 #include "hostfs_internal.h"
@@ -2093,7 +2094,12 @@ hostfs_init(void)
 {
   int c;
 
-  append_filename(HOSTFS_ROOT, exname, "hostfs", sizeof(HOSTFS_ROOT));
+  /*Archimedes' Box: games it launches use user/hostfs, so anything they
+    write there is kept with the rest of the user data.*/
+  if (abox_launch_mode != ABOX_LAUNCH_NONE)
+    abox_user_path(HOSTFS_ROOT, sizeof(HOSTFS_ROOT), "hostfs");
+  else
+    append_filename(HOSTFS_ROOT, exname, "hostfs", sizeof(HOSTFS_ROOT));
   for (c = 0; c < 511; c++) {
     if (HOSTFS_ROOT[c] == '\\') {
       HOSTFS_ROOT[c] = '/';

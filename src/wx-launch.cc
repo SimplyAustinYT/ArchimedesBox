@@ -83,6 +83,19 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 	strcpy(machine_config_name, "Archimedes Box");
 	abox_active_profile = profile;
 	abox_launch_mode = mode;
+
+	/*Auto-boot: set the machine up to start the game by itself. If that
+	  isn't possible the game still starts, just at the RISC OS desktop.*/
+	abox_autoboot_active = 0;
+	if (abox_autoboot && abox_profile_can_autoboot(profile))
+	{
+		if (abox_prepare_autoboot(profile, exname, err, sizeof(err)) == 0)
+			abox_autoboot_active = 1;
+		else
+			rpclog("Archimedes' Box: auto-boot not set up: %s\n", err);
+	}
+	else
+		abox_remove_autoboot_file();
 	rpclog("Archimedes' Box launch: profile=%s game=%s copy=%s\n", profile->id, (const char *)game_path.mb_str(), save_path);
 	return true;
 }

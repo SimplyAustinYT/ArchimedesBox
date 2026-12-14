@@ -10,6 +10,7 @@
 #include "82c711.h"
 #include "82c711_fdc.h"
 #include "arc.h"
+#include "abox.h"
 #include "arm.h"
 #include "cmos.h"
 #include "config.h"
@@ -332,6 +333,7 @@ void arc_run()
 	keyboard_poll_host();
 	if (mousehack) doosmouse();
 	execarm((speed_mhz * 1000000) / 100);
+	abox_turbo_tick(); /*Archimedes' Box fast-forward: one 10 ms slice done*/
 	frameco++;
 	ddnoise_frames++;
 	if (ddnoise_frames == 10)

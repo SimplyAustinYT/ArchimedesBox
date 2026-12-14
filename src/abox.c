@@ -23,6 +23,10 @@
 abox_launch_mode_t abox_launch_mode = ABOX_LAUNCH_NONE;
 int abox_start_fullscreen = 0;
 const abox_profile_t *abox_active_profile = NULL;
+int abox_autoboot = 1;
+int abox_autoboot_active = 0;
+int abox_boot_ff_ms = ABOX_DEFAULT_BOOT_FF_MS;
+volatile int abox_turbo_ms = 0;
 
 /* ---------------------------------------------------------------- profiles */
 
@@ -607,4 +611,152 @@ int abox_write_launch_config(const abox_profile_t *profile, const char *game_pat
 		return -1;
 	}
 	return 0;
+}
+
+/* ---------------------------------------------------------------- auto-boot */
+
+int abox_profile_can_autoboot(const abox_profile_t *profile)
+{
+	return abox_cmos_set_name(profile) != NULL;
+}
+
+const char *abox_cmos_set_name(const abox_profile_t *profile)
+{
+	/*RISC OS 3.x only: HostFS lives in Arculator's extension ROM, which only
+	  RISC OS 3 loads. The A500 prototype ROMs use a different CMOS chip.*/
+	if (!profile || strncmp(profile->rom_set, "riscos3", 7) || strstr(profile->rom_set, "a500"))
+		return NULL;
+	return profile->fdc_type ? "riscos3_new" : "riscos3_old";
+}
+
+int abox_cmos_physical(int logical)
+{
+	return logical < 0xc0 ? (logical + 0x40) & 0xff : logical - 0xb0;
+}
+
+#define CMOS_FILESYSTEM   5
+#define CMOS_MISC_FLAGS   16
+#define CMOS_CHECKSUM     0xef
+#define CMOS_BOOT_FLAG    0x10
+#define FS_NUMBER_HOSTFS  153
+
+uint8_t abox_cmos_checksum(const uint8_t cmos[256])
+{
+	unsigned sum = 1;
+	int logical;
+
+	for (logical = 0; logical < CMOS_CHECKSUM; logical++)
+		sum += cmos[abox_cmos_physical(logical)];
+	return (uint8_t)(sum & 0xff);
+}
+
+void abox_cmos_enable_hostfs_boot(uint8_t cmos[256])
+{
+	cmos[abox_cmos_physical(CMOS_FILESYSTEM)] = FS_NUMBER_HOSTFS;
+	cmos[abox_cmos_physical(CMOS_MISC_FLAGS)] |= CMOS_BOOT_FLAG;
+	cmos[abox_cmos_physical(CMOS_CHECKSUM)] = abox_cmos_checksum(cmos);
+}
+
+static int read_cmos_file(const char *path, uint8_t cmos[256])
+{
+	size_t n;
+	FILE *f = fopen(path, "rb");
+
+	if (!f)
+		return -1;
+	n = fread(cmos, 1, 256, f);
+	fclose(f);
+	return n == 256 ? 0 : -1;
+}
+
+int abox_prepare_autoboot(const abox_profile_t *profile, const char *program_dir,
+			  char *err, size_t err_size)
+{
+	const char *set = abox_cmos_set_name(profile);
+	char rel[160], path[ABOX_PATH_MAX];
+	uint8_t cmos[256];
+	FILE *f;
+
+	if (!set)
+	{
+		snprintf(err, err_size, "Auto-start needs RISC OS 3; this machine uses %s.", profile ? profile->rom_set : "?");
+		return -1;
+	}
+
+	/*Start from the machine's own settings so the player's choices are kept*/
+	snprintf(rel, sizeof(rel), "cmos/%s.%s.cmos.bin", profile->id, set);
+	abox_user_path(path, sizeof(path), rel);
+	if (read_cmos_file(path, cmos))
+	{
+		snprintf(path, sizeof(path), "%scmos%c%s%ccmos.bin", program_dir ? program_dir : "", ABOX_SEP, set, ABOX_SEP);
+		if (read_cmos_file(path, cmos))
+		{
+			snprintf(err, err_size, "Could not read the default machine settings:\n%s", path);
+			return -1;
+		}
+	}
+	abox_cmos_enable_hostfs_boot(cmos);
+
+	snprintf(rel, sizeof(rel), "cmos/%s-autoboot.%s.cmos.bin", profile->id, set);
+	abox_user_path(path, sizeof(path), rel);
+	f = fopen(path, "wb");
+	if (!f || fwrite(cmos, 1, 256, f) != 256)
+	{
+		if (f)
+			fclose(f);
+		snprintf(err, err_size, "Could not write the auto-start settings:\n%s", path);
+		return -1;
+	}
+	if (fclose(f))
+	{
+		snprintf(err, err_size, "Could not write the auto-start settings:\n%s", path);
+		return -1;
+	}
+
+	abox_user_path(path, sizeof(path), "hostfs");
+	if (abox_mkdir_p(path))
+	{
+		snprintf(err, err_size, "Could not create the HostFS folder:\n%s", path);
+		return -1;
+	}
+	/*",feb" is HostFS's way of giving a host file the RISC OS Obey type*/
+	abox_user_path(path, sizeof(path), "hostfs/!Boot,feb");
+	f = fopen(path, "wb");
+	if (!f)
+	{
+		snprintf(err, err_size, "Could not write the auto-start file:\n%s", path);
+		return -1;
+	}
+	fprintf(f, "%s\n", ABOX_BOOT_COMMAND); /*RISC OS line ending: LF*/
+	if (fclose(f))
+	{
+		snprintf(err, err_size, "Could not write the auto-start file:\n%s", path);
+		return -1;
+	}
+	return 0;
+}
+
+void abox_remove_autoboot_file(void)
+{
+	char path[ABOX_PATH_MAX], buf[64];
+	size_t n;
+	FILE *f;
+
+	abox_user_path(path, sizeof(path), "hostfs/!Boot,feb");
+	f = fopen(path, "rb");
+	if (!f)
+		return;
+	n = fread(buf, 1, sizeof(buf) - 1, f);
+	fclose(f);
+	buf[n] = 0;
+	if (!strncmp(buf, ABOX_BOOT_COMMAND, strlen(ABOX_BOOT_COMMAND)))
+		remove(path);
+}
+
+/* ------------------------------------------------------------- fast-forward */
+
+void abox_turbo_tick(void)
+{
+	if (abox_turbo_ms > 0)
+		abox_turbo_ms -= 10;
 }

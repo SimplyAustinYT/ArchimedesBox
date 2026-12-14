@@ -70,6 +70,53 @@ extern int abox_start_fullscreen;
 /*Profile of the running game; used to name its CMOS file.*/
 extern const abox_profile_t *abox_active_profile;
 
+/* ---------------------------------------------------------------- auto-boot */
+
+/*Auto-boot makes RISC OS start the game by itself: the machine's CMOS is set
+  to boot from HostFS, and user/hostfs/!Boot runs the first "!" object on the
+  floppy (the disc's own !Boot, or else its application). This is the method
+  used by Archimedes Live (archi.medes.live) and kieranhj/arculator-libretro.
+  It needs RISC OS 3, whose extension ROM provides HostFS.*/
+#define ABOX_BOOT_COMMAND "desktop filer_run adfs::0.$.!*"
+#define ABOX_DEFAULT_BOOT_FF_MS 15000
+
+extern int abox_autoboot;          /*User setting: try to auto-boot (default on)*/
+extern int abox_autoboot_active;   /*Auto-boot is set up for the running game*/
+extern int abox_boot_ff_ms;        /*Fast-forward this long after an auto-boot launch*/
+
+int abox_profile_can_autoboot(const abox_profile_t *profile);
+/*Arculator's CMOS set name for a profile ("riscos3_old"/"riscos3_new"), or
+  NULL for operating systems auto-boot doesn't support.*/
+const char *abox_cmos_set_name(const abox_profile_t *profile);
+
+/*CMOS helpers. Arculator's cmos.bin is the chip's 256 bytes by physical
+  address; RISC OS uses logical locations (PRM 5a, CMOS allocation):
+  logical 0x00-0xBF are physical 0x40-0xFF, logical 0xC0-0xEF are 0x10-0x3F.
+  RISC OS 3 checks a checksum at logical 0xEF: the low byte of 1 + the sum of
+  logical 0x00-0xEE. If it is wrong the settings are ignored.*/
+int abox_cmos_physical(int logical);
+uint8_t abox_cmos_checksum(const uint8_t cmos[256]);
+/*Sets FileSystem to HostFS (153) and the Boot flag, and fixes the checksum.*/
+void abox_cmos_enable_hostfs_boot(uint8_t cmos[256]);
+
+/*Writes the auto-boot CMOS (derived from the profile's normal CMOS in
+  user/cmos, or Arculator's default in <program>/cmos/<set>/cmos.bin) to
+  user/cmos/<profile>-autoboot.<set>.cmos.bin, and user/hostfs/!Boot,feb.
+  Returns 0 on success; -1 with a message if it can't (the game then starts
+  normally, at the desktop).*/
+int abox_prepare_autoboot(const abox_profile_t *profile, const char *program_dir,
+			  char *err, size_t err_size);
+/*Removes user/hostfs/!Boot,feb if (and only if) Archimedes' Box wrote it.*/
+void abox_remove_autoboot_file(void);
+
+/* ------------------------------------------------------------- fast-forward */
+
+/*While positive, the emulator runs flat out with sound and video skipped.
+  Each 10 ms emulation slice counts it down (see arc_run in main.c).*/
+extern volatile int abox_turbo_ms;
+#define abox_turbo_active() (abox_turbo_ms > 0)
+void abox_turbo_tick(void);
+
 /* ------------------------------------------------------------- file helpers */
 
 /*Fills dir with the program's folder as an absolute path ending in a

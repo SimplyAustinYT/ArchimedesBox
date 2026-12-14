@@ -82,7 +82,8 @@ static void cmos_get_path(char *fn, int size)
 
 	if (abox_launch_mode != ABOX_LAUNCH_NONE && abox_active_profile)
 	{
-		snprintf(cmos_name, sizeof(cmos_name), "cmos/%s.%s.cmos.bin", abox_active_profile->id, config_get_cmos_name(romset, fdctype));
+		snprintf(cmos_name, sizeof(cmos_name), "cmos/%s%s.%s.cmos.bin", abox_active_profile->id,
+			 abox_autoboot_active ? "-autoboot" : "", config_get_cmos_name(romset, fdctype));
 		abox_user_path(fn, size, cmos_name);
 		return;
 	}

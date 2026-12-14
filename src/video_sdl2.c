@@ -297,6 +297,9 @@ void video_renderer_present(int src_x, int src_y, int src_w, int src_h, int dbls
 {
 	LOG_VIDEO_FRAMES("video_renderer_present: %d,%d + %d,%d\n", src_x, src_y, src_w, src_h);
 
+	if (abox_turbo_active()) /*Archimedes' Box: no frames while fast-forwarding*/
+		return;
+
 	SDL_Rect window_rect;
 
 	SDL_GetWindowSize(sdl_main_window, &window_rect.w, &window_rect.h);

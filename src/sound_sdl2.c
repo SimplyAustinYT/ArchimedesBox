@@ -1,6 +1,7 @@
 #include <SDL.h>
 #include "plat_sound.h"
 #include "arc.h"
+#include "abox.h"
 #include "plat_sound.h"
 #include "disc.h"
 #include "sound.h"
@@ -45,6 +46,9 @@ void sound_givebuffer(int16_t *buf)
 	int16_t ddnoise_buffer[2400*2];
 	int len;
 
+	if (abox_turbo_active()) /*Archimedes' Box: silent while fast-forwarding*/
+		return;
+
 	/*If we're already sufficiently ahead of the audio device then drop this buffer rather than
 	  allowing the queued audio to build up indefinitely*/
 	if (SDL_GetQueuedAudioSize(audio_device) > MAX_QUEUED_SIZE)
@@ -71,7 +75,7 @@ void sound_givebuffer(int16_t *buf)
 
 void sound_givebufferdd(int16_t *buf)
 {
-	if (disc_noise_gain == DISC_NOISE_DISABLED)
+	if (disc_noise_gain == DISC_NOISE_DISABLED || abox_turbo_active())
 		return;
 
 	/*If we're already sufficiently ahead of the audio device then drop this buffer rather than

@@ -154,9 +154,13 @@ void mainthread(LPVOID param)
 		old_time = new_time;
 
 		SDL_LockMutex(main_thread_mutex);
-		if (draw_count > 0 && !pause_main_thread)
+		/*Archimedes' Box: while fast-forwarding, run without waiting*/
+		if ((draw_count > 0 || abox_turbo_active()) && !pause_main_thread)
 		{
-			draw_count -= 10;
+			if (abox_turbo_active())
+				draw_count = 0;
+			else
+				draw_count -= 10;
 			if (draw_count > 80)
 				draw_count = 0;
 
@@ -223,7 +227,10 @@ void mainthread(LPVOID param)
 		if (updatemips)
 		{
 			char s[80];
-			sprintf(s, "%s - %i%% - %s", ABOX_NAME, inssec, mousecapture ? "Press CTRL-END to release mouse" : "Click to capture mouse");
+			if (abox_turbo_active())
+				sprintf(s, "%s - Starting game...", ABOX_NAME);
+			else
+				sprintf(s, "%s - %i%% - %s", ABOX_NAME, inssec, mousecapture ? "Press CTRL-END to release mouse" : "Click to capture mouse");
 			vidc_framecount = 0;
 			if (!fullscreen) SetWindowText(ghwnd, s);
 			updatemips=0;
