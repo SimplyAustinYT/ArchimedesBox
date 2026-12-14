@@ -37,17 +37,21 @@ else
 fi
 AM_CONDITIONAL(RELEASE_BUILD, [test "$enable_release_build" = "yes"])
 
+# ArcPlay: the podule loader (podules-win.c / podules-unix.c) is always
+# compiled and needs SO_EXT, so define it even with --disable-podules.
+# Append to CFLAGS_BUILD rather than replacing it, which used to discard the
+# debug/optimisation flags set above.
+module=no eval SO_EXT=$shrext_cmds
+if test "$SO_EXT" = ""; then
+   SO_EXT=.so
+fi
+AC_SUBST(SO_EXT, "$SO_EXT")
+CFLAGS_BUILD="$CFLAGS_BUILD -DSO_EXT=\\\"$SO_EXT\\\""
+
 AC_MSG_CHECKING([whether to build podules])
 AC_ARG_ENABLE(podules,
           AS_HELP_STRING([--disable-podules],[don't build podules]))
 if test "$enable_podules" != "no"; then
-   module=no eval SO_EXT=$shrext_cmds
-   if test "$SO_EXT" = ""; then
-      SO_EXT=.so
-   fi
-   AC_SUBST(SO_EXT, "$SO_EXT")
-   CFLAGS_BUILD="-DSO_EXT=\\\"$SO_EXT\\\""
-
    AC_MSG_RESULT([yes ($SO_EXT)])
 else
    AC_MSG_RESULT([no])

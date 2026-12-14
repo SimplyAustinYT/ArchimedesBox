@@ -16986,6 +16986,18 @@ else
 fi
 
 
+# ArcPlay: the podule loader (podules-win.c / podules-unix.c) is always
+# compiled and needs SO_EXT, so define it even with --disable-podules.
+# Append to CFLAGS_BUILD rather than replacing it, which used to discard the
+# debug/optimisation flags set above.
+module=no eval SO_EXT=$shrext_cmds
+if test "$SO_EXT" = ""; then
+   SO_EXT=.so
+fi
+SO_EXT="$SO_EXT"
+
+CFLAGS_BUILD="$CFLAGS_BUILD -DSO_EXT=\\\"$SO_EXT\\\""
+
 { printf "%s\n" "$as_me:${as_lineno-$LINENO}: checking whether to build podules" >&5
 printf %s "checking whether to build podules... " >&6; }
 # Check whether --enable-podules was given.
@@ -16995,14 +17007,6 @@ then :
 fi
 
 if test "$enable_podules" != "no"; then
-   module=no eval SO_EXT=$shrext_cmds
-   if test "$SO_EXT" = ""; then
-      SO_EXT=.so
-   fi
-   SO_EXT="$SO_EXT"
-
-   CFLAGS_BUILD="-DSO_EXT=\\\"$SO_EXT\\\""
-
    { printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: yes ($SO_EXT)" >&5
 printf "%s\n" "yes ($SO_EXT)" >&6; }
 else
