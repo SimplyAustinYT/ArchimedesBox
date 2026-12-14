@@ -2,8 +2,10 @@
 CC ?= gcc
 CFLAGS ?= -Wall -Wextra -Werror -O1 -g
 
-test_abox: test_abox.c ../src/abox.c ../src/abox_rom.c ../src/abox_settings.c ../src/abox_zip.c ../src/abox.h
-	$(CC) $(CFLAGS) -o $@ test_abox.c ../src/abox.c ../src/abox_rom.c ../src/abox_settings.c ../src/abox_zip.c -larchive -lz
+ABOX_SRC = ../src/abox.c ../src/abox_gamedb.c ../src/abox_rom.c ../src/abox_settings.c ../src/abox_zip.c ../src/thirdparty/cjson/cJSON.c
+
+test_abox: test_abox.c $(ABOX_SRC) ../src/abox.h ../src/abox_gamedb.h
+	$(CC) $(CFLAGS) -I../src -o $@ test_abox.c $(ABOX_SRC) -larchive -lz
 
 # Controller test (needs SDL2 >= 2.24): make pad
 test_pad: test_pad.c ../src/abox_pad.c ../src/abox.c ../src/abox_settings.c ../src/abox_zip.c ../src/abox_pad.h

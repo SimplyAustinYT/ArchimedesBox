@@ -412,9 +412,14 @@ void GameLibraryDialog::OnControls(wxCommandEvent &event)
 	char id[ABOX_GAME_ID_MAX] = "";
 	wxString name;
 
+	wxString path;
+
 	if (index >= 0 && abox_game_id(games.games[index].path, id, sizeof(id)) == 0)
+	{
 		name = wxString::FromUTF8(games.games[index].name);
-	ShowControlsDialog(this, name, id[0] ? id : NULL);
+		path = wxString(games.games[index].path);
+	}
+	ShowControlsDialog(this, name, id[0] ? id : NULL, path);
 }
 
 bool GameLibraryDialog::AddFolder(const wxString &path)

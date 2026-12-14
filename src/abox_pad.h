@@ -27,7 +27,7 @@ typedef struct abox_overlay_t
 	int kb_open, kb_index, kb_shift, kb_ctrl;
 	int quit_progress;   /*0-1000 while Select+Start is held*/
 	int pads;            /*controllers connected*/
-	char toast[96];
+	char toast[192];
 	uint32_t toast_until;
 } abox_overlay_t;
 
@@ -48,6 +48,9 @@ int abox_pad_paused(void);          /*in-game menu open: don't run the machine*/
 void abox_pad_take_mouse(int *dx, int *dy);
 int abox_pad_mouse_buttons(void);
 void abox_toast(const char *text);
+void abox_toast_ms(const char *text, int ms);
+/*Shown when the game starts: how its controls were chosen*/
+extern char abox_launch_note[192];
 int abox_menu_count(void);
 void abox_menu_label(int item, char *out, size_t size);
 

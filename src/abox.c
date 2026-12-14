@@ -1014,6 +1014,28 @@ static int name_ieq(const char *a, const char *b)
 	return !*a && !*b;
 }
 
+/*Names in the floppy's root directory (all of them), for recognising games.
+  Returns the count, or -1 if no ADFS root directory was found.*/
+int abox_adf_root_names(const uint8_t *d, size_t size, char names[][11], int max)
+{
+	adf_entry_t e[77];
+	int n, c;
+
+	n = read_adf_dir(d, size, 0x800, 0, e, 77);
+	if (n < 0)
+		n = read_adf_dir(d, size, 0x400, 0, e, 77);
+	if (n < 0)
+		n = read_adf_dir(d, size, 0x200, 1, e, 77);
+	if (n < 0)
+		return -1;
+	for (c = 0; c < n && c < max; c++)
+	{
+		memcpy(names[c], e[c].name, 11); /*names are at most 10 characters*/
+		names[c][10] = 0;
+	}
+	return c;
+}
+
 int abox_adf_choose_boot(const uint8_t *d, size_t size, char *name, size_t name_size)
 {
 	static const char *const skip[] = { "!System", "!SysMerge", "!Scrap", "!Fonts", "!Boot", "!Help", "!Configure", NULL };
@@ -1058,10 +1080,19 @@ static int has_ext(const char *path, const char *ext)
 }
 
 /*Builds the auto-boot command for a disc image file.*/
+char abox_boot_run_override[32];
+
 void abox_autoboot_command(const char *disc_path, char *cmd, size_t size)
 {
 	char name[16];
 	int r = -1;
+
+	if (abox_boot_run_override[0])
+	{
+		/*The game database says what to run*/
+		snprintf(cmd, size, "desktop filer_run adfs::0.$.%s", abox_boot_run_override);
+		return;
+	}
 
 	if (disc_path && (has_ext(disc_path, "adf") || has_ext(disc_path, "adl")))
 	{

@@ -1,0 +1,30 @@
+{
+  "id": "chess-3d",
+  "title": "Chess 3D",
+  "aliases": ["Chess3D"],
+  "publisher": "Micropower",
+  "input": { "keyboard": false, "mouse": true, "joystick": [] },
+  "controls": [
+    { "action": "Start the game", "mouse": "Select on the knight icon on the icon bar" },
+    { "action": "Move pieces and use menus", "mouse": "Select / Menu" }
+  ],
+  "pad": {
+    "mode": "keys",
+    "mouse_stick": "right",
+    "a": "Mouse Select", "righttrigger": "Mouse Select", "x": "Mouse Menu", "rightshoulder": "Mouse Menu", "lefttrigger": "Mouse Adjust"
+  },
+  "boot": { "run": "!Chess3D" },
+  "match": {
+    "disc_apps": ["!Chess3D"],
+    "dumps": [
+      { "name": "Chess 3D (19xx)(Micropower).adf", "format": "adf", "size": 804864,
+        "crc32": "b2f43c2a", "md5": "d2c803118c712301796f6e665dc901c1",
+        "sha1": "90d3978556577ce09129ddeabcdeda5247692a68", "source": "TOSEC-style name, verified by a player" }
+    ]
+  },
+  "notes": "A desktop program: it starts as a knight icon on the icon bar (bottom right); click it to play.",
+  "sources": [
+    { "what": "Tested in Archimedes' Box with the TOSEC-named image 'Chess 3D (19xx)(Micropower)'", "url": "" }
+  ],
+  "status": "tested"
+}

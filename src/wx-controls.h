@@ -5,6 +5,7 @@
 #include <wx/wx.h>
 
 /*game_id NULL or "" edits the default layout for all games.*/
-void ShowControlsDialog(wxWindow *parent, const wxString &game_name, const char *game_id);
+void ShowControlsDialog(wxWindow *parent, const wxString &game_name, const char *game_id,
+			const wxString &game_path = wxEmptyString);
 
 #endif

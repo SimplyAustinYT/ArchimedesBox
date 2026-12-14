@@ -1,0 +1,306 @@
+{
+ "format": "archimedes-game-db",
+ "version": 1,
+ "description": "Acorn Archimedes games: how to recognise them, their original controls, a suggested game-controller layout and how to start them. See docs/GAMEDB.md.",
+ "licence": "CC0-1.0",
+ "homepage": "https://github.com/SimplyAustinYT/ArchimedesBox",
+ "games": [
+  {
+   "id": "chess-3d",
+   "title": "Chess 3D",
+   "aliases": [
+    "Chess3D"
+   ],
+   "publisher": "Micropower",
+   "input": {
+    "keyboard": false,
+    "mouse": true,
+    "joystick": []
+   },
+   "controls": [
+    {
+     "action": "Start the game",
+     "mouse": "Select on the knight icon on the icon bar"
+    },
+    {
+     "action": "Move pieces and use menus",
+     "mouse": "Select / Menu"
+    }
+   ],
+   "pad": {
+    "mode": "keys",
+    "mouse_stick": "right",
+    "a": "Mouse Select",
+    "righttrigger": "Mouse Select",
+    "x": "Mouse Menu",
+    "rightshoulder": "Mouse Menu",
+    "lefttrigger": "Mouse Adjust"
+   },
+   "boot": {
+    "run": "!Chess3D"
+   },
+   "match": {
+    "disc_apps": [
+     "!Chess3D"
+    ],
+    "dumps": [
+     {
+      "name": "Chess 3D (19xx)(Micropower).adf",
+      "format": "adf",
+      "size": 804864,
+      "crc32": "b2f43c2a",
+      "md5": "d2c803118c712301796f6e665dc901c1",
+      "sha1": "90d3978556577ce09129ddeabcdeda5247692a68",
+      "source": "TOSEC-style name, verified by a player"
+     }
+    ]
+   },
+   "notes": "A desktop program: it starts as a knight icon on the icon bar (bottom right); click it to play.",
+   "sources": [
+    {
+     "what": "Tested in Archimedes' Box with the TOSEC-named image 'Chess 3D (19xx)(Micropower)'",
+     "url": ""
+    }
+   ],
+   "status": "tested"
+  },
+  {
+   "id": "e-type",
+   "title": "E-Type",
+   "aliases": [
+    "E Type",
+    "EType"
+   ],
+   "year": 1989,
+   "publisher": "The Fourth Dimension",
+   "input": {
+    "keyboard": false,
+    "mouse": true,
+    "joystick": []
+   },
+   "controls": [
+    {
+     "action": "Steer",
+     "mouse": "Move left / right"
+    },
+    {
+     "action": "Clutch",
+     "mouse": "Select"
+    },
+    {
+     "action": "Brake",
+     "mouse": "Menu"
+    },
+    {
+     "action": "Accelerator",
+     "mouse": "Adjust"
+    }
+   ],
+   "pad": {
+    "mode": "keys",
+    "mouse_stick": "left",
+    "righttrigger": "Mouse Adjust",
+    "lefttrigger": "Mouse Menu",
+    "a": "Mouse Select",
+    "rightshoulder": "Mouse Select"
+   },
+   "match": {
+    "disc_apps": [],
+    "dumps": []
+   },
+   "notes": "Archimedes version only: the BBC Micro and Electron versions use keys instead. Steer with the left stick (it moves the mouse), accelerate with RT, brake with LT, clutch with A or RB.",
+   "sources": [
+    {
+     "what": "Wikipedia: E-Type (video game)",
+     "url": "https://en.wikipedia.org/wiki/E-Type_(video_game)"
+    }
+   ],
+   "status": "from-reference"
+  },
+  {
+   "id": "lander",
+   "title": "Lander",
+   "aliases": [],
+   "year": 1987,
+   "publisher": "Acorn (David Braben)",
+   "input": {
+    "keyboard": false,
+    "mouse": true,
+    "joystick": []
+   },
+   "controls": [
+    {
+     "action": "Tilt the ship",
+     "mouse": "Move"
+    },
+    {
+     "action": "Full thrust",
+     "mouse": "Select"
+    },
+    {
+     "action": "Hover",
+     "mouse": "Menu"
+    },
+    {
+     "action": "Fire",
+     "mouse": "Adjust"
+    }
+   ],
+   "pad": {
+    "mode": "keys",
+    "mouse_stick": "left",
+    "righttrigger": "Mouse Select",
+    "rightshoulder": "Mouse Menu",
+    "a": "Mouse Adjust",
+    "lefttrigger": "Mouse Adjust"
+   },
+   "match": {
+    "disc_apps": [
+     "!Lander"
+    ],
+    "dumps": []
+   },
+   "notes": "Flown entirely with the mouse. Fire is the remaining (Adjust) button: the game stores fire, hover and thrust in mouse button bits 0-2, which RISC OS assigns to Adjust, Menu and Select.",
+   "sources": [
+    {
+     "what": "Archimedes User Guide, Lander chapter",
+     "url": "https://lander.bbcelite.com/pdfs/Archimedes_User_Guide_Lander.pdf"
+    },
+    {
+     "what": "Lander source commentary: flying by mouse",
+     "url": "https://lander.bbcelite.com/deep_dives/flying_by_mouse.html"
+    }
+   ],
+   "status": "from-reference"
+  },
+  {
+   "id": "star-fighter-3000",
+   "title": "Star Fighter 3000",
+   "aliases": [
+    "StarFighter 3000",
+    "Starfighter 3000",
+    "Star Fighter"
+   ],
+   "year": 1994,
+   "publisher": "FEDNET",
+   "input": {
+    "keyboard": true,
+    "mouse": true,
+    "joystick": []
+   },
+   "controls": [
+    {
+     "action": "Roll left",
+     "key": "Z",
+     "mouse": "Move left"
+    },
+    {
+     "action": "Roll right",
+     "key": "X",
+     "mouse": "Move right"
+    },
+    {
+     "action": "Dive",
+     "key": "'",
+     "mouse": "Move up"
+    },
+    {
+     "action": "Climb",
+     "key": "/",
+     "mouse": "Move down"
+    },
+    {
+     "action": "Fire selected weapon",
+     "key": "Return",
+     "mouse": "Adjust"
+    },
+    {
+     "action": "Thrust",
+     "key": "Space",
+     "mouse": "Select"
+    }
+   ],
+   "pad": {
+    "mode": "keys",
+    "dpleft": "Z",
+    "dpright": "X",
+    "dpup": "'",
+    "dpdown": "/",
+    "a": "Space",
+    "b": "Return",
+    "start": "Return",
+    "mouse_stick": "right",
+    "righttrigger": "Mouse Select",
+    "lefttrigger": "Mouse Adjust"
+   },
+   "match": {
+    "disc_apps": [],
+    "dumps": []
+   },
+   "notes": "Up on the pad dives and down climbs, like an aircraft stick. The game can also be flown with the mouse (choose Mouse under Control in the game's menu); the right stick then flies. In release 1 the key redefinition prompts for Climb and Dive are the wrong way round (fixed in release 2).",
+   "sources": [
+    {
+     "what": "Official manual, section 2.5.1 Default Flight Controls",
+     "url": "http://starfighter.acornarcade.com/docs/manual.txt"
+    },
+    {
+     "what": "Version history (redefinition prompts)",
+     "url": "http://starfighter.acornarcade.com/r2changes.html"
+    }
+   ],
+   "status": "from-manual"
+  },
+  {
+   "id": "zarch",
+   "title": "Zarch",
+   "aliases": [
+    "Virus"
+   ],
+   "year": 1987,
+   "publisher": "Superior Software / Acornsoft",
+   "input": {
+    "keyboard": false,
+    "mouse": true,
+    "joystick": []
+   },
+   "controls": [
+    {
+     "action": "Tilt the ship",
+     "mouse": "Move"
+    },
+    {
+     "action": "Thrust",
+     "mouse": "Select"
+    },
+    {
+     "action": "Fire",
+     "mouse": "Adjust"
+    }
+   ],
+   "pad": {
+    "mode": "keys",
+    "mouse_stick": "left",
+    "righttrigger": "Mouse Select",
+    "a": "Mouse Adjust",
+    "lefttrigger": "Mouse Adjust",
+    "rightshoulder": "Mouse Menu"
+   },
+   "match": {
+    "disc_apps": [],
+    "dumps": []
+   },
+   "notes": "Handles like Lander (left button thrust). The fire button is assumed to match Lander's; check against the Zarch manual. Very sensitive: small stick movements.",
+   "sources": [
+    {
+     "what": "Acorn User / Micro User review: thrust is the left mouse button",
+     "url": "https://everygamegoing.com/larticle/Zarch-000/42314"
+    },
+    {
+     "what": "Review: Zarch handles exactly like Lander",
+     "url": "https://www.everygamegoing.com/larticle/zarch-000/52205"
+    }
+   ],
+   "status": "unverified"
+  }
+ ]
+}

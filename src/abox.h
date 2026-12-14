@@ -117,6 +117,9 @@ int abox_adf_choose_boot(const uint8_t *data, size_t size, char *name, size_t na
 /*The auto-boot command for a disc: run the chosen object, open the disc if
   there's nothing to run, or the first "!" object for non-ADF formats.*/
 void abox_autoboot_command(const char *disc_path, char *cmd, size_t size);
+/*If set (from the game database), auto-boot runs this object instead.*/
+extern char abox_boot_run_override[32];
+int abox_adf_root_names(const uint8_t *data, size_t size, char names[][11], int max);
 /*Removes user/hostfs/!Boot,feb if (and only if) Archimedes' Box wrote it.*/
 void abox_remove_autoboot_file(void);
 
@@ -197,12 +200,17 @@ enum
 
 /*A controller layout. Each button's action is a key name (SDL scancode
   name, e.g. "Space", "Left Ctrl", "Z"), "Joy Up/Down/Left/Right",
-  "Joy Fire 1/2", "Mouse Select/Menu/Adjust", or "" for nothing.
-  The right stick always moves the mouse.*/
+  "Joy Fire 1/2", "Mouse Select/Menu/Adjust", or "" for nothing. Acorn key
+  names (Shift, Ctrl, Alt, Copy, Break) are accepted too. One stick (the
+  right one unless the layout says otherwise) moves the mouse; the other
+  works like the d-pad.*/
+enum { ABOX_MOUSE_STICK_RIGHT = 0, ABOX_MOUSE_STICK_LEFT, ABOX_MOUSE_STICK_NONE };
+
 typedef struct abox_controls_t
 {
 	int mode;         /*ABOX_CTRL_*/
 	int mouse_speed;  /*1-10*/
+	int mouse_stick;  /*ABOX_MOUSE_STICK_*: which stick moves the mouse*/
 	char action[ABOX_PAD_COUNT][32];
 } abox_controls_t;
 

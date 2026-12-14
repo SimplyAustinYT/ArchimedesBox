@@ -21,6 +21,9 @@ jobs:
       - name: Unit tests
         run: make -C tests check pad
 
+      - name: Check the game database
+        run: python3 tools/build_gamedb.py --check
+
       - name: Build
         run: |
           autoreconf -fi
@@ -82,7 +85,7 @@ jobs:
             done
           done
           ls dist/ArchimedesBox/*.dll
-          cp -r roms cmos configs hostfs ddnoise frontends dist/ArchimedesBox/
+          cp -r roms cmos configs hostfs ddnoise frontends gamedb dist/ArchimedesBox/
           cp README.md COPYING CHANGELOG.md dist/ArchimedesBox/
           cp -r docs assets dist/ArchimedesBox/
 

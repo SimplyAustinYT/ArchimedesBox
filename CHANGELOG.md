@@ -6,6 +6,21 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 ## [Unreleased] - 0.2.0-dev
 
 ### Added
+- **Game database** (`gamedb/`, CC0, documented in `docs/GAMEDB.md`): games
+  are recognised by the player's own choice, then the disc image's SHA-1 or
+  CRC32 + size (of the image inside a zip, not the zip), then the programs
+  on the disc, then the title with TOSEC/GoodTools tags removed. A
+  recognised game gets its controller layout and auto-start command from the
+  database; a message says how its controls were chosen. First entries,
+  each sourced: Star Fighter 3000 (manual), E-Type, Lander, Zarch
+  (unverified), Chess 3D (tested).
+- Controls window: shows which game a disc was recognised as and lets the
+  player correct it (remembered per disc), use the database layout, or
+  **Export for sharing...** an entry for the database.
+- Layouts can choose which stick moves the mouse (`mouse_stick`), also in
+  the in-game menu, and use Acorn key names (Shift, Ctrl, Copy, Break...).
+- `tools/build_gamedb.py` checks entries and builds the combined file; CI
+  checks it.
 - **Controllers**: Xbox, PlayStation, Switch and similar pads, found every
   half second, so a wireless pad can be switched on mid-game (a message says
   when one connects or disconnects). By default the pad presses keys

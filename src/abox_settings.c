@@ -264,10 +264,17 @@ static int controls_read(abox_controls_t *c, const char *path)
 				if (ieq(value, mode_names[m]))
 				{
 					/*a new mode starts from that mode's layout; lines after it override*/
-					int speed = c->mouse_speed;
+					int speed = c->mouse_speed, stick = c->mouse_stick;
 					abox_controls_defaults(c, m);
 					c->mouse_speed = speed;
+					c->mouse_stick = stick;
 				}
+			continue;
+		}
+		if (!strcmp(name, "mouse_stick"))
+		{
+			c->mouse_stick = ieq(value, "left") ? ABOX_MOUSE_STICK_LEFT : ieq(value, "none") ? ABOX_MOUSE_STICK_NONE
+				       : ABOX_MOUSE_STICK_RIGHT;
 			continue;
 		}
 		if (!strcmp(name, "mouse_speed"))
@@ -323,6 +330,9 @@ int abox_controls_save(const abox_controls_t *c, const char *game_id)
 	fprintf(f, "# Select and Guide are kept for the on-screen keyboard, menu and quit.\n");
 	fprintf(f, "mode = %s\n", abox_controls_mode_name(c->mode));
 	fprintf(f, "mouse_speed = %d\n", c->mouse_speed);
+	fprintf(f, "# mouse_stick: which stick moves the mouse (right, left or none)\n");
+	fprintf(f, "mouse_stick = %s\n", c->mouse_stick == ABOX_MOUSE_STICK_LEFT ? "left"
+		: c->mouse_stick == ABOX_MOUSE_STICK_NONE ? "none" : "right");
 	for (b = 0; b < ABOX_PAD_COUNT; b++)
 		if (!abox_pad_button_reserved(b))
 			fprintf(f, "%s = %s\n", button_names[b], c->action[b][0] ? c->action[b] : "none");

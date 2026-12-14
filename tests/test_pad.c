@@ -183,6 +183,28 @@ int main(void)
 	press(SDL_CONTROLLER_BUTTON_BACK, 0); press(SDL_CONTROLLER_BUTTON_START, 0); slice();
 	CHECK(!abox_overlay.kb_open); /*releasing Select after a combo isn't a tap*/
 
+	/*Left stick as the mouse (E-Type, Lander); the right stick is then the d-pad.
+	  Layouts can use Acorn key names (Shift, Copy...).*/
+	abox_controls_defaults(&abox_controls, ABOX_CTRL_KEYS);
+	abox_controls.mouse_stick = ABOX_MOUSE_STICK_LEFT;
+	strcpy(abox_controls.action[ABOX_PAD_X], "Shift");
+	strcpy(abox_controls.action[ABOX_PAD_Y], "Copy");
+	abox_pad_apply_controls();
+	dx = dy = 0; abox_pad_take_mouse(&dx, &dy); dx = dy = 0;
+	SDL_JoystickSetVirtualAxis(vjoy, SDL_CONTROLLER_AXIS_LEFTX, -32767);
+	slices(10);
+	abox_pad_take_mouse(&dx, &dy);
+	CHECK(dx < -20 && !key[SDL_SCANCODE_LEFT]);
+	SDL_JoystickSetVirtualAxis(vjoy, SDL_CONTROLLER_AXIS_LEFTX, 0);
+	SDL_JoystickSetVirtualAxis(vjoy, SDL_CONTROLLER_AXIS_RIGHTY, -30000); slice();
+	CHECK(key[SDL_SCANCODE_UP]);
+	SDL_JoystickSetVirtualAxis(vjoy, SDL_CONTROLLER_AXIS_RIGHTY, 0); slice();
+	press(SDL_CONTROLLER_BUTTON_X, 1); press(SDL_CONTROLLER_BUTTON_Y, 1); slice();
+	CHECK(key[SDL_SCANCODE_LSHIFT] && key[SDL_SCANCODE_END]);
+	press(SDL_CONTROLLER_BUTTON_X, 0); press(SDL_CONTROLLER_BUTTON_Y, 0); slice();
+	abox_controls_defaults(&abox_controls, ABOX_CTRL_KEYS);
+	abox_pad_apply_controls();
+
 	/*Switch the pad off: noticed, and nothing stays pressed*/
 	SDL_JoystickClose(vjoy);
 	SDL_JoystickDetachVirtual(dev);

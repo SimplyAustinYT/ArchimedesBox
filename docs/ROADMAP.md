@@ -59,7 +59,10 @@ Legend: ✅ done · 🔨 in progress · ⬜ not started
 - ✅ Hotkeys: menu (Guide, Select+Y), on-screen keyboard (Select), fullscreen (Select+X), quit (hold Select+Start)
 - ⬜ "Press a button, then press a key" mapping editor that works with the pad
 - ⬜ Hotkeys for disc swap and fast-forward; save states if Arculator can support them
-- ⬜ Game database with layouts for known games
+- 🔨 Game database with layouts for known games (format, matching and first sourced entries done;
+  more entries from manuals and players' exports)
+- ⬜ Import TOSEC checksums so more discs are recognised exactly
+- ⬜ "Game instructions" in the in-game menu: the disc's own readme
 
 ## Milestone 4: Looks ⬜
 

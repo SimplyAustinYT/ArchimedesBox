@@ -148,6 +148,14 @@ static void osk_move(int dir)
 
 /* ------------------------------------------------------------------- toasts */
 
+char abox_launch_note[192];
+
+void abox_toast_ms(const char *text, int ms)
+{
+	snprintf(abox_overlay.toast, sizeof(abox_overlay.toast), "%s", text);
+	abox_overlay.toast_until = SDL_GetTicks() + (Uint32)ms;
+}
+
 void abox_toast(const char *text)
 {
 	snprintf(abox_overlay.toast, sizeof(abox_overlay.toast), "%s", text);
@@ -177,7 +185,17 @@ static void resolve_layout(void)
 		else if (!strncmp(a, "Joy Fire ", 9)) r.type = ACT_JOY_FIRE, r.value = atoi(a + 9) - 1;
 		else
 		{
-			SDL_Scancode sc = SDL_GetScancodeFromName(a);
+			/*Acorn key names used by the game database*/
+			static const char *const acorn[][2] = {
+				{ "Shift", "Left Shift" }, { "Ctrl", "Left Ctrl" }, { "Alt", "Left Alt" },
+				{ "Copy", "End" }, { "Break", "Pause" }, { "Print", "PrintScreen" }
+			};
+			SDL_Scancode sc;
+			size_t k;
+			for (k = 0; k < sizeof(acorn) / sizeof(acorn[0]); k++)
+				if (!strcmp(a, acorn[k][0]))
+					a = acorn[k][1];
+			sc = SDL_GetScancodeFromName(a);
 			if (sc != SDL_SCANCODE_UNKNOWN)
 				r.type = ACT_KEY, r.value = sc;
 		}
@@ -285,9 +303,17 @@ static void read_pad(SDL_GameController *p, int *s, int *rx, int *ry)
 
 	for (b = 0; b <= ABOX_PAD_RIGHT; b++)
 		s[b] |= SDL_GameControllerGetButton(p, (SDL_GameControllerButton)b) ? 1 : 0;
-	/*The left stick works like the d-pad*/
-	lx = SDL_GameControllerGetAxis(p, SDL_CONTROLLER_AXIS_LEFTX);
-	ly = SDL_GameControllerGetAxis(p, SDL_CONTROLLER_AXIS_LEFTY);
+	/*One stick moves the mouse; the other works like the d-pad*/
+	if (abox_controls.mouse_stick == ABOX_MOUSE_STICK_LEFT)
+	{
+		lx = SDL_GameControllerGetAxis(p, SDL_CONTROLLER_AXIS_RIGHTX);
+		ly = SDL_GameControllerGetAxis(p, SDL_CONTROLLER_AXIS_RIGHTY);
+	}
+	else
+	{
+		lx = SDL_GameControllerGetAxis(p, SDL_CONTROLLER_AXIS_LEFTX);
+		ly = SDL_GameControllerGetAxis(p, SDL_CONTROLLER_AXIS_LEFTY);
+	}
 	if (lx < -AXIS_PRESS) s[ABOX_PAD_LEFT] = 1;
 	if (lx > AXIS_PRESS)  s[ABOX_PAD_RIGHT] = 1;
 	if (ly < -AXIS_PRESS) s[ABOX_PAD_UP] = 1;
@@ -296,9 +322,11 @@ static void read_pad(SDL_GameController *p, int *s, int *rx, int *ry)
 		s[ABOX_PAD_LT] = 1;
 	if (SDL_GameControllerGetAxis(p, SDL_CONTROLLER_AXIS_TRIGGERRIGHT) > AXIS_PRESS)
 		s[ABOX_PAD_RT] = 1;
+	if (abox_controls.mouse_stick != ABOX_MOUSE_STICK_NONE)
 	{
-		int x = SDL_GameControllerGetAxis(p, SDL_CONTROLLER_AXIS_RIGHTX);
-		int y = SDL_GameControllerGetAxis(p, SDL_CONTROLLER_AXIS_RIGHTY);
+		int left = abox_controls.mouse_stick == ABOX_MOUSE_STICK_LEFT;
+		int x = SDL_GameControllerGetAxis(p, left ? SDL_CONTROLLER_AXIS_LEFTX : SDL_CONTROLLER_AXIS_RIGHTX);
+		int y = SDL_GameControllerGetAxis(p, left ? SDL_CONTROLLER_AXIS_LEFTY : SDL_CONTROLLER_AXIS_RIGHTY);
 		if (abs(x) > abs(*rx)) *rx = x;
 		if (abs(y) > abs(*ry)) *ry = y;
 	}
@@ -340,7 +368,7 @@ static const char *const screen_short[ABOX_SCREEN_COUNT] = { "Stretch", "4:3", "
 static const char *const mode_short[ABOX_CTRL_MODE_COUNT] = { "Keyboard keys", "Joystick: RTFM", "Joystick: Serial Port",
 							       "Joystick: A3010", "Joystick: GamesPad" };
 
-enum { MI_RESUME, MI_SCREEN, MI_FULLSCREEN, MI_MONITOR, MI_SMOOTH, MI_CONTROLLER, MI_MOUSE, MI_FASTLOAD,
+enum { MI_RESUME, MI_SCREEN, MI_FULLSCREEN, MI_MONITOR, MI_SMOOTH, MI_CONTROLLER, MI_MOUSE, MI_STICK, MI_FASTLOAD,
        MI_KEYBOARD, MI_RESET, MI_QUIT, MI_COUNT };
 
 int abox_menu_count(void) { return MI_COUNT; }
@@ -367,6 +395,8 @@ void abox_menu_label(int item, char *out, size_t size)
 		case MI_SMOOTH:     snprintf(out, size, "Smoothing: < %s >", abox_settings.smoothing ? "On" : "Off"); break;
 		case MI_CONTROLLER: snprintf(out, size, "Pad: < %s >", mode_short[abox_controls.mode % ABOX_CTRL_MODE_COUNT]); break;
 		case MI_MOUSE:      snprintf(out, size, "Mouse speed: < %d >", abox_controls.mouse_speed); break;
+		case MI_STICK:      snprintf(out, size, "Mouse stick: < %s >", abox_controls.mouse_stick == ABOX_MOUSE_STICK_LEFT ? "Left"
+					 : abox_controls.mouse_stick == ABOX_MOUSE_STICK_NONE ? "None" : "Right"); break;
 		case MI_FASTLOAD:   snprintf(out, size, "Fast loading: < %s >", abox_fast_load ? "On" : "Off"); break;
 		case MI_KEYBOARD:   snprintf(out, size, "On-screen keyboard"); break;
 		case MI_RESET:      snprintf(out, size, "Reset the machine"); break;
@@ -423,10 +453,11 @@ static void menu_change(int item, int dir)
 		break;
 		case MI_CONTROLLER:
 		{
-			int speed = abox_controls.mouse_speed;
+			int speed = abox_controls.mouse_speed, stick = abox_controls.mouse_stick;
 			int m = (abox_controls.mode + (dir < 0 ? ABOX_CTRL_MODE_COUNT - 1 : 1)) % ABOX_CTRL_MODE_COUNT;
 			abox_controls_defaults(&abox_controls, m);
 			abox_controls.mouse_speed = speed;
+			abox_controls.mouse_stick = stick;
 			abox_pad_apply_controls();
 			save_game_controls();
 			break;
@@ -435,6 +466,10 @@ static void menu_change(int item, int dir)
 		abox_controls.mouse_speed += dir < 0 ? -1 : 1;
 		if (abox_controls.mouse_speed < 1) abox_controls.mouse_speed = 1;
 		if (abox_controls.mouse_speed > 10) abox_controls.mouse_speed = 10;
+		save_game_controls();
+		break;
+		case MI_STICK:
+		abox_controls.mouse_stick = (abox_controls.mouse_stick + (dir < 0 ? 2 : 1)) % 3;
 		save_game_controls();
 		break;
 		case MI_FASTLOAD:

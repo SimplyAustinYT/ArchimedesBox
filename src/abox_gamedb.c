@@ -1,0 +1,679 @@
+/*Archimedes' Box - game database
+
+  gamedb/archimedes-games.json (CC0, see docs/GAMEDB.md) describes known
+  games: how to recognise them, their original controls, a suggested
+  controller layout and how to start them. Games are recognised by, in
+  order:
+
+    1. the player's own answer to "which game is this?" (by SHA-1)
+    2. the exact disc image: SHA-1, or CRC32 + size (TOSEC/other dumps)
+    3. the programs on the disc (e.g. "!Chess3D"), so renamed files, other
+       dump groups and cracked copies are still recognised
+    4. the title from the file name, with TOSEC/GoodTools tags removed
+
+  Hashes are of the disc image itself (unzipped), never of a zip, so the
+  same disc is recognised whatever it is called or packed in.
+
+  Licensed under GPL v2.0, see COPYING.*/
+
+#include <ctype.h>
+#include <dirent.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include "abox_gamedb.h"
+#include <zlib.h>
+#include "thirdparty/cjson/cJSON.h"
+
+/* -------------------------------------------------------------------- SHA-1 */
+
+typedef struct
+{
+	uint32_t h[5];
+	uint64_t len;
+	uint8_t buf[64];
+	size_t used;
+} sha1_ctx;
+
+#define ROL(v, n) (((v) << (n)) | ((v) >> (32 - (n))))
+
+static void sha1_block(sha1_ctx *c, const uint8_t *p)
+{
+	uint32_t w[80], a, b, d, e, f, k, t, cc;
+	int i;
+
+	for (i = 0; i < 16; i++)
+		w[i] = (uint32_t)p[i * 4] << 24 | (uint32_t)p[i * 4 + 1] << 16 | (uint32_t)p[i * 4 + 2] << 8 | p[i * 4 + 3];
+	for (i = 16; i < 80; i++)
+		w[i] = ROL(w[i - 3] ^ w[i - 8] ^ w[i - 14] ^ w[i - 16], 1);
+	a = c->h[0]; b = c->h[1]; cc = c->h[2]; d = c->h[3]; e = c->h[4];
+	for (i = 0; i < 80; i++)
+	{
+		if (i < 20)      { f = (b & cc) | (~b & d);           k = 0x5a827999; }
+		else if (i < 40) { f = b ^ cc ^ d;                    k = 0x6ed9eba1; }
+		else if (i < 60) { f = (b & cc) | (b & d) | (cc & d); k = 0x8f1bbcdc; }
+		else             { f = b ^ cc ^ d;                    k = 0xca62c1d6; }
+		t = ROL(a, 5) + f + e + k + w[i];
+		e = d; d = cc; cc = ROL(b, 30); b = a; a = t;
+	}
+	c->h[0] += a; c->h[1] += b; c->h[2] += cc; c->h[3] += d; c->h[4] += e;
+}
+
+void abox_sha1_hex(const uint8_t *data, size_t size, char out[41])
+{
+	sha1_ctx c = { { 0x67452301, 0xefcdab89, 0x98badcfe, 0x10325476, 0xc3d2e1f0 }, 0, { 0 }, 0 };
+	size_t i, n;
+	uint64_t bits = (uint64_t)size * 8;
+
+	for (i = 0; i + 64 <= size; i += 64)
+		sha1_block(&c, data + i);
+	n = size - i;
+	memcpy(c.buf, data + i, n);
+	c.buf[n++] = 0x80;
+	if (n > 56)
+	{
+		memset(c.buf + n, 0, 64 - n);
+		sha1_block(&c, c.buf);
+		n = 0;
+	}
+	memset(c.buf + n, 0, 56 - n);
+	for (i = 0; i < 8; i++)
+		c.buf[56 + i] = (uint8_t)(bits >> (56 - 8 * i));
+	sha1_block(&c, c.buf);
+	for (i = 0; i < 5; i++)
+		sprintf(out + i * 8, "%08x", c.h[i]);
+	out[40] = 0;
+}
+
+/* ------------------------------------------------------------------ titles */
+
+static int ieq(const char *a, const char *b)
+{
+	for (; *a && *b; a++, b++)
+		if (tolower((unsigned char)*a) != tolower((unsigned char)*b))
+			return 0;
+	return !*a && !*b;
+}
+
+void abox_title_key(const char *name, char *out, size_t size)
+{
+	char tmp[256];
+	const char *base = name + strlen(name), *dot;
+	size_t o = 0, i;
+	int depth = 0;
+
+	while (base > name && base[-1] != '/' && base[-1] != '\\')
+		base--;
+	snprintf(tmp, sizeof(tmp), "%s", base);
+	dot = strrchr(tmp, '.');
+	if (dot && strlen(dot) <= 5)
+		tmp[dot - tmp] = 0;
+	/*Drop (year)(publisher)[cr] style tags and anything after them*/
+	for (i = 0; tmp[i] && o + 1 < size; i++)
+	{
+		char ch = tmp[i];
+		if (ch == '(' || ch == '[' || ch == '{')
+		{
+			depth++;
+			continue;
+		}
+		if (ch == ')' || ch == ']' || ch == '}')
+		{
+			if (depth)
+				depth--;
+			continue;
+		}
+		if (depth)
+			continue;
+		if (isalnum((unsigned char)ch))
+			out[o++] = (char)tolower((unsigned char)ch);
+	}
+	out[o] = 0;
+	/*"... disc 1", "... disk1of2", "... side a" at the end*/
+	{
+		static const char *const tails[] = { "disc", "disk", "side" };
+		size_t t;
+		for (t = 0; t < 3; t++)
+		{
+			char *p = strstr(out, tails[t]);
+			if (p && p != out)
+			{
+				char *q = p + strlen(tails[t]);
+				int ok = 1;
+				for (; *q; q++)
+					if (!isdigit((unsigned char)*q) && !strchr("ofab", *q))
+						ok = 0;
+				if (ok)
+					*p = 0;
+			}
+		}
+	}
+}
+
+/* ------------------------------------------------------------- fingerprint */
+
+int abox_disc_fingerprint_data(const uint8_t *data, size_t size, const char *file_name, abox_disc_info_t *info)
+{
+	memset(info, 0, sizeof(*info));
+	info->size = (uint32_t)size;
+	snprintf(info->crc32, sizeof(info->crc32), "%08lx", (unsigned long)crc32(crc32(0L, Z_NULL, 0), data, (uInt)size));
+	abox_sha1_hex(data, size, info->sha1);
+	info->name_count = -1;
+	if (file_name)
+	{
+		const char *base = file_name + strlen(file_name);
+		while (base > file_name && base[-1] != '/' && base[-1] != '\\')
+			base--;
+		snprintf(info->file_name, sizeof(info->file_name), "%s", base);
+		abox_title_key(file_name, info->title_key, sizeof(info->title_key));
+		{
+			const char *dot = strrchr(base, '.');
+			if (dot && (ieq(dot, ".adf") || ieq(dot, ".adl")))
+				info->name_count = abox_adf_root_names(data, size, info->names, ABOX_DISC_MAX_NAMES);
+		}
+	}
+	return 0;
+}
+
+static int read_whole(const char *path, uint8_t **data, size_t *size)
+{
+	FILE *f = fopen(path, "rb");
+	long n;
+
+	*data = NULL;
+	if (!f)
+		return -1;
+	if (fseek(f, 0, SEEK_END) || (n = ftell(f)) < 0 || n > 64 * 1024 * 1024 || fseek(f, 0, SEEK_SET))
+	{
+		fclose(f);
+		return -1;
+	}
+	*data = malloc(n ? (size_t)n : 1);
+	if (!*data || fread(*data, 1, (size_t)n, f) != (size_t)n)
+	{
+		free(*data);
+		*data = NULL;
+		fclose(f);
+		return -1;
+	}
+	fclose(f);
+	*size = (size_t)n;
+	return 0;
+}
+
+int abox_disc_fingerprint(const char *game_path, abox_disc_info_t *info)
+{
+	char image[ABOX_PATH_MAX], tmp_dir[ABOX_PATH_MAX], err[256];
+	const char *use = game_path;
+	uint8_t *data;
+	size_t size;
+	int r, unzipped = 0;
+
+	if (abox_is_zip_file(game_path))
+	{
+		abox_user_path(tmp_dir, sizeof(tmp_dir), "tmp/fingerprint");
+		abox_mkdir_p(tmp_dir);
+		if (abox_zip_extract_game(game_path, tmp_dir, image, sizeof(image), err, sizeof(err)))
+			return -1;
+		use = image;
+		unzipped = 1;
+	}
+	if (read_whole(use, &data, &size))
+		return -1;
+	r = abox_disc_fingerprint_data(data, size, use, info);
+	free(data);
+	if (unzipped)
+	{
+		remove(image);
+		/*Titles come from the name the player gave the zip, when it has tags*/
+		abox_title_key(game_path, info->title_key, sizeof(info->title_key));
+	}
+	return r;
+}
+
+/* ---------------------------------------------------------------- database */
+
+static cJSON **entries;
+static cJSON **roots;
+static int entry_count, root_count;
+
+static const char *str(const cJSON *obj, const char *name)
+{
+	const cJSON *v = cJSON_GetObjectItemCaseSensitive(obj, name);
+	return cJSON_IsString(v) && v->valuestring ? v->valuestring : "";
+}
+
+static void add_entry(cJSON *e)
+{
+	cJSON **n;
+	if (!cJSON_IsObject(e) || !str(e, "id")[0] || !str(e, "title")[0])
+		return;
+	n = realloc(entries, (size_t)(entry_count + 1) * sizeof(*n));
+	if (!n)
+		return;
+	entries = n;
+	/*A later file (the player's own) replaces an entry with the same id*/
+	{
+		int c;
+		for (c = 0; c < entry_count; c++)
+			if (!strcmp(str(entries[c], "id"), str(e, "id")))
+			{
+				entries[c] = e;
+				return;
+			}
+	}
+	entries[entry_count++] = e;
+}
+
+int abox_gamedb_load_file(const char *path)
+{
+	uint8_t *data;
+	size_t size;
+	cJSON *root, *games, *g, **nr;
+	int before = entry_count;
+
+	if (read_whole(path, &data, &size))
+		return -1;
+	data = realloc(data, size + 1);
+	if (!data)
+		return -1;
+	data[size] = 0;
+	root = cJSON_Parse((const char *)data);
+	free(data);
+	if (!root)
+		return -1;
+	nr = realloc(roots, (size_t)(root_count + 1) * sizeof(*nr));
+	if (!nr)
+	{
+		cJSON_Delete(root);
+		return -1;
+	}
+	roots = nr;
+	roots[root_count++] = root;
+	games = cJSON_GetObjectItemCaseSensitive(root, "games");
+	if (cJSON_IsArray(games))
+	{
+		cJSON_ArrayForEach(g, games)
+			add_entry(g);
+	}
+	else
+		add_entry(root); /*a single game, as in the gamedb/games folder*/
+	return entry_count - before;
+}
+
+void abox_gamedb_free(void)
+{
+	int c;
+	for (c = 0; c < root_count; c++)
+		cJSON_Delete(roots[c]);
+	free(roots);
+	free(entries);
+	roots = NULL;
+	entries = NULL;
+	root_count = entry_count = 0;
+}
+
+int abox_gamedb_load_all(const char *program_dir)
+{
+	char path[ABOX_PATH_MAX];
+	DIR *d;
+	struct dirent *e;
+
+	abox_gamedb_free();
+	snprintf(path, sizeof(path), "%sgamedb%carchimedes-games.json", program_dir, ABOX_SEP);
+	abox_gamedb_load_file(path);
+	abox_user_path(path, sizeof(path), "gamedb");
+	d = opendir(path);
+	while (d && (e = readdir(d)) != NULL)
+	{
+		size_t len = strlen(e->d_name);
+		char file[ABOX_PATH_MAX];
+		if (len < 6 || !ieq(e->d_name + len - 5, ".json"))
+			continue;
+		if (snprintf(file, sizeof(file), "%s%c%s", path, ABOX_SEP, e->d_name) < (int)sizeof(file))
+			abox_gamedb_load_file(file);
+	}
+	if (d)
+		closedir(d);
+	return entry_count;
+}
+
+int abox_gamedb_count(void) { return entry_count; }
+const char *abox_gamedb_id(int i)    { return (i >= 0 && i < entry_count) ? str(entries[i], "id") : ""; }
+const char *abox_gamedb_title(int i) { return (i >= 0 && i < entry_count) ? str(entries[i], "title") : ""; }
+const char *abox_gamedb_notes(int i) { return (i >= 0 && i < entry_count) ? str(entries[i], "notes") : ""; }
+const char *abox_gamedb_status(int i) { return (i >= 0 && i < entry_count) ? str(entries[i], "status") : ""; }
+
+const char *abox_gamedb_boot_run(int i)
+{
+	const cJSON *boot;
+	if (i < 0 || i >= entry_count)
+		return "";
+	boot = cJSON_GetObjectItemCaseSensitive(entries[i], "boot");
+	return boot ? str(boot, "run") : "";
+}
+
+int abox_gamedb_find(const char *id)
+{
+	int c;
+	for (c = 0; id && c < entry_count; c++)
+		if (!strcmp(str(entries[c], "id"), id))
+			return c;
+	return -1;
+}
+
+/* ---------------------------------------------------------------- matching */
+
+static int match_hash(const cJSON *e, const abox_disc_info_t *info)
+{
+	const cJSON *match = cJSON_GetObjectItemCaseSensitive(e, "match");
+	const cJSON *dumps = match ? cJSON_GetObjectItemCaseSensitive(match, "dumps") : NULL, *d;
+
+	cJSON_ArrayForEach(d, dumps)
+	{
+		const cJSON *size = cJSON_GetObjectItemCaseSensitive(d, "size");
+		if (str(d, "sha1")[0] && ieq(str(d, "sha1"), info->sha1))
+			return 1;
+		if (!str(d, "sha1")[0] && str(d, "crc32")[0] && ieq(str(d, "crc32"), info->crc32) &&
+		    cJSON_IsNumber(size) && (uint32_t)size->valuedouble == info->size)
+			return 1;
+	}
+	return 0;
+}
+
+static int match_disc(const cJSON *e, const abox_disc_info_t *info)
+{
+	const cJSON *match = cJSON_GetObjectItemCaseSensitive(e, "match");
+	const cJSON *apps = match ? cJSON_GetObjectItemCaseSensitive(match, "disc_apps") : NULL, *a;
+	int n, wanted = 0, found = 0;
+
+	if (info->name_count <= 0)
+		return 0;
+	cJSON_ArrayForEach(a, apps)
+	{
+		if (!cJSON_IsString(a))
+			continue;
+		wanted++;
+		for (n = 0; n < info->name_count; n++)
+			if (ieq(a->valuestring, info->names[n]))
+			{
+				found++;
+				break;
+			}
+	}
+	return wanted && found == wanted; /*every listed program must be there*/
+}
+
+static int match_title(const cJSON *e, const abox_disc_info_t *info)
+{
+	char key[128];
+	const cJSON *aliases, *a;
+
+	if (!info->title_key[0])
+		return 0;
+	abox_title_key(str(e, "title"), key, sizeof(key));
+	if (key[0] && !strcmp(key, info->title_key))
+		return 1;
+	aliases = cJSON_GetObjectItemCaseSensitive(e, "aliases");
+	cJSON_ArrayForEach(a, aliases)
+	{
+		if (!cJSON_IsString(a))
+			continue;
+		abox_title_key(a->valuestring, key, sizeof(key));
+		if (key[0] && !strcmp(key, info->title_key))
+			return 1;
+	}
+	return 0;
+}
+
+int abox_gamedb_identify(const abox_disc_info_t *info, abox_match_t *how)
+{
+	char chosen[96];
+	int c, pass;
+
+	if (how)
+		*how = ABOX_MATCH_NONE;
+	if (info->sha1[0] && abox_gamedb_choice_get(info->sha1, chosen, sizeof(chosen)) == 0)
+	{
+		if (!strcmp(chosen, "none"))
+			return -1; /*the player said it isn't in the database*/
+		c = abox_gamedb_find(chosen);
+		if (c >= 0)
+		{
+			if (how)
+				*how = ABOX_MATCH_CHOSEN;
+			return c;
+		}
+	}
+	for (pass = 0; pass < 3; pass++)
+		for (c = 0; c < entry_count; c++)
+		{
+			int ok = pass == 0 ? match_hash(entries[c], info)
+			       : pass == 1 ? match_disc(entries[c], info)
+			       : match_title(entries[c], info);
+			if (ok)
+			{
+				if (how)
+					*how = pass == 0 ? ABOX_MATCH_HASH : pass == 1 ? ABOX_MATCH_DISC : ABOX_MATCH_TITLE;
+				return c;
+			}
+		}
+	return -1;
+}
+
+const char *abox_match_label(abox_match_t how)
+{
+	switch (how)
+	{
+		case ABOX_MATCH_CHOSEN: return "chosen by you";
+		case ABOX_MATCH_HASH:   return "exact disc match";
+		case ABOX_MATCH_DISC:   return "recognised from the disc";
+		case ABOX_MATCH_TITLE:  return "recognised from the file name";
+		default:                return "not recognised";
+	}
+}
+
+/* ---------------------------------------------------------------- controls */
+
+/*Pad button names as used by SDL_GameControllerDB, in ABOX_PAD_* order*/
+static const char *const pad_names[ABOX_PAD_COUNT] = {
+	"a", "b", "x", "y", "back", "guide", "start", "leftstick", "rightstick",
+	"leftshoulder", "rightshoulder", "dpup", "dpdown", "dpleft", "dpright",
+	"lefttrigger", "righttrigger"
+};
+
+int abox_gamedb_controls(int index, abox_controls_t *c)
+{
+	const cJSON *pad, *item;
+	const char *mode, *stick;
+	int m, b;
+
+	if (index < 0 || index >= entry_count)
+		return -1;
+	pad = cJSON_GetObjectItemCaseSensitive(entries[index], "pad");
+	if (!cJSON_IsObject(pad))
+		return -1;
+	mode = str(pad, "mode");
+	for (m = 0; m < ABOX_CTRL_MODE_COUNT; m++)
+		if (!strcmp(mode, abox_controls_mode_name(m)))
+			break;
+	abox_controls_defaults(c, m < ABOX_CTRL_MODE_COUNT ? m : ABOX_CTRL_KEYS);
+	stick = str(pad, "mouse_stick");
+	c->mouse_stick = !strcmp(stick, "left") ? ABOX_MOUSE_STICK_LEFT : !strcmp(stick, "none") ? ABOX_MOUSE_STICK_NONE
+		       : ABOX_MOUSE_STICK_RIGHT;
+	item = cJSON_GetObjectItemCaseSensitive(pad, "mouse_speed");
+	if (cJSON_IsNumber(item) && item->valuedouble >= 1 && item->valuedouble <= 10)
+		c->mouse_speed = (int)item->valuedouble;
+	for (b = 0; b < ABOX_PAD_COUNT; b++)
+	{
+		const char *v;
+		if (abox_pad_button_reserved(b))
+			continue;
+		item = cJSON_GetObjectItemCaseSensitive(pad, pad_names[b]);
+		if (!cJSON_IsString(item))
+			continue;
+		v = item->valuestring;
+		snprintf(c->action[b], sizeof(c->action[b]), "%s", ieq(v, "none") ? "" : v);
+	}
+	return 0;
+}
+
+/* ----------------------------------------------------------- player choice */
+
+int abox_gamedb_choice_get(const char *sha1, char *id, size_t size)
+{
+	char path[ABOX_PATH_MAX], line[256];
+	FILE *f;
+	int found = -1;
+
+	abox_user_path(path, sizeof(path), "gamedb-choices.cfg");
+	f = fopen(path, "rt");
+	if (!f)
+		return -1;
+	while (fgets(line, sizeof(line), f))
+	{
+		char hash[64], value[128];
+		if (sscanf(line, " %63s = %127s", hash, value) == 2 && ieq(hash, sha1))
+		{
+			snprintf(id, size, "%s", value);
+			found = 0;
+		}
+	}
+	fclose(f);
+	return found;
+}
+
+int abox_gamedb_choice_set(const char *sha1, const char *id)
+{
+	char path[ABOX_PATH_MAX], line[256], *rest = NULL;
+	size_t rest_len = 0;
+	FILE *f;
+
+	abox_user_path(path, sizeof(path), "gamedb-choices.cfg");
+	f = fopen(path, "rt");
+	while (f && fgets(line, sizeof(line), f))
+	{
+		char hash[64];
+		size_t len = strlen(line);
+		char *n;
+		if (line[0] == '#' || (sscanf(line, " %63s", hash) == 1 && ieq(hash, sha1)))
+			continue;
+		n = realloc(rest, rest_len + len + 1);
+		if (!n)
+			break;
+		rest = n;
+		memcpy(rest + rest_len, line, len + 1);
+		rest_len += len;
+	}
+	if (f)
+		fclose(f);
+	f = fopen(path, "wt");
+	if (!f)
+	{
+		free(rest);
+		return -1;
+	}
+	fprintf(f, "# %s: which game each disc image is (by SHA-1), as chosen by you\n", ABOX_NAME);
+	if (rest)
+		fputs(rest, f);
+	if (id && *id)
+		fprintf(f, "%s = %s\n", sha1, id);
+	free(rest);
+	return fclose(f) ? -1 : 0;
+}
+
+/* ------------------------------------------------------------------ export */
+
+/*Our action names back to the database's Acorn key names*/
+static const char *acorn_key_name(const char *a)
+{
+	static const char *const map[][2] = {
+		{ "Left Shift", "Shift" }, { "Left Ctrl", "Ctrl" }, { "Left Alt", "Alt" },
+		{ "End", "Copy" }, { "Pause", "Break" }, { "PrintScreen", "Print" }
+	};
+	size_t i;
+	for (i = 0; i < sizeof(map) / sizeof(map[0]); i++)
+		if (ieq(a, map[i][0]))
+			return map[i][1];
+	return a;
+}
+
+int abox_gamedb_export(const abox_disc_info_t *info, const char *title, const abox_controls_t *c,
+		       const char *out_path)
+{
+	cJSON *root = cJSON_CreateObject(), *input, *pad, *match, *apps, *dumps, *dump, *sources, *src;
+	char id[96], *text;
+	size_t o = 0, i;
+	int b, n;
+	FILE *f;
+
+	for (i = 0; title[i] && o + 1 < sizeof(id); i++)
+	{
+		if (isalnum((unsigned char)title[i]))
+			id[o++] = (char)tolower((unsigned char)title[i]);
+		else if (o && id[o - 1] != '-')
+			id[o++] = '-';
+	}
+	while (o && id[o - 1] == '-')
+		o--;
+	id[o] = 0;
+	cJSON_AddStringToObject(root, "id", id[0] ? id : "unknown-game");
+	cJSON_AddStringToObject(root, "title", title);
+	cJSON_AddItemToObject(root, "aliases", cJSON_CreateArray());
+	input = cJSON_AddObjectToObject(root, "input");
+	cJSON_AddBoolToObject(input, "keyboard", 1);
+	cJSON_AddBoolToObject(input, "mouse", 1);
+	cJSON_AddItemToObject(input, "joystick", cJSON_CreateArray());
+	cJSON_AddItemToObject(root, "controls", cJSON_CreateArray());
+	pad = cJSON_AddObjectToObject(root, "pad");
+	cJSON_AddStringToObject(pad, "mode", abox_controls_mode_name(c->mode));
+	cJSON_AddStringToObject(pad, "mouse_stick", c->mouse_stick == ABOX_MOUSE_STICK_LEFT ? "left"
+				: c->mouse_stick == ABOX_MOUSE_STICK_NONE ? "none" : "right");
+	for (b = 0; b < ABOX_PAD_COUNT; b++)
+		if (!abox_pad_button_reserved(b))
+			cJSON_AddStringToObject(pad, pad_names[b], c->action[b][0] ? acorn_key_name(c->action[b]) : "none");
+	match = cJSON_AddObjectToObject(root, "match");
+	apps = cJSON_AddArrayToObject(match, "disc_apps");
+	for (n = 0; n < info->name_count; n++)
+		if (info->names[n][0] == '!' && !ieq(info->names[n], "!Boot") && !ieq(info->names[n], "!System") &&
+		    !ieq(info->names[n], "!SysMerge") && !ieq(info->names[n], "!Scrap") && !ieq(info->names[n], "!Fonts"))
+			cJSON_AddItemToArray(apps, cJSON_CreateString(info->names[n]));
+	dumps = cJSON_AddArrayToObject(match, "dumps");
+	dump = cJSON_CreateObject();
+	cJSON_AddStringToObject(dump, "name", info->file_name);
+	{
+		const char *dot = strrchr(info->file_name, '.');
+		char fmt[8] = "";
+		for (i = 0; dot && dot[1 + i] && i < 7; i++)
+			fmt[i] = (char)tolower((unsigned char)dot[1 + i]);
+		fmt[i] = 0;
+		cJSON_AddStringToObject(dump, "format", fmt);
+	}
+	cJSON_AddNumberToObject(dump, "size", info->size);
+	cJSON_AddStringToObject(dump, "crc32", info->crc32);
+	cJSON_AddStringToObject(dump, "sha1", info->sha1);
+	cJSON_AddStringToObject(dump, "source", "player");
+	cJSON_AddItemToArray(dumps, dump);
+	cJSON_AddStringToObject(root, "notes", "");
+	sources = cJSON_AddArrayToObject(root, "sources");
+	src = cJSON_CreateObject();
+	cJSON_AddStringToObject(src, "what", "Layout tested by a player in Archimedes' Box");
+	cJSON_AddStringToObject(src, "url", "");
+	cJSON_AddItemToArray(sources, src);
+	cJSON_AddStringToObject(root, "status", "tested");
+
+	text = cJSON_Print(root);
+	cJSON_Delete(root);
+	if (!text)
+		return -1;
+	f = fopen(out_path, "wb");
+	if (!f)
+	{
+		cJSON_free(text);
+		return -1;
+	}
+	fputs(text, f);
+	fputc('\n', f);
+	cJSON_free(text);
+	return fclose(f) ? -1 : 0;
+}

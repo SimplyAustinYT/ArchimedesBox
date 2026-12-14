@@ -149,6 +149,8 @@ void Frame::RunEmulator()
 	}
 	abox_pad_debug_show();
 	abox_overlay_reset_font();
+	if (abox_launch_mode != ABOX_LAUNCH_NONE && abox_launch_note[0])
+		abox_toast_ms(abox_launch_note, 6000);
 	arc_start_main_thread(this, this->menu);
 	if (abox_start_fullscreen)
 		arc_enter_fullscreen();

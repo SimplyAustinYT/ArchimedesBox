@@ -1,0 +1,26 @@
+{
+  "id": "lander",
+  "title": "Lander",
+  "aliases": [],
+  "year": 1987,
+  "publisher": "Acorn (David Braben)",
+  "input": { "keyboard": false, "mouse": true, "joystick": [] },
+  "controls": [
+    { "action": "Tilt the ship", "mouse": "Move" },
+    { "action": "Full thrust", "mouse": "Select" },
+    { "action": "Hover", "mouse": "Menu" },
+    { "action": "Fire", "mouse": "Adjust" }
+  ],
+  "pad": {
+    "mode": "keys",
+    "mouse_stick": "left",
+    "righttrigger": "Mouse Select", "rightshoulder": "Mouse Menu", "a": "Mouse Adjust", "lefttrigger": "Mouse Adjust"
+  },
+  "match": { "disc_apps": ["!Lander"], "dumps": [] },
+  "notes": "Flown entirely with the mouse. Fire is the remaining (Adjust) button: the game stores fire, hover and thrust in mouse button bits 0-2, which RISC OS assigns to Adjust, Menu and Select.",
+  "sources": [
+    { "what": "Archimedes User Guide, Lander chapter", "url": "https://lander.bbcelite.com/pdfs/Archimedes_User_Guide_Lander.pdf" },
+    { "what": "Lander source commentary: flying by mouse", "url": "https://lander.bbcelite.com/deep_dives/flying_by_mouse.html" }
+  ],
+  "status": "from-reference"
+}

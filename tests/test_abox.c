@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "../src/abox.h"
+#include "../src/abox_gamedb.h"
 
 static int failures = 0;
 #define CHECK(cond) do { if (!(cond)) { printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond); failures++; } } while (0)
@@ -624,6 +625,101 @@ static void test_settings_and_controls(void)
 	CHECK(abox_game_id("test_tmp/missing.adf", id, sizeof(id)) == -1);
 }
 
+static void test_gamedb(void)
+{
+	char hex[41], key[128], id[96];
+	static uint8_t img[0x3000];
+	abox_disc_info_t info;
+	abox_controls_t c;
+	abox_match_t how;
+	int e;
+
+	/*SHA-1 test vectors (FIPS 180)*/
+	abox_sha1_hex((const uint8_t *)"abc", 3, hex);
+	CHECK(!strcmp(hex, "a9993e364706816aba3e25717850c26c9cd0d89d"));
+	abox_sha1_hex((const uint8_t *)"", 0, hex);
+	CHECK(!strcmp(hex, "da39a3ee5e6b4b0d3255bfef95601890afd80709"));
+	abox_sha1_hex((const uint8_t *)"abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq", 56, hex);
+	CHECK(!strcmp(hex, "84983e441c3bd26ebaae4aa1f95129e5e54670f1"));
+
+	/*Titles: TOSEC/GoodTools tags, disc numbers, punctuation*/
+	abox_title_key("Star Fighter 3000 (1994)(Fednet)[a].adf", key, sizeof(key));
+	CHECK(!strcmp(key, "starfighter3000"));
+	abox_title_key("C:\\Games\\E-Type_(1989)(4th Dimension)(Disk 1 of 2)[cr].zip", key, sizeof(key));
+	CHECK(!strcmp(key, "etype"));
+	abox_title_key("Zarch Disc 1.adf", key, sizeof(key));
+	CHECK(!strcmp(key, "zarch"));
+	abox_title_key("Lemmings 2 - The Tribes [!].adf", key, sizeof(key));
+	CHECK(!strcmp(key, "lemmings2thetribes"));
+
+	/*The real database file*/
+	CHECK(abox_init_user_dir("test_tmp/dbprog/") == 0);
+	CHECK(abox_gamedb_load_all("../") >= 5);
+	CHECK(abox_gamedb_find("star-fighter-3000") >= 0);
+
+	/*Recognised by title (any naming style)*/
+	memset(img, 0, sizeof(img));
+	abox_disc_fingerprint_data(img, sizeof(img), "StarFighter_3000_(1994)(FEDNET)[cr Crack].adf", &info);
+	e = abox_gamedb_identify(&info, &how);
+	CHECK(e == abox_gamedb_find("star-fighter-3000") && how == ABOX_MATCH_TITLE);
+	CHECK(abox_gamedb_controls(e, &c) == 0);
+	CHECK(!strcmp(c.action[ABOX_PAD_UP], "'") && !strcmp(c.action[ABOX_PAD_DOWN], "/"));
+	CHECK(!strcmp(c.action[ABOX_PAD_A], "Space") && c.mouse_stick == ABOX_MOUSE_STICK_RIGHT);
+
+	/*Recognised from the disc's own programs, whatever the file is called*/
+	{
+		const char *n[] = { "!ReadMe", "!Chess3D", "!System" };
+		int d[] = { 0, 1, 1 }, t[] = { 0xfff, 0xffd, 0xffd };
+		fake_dir(img, 0x800, n, d, t, 3, 0);
+		abox_disc_fingerprint_data(img, sizeof(img), "my_favourite_game.adf", &info);
+		CHECK(info.name_count == 3);
+		e = abox_gamedb_identify(&info, &how);
+		CHECK(e == abox_gamedb_find("chess-3d") && how == ABOX_MATCH_DISC);
+		CHECK(!strcmp(abox_gamedb_boot_run(e), "!Chess3D"));
+	}
+
+	/*Unknown: nothing guessed*/
+	memset(img, 0x11, sizeof(img));
+	abox_disc_fingerprint_data(img, sizeof(img), "Some Other Game (1991)(Nobody).adf", &info);
+	CHECK(abox_gamedb_identify(&info, &how) == -1 && how == ABOX_MATCH_NONE);
+
+	/*The player's answer wins, and "none" stops title guesses*/
+	CHECK(abox_gamedb_choice_set(info.sha1, "zarch") == 0);
+	CHECK(abox_gamedb_choice_get(info.sha1, id, sizeof(id)) == 0 && !strcmp(id, "zarch"));
+	e = abox_gamedb_identify(&info, &how);
+	CHECK(e == abox_gamedb_find("zarch") && how == ABOX_MATCH_CHOSEN);
+	abox_disc_fingerprint_data(img, sizeof(img), "Lander.adf", &info);
+	CHECK(abox_gamedb_choice_set(info.sha1, "none") == 0);
+	CHECK(abox_gamedb_identify(&info, &how) == -1);
+	CHECK(abox_gamedb_choice_set(info.sha1, "") == 0); /*forget*/
+	CHECK(abox_gamedb_identify(&info, &how) == abox_gamedb_find("lander"));
+
+	/*Export a player's layout, load it back, and match it by hash*/
+	abox_controls_defaults(&c, ABOX_CTRL_KEYS);
+	strcpy(c.action[ABOX_PAD_X], "Left Ctrl");
+	c.mouse_stick = ABOX_MOUSE_STICK_LEFT;
+	memset(img, 0x22, sizeof(img));
+	abox_disc_fingerprint_data(img, sizeof(img), "Mystery Game.adf", &info);
+	CHECK(abox_gamedb_export(&info, "Mystery Game", &c, "test_tmp/mystery.json") == 0);
+	CHECK(file_contains("test_tmp/mystery.json", "\"id\":\t\"mystery-game\""));
+	CHECK(file_contains("test_tmp/mystery.json", info.sha1));
+	CHECK(file_contains("test_tmp/mystery.json", "\"x\":\t\"Ctrl\"")); /*Acorn key names*/
+	CHECK(abox_gamedb_load_file("test_tmp/mystery.json") == 1);
+	abox_disc_fingerprint_data(img, sizeof(img), "renamed.adf", &info);
+	e = abox_gamedb_identify(&info, &how);
+	CHECK(e == abox_gamedb_find("mystery-game") && how == ABOX_MATCH_HASH);
+	CHECK(abox_gamedb_controls(e, &c) == 0 && c.mouse_stick == ABOX_MOUSE_STICK_LEFT && !strcmp(c.action[ABOX_PAD_X], "Ctrl"));
+
+	/*Zips are fingerprinted by the disc inside*/
+	CHECK(abox_disc_fingerprint("fixtures/stored.zip", &info) == 0);
+	{
+		abox_disc_info_t plain;
+		CHECK(abox_disc_fingerprint("fixtures/deflated.zip", &plain) == 0);
+		CHECK(strcmp(info.sha1, plain.sha1) == 0); /*both hold the same "Disc 1" image*/
+	}
+	abox_gamedb_free();
+}
+
 int main(void)
 {
 	CHECK(abox_mkdir_p("test_tmp") == 0);
@@ -638,6 +734,7 @@ int main(void)
 	test_rom_import();
 	test_boot_choice();
 	test_settings_and_controls();
+	test_gamedb();
 	test_write_config();
 	if (failures)
 	{

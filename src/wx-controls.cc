@@ -14,12 +14,13 @@
 extern "C"
 {
 	#include "abox.h"
+	#include "abox_gamedb.h"
 }
 
 class ControlsDialog : public wxDialog
 {
 public:
-	ControlsDialog(wxWindow *parent, const wxString &game_name, const char *game_id);
+	ControlsDialog(wxWindow *parent, const wxString &game_name, const char *game_id, const wxString &game_path);
 
 private:
 	void Fill(const abox_controls_t &c);
@@ -28,14 +29,25 @@ private:
 	void OnSaveGame(wxCommandEvent &event);
 	void OnSaveDefault(wxCommandEvent &event);
 	void OnRestore(wxCommandEvent &event);
+	void OnGameChoice(wxCommandEvent &event);
+	void OnUseDatabase(wxCommandEvent &event);
+	void OnExport(wxCommandEvent &event);
+	int ChosenEntry();
+	void SaveGameChoice();
 
 	std::string game_id;
+	wxString game_name;
+	abox_disc_info_t info;
+	bool have_info = false;
+	int recognised = -1;        /*database entry the game was matched to*/
+	wxChoice *game_choice = NULL;
 	wxChoice *mode;
 	wxComboBox *actions[ABOX_PAD_COUNT];
 	wxSpinCtrl *mouse_speed;
+	wxChoice *mouse_stick;
 };
 
-enum { ID_SAVE_GAME = wxID_HIGHEST + 300, ID_SAVE_DEFAULT, ID_RESTORE };
+enum { ID_SAVE_GAME = wxID_HIGHEST + 300, ID_SAVE_DEFAULT, ID_RESTORE, ID_USE_DB, ID_EXPORT };
 
 static wxArrayString ActionChoices()
 {
@@ -61,19 +73,51 @@ static wxArrayString ActionChoices()
 	return a;
 }
 
-ControlsDialog::ControlsDialog(wxWindow *parent, const wxString &game_name, const char *id)
+ControlsDialog::ControlsDialog(wxWindow *parent, const wxString &name, const char *id, const wxString &game_path)
 	: wxDialog(parent, wxID_ANY, wxString::FromUTF8(ABOX_NAME " - Controls"), wxDefaultPosition,
-		   wxSize(620, 640), wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER),
-	  game_id(id ? id : "")
+		   wxSize(640, 700), wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER),
+	  game_id(id ? id : ""), game_name(name)
 {
 	wxBoxSizer *top = new wxBoxSizer(wxVERTICAL);
 	abox_controls_t c;
+	abox_match_t how = ABOX_MATCH_NONE;
 	bool own = abox_controls_load(&c, game_id.empty() ? NULL : game_id.c_str()) == 1;
 
+	if (!game_id.empty() && !game_path.empty() && abox_disc_fingerprint(game_path.mb_str(), &info) == 0)
+	{
+		have_info = true;
+		recognised = abox_gamedb_identify(&info, &how);
+		if (!own && recognised >= 0)
+			abox_gamedb_controls(recognised, &c);
+	}
+
 	wxString heading = game_id.empty() ? wxString("Controller layout for all games")
-		: wxString::Format("Controller layout for %s%s", game_name,
-				   own ? " (its own layout)" : " (using the default layout)");
+		: wxString::Format("Controller layout for %s%s", name,
+				   own ? " (your own layout)" : recognised >= 0 ? " (from the game database)" : " (standard layout)");
 	top->Add(new wxStaticText(this, wxID_ANY, heading), 0, wxALL, 8);
+
+	if (have_info)
+	{
+		wxBoxSizer *game_row = new wxBoxSizer(wxHORIZONTAL);
+		game_row->Add(new wxStaticText(this, wxID_ANY, "Game:"), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 6);
+		game_choice = new wxChoice(this, wxID_ANY);
+		game_choice->Append("Not in the game database");
+		for (int g = 0; g < abox_gamedb_count(); g++)
+			game_choice->Append(wxString::FromUTF8(abox_gamedb_title(g)));
+		game_choice->SetSelection(recognised + 1);
+		game_choice->SetToolTip(wxString::Format("How this disc was recognised: %s. "
+			"If it's wrong, pick the right game; your choice is remembered for this disc.",
+			wxString::FromUTF8(abox_match_label(how))));
+		game_row->Add(game_choice, 1, wxRIGHT, 6);
+		game_row->Add(new wxButton(this, ID_USE_DB, "Use its database layout"), 0);
+		top->Add(game_row, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 8);
+		if (recognised >= 0 && abox_gamedb_notes(recognised)[0])
+		{
+			wxStaticText *notes = new wxStaticText(this, wxID_ANY, wxString::FromUTF8(abox_gamedb_notes(recognised)));
+			notes->Wrap(600);
+			top->Add(notes, 0, wxLEFT | wxRIGHT | wxBOTTOM, 8);
+		}
+	}
 
 	wxBoxSizer *mode_row = new wxBoxSizer(wxHORIZONTAL);
 	mode_row->Add(new wxStaticText(this, wxID_ANY, "Controller drives:"), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 6);
@@ -99,8 +143,12 @@ ControlsDialog::ControlsDialog(wxWindow *parent, const wxString &game_name, cons
 		actions[b]->SetToolTip("Pick from the list or type any key name (e.g. Q, F5, Space).");
 		grid->Add(actions[b], 1, wxEXPAND);
 	}
-	grid->Add(new wxStaticText(scroll, wxID_ANY, "Right stick"), 0, wxALIGN_CENTER_VERTICAL);
-	grid->Add(new wxStaticText(scroll, wxID_ANY, "Moves the mouse"), 0, wxALIGN_CENTER_VERTICAL);
+	grid->Add(new wxStaticText(scroll, wxID_ANY, "Stick that moves the mouse"), 0, wxALIGN_CENTER_VERTICAL);
+	mouse_stick = new wxChoice(scroll, wxID_ANY);
+	mouse_stick->Append("Right stick (left stick works like the d-pad)");
+	mouse_stick->Append("Left stick (right stick works like the d-pad)");
+	mouse_stick->Append("Neither");
+	grid->Add(mouse_stick, 0, wxEXPAND);
 	grid->Add(new wxStaticText(scroll, wxID_ANY, "Mouse speed (1-10)"), 0, wxALIGN_CENTER_VERTICAL);
 	mouse_speed = new wxSpinCtrl(scroll, wxID_ANY, "", wxDefaultPosition, wxDefaultSize, wxSP_ARROW_KEYS, 1, 10, 5);
 	grid->Add(mouse_speed, 0);
@@ -119,7 +167,9 @@ ControlsDialog::ControlsDialog(wxWindow *parent, const wxString &game_name, cons
 	if (!game_id.empty())
 		buttons->Add(new wxButton(this, ID_SAVE_GAME, "Save for this game"), 0, wxRIGHT, 6);
 	buttons->Add(new wxButton(this, ID_SAVE_DEFAULT, "Save as default for all games"), 0, wxRIGHT, 6);
-	buttons->Add(new wxButton(this, ID_RESTORE, "Restore defaults"), 0, wxRIGHT, 6);
+	buttons->Add(new wxButton(this, ID_RESTORE, "Standard layout"), 0, wxRIGHT, 6);
+	if (have_info)
+		buttons->Add(new wxButton(this, ID_EXPORT, "Export for sharing..."), 0, wxRIGHT, 6);
 	buttons->AddStretchSpacer();
 	buttons->Add(new wxButton(this, wxID_CANCEL, "Close"), 0);
 	top->Add(buttons, 0, wxEXPAND | wxALL, 8);
@@ -130,6 +180,10 @@ ControlsDialog::ControlsDialog(wxWindow *parent, const wxString &game_name, cons
 	Bind(wxEVT_BUTTON, &ControlsDialog::OnSaveGame, this, ID_SAVE_GAME);
 	Bind(wxEVT_BUTTON, &ControlsDialog::OnSaveDefault, this, ID_SAVE_DEFAULT);
 	Bind(wxEVT_BUTTON, &ControlsDialog::OnRestore, this, ID_RESTORE);
+	Bind(wxEVT_BUTTON, &ControlsDialog::OnUseDatabase, this, ID_USE_DB);
+	Bind(wxEVT_BUTTON, &ControlsDialog::OnExport, this, ID_EXPORT);
+	if (game_choice)
+		game_choice->Bind(wxEVT_CHOICE, &ControlsDialog::OnGameChoice, this);
 	CentreOnParent();
 }
 
@@ -140,6 +194,7 @@ void ControlsDialog::Fill(const abox_controls_t &c)
 		if (actions[b])
 			actions[b]->SetValue(c.action[b][0] ? wxString::FromUTF8(c.action[b]) : wxString("none"));
 	mouse_speed->SetValue(c.mouse_speed);
+	mouse_stick->SetSelection(c.mouse_stick);
 }
 
 void ControlsDialog::Read(abox_controls_t &c)
@@ -155,6 +210,7 @@ void ControlsDialog::Read(abox_controls_t &c)
 		snprintf(c.action[b], sizeof(c.action[b]), "%s", (const char *)v.utf8_str());
 	}
 	c.mouse_speed = mouse_speed->GetValue();
+	c.mouse_stick = mouse_stick->GetSelection() < 0 ? 0 : mouse_stick->GetSelection();
 }
 
 void ControlsDialog::OnMode(wxCommandEvent &event)
@@ -162,6 +218,7 @@ void ControlsDialog::OnMode(wxCommandEvent &event)
 	abox_controls_t c;
 	abox_controls_defaults(&c, mode->GetSelection());
 	c.mouse_speed = mouse_speed->GetValue();
+	c.mouse_stick = mouse_stick->GetSelection() < 0 ? 0 : mouse_stick->GetSelection();
 	Fill(c);
 }
 
@@ -172,9 +229,70 @@ void ControlsDialog::OnRestore(wxCommandEvent &event)
 	Fill(c);
 }
 
+int ControlsDialog::ChosenEntry()
+{
+	return game_choice ? game_choice->GetSelection() - 1 : -1;
+}
+
+/*Remember the player's answer to "which game is this?" if it differs from
+  what was recognised.*/
+void ControlsDialog::SaveGameChoice()
+{
+	if (!game_choice || !have_info || ChosenEntry() == recognised)
+		return;
+	abox_gamedb_choice_set(info.sha1, ChosenEntry() >= 0 ? abox_gamedb_id(ChosenEntry()) : "none");
+	recognised = ChosenEntry();
+}
+
+void ControlsDialog::OnGameChoice(wxCommandEvent &event)
+{
+	SaveGameChoice();
+	if (ChosenEntry() >= 0)
+	{
+		abox_controls_t c;
+		if (abox_gamedb_controls(ChosenEntry(), &c) == 0)
+			Fill(c);
+	}
+}
+
+void ControlsDialog::OnUseDatabase(wxCommandEvent &event)
+{
+	abox_controls_t c;
+	if (ChosenEntry() < 0 || abox_gamedb_controls(ChosenEntry(), &c))
+	{
+		wxBell();
+		return;
+	}
+	Fill(c);
+	/*Using the database layout means dropping this game's own file*/
+	abox_controls_delete(game_id.c_str());
+}
+
+void ControlsDialog::OnExport(wxCommandEvent &event)
+{
+	abox_controls_t c;
+	char dir[ABOX_PATH_MAX], path[ABOX_PATH_MAX];
+	wxString title = ChosenEntry() >= 0 ? wxString::FromUTF8(abox_gamedb_title(ChosenEntry())) : game_name;
+
+	Read(c);
+	abox_user_path(dir, sizeof(dir), "gamedb-export");
+	abox_mkdir_p(dir);
+	snprintf(path, sizeof(path), "%s%c%s.json", dir, ABOX_SEP, game_id.c_str());
+	if (abox_gamedb_export(&info, title.utf8_str(), &c, path))
+	{
+		AboxShowError("Couldn't write the export file. Check the user folder isn't read-only.", this);
+		return;
+	}
+	wxMessageBox(wxString::Format("Saved a game database entry for %s to:\n%s\n\n"
+		"Add the original controls and a source (manual, readme) if you can, then share it on the "
+		"Archimedes' Box GitHub page (Issues or a pull request to gamedb/games/) so everyone gets it.",
+		title, wxString(path)), wxString::FromUTF8(ABOX_NAME), wxOK | wxICON_INFORMATION, this);
+}
+
 void ControlsDialog::OnSaveGame(wxCommandEvent &event)
 {
 	abox_controls_t c;
+	SaveGameChoice();
 	Read(c);
 	if (abox_controls_save(&c, game_id.c_str()))
 		AboxShowError("Couldn't save the controller layout. Check the user folder isn't read-only.", this);
@@ -192,8 +310,8 @@ void ControlsDialog::OnSaveDefault(wxCommandEvent &event)
 		EndModal(wxID_OK);
 }
 
-void ShowControlsDialog(wxWindow *parent, const wxString &game_name, const char *game_id)
+void ShowControlsDialog(wxWindow *parent, const wxString &game_name, const char *game_id, const wxString &game_path)
 {
-	ControlsDialog dlg(parent, game_name, game_id);
+	ControlsDialog dlg(parent, game_name, game_id, game_path);
 	dlg.ShowModal();
 }

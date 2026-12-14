@@ -9,6 +9,10 @@
 #include <wx/filename.h>
 #include "wx-config_sel.h"
 #include "wx-launch.h"
+extern "C"
+{
+	#include "abox_gamedb.h"
+}
 
 extern "C"
 {
@@ -147,6 +151,7 @@ int main(int argc, char **argv)
 
 	/*Saved settings (user/settings.cfg), then command-line overrides*/
 	abox_settings_load(&abox_settings);
+	abox_gamedb_load_all(exname); /*gamedb/archimedes-games.json + user/gamedb/*.json*/
 	if (opt_screen >= 0)
 		abox_settings.screen = opt_screen;
 	if (opt_monitor >= -1)

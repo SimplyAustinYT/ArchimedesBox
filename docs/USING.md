@@ -156,10 +156,18 @@ library): RTFM, The Serial Port / Vertical Twist, the A3010's own ports
 (A3010 machine only), or GamesPad. The pad then works as that joystick, and
 a second pad is joystick 2.
 
+**Recognised games:** Archimedes' Box recognises known games (whatever the
+file is called) and sets up their controls from its game database; a
+message at the top left says so when the game starts. If a game isn't
+recognised, or is recognised wrongly, choose it under **Game** in
+**Controls...**. See [GAMEDB.md](GAMEDB.md) to add games.
+
 **Your own layout:** **Controls...** in the library lets you set every
 button for the selected game (**Save for this game**) or for all games
 (**Save as default**). Layouts are text files in `user\controls\` that you
-can also edit by hand. Unusual pads can be added by putting a
+can also edit by hand. Your own layout for a game always wins over the
+database's. **Export for sharing...** saves your layout as a database entry
+so it can be added for everyone. Unusual pads can be added by putting a
 `gamecontrollerdb.txt` (from the SDL_GameControllerDB project) in `user\`.
 
 Steam Deck or Steam Controller: Steam's gamepad template gives the right

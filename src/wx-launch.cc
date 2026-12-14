@@ -5,6 +5,11 @@
 #include <wx/filename.h>
 #include <wx/utils.h>
 #include "wx-launch.h"
+extern "C"
+{
+	#include "abox_gamedb.h"
+	#include "abox_pad.h"
+}
 
 extern "C"
 {
@@ -144,7 +149,32 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 	  default one); it also decides the emulated joystick interface*/
 	if (abox_game_id(game_path.mb_str(), abox_current_game_id, sizeof(abox_current_game_id)))
 		abox_current_game_id[0] = 0;
-	abox_controls_load(&abox_controls, abox_current_game_id);
+	{
+		/*Which game is this? The game database supplies the controller
+		  layout (unless the player has made their own) and what to run.*/
+		abox_disc_info_t info;
+		abox_match_t how = ABOX_MATCH_NONE;
+		int entry = -1, own;
+
+		abox_boot_run_override[0] = 0;
+		if (abox_disc_fingerprint(game_path.mb_str(), &info) == 0)
+			entry = abox_gamedb_identify(&info, &how);
+		own = abox_controls_load(&abox_controls, abox_current_game_id) == 1;
+		if (!own && entry >= 0)
+			abox_gamedb_controls(entry, &abox_controls);
+		if (entry >= 0 && abox_gamedb_boot_run(entry)[0])
+			snprintf(abox_boot_run_override, sizeof(abox_boot_run_override), "%s", abox_gamedb_boot_run(entry));
+		if (own)
+			snprintf(abox_launch_note, sizeof(abox_launch_note), "Your own controls for %s",
+				 entry >= 0 ? abox_gamedb_title(entry) : "this game");
+		else if (entry >= 0)
+			snprintf(abox_launch_note, sizeof(abox_launch_note), "%s: controls from the game database (%s)",
+				 abox_gamedb_title(entry), abox_match_label(how));
+		else
+			snprintf(abox_launch_note, sizeof(abox_launch_note),
+				 "Not in the game database yet: standard controls (Guide button = menu)");
+		rpclog("Archimedes' Box: game database: %s (sha1 %s)\n", abox_launch_note, info.sha1);
+	}
 
 	abox_user_path(cfg_path, sizeof(cfg_path), "configs/game-launch.cfg");
 	if (strlen(cfg_path) >= sizeof(machine_config_file))
