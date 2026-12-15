@@ -10,6 +10,8 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 - New shader presets: "Archimedes CRT" (an Acorn colour monitor of the time: clear scanlines and a light shadow mask, from guest.r's crt-guest-advanced), "Archimedes CRT (curved)" and "Simple CRT (fast)" (crt-geom, for slower PCs). The PS2 CRT preset stays.
 - The RISC OS-style windows use RISC OS's own system font (from RISC OS Open's Apache-licensed sources) until a ROM is added, so the first windows no longer look different.
 - Dropping a ROM or a games folder on the library while a first-start guide is open closes the guide and moves on; drops on the guide's text work too.
+- Shaders now work on Windows: the game window is made OpenGL-capable before SDL takes it over (before, SDL fell back to Direct3D and said "Shaders need the OpenGL renderer").
+- Games split over several discs that join up on a hard disc ("install": "discs", such as the Alone in the Dark demo) are copied there automatically the first time, then run from the hard disc.
 - New games: Blitz!, Moon Quake, Aliped, Blue Thunder, 2067 BC; researched from manuals: Aggressor, Saloon Cars Deluxe, Birds of War, Tron, ShPlouc.
 
 ### The right machine and joystick for each game

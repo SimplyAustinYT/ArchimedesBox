@@ -1463,6 +1463,32 @@ int abox_installed_app(char *app, size_t size)
 	return found;
 }
 
+int abox_install_from_discs(void)
+{
+	static uint8_t disc[2 * 1024 * 1024];
+	char dir[ABOX_PATH_MAX];
+	int c, total = 0;
+
+	if (!abox_install_name[0] || abox_discs.count < 1)
+		return -1;
+	install_dir(dir, sizeof(dir));
+	for (c = 0; c < abox_discs.count && c < ABOX_MAX_DISCS; c++)
+	{
+		FILE *f = fopen(abox_discs.path[c], "rb");
+		size_t got;
+		int n;
+		if (!f)
+			return -1;
+		got = fread(disc, 1, sizeof(disc), f);
+		fclose(f);
+		n = abox_adf_extract(disc, got, dir);
+		if (n < 0)
+			return -1;
+		total += n;
+	}
+	return total;
+}
+
 /*Builds the auto-boot commands (Obey lines) for a disc image file.*/
 char abox_boot_run_override[96];
 

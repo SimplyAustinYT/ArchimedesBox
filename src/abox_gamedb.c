@@ -363,7 +363,9 @@ const char *abox_gamedb_status(int i) { return (i >= 0 && i < entry_count) ? str
 int abox_gamedb_install(int i)
 {
 	const cJSON *v = (i >= 0 && i < entry_count) ? cJSON_GetObjectItemCaseSensitive(entries[i], "install") : NULL;
-	return cJSON_IsTrue(v);
+	if (cJSON_IsString(v) && !strcmp(v->valuestring, "discs"))
+		return ABOX_INSTALL_FROM_DISCS;
+	return cJSON_IsTrue(v) ? ABOX_INSTALL_DRAG : 0;
 }
 
 const char *abox_gamedb_machine(int i) { return (i >= 0 && i < entry_count) ? str(entries[i], "machine") : ""; }

@@ -77,6 +77,12 @@ static int video_renderer_create(void *main_window)
 
 	rpclog("create SDL renderer\n");
 	renderer = SDL_CreateRenderer((SDL_Window *)sdl_main_window, -1, SDL_RENDERER_ACCELERATED);
+	if (renderer && abox_settings.shader[0])
+	{
+		SDL_RendererInfo ri;
+		if (!SDL_GetRendererInfo(renderer, &ri))
+			rpclog("Archimedes' Box: renderer %s (shader %s)\n", ri.name, abox_settings.shader);
+	}
 	if (!renderer && abox_settings.shader[0])
 	{
 		/*No OpenGL: carry on without the shader*/
@@ -139,6 +145,13 @@ int video_renderer_init(void *main_window)
 	}
 	else
 	{
+		/*Archimedes' Box: the picture goes in a window the program made
+		  (Windows). SDL can only put OpenGL - which shaders need - on
+		  such a window if told before taking it over; without this the
+		  OpenGL renderer fails and Direct3D is used instead. Set whenever
+		  shaders are possible, so one can be picked mid-game too.*/
+		if (abox_shader_available())
+			SDL_SetHint(SDL_HINT_VIDEO_FOREIGN_WINDOW_OPENGL, "1");
 		sdl_main_window = SDL_CreateWindowFrom(main_window);
 	}
 

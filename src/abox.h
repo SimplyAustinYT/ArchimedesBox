@@ -142,7 +142,14 @@ void abox_autoboot_command(const char *disc_path, char *cmd, size_t size);
   (abox_install_wanted, from the game database) and isn't yet, auto-boot
   opens that folder next to the disc's installer, so installing is one drag.*/
 extern char abox_install_name[16];
+/*How a game installs: by dragging it in the desktop (Wolfenstein 3D), or
+  by copying every one of its discs into the folder ("install": "discs":
+  games split over several discs that join up on the hard disc)*/
+enum { ABOX_INSTALL_DRAG = 1, ABOX_INSTALL_FROM_DISCS = 2 };
 extern int abox_install_wanted;
+/*Copies the running game's discs (abox_discs) into its HostFS folder.
+  Returns the number of files copied, or -1.*/
+int abox_install_from_discs(void);
 void abox_install_name_for(const char *title, char *out, size_t size);
 /*The installed application's name in the game's HostFS folder, or ""*/
 int abox_installed_app(char *app, size_t size);
@@ -150,6 +157,11 @@ int abox_installed_app(char *app, size_t size);
   when it exists on the disc.*/
 extern char abox_boot_run_override[96];
 int abox_adf_root_names(const uint8_t *data, size_t size, char names[][11], int max);
+/*Copies everything on an L, D or E format floppy into dest_dir (made if
+  needed), as HostFS stores files (",xxx" filetypes). Folders that are there
+  already are merged into, so the halves of a split game join up. Returns
+  the number of files copied, or -1.*/
+int abox_adf_extract(const uint8_t *data, size_t size, const char *dest_dir);
 /*Removes user/hostfs/!Boot,feb if (and only if) Archimedes' Box wrote it.*/
 void abox_remove_autoboot_file(void);
 

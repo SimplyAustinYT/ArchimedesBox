@@ -712,6 +712,24 @@ static void test_gamedb(void)
 	CHECK(abox_gamedb_controls(e, &c) == 0 && c.mode == ABOX_CTRL_A3010 && !strcmp(c.action[ABOX_PAD_A], "Joy Fire 1"));
 	CHECK(c.action[ABOX_PAD_X][0] == 0); /*a complete layout: no stray keys*/
 
+	/*Copying a disc's files out (split games join up on the hard disc)*/
+	{
+		static uint8_t disc[1024 * 1024];
+		size_t n = read_fixture("discs/e_chess.adf", disc, sizeof(disc));
+		FILE *f;
+		CHECK(abox_adf_extract(disc, n, "test_tmp/extract") == 3);
+		f = fopen("test_tmp/extract/!Chess3D/!Run,feb", "rb");
+		CHECK(f != NULL);
+		if (f)
+			fclose(f);
+		n = read_fixture("discs/d_program.adf", disc, sizeof(disc));
+		CHECK(abox_adf_extract(disc, n, "test_tmp/extract") == 2); /*merged into the same folder*/
+		f = fopen("test_tmp/extract/Zarch,8000-8000", "rb");
+		CHECK(f != NULL);
+		if (f)
+			fclose(f);
+	}
+
 	/*Unknown: nothing guessed*/
 	memset(img, 0x11, sizeof(img));
 	abox_disc_fingerprint_data(img, sizeof(img), "Some Other Game (1991)(Nobody).adf", &info);

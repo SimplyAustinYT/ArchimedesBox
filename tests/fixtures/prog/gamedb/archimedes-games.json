@@ -523,6 +523,42 @@
    "status": "from-reference"
   },
   {
+   "id": "alone-in-the-dark-demo",
+   "title": "Alone in the Dark Demo",
+   "aliases": [
+    "Alone in the Dark (Demo)"
+   ],
+   "year": 1995,
+   "publisher": "Krisalis",
+   "input": {
+    "keyboard": true,
+    "mouse": false,
+    "joystick": []
+   },
+   "controls": [],
+   "machine": "a5000",
+   "install": "discs",
+   "pad": {},
+   "match": {
+    "disc_apps": [
+     "!AloneDemo"
+    ],
+    "dumps": []
+   },
+   "notes": "The demo is split over two discs that only work joined up on a hard disc. The first time, Archimedes' Box copies both discs into the game's hard disc folder, where the two halves of !AloneDemo join, and runs it from there. Keep both disc files in the same folder, named Disk 1 and Disk 2.",
+   "sources": [
+    {
+     "what": "The demo disc's own instructions (!*): create a directory on the hard disc and drag !AloneDemo from each disc into it",
+     "url": ""
+    },
+    {
+     "what": "Player report: runs on the A5000",
+     "url": ""
+    }
+   ],
+   "status": "from-manual"
+  },
+  {
    "id": "ankh",
    "title": "Ankh",
    "year": 1998,
@@ -2267,6 +2303,111 @@
     }
    ],
    "status": "unverified"
+  },
+  {
+   "id": "cataclysm",
+   "title": "Cataclysm",
+   "year": 1991,
+   "publisher": "The Fourth Dimension",
+   "input": {
+    "keyboard": true,
+    "mouse": true,
+    "joystick": []
+   },
+   "controls": [
+    {
+     "action": "Up",
+     "key": "'"
+    },
+    {
+     "action": "Down",
+     "key": "/"
+    },
+    {
+     "action": "Left",
+     "key": "Z"
+    },
+    {
+     "action": "Right",
+     "key": "X"
+    },
+    {
+     "action": "Return",
+     "key": "Return"
+    },
+    {
+     "action": "Space",
+     "key": "Space"
+    },
+    {
+     "action": "Ctrl",
+     "key": "Ctrl"
+    },
+    {
+     "action": "Shift",
+     "key": "Shift"
+    },
+    {
+     "action": "Menus",
+     "mouse": "Select"
+    }
+   ],
+   "pad": {
+    "mode": "keys",
+    "mouse_stick": "right",
+    "dpup": "'",
+    "dpdown": "/",
+    "dpleft": "Z",
+    "dpright": "X",
+    "a": "Return",
+    "b": "Space",
+    "x": "Ctrl",
+    "y": "Shift",
+    "start": "Return",
+    "leftshoulder": "Z",
+    "rightshoulder": "X",
+    "rightstick": "Mouse Menu",
+    "lefttrigger": "Mouse Adjust",
+    "righttrigger": "Mouse Select"
+   },
+   "match": {
+    "disc_apps": [],
+    "dumps": []
+   },
+   "notes": "The player's own layout. The menus need the mouse: the right stick moves the pointer, RT and LT are the left and right buttons, clicking the right stick is the middle button. In play the d-pad or left stick is ', /, Z and X, A and Start are Return, B Space, X Ctrl, Y Shift.",
+   "sources": [
+    {
+     "what": "Player's layout, made in Archimedes' Box: needs the right stick and the mouse triggers for the menus",
+     "url": ""
+    }
+   ],
+   "status": "tested"
+  },
+  {
+   "id": "chequered-past",
+   "title": "Chequered Past",
+   "publisher": "Bitshifters and Torment",
+   "year": 2023,
+   "input": {
+    "keyboard": false,
+    "mouse": false,
+    "joystick": []
+   },
+   "controls": [],
+   "machine": "a5000",
+   "pad": {},
+   "match": {
+    "disc_apps": [],
+    "dumps": []
+   },
+   "notes": "A demoscene music demo (June 2023): it plays by itself with no controls. Needs the A5000.",
+   "sources": [
+    {
+     "what": "Player report: a music demo with no controls that needs an A5000",
+     "url": ""
+    }
+   ],
+   "status": "tested"
   },
   {
    "id": "chess-3d",

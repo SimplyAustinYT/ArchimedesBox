@@ -20,6 +20,7 @@
   Licensed under GPL v2.0, see COPYING.*/
 #include <ctype.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <strings.h>
 #include "abox.h"
@@ -438,4 +439,150 @@ int abox_adf_choose_boot(const uint8_t *d, size_t size, char *name, size_t name_
 		default:
 		return 0;
 	}
+}
+
+/* ------------------------------------------------- copying files off a disc */
+
+/*New map: an object's data, joining its fragments in map order. Returns a
+  malloc'd buffer of length bytes, or NULL.*/
+static uint8_t *newmap_read(const adfs_t *fs, uint32_t indirect, uint32_t length)
+{
+	const uint8_t *map = fs->d;
+	uint32_t id = indirect >> 8, sector = indirect & 0xff;
+	int zone_bits = (1 << fs->log2secsize) * 8 - fs->zone_spare;
+	int bit = 32 + 480;
+	size_t skip = sector ? (size_t)(sector - 1) << fs->log2secsize : 0, have = 0;
+	uint8_t *out = malloc(length ? length : 1);
+
+	if (!out)
+		return NULL;
+	while (bit + fs->idlen < zone_bits && have < length)
+	{
+		uint32_t frag = 0;
+		int start = bit, k;
+		for (k = 0; k < fs->idlen; k++, bit++)
+			if (map[bit >> 3] & (1 << (bit & 7)))
+				frag |= 1u << k;
+		while (bit < zone_bits && !(map[bit >> 3] & (1 << (bit & 7))))
+			bit++;
+		bit++;
+		if (frag == id)
+		{
+			size_t addr = (size_t)(start - 512) << fs->log2bpmb;
+			size_t len = (size_t)(bit - start) << fs->log2bpmb, n;
+			if (skip >= len)
+			{
+				skip -= len;
+				continue;
+			}
+			addr += skip;
+			len -= skip;
+			skip = 0;
+			if (addr >= fs->size)
+				break;
+			if (addr + len > fs->size)
+				len = fs->size - addr;
+			n = length - have < len ? length - have : len;
+			memcpy(out + have, fs->d + addr, n);
+			have += n;
+		}
+	}
+	if (have < length)
+	{
+		free(out);
+		return NULL;
+	}
+	return out;
+}
+
+static uint8_t *object_read(const adfs_t *fs, const adfs_entry_t *e)
+{
+	if (fs->format == 'E')
+		return newmap_read(fs, e->indirect, e->length);
+	if (fs->format == 'L' || fs->format == 'D')
+	{
+		size_t addr = (size_t)e->indirect * 256;
+		uint8_t *out;
+		if (addr + e->length > fs->size)
+			return NULL;
+		out = malloc(e->length ? e->length : 1);
+		if (out)
+			memcpy(out, fs->d + addr, e->length);
+		return out;
+	}
+	return NULL;
+}
+
+/*A RISC OS leaf name as HostFS stores it: '/' becomes '.', and a filetype
+  (other than Text) or load/exec addresses go after a comma*/
+static void host_leaf(const adfs_entry_t *e, char *out, size_t size)
+{
+	char name[11];
+	size_t i;
+	for (i = 0; e->name[i] && i < 10; i++)
+	{
+		char c = e->name[i];
+		name[i] = c == '/' ? '.' : (strchr("\\:*?\"<>|", c) ? '_' : c);
+	}
+	name[i] = 0;
+	if (e->is_dir)
+		snprintf(out, size, "%s", name);
+	else if (e->type >= 0)
+		snprintf(out, size, e->type == 0xfff ? "%s" : "%s,%03x", name, e->type);
+	else
+		snprintf(out, size, "%s,%x-%x", name, (unsigned)e->load, (unsigned)e->exec);
+}
+
+static int extract_dir(const adfs_t *fs, size_t base, const char *dest, int depth)
+{
+	adfs_entry_t e[ADFS_MAX_ENTRIES];
+	int n = read_dir(fs, base, e, ADFS_MAX_ENTRIES), i, files = 0;
+
+	if (n < 0 || depth > 12 || abox_mkdir_p(dest))
+		return -1;
+	for (i = 0; i < n; i++)
+	{
+		char leaf[32], path[ABOX_PATH_MAX];
+		host_leaf(&e[i], leaf, sizeof(leaf));
+		if (snprintf(path, sizeof(path), "%s%c%s", dest, ABOX_SEP, leaf) >= (int)sizeof(path))
+			return -1;
+		if (e[i].is_dir)
+		{
+			size_t sub = object_address(fs, e[i].indirect);
+			int got;
+			if (sub == (size_t)-1)
+				return -1;
+			got = extract_dir(fs, sub, path, depth + 1);
+			if (got < 0)
+				return -1;
+			files += got;
+		}
+		else
+		{
+			uint8_t *data = object_read(fs, &e[i]);
+			FILE *f;
+			if (!data)
+				return -1;
+			f = fopen(path, "wb");
+			if (!f || fwrite(data, 1, e[i].length, f) != e[i].length)
+			{
+				if (f)
+					fclose(f);
+				free(data);
+				return -1;
+			}
+			fclose(f);
+			free(data);
+			files++;
+		}
+	}
+	return files;
+}
+
+int abox_adf_extract(const uint8_t *d, size_t size, const char *dest_dir)
+{
+	adfs_t fs;
+	if (adfs_open(&fs, d, size) || !fs.format)
+		return -1;
+	return extract_dir(&fs, fs.root, dest_dir, 0);
 }

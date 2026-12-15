@@ -360,7 +360,7 @@ int abox_shader_draw(SDL_Renderer *r, SDL_Texture *frame, const SDL_Rect *frame_
 		return -1;
 	if (SDL_GetRendererInfo(r, &info) || strcmp(info.name, "opengl"))
 	{
-		snprintf(last_error, sizeof(last_error), "Shaders need the OpenGL renderer");
+		snprintf(last_error, sizeof(last_error), "Shaders need OpenGL, which the graphics driver did not provide");
 		return -1;
 	}
 	if (!load_gl())

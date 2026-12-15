@@ -293,12 +293,23 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 		/*Hard disc installs: the game's folder on HostFS*/
 		abox_install_name_for(entry >= 0 ? abox_gamedb_title(entry) : (const char *)game_file.GetName().utf8_str(),
 				      abox_install_name, sizeof(abox_install_name));
-		abox_install_wanted = entry >= 0 && abox_gamedb_install(entry);
+		abox_install_wanted = entry >= 0 ? abox_gamedb_install(entry) : 0;
 		{
 			char app[16];
+			/*A game split over several discs: copy them all into its hard
+			  disc folder, where the halves join up, then run it from there*/
+			if (abox_install_wanted == ABOX_INSTALL_FROM_DISCS && !abox_installed_app(app, sizeof(app)))
+			{
+				int n = abox_install_from_discs();
+				rpclog("Archimedes' Box: installed %d files from %d disc(s)\n", n, abox_discs.count);
+				if (n < 0)
+					snprintf(abox_launch_note, sizeof(abox_launch_note),
+						 "Couldn't copy the game's discs to the hard disc: are all %s's discs in the same folder?",
+						 abox_install_name);
+			}
 			if (abox_installed_app(app, sizeof(app)))
 				snprintf(abox_launch_note, sizeof(abox_launch_note), "Running %s from the hard disc", app);
-			else if (abox_install_wanted)
+			else if (abox_install_wanted == ABOX_INSTALL_DRAG)
 				snprintf(abox_launch_note, sizeof(abox_launch_note),
 					 "First time only: drag the game's icon into the %s window to install it", abox_install_name);
 		}
