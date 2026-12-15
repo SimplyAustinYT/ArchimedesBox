@@ -18,6 +18,8 @@ abox_settings_t abox_settings;
 abox_controls_t abox_controls;
 char abox_current_game_id[ABOX_GAME_ID_MAX];
 abox_layout_choice_t abox_layout_choice;
+abox_disc_set_t abox_discs;
+void (*abox_insert_disc_hook)(const char *path);
 
 /* ------------------------------------------------------------------ helpers */
 

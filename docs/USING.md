@@ -139,10 +139,25 @@ were played with the keyboard, so by default the pad presses keys:
 | Select + X | Fullscreen on/off |
 | Hold Select + Start for 1 second | Quit the game |
 
-**In-game menu:** screen shape, fullscreen, monitor, smoothing, what the pad
-drives, mouse speed, fast loading, the on-screen keyboard, reset and quit.
-Up/Down chooses, Left/Right changes, A selects, B closes. Changes are saved
-straight away: picture settings for every game, pad settings for this game.
+**In-game menu** (Guide button), like a RISC OS window:
+
+- **Controls:** which layout the pad uses: *Made for this game* (from the
+  game database), *Standard*, or *Your own*. Archimedes' Box picks the best
+  one automatically; you only need this to change your mind.
+- **Show what the buttons do:** every button and what it does in this game
+  (with the game's own name for it when the database knows it, such as
+  "Thrust (Space)").
+- **Disc in drive:** for games on more than one disc. Left/Right swaps
+  straight away, A shows the list of discs to pick from. Discs of a game are
+  found by name (same name, another disc number: "Disk 1 of 2", "Disc 2",
+  "Side B"), zipped or not, in the same folder.
+- Screen, fullscreen, monitor, smoothing, fast loading.
+- **Controller settings...:** the technical options (what the controller
+  acts as, mouse speed, which stick moves the mouse). Changing them makes
+  your own layout for this game.
+- On-screen keyboard, reset, quit.
+
+Up/Down chooses, Left/Right changes, A selects, B goes back or closes.
 
 **On-screen keyboard:** move with the d-pad, **A** presses the key (held as
 long as you hold A), **X** and **Y** latch Shift and Ctrl, **LB** is
@@ -151,7 +166,7 @@ right stick still moves the mouse.
 
 **Games with joystick support:** a few games read a joystick directly. On the
 real machines that needed an add-on interface, so pick the one the game
-supports under **Pad** in the in-game menu (or **Controls...** in the
+supports under **Controller settings... > Controller acts as** in the in-game menu (or **Controls...** in the
 library): RTFM, The Serial Port / Vertical Twist, the A3010's own ports
 (A3010 machine only), or GamesPad. The pad then works as that joystick, and
 a second pad is joystick 2.
@@ -165,9 +180,10 @@ recognised, or is recognised wrongly, choose it under **Game** in
 **Your own layout:** **Controls...** in the library lets you set every
 button for the selected game (**Save for this game**) or for all games
 (**Save as default**). Layouts are text files in `user\controls\` that you
-can also edit by hand. Your own layout for a game always wins over the
-database's. **Export for sharing...** saves your layout as a database entry
-so it can be added for everyone. Unusual pads can be added by putting a
+can also edit by hand. A layout belongs to the game, not one file: every copy
+and every disc of a game share it. Your own layout for a game wins over the
+database's. **Share this layout...** sends it (only the game's name and the
+buttons) for review, so it can be added for everyone. Unusual pads can be added by putting a
 `gamecontrollerdb.txt` (from the SDL_GameControllerDB project) in `user\`.
 
 Steam Deck or Steam Controller: Steam's gamepad template gives the right

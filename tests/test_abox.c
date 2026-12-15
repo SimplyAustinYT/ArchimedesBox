@@ -898,6 +898,37 @@ static void test_library_overlap(void)
 	abox_game_list_free(&list);
 }
 
+static void touch(const char *path)
+{
+	FILE *f = fopen(path, "wb");
+	if (f) { fputs("x", f); fclose(f); }
+}
+
+static void test_disc_sets(void)
+{
+	static char set[ABOX_MAX_DISCS][ABOX_PATH_MAX];
+	int cur = -1;
+
+	CHECK(abox_mkdir_p("test_tmp/discs") == 0);
+	touch("test_tmp/discs/Zool (1993)(Gremlin)(Disk 1 of 2).adf");
+	touch("test_tmp/discs/Zool (1993)(Gremlin)(Disk 2 of 2).adf");
+	touch("test_tmp/discs/Zool (1993)(Gremlin)(Disk 1 of 2)[a].adf"); /*another dump: not this set*/
+	touch("test_tmp/discs/E-Type_United_Kingdom_Disk_2.adf");
+	touch("test_tmp/discs/E-Type_United_Kingdom_Disk_1.zip");
+	touch("test_tmp/discs/Lemmings (Side B).adf");
+	touch("test_tmp/discs/Lemmings (Side A).adf");
+	touch("test_tmp/discs/Zarch.adf");
+
+	CHECK(abox_disc_set("test_tmp/discs/Zool (1993)(Gremlin)(Disk 2 of 2).adf", set, ABOX_MAX_DISCS, &cur) == 2);
+	CHECK(cur == 1 && strstr(set[0], "Disk 1 of 2).adf") && strstr(set[1], "Disk 2 of 2).adf"));
+	CHECK(abox_disc_set("test_tmp/discs/E-Type_United_Kingdom_Disk_1.zip", set, ABOX_MAX_DISCS, &cur) == 2);
+	CHECK(cur == 0 && strstr(set[1], "Disk_2.adf"));
+	CHECK(abox_disc_set("test_tmp/discs/Lemmings (Side A).adf", set, ABOX_MAX_DISCS, &cur) == 2);
+	CHECK(cur == 0 && strstr(set[1], "Side B"));
+	CHECK(abox_disc_set("test_tmp/discs/Zarch.adf", set, ABOX_MAX_DISCS, &cur) == 1 && cur == 0);
+	CHECK(!strcmp(set[0], "test_tmp/discs/Zarch.adf"));
+}
+
 static void test_layout_keys(void)
 {
 	char a[ABOX_GAME_ID_MAX], b[ABOX_GAME_ID_MAX];
@@ -942,6 +973,7 @@ int main(void)
 	test_gamedb_update();
 	test_library_overlap();
 	test_layout_keys();
+	test_disc_sets();
 	test_write_config();
 	if (failures)
 	{

@@ -23,8 +23,16 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
   list games twice; adding a folder already covered says so.
 - Controller layouts belong to the game, not the file: every copy and every
   disc of a game share one layout (older per-file layouts are moved over).
-- New in-game menu item "Layout" switches between your layout, the game
-  database's and the standard one.
+- In-game menu reorganised and restyled like a RISC OS window (title bar
+  with window icons and an acorn): "Controls" picks the layout (made for
+  this game / standard / your own), "Show what the buttons do" lists every
+  button with the game's own name for it, and the technical options moved
+  to "Controller settings...".
+- Multi-disc games: the other discs are found by name (Disk 1 of 2, Disc 2,
+  Side B; zipped or not) and can be swapped from the menu or picked from a
+  list.
+- Database layouts are complete: buttons an entry doesn't list do nothing,
+  so games never get stray keys (Star Fighter 3000's X sent Ctrl).
 
 ### Game database updates and layout sharing
 - The game database now lives in its own public repository

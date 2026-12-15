@@ -514,6 +514,10 @@ int abox_gamedb_controls(int index, abox_controls_t *c)
 		if (!strcmp(mode, abox_controls_mode_name(m)))
 			break;
 	abox_controls_defaults(c, m < ABOX_CTRL_MODE_COUNT ? m : ABOX_CTRL_KEYS);
+	/*A database layout is complete: buttons it doesn't list do nothing, so
+	  the game never gets keys it wasn't designed for*/
+	for (b = 0; b < ABOX_PAD_COUNT; b++)
+		c->action[b][0] = 0;
 	stick = str(pad, "mouse_stick");
 	c->mouse_stick = !strcmp(stick, "left") ? ABOX_MOUSE_STICK_LEFT : !strcmp(stick, "none") ? ABOX_MOUSE_STICK_NONE
 		       : ABOX_MOUSE_STICK_RIGHT;
@@ -532,6 +536,38 @@ int abox_gamedb_controls(int index, abox_controls_t *c)
 		snprintf(c->action[b], sizeof(c->action[b]), "%s", ieq(v, "none") ? "" : v);
 	}
 	return 0;
+}
+
+/*What a key or mouse button does in the game, from its "controls" list:
+  "Roll left" for "Z". Returns the number of names found.*/
+int abox_gamedb_jobs(int index, char keys[][24], char names[][48], int max)
+{
+	const cJSON *list, *item;
+	int n = 0;
+	if (index < 0 || index >= entry_count)
+		return 0;
+	list = cJSON_GetObjectItemCaseSensitive(entries[index], "controls");
+	cJSON_ArrayForEach(item, list)
+	{
+		const char *action = str(item, "action"), *key = str(item, "key"), *mouse = str(item, "mouse");
+		static const char *const buttons[] = { "Select", "Menu", "Adjust" };
+		int k;
+		if (n >= max || !action[0])
+			break;
+		if (key[0] && !strchr(key, ' ') && strlen(key) < 20)
+		{
+			snprintf(keys[n], 24, "%s", key);
+			snprintf(names[n++], 48, "%s", action);
+			continue;
+		}
+		for (k = 0; k < 3; k++)
+			if (ieq(mouse, buttons[k]))
+			{
+				snprintf(keys[n], 24, "Mouse %s", buttons[k]);
+				snprintf(names[n++], 48, "%s", action);
+			}
+	}
+	return n;
 }
 
 /* ----------------------------------------------------------- player choice */

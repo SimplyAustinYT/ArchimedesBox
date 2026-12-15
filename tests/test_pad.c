@@ -35,6 +35,24 @@ static void slice(void)
 }
 
 static void slices(int n) { while (n--) slice(); }
+static void press(int button, int down);
+
+static char inserted[64];
+static void fake_insert(const char *path) { snprintf(inserted, sizeof(inserted), "%s", path); }
+
+/*Moves the menu selection to the item whose label starts with text*/
+static int go_to(const char *text)
+{
+	char label[160];
+	for (int guard = 0; guard < 40; guard++)
+	{
+		abox_menu_label(abox_overlay.menu_sel, label, sizeof(label));
+		if (!strncmp(label, text, strlen(text)))
+			return 1;
+		press(SDL_CONTROLLER_BUTTON_DPAD_DOWN, 1); slice(); press(SDL_CONTROLLER_BUTTON_DPAD_DOWN, 0); slice();
+	}
+	return 0;
+}
 
 static void press(int button, int down)
 {
@@ -134,9 +152,8 @@ int main(void)
 	press(SDL_CONTROLLER_BUTTON_DPAD_RIGHT, 1); slice(); press(SDL_CONTROLLER_BUTTON_DPAD_RIGHT, 0); slice();
 	CHECK(abox_layout_choice.current == ABOX_LAYOUT_STANDARD && abox_controls.mouse_speed != 8);
 
-	/*Screen shape (item 2) with right*/
-	press(SDL_CONTROLLER_BUTTON_DPAD_DOWN, 1); slice(); press(SDL_CONTROLLER_BUTTON_DPAD_DOWN, 0); slice();
-	CHECK(abox_overlay.menu_sel == 2);
+	/*Screen shape with right*/
+	CHECK(go_to("Screen"));
 	press(SDL_CONTROLLER_BUTTON_DPAD_RIGHT, 1); slice(); press(SDL_CONTROLLER_BUTTON_DPAD_RIGHT, 0); slice();
 	CHECK(abox_settings.screen == ABOX_SCREEN_SQUARE && video_fullscreen_scale == ABOX_SCREEN_SQUARE);
 	{
@@ -144,10 +161,69 @@ int main(void)
 		abox_user_path(path, sizeof(path), "settings.cfg");
 		CHECK(abox_file_exists(path)); /*menu changes are saved*/
 	}
-	/*Controller mode (item 6): keys -> RTFM joystick*/
-	for (int guard = 0; guard < 20 && abox_overlay.menu_sel != 6; guard++) { press(SDL_CONTROLLER_BUTTON_DPAD_DOWN, 1); slice(); press(SDL_CONTROLLER_BUTTON_DPAD_DOWN, 0); slice(); }
+	/*Button guide: what each button does, with the game's own names*/
+	abox_layout_choice.jobs = 1;
+	strcpy(abox_layout_choice.job_key[0], "Space");
+	strcpy(abox_layout_choice.job_name[0], "Thrust");
+	strcpy(abox_layout_choice.game_title, "Test Game");
+	CHECK(go_to("Show what the buttons do"));
+	press(SDL_CONTROLLER_BUTTON_A, 1); slice(); press(SDL_CONTROLLER_BUTTON_A, 0); slice();
+	CHECK(abox_overlay.menu_page == 2 && !strcmp(abox_menu_title(), "Buttons: Test Game"));
+	{
+		char label[160];
+		int found = 0;
+		for (int i = 0; i < abox_menu_count(); i++)
+		{
+			abox_menu_label(i, label, sizeof(label));
+			if (strstr(label, "A") == label && strstr(label, "Thrust (Space)"))
+				found = 1;
+			if (i > 0)
+				CHECK(!abox_menu_selectable(i)); /*guide lines aren't items*/
+		}
+		CHECK(found);
+	}
+	press(SDL_CONTROLLER_BUTTON_DPAD_DOWN, 1); slice(); press(SDL_CONTROLLER_BUTTON_DPAD_DOWN, 0); slice();
+	CHECK(abox_overlay.menu_sel == 0); /*only Back can be chosen*/
+	press(SDL_CONTROLLER_BUTTON_A, 1); slice(); press(SDL_CONTROLLER_BUTTON_A, 0); slice();
+	CHECK(abox_overlay.menu_page == 0);
+
+	/*Multi-disc game: swap discs from the menu*/
+	abox_discs.count = 2;
+	abox_discs.current = 0;
+	strcpy(abox_discs.path[0], "disc1.adf");
+	strcpy(abox_discs.path[1], "disc2.adf");
+	abox_insert_disc_hook = fake_insert;
+	CHECK(go_to("Disc in drive"));
+	press(SDL_CONTROLLER_BUTTON_DPAD_RIGHT, 1); slice(); press(SDL_CONTROLLER_BUTTON_DPAD_RIGHT, 0); slice();
+	CHECK(abox_discs.current == 1 && !strcmp(inserted, "disc2.adf"));
+	/*A opens the list of discs; choosing one puts it in and resumes*/
+	press(SDL_CONTROLLER_BUTTON_A, 1); slice(); press(SDL_CONTROLLER_BUTTON_A, 0); slice();
+	CHECK(abox_overlay.menu_page == 3 && abox_overlay.menu_sel == 2);
+	{
+		char label[160];
+		abox_menu_label(1, label, sizeof(label));
+		CHECK(!strcmp(label, "  Disc 1: disc1.adf"));
+		abox_menu_label(2, label, sizeof(label));
+		CHECK(!strcmp(label, "> Disc 2: disc2.adf"));
+	}
+	press(SDL_CONTROLLER_BUTTON_DPAD_UP, 1); slice(); press(SDL_CONTROLLER_BUTTON_DPAD_UP, 0); slice();
+	press(SDL_CONTROLLER_BUTTON_A, 1); slice(); press(SDL_CONTROLLER_BUTTON_A, 0); slice();
+	CHECK(abox_discs.current == 0 && !strcmp(inserted, "disc1.adf") && !abox_overlay.menu_open);
+	press(SDL_CONTROLLER_BUTTON_GUIDE, 1); slice(); press(SDL_CONTROLLER_BUTTON_GUIDE, 0); slice();
+	CHECK(abox_overlay.menu_open && abox_overlay.menu_page == 0);
+	abox_discs.count = 1;
+
+	/*Controller settings page: keys -> RTFM joystick*/
+	strcpy(abox_current_game_id, "t-testgame");
+	CHECK(go_to("Controller settings"));
+	press(SDL_CONTROLLER_BUTTON_A, 1); slice(); press(SDL_CONTROLLER_BUTTON_A, 0); slice();
+	CHECK(abox_overlay.menu_page == 1);
+	CHECK(go_to("Controller acts as"));
 	press(SDL_CONTROLLER_BUTTON_DPAD_RIGHT, 1); slice(); press(SDL_CONTROLLER_BUTTON_DPAD_RIGHT, 0); slice();
 	CHECK(abox_controls.mode == ABOX_CTRL_RTFM && !strcmp(joystick_if, "rtfm"));
+	CHECK(abox_layout_choice.current == ABOX_LAYOUT_OWN); /*changes here make your own layout*/
+	press(SDL_CONTROLLER_BUTTON_B, 1); slice(); press(SDL_CONTROLLER_BUTTON_B, 0); slice();
+	CHECK(abox_overlay.menu_open && abox_overlay.menu_page == 0); /*B: back to the main page*/
 	press(SDL_CONTROLLER_BUTTON_B, 1); slice(); press(SDL_CONTROLLER_BUTTON_B, 0); slice();
 	CHECK(!abox_overlay.menu_open);
 	/*Now the pad is a joystick*/

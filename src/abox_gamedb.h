@@ -71,6 +71,8 @@ const char *abox_match_label(abox_match_t how);
 /*The database's controller layout for a game (on top of the defaults for
   its mode). Returns 0, or -1 if the entry has none.*/
 int abox_gamedb_controls(int index, abox_controls_t *c);
+/*Each key's (or mouse button's) job in the game, for the button guide*/
+int abox_gamedb_jobs(int index, char keys[][24], char names[][48], int max);
 
 /*The player's own answer to "which game is this?", by SHA-1, in
   user/gamedb-choices.cfg. id "" forgets it; "none" means "not in the

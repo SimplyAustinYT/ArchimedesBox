@@ -23,7 +23,7 @@ extern const int abox_osk_count;
 /*What the overlays should show (read by video_sdl2.c)*/
 typedef struct abox_overlay_t
 {
-	int menu_open, menu_sel;
+	int menu_open, menu_sel, menu_page;
 	int kb_open, kb_index, kb_shift, kb_ctrl;
 	int quit_progress;   /*0-1000 while Select+Start is held*/
 	int pads;            /*controllers connected*/
@@ -53,6 +53,10 @@ void abox_toast_ms(const char *text, int ms);
 extern char abox_launch_note[192];
 int abox_menu_count(void);
 void abox_menu_label(int item, char *out, size_t size);
+int abox_menu_selectable(int item); /*0 for information lines*/
+int abox_menu_dim(int item);        /*notes, drawn in grey*/
+const char *abox_menu_title(void);
+const char *abox_menu_help(void);
 
 struct SDL_Window;
 void abox_place_on_monitor(struct SDL_Window *window);

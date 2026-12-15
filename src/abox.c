@@ -7,6 +7,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <sys/stat.h>
 #ifdef _WIN32
 #include <windows.h>
@@ -1050,6 +1051,129 @@ static int has_ext(const char *path, const char *ext)
 {
 	const char *dot = strrchr(path, '.'), *slash = last_sep(path);
 	return dot && (!slash || dot > slash) && name_ieq(dot + 1, ext);
+}
+
+/* ---------------------------------------------------------- multi-disc sets */
+
+/*Finds "Disk 2", "disc_1", "Side B"... in a file name. Returns the disc
+  number (1-based) and where the number is, or 0.*/
+static int disc_number(const char *name, size_t *at, size_t *len)
+{
+	static const char *const words[] = { "disk", "disc", "side" };
+	size_t i, n = strlen(name);
+	int w;
+	for (i = 0; i < n; i++)
+		for (w = 0; w < 3; w++)
+		{
+			size_t j = i + 4;
+			if (strncasecmp(name + i, words[w], 4) || (i && isalpha((unsigned char)name[i - 1])))
+				continue;
+			while (name[j] == ' ' || name[j] == '_' || name[j] == '-')
+				j++;
+			if (isdigit((unsigned char)name[j]))
+			{
+				int v = 0;
+				size_t k = j;
+				while (isdigit((unsigned char)name[k]))
+					v = v * 10 + (name[k++] - '0');
+				if (v < 1 || v > 20)
+					continue;
+				*at = j;
+				*len = k - j;
+				return v;
+			}
+			if (w == 2 && (toupper((unsigned char)name[j]) == 'A' || toupper((unsigned char)name[j]) == 'B') &&
+			    !isalnum((unsigned char)name[j + 1]))
+			{
+				*at = j;
+				*len = 1;
+				return toupper((unsigned char)name[j]) - 'A' + 1;
+			}
+		}
+	return 0;
+}
+
+/*The name with its disc number replaced by '#', for matching a set*/
+static int disc_pattern(const char *name, char *out, size_t size, int *number)
+{
+	size_t at = 0, len = 0, o = 0, i, end;
+	const char *dot = strrchr(name, '.');
+	*number = disc_number(name, &at, &len);
+	if (!*number)
+		return -1;
+	end = dot ? (size_t)(dot - name) : strlen(name); /*zipped or not: same disc*/
+	if (at >= end)
+		return -1;
+	for (i = 0; i < end && o + 1 < size; i++)
+	{
+		if (i == at)
+		{
+			out[o++] = '#';
+			i += len - 1;
+			continue;
+		}
+		out[o++] = (char)tolower((unsigned char)name[i]);
+	}
+	out[o] = 0;
+	return 0;
+}
+
+int abox_disc_set(const char *game_path, char paths[][ABOX_PATH_MAX], int max, int *current)
+{
+	char dir[ABOX_PATH_MAX], pattern[ABOX_PATH_MAX], other[ABOX_PATH_MAX];
+	const char *base = last_sep(game_path);
+	int numbers[ABOX_MAX_DISCS], n = 0, mine, i, j;
+	DIR *d;
+	struct dirent *e;
+
+	*current = 0;
+	base = base ? base + 1 : game_path;
+	if (max < 1)
+		return 0;
+	snprintf(paths[0], ABOX_PATH_MAX, "%s", game_path);
+	if (disc_pattern(base, pattern, sizeof(pattern), &mine) || max > ABOX_MAX_DISCS)
+		return 1;
+	snprintf(dir, sizeof(dir), "%.*s", (int)(base - game_path), game_path);
+	d = opendir(dir[0] ? dir : ".");
+	if (!d)
+		return 1;
+	while ((e = readdir(d)) != NULL && n < max)
+	{
+		int num;
+		if ((!abox_is_game_file(e->d_name) && !has_ext(e->d_name, "zip")) ||
+		    disc_pattern(e->d_name, other, sizeof(other), &num) ||
+		    strcmp(other, pattern))
+			continue;
+		for (i = 0; i < n && numbers[i] != num; i++)
+			;
+		if (i < n)
+			continue; /*two files for the same disc: keep the first*/
+		if (snprintf(paths[n], ABOX_PATH_MAX, "%s%s", dir, e->d_name) >= ABOX_PATH_MAX)
+			continue;
+		numbers[n++] = num;
+	}
+	closedir(d);
+	/*in disc order*/
+	for (i = 1; i < n; i++)
+		for (j = i; j > 0 && numbers[j - 1] > numbers[j]; j--)
+		{
+			char tmp[ABOX_PATH_MAX];
+			int t = numbers[j];
+			numbers[j] = numbers[j - 1];
+			numbers[j - 1] = t;
+			memcpy(tmp, paths[j], ABOX_PATH_MAX);
+			memcpy(paths[j], paths[j - 1], ABOX_PATH_MAX);
+			memcpy(paths[j - 1], tmp, ABOX_PATH_MAX);
+		}
+	for (i = 0; i < n; i++)
+		if (numbers[i] == mine)
+			*current = i;
+	if (!n)
+	{
+		snprintf(paths[0], ABOX_PATH_MAX, "%s", game_path);
+		return 1;
+	}
+	return n;
 }
 
 /*Builds the auto-boot commands (Obey lines) for a disc image file.*/

@@ -260,11 +260,17 @@ int abox_controls_load_game(abox_controls_t *c, const char *layout_key, const ch
 
 /*The layouts a running game can switch between from the in-game menu*/
 enum { ABOX_LAYOUT_OWN, ABOX_LAYOUT_DATABASE, ABOX_LAYOUT_STANDARD, ABOX_LAYOUT_COUNT };
+#define ABOX_MAX_JOBS 24
 typedef struct abox_layout_choice_t
 {
 	int have[ABOX_LAYOUT_COUNT];
 	abox_controls_t layout[ABOX_LAYOUT_COUNT];
 	int current;
+	/*what each key does in this game (from the database), for the guide*/
+	int jobs;
+	char job_key[ABOX_MAX_JOBS][24];
+	char job_name[ABOX_MAX_JOBS][48];
+	char game_title[64];
 } abox_layout_choice_t;
 extern abox_layout_choice_t abox_layout_choice;
 
@@ -348,6 +354,25 @@ void abox_user_path(char *out, size_t out_size, const char *rel);
   path, or -1 with a user-facing message.*/
 int abox_prepare_save_disc(const char *game_path, char *out, size_t out_size,
 			   char *err, size_t err_size);
+
+/* ----------------------------------------------------------- multi-disc sets */
+
+#define ABOX_MAX_DISCS 8
+/*The other discs of a game: files in the same folder whose names differ
+  only in the disc number ("Disk 1 of 2", "Disc 2", "Side B"). Fills paths
+  in disc order and *current with the game's own place. Returns the count
+  (1 for a single disc).*/
+int abox_disc_set(const char *game_path, char paths[][ABOX_PATH_MAX], int max, int *current);
+
+/*The running game's disc set (protected copies in user/saves)*/
+typedef struct abox_disc_set_t
+{
+	int count, current;
+	char path[ABOX_MAX_DISCS][ABOX_PATH_MAX];
+} abox_disc_set_t;
+extern abox_disc_set_t abox_discs;
+/*Set by the main program: puts a disc in drive 0 (as if swapped by hand)*/
+extern void (*abox_insert_disc_hook)(const char *path);
 
 /* ----------------------------------------------------------------- library */
 

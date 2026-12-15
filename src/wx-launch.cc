@@ -121,6 +121,14 @@ void AboxOpenRomFolder(const abox_profile_t *profile)
 	wxLaunchDefaultApplication(folder);
 }
 
+/*Called from the in-game menu: swap the disc in drive 0, as a player would*/
+static void insert_disc(const char *path)
+{
+	static char name[ABOX_PATH_MAX];
+	snprintf(name, sizeof(name), "%s", path);
+	arc_disc_change(0, name);
+}
+
 bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profile,
 		       abox_launch_mode_t mode, wxWindow *parent)
 {
@@ -143,6 +151,32 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 	{
 		AboxShowError(wxString(err), parent);
 		return false;
+	}
+
+	/*Multi-disc games: the other discs (same name, another disc number)
+	  get their own protected copies, ready to swap in from the menu*/
+	{
+		static char set[ABOX_MAX_DISCS][ABOX_PATH_MAX];
+		int n = abox_disc_set(game_path.mb_str(), set, ABOX_MAX_DISCS, &abox_discs.current), c;
+		abox_discs.count = 0;
+		for (c = 0; c < n; c++)
+		{
+			char copy[ABOX_PATH_MAX], e2[256];
+			if (c == abox_discs.current)
+				snprintf(copy, sizeof(copy), "%s", save_path);
+			else if (abox_prepare_save_disc(set[c], copy, sizeof(copy), e2, sizeof(e2)))
+				continue;
+			if (c == abox_discs.current)
+				abox_discs.current = abox_discs.count;
+			snprintf(abox_discs.path[abox_discs.count++], ABOX_PATH_MAX, "%s", copy);
+		}
+		if (abox_discs.count < 1)
+		{
+			abox_discs.count = 1;
+			abox_discs.current = 0;
+			snprintf(abox_discs.path[0], ABOX_PATH_MAX, "%s", save_path);
+		}
+		abox_insert_disc_hook = insert_disc;
 	}
 
 	/*The game's controller layout. In order: the player's own layout for
@@ -188,6 +222,16 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 		else
 			snprintf(abox_launch_note, sizeof(abox_launch_note),
 				 "Controls: standard layout (Guide button = menu to change it)");
+		/*What each key does in this game, for the button guide*/
+		ch->jobs = entry >= 0 ? abox_gamedb_jobs(entry, ch->job_key, ch->job_name, ABOX_MAX_JOBS) : 0;
+		snprintf(ch->game_title, sizeof(ch->game_title), "%s",
+			 entry >= 0 ? abox_gamedb_title(entry) : (const char *)game_file.GetName().utf8_str());
+		if (abox_discs.count > 1)
+		{
+			size_t l = strlen(abox_launch_note);
+			snprintf(abox_launch_note + l, sizeof(abox_launch_note) - l,
+				 ". Disc %d of %d: change discs in the menu (Guide button)", abox_discs.current + 1, abox_discs.count);
+		}
 		rpclog("Archimedes' Box: %s (layout %s, sha1 %s)\n", abox_launch_note, abox_current_game_id, info.sha1);
 	}
 

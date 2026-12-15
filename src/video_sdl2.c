@@ -420,6 +420,86 @@ static void ov_bar(const char *label, int progress, int animate)
 		ov_fill(x0, ty, w * progress / 1000, pad, RO_GREEN, 255);
 }
 
+/*A small acorn, drawn for Archimedes' Box (B stem, C cup, c cup light,
+  G nut, g highlight)*/
+static const char *const acorn_px[] = {
+	".....B.....",
+	"....B......",
+	"..CCCCCCC..",
+	".CcCcCcCcC.",
+	".CCCCCCCCC.",
+	"..GGGGGGG..",
+	".GggGGGGGG.",
+	".GgGGGGGGG.",
+	".GgGGGGGGG.",
+	".GGGGGGGGG.",
+	"..GGGGGGG..",
+	"...GGGGG...",
+	"....GGG....",
+	".....G.....",
+};
+
+static void ov_acorn(int x, int y, int p)
+{
+	int r, c;
+	for (r = 0; r < (int)(sizeof(acorn_px) / sizeof(acorn_px[0])); r++)
+		for (c = 0; acorn_px[r][c]; c++)
+			switch (acorn_px[r][c])
+			{
+				case 'B': ov_fill(x + c * p, y + r * p, p, p, 0x66, 0x44, 0x22, 255); break;
+				case 'C': ov_fill(x + c * p, y + r * p, p, p, 0x88, 0x55, 0x22, 255); break;
+				case 'c': ov_fill(x + c * p, y + r * p, p, p, 0xbb, 0x88, 0x44, 255); break;
+				case 'G': ov_fill(x + c * p, y + r * p, p, p, 0x00, 0x99, 0x00, 255); break;
+				case 'g': ov_fill(x + c * p, y + r * p, p, p, 0x66, 0xdd, 0x66, 255); break;
+				default: break;
+			}
+}
+
+/*A RISC OS 3 window's title bar with the input focus: back and close
+  icons on the left, toggle-size on the right, cream title in between,
+  all outlined in black.*/
+static void ov_title_bar(int x, int y, int w, int h, const char *title)
+{
+	int t = ov_px > 1 ? ov_px : 1, tool = h, cx, tw, p = h / 18 > 0 ? h / 18 : 1, ax;
+
+	/*tools*/
+	ov_fill(x, y, tool, h, RO_GREY2, 255);
+	ov_fill(x + tool, y, tool, h, RO_GREY2, 255);
+	ov_fill(x + w - tool, y, tool, h, RO_GREY2, 255);
+	/*back: two overlapping squares*/
+	ov_fill(x + tool / 4, y + h / 4, tool / 2, h / 2, RO_BLACK, 255);
+	ov_fill(x + tool / 4 + t, y + h / 4 + t, tool / 2 - 2 * t, h / 2 - 2 * t, RO_GREY2, 255);
+	ov_fill(x + tool / 3, y + h / 3, tool / 2, h / 2, RO_BLACK, 255);
+	ov_fill(x + tool / 3 + t, y + h / 3 + t, tool / 2 - 2 * t, h / 2 - 2 * t, RO_WHITE, 255);
+	/*close: a cross*/
+	cx = x + tool;
+	{
+		int k, n = tool / 2;
+		for (k = 0; k < n; k += t)
+		{
+			ov_fill(cx + tool / 4 + k, y + h / 4 + k, 2 * t, 2 * t, RO_BLACK, 255);
+			ov_fill(cx + tool / 4 + n - k - t, y + h / 4 + k, 2 * t, 2 * t, RO_BLACK, 255);
+		}
+	}
+	/*toggle size: a square in a square*/
+	ov_fill(x + w - tool + tool / 4, y + h / 4, tool / 2, h / 2, RO_BLACK, 255);
+	ov_fill(x + w - tool + tool / 4 + t, y + h / 4 + t, tool / 2 - 2 * t, h / 2 - 2 * t, RO_WHITE, 255);
+	ov_fill(x + w - tool + tool / 4 + t, y + h / 4 + t, tool / 4, h / 4, RO_BLACK, 255);
+	/*title*/
+	ov_fill(x + 2 * tool, y, w - 3 * tool, h, RO_CREAM, 255);
+	tw = ov_text_w(title) + 14 * p;
+	ax = x + 2 * tool + (w - 3 * tool - tw) / 2;
+	if (ax < x + 2 * tool + p)
+		ax = x + 2 * tool + p;
+	ov_acorn(ax, y + (h - 14 * p) / 2, p);
+	ov_text(ax + 14 * p, y + (h - ov_char_h()) / 2, title, RO_BLACK);
+	/*black lines between the parts and under the bar*/
+	ov_fill(x + tool - t / 2, y, t, h, RO_BLACK, 255);
+	ov_fill(x + 2 * tool - t / 2, y, t, h, RO_BLACK, 255);
+	ov_fill(x + w - tool - t / 2, y, t, h, RO_BLACK, 255);
+	ov_fill(x, y + h, w, t, RO_BLACK, 255);
+}
+
 /*In-game menu, like a RISC OS window: dark grey title bar with white text,
   light grey work area with black text, the chosen item in green.*/
 static void ov_menu(void)
@@ -427,7 +507,7 @@ static void ov_menu(void)
 	int n = abox_menu_count(), i, ch = ov_char_h(), line_h = ch + 4 * ov_px;
 	int bw = 0, bh, bx, by, title_h = ch + 6 * ov_px, pad = 8 * ov_px;
 	char label[160];
-	const char *title = "Archimedes' Box", *help = "Left/Right change  A select  B close";
+	const char *title = abox_menu_title(), *help = abox_menu_help();
 
 	for (i = 0; i < n; i++)
 	{
@@ -435,6 +515,8 @@ static void ov_menu(void)
 		if (ov_text_w(label) > bw)
 			bw = ov_text_w(label);
 	}
+	if (ov_text_w(title) + 3 * (ch + 6 * ov_px) + 16 * ov_px > bw)
+		bw = ov_text_w(title) + 3 * (ch + 6 * ov_px) + 16 * ov_px;
 	if (ov_text_w(help) > bw)
 		bw = ov_text_w(help);
 	bw += 2 * pad;
@@ -443,16 +525,14 @@ static void ov_menu(void)
 	by = (ov_h - bh) / 2;
 	ov_fill(0, 0, ov_w, ov_h, RO_BLACK, 110); /*dim the paused game*/
 	ov_box(bx, by, bw, bh, RO_GREY1);
-	ov_fill(bx, by, bw, title_h, RO_GREY5, 255);
-	ov_fill(bx, by + title_h, bw, ov_px > 1 ? ov_px : 1, RO_BLACK, 255);
-	ov_text(bx + (bw - ov_text_w(title)) / 2, by + 3 * ov_px, title, RO_WHITE);
+	ov_title_bar(bx, by, bw, title_h, title);
 	for (i = 0; i < n; i++)
 	{
 		int y = by + title_h + pad / 2 + line_h * i;
 		abox_menu_label(i, label, sizeof(label));
 		if (i == abox_overlay.menu_sel)
 			ov_fill(bx + 2 * ov_px, y, bw - 4 * ov_px, line_h, RO_GREEN, 255);
-		ov_text(bx + pad, y + 2 * ov_px, label, RO_BLACK);
+		ov_text(bx + pad, y + 2 * ov_px, label, abox_menu_dim(i) ? RO_GREY5 : RO_BLACK);
 	}
 	ov_text(bx + pad, by + bh - ch - pad, help, RO_GREY5);
 }
