@@ -6209,6 +6209,62 @@
    "status": "from-reference"
   },
   {
+   "id": "ixion",
+   "title": "Ixion",
+   "year": 1992,
+   "publisher": "Software 42",
+   "input": {
+    "keyboard": true,
+    "mouse": true,
+    "joystick": []
+   },
+   "controls": [
+    {
+     "action": "Start the game: click its icon on the icon bar",
+     "mouse": "Select"
+    },
+    {
+     "action": "Use the in-game computer terminals: type commands (HELP lists them)",
+     "key": "Return"
+    }
+   ],
+   "pad": {
+    "mode": "keys",
+    "mouse_stick": "right",
+    "righttrigger": "Mouse Select",
+    "lefttrigger": "Mouse Adjust",
+    "rightstick": "Mouse Menu",
+    "a": "Return",
+    "b": "Space",
+    "dpup": "Up",
+    "dpdown": "Down",
+    "dpleft": "Left",
+    "dpright": "Right"
+   },
+   "match": {
+    "disc_apps": [
+     "!Ixion"
+    ],
+    "dumps": []
+   },
+   "notes": "A first-person 3D game from 1992: you are a prisoner in a sector turned into a prison camp, trying to reach the Carmilla star port. It's a desktop program: once it has loaded it puts an icon on the icon bar (bottom right, next to the Acorn), and clicking it starts the game. Move the pointer there with the right stick and press RT. When it asks for disc 2, change discs from the Guide menu. The in-game computers take typed commands (HELP, LOG-ON, REACTOR OFF, DATA); press Back for the on-screen keyboard. The game's movement keys aren't known yet.",
+   "sources": [
+    {
+     "what": "The game's discs (The Archimedes Archive): !Run starts a desktop program; the terminals' HELP text and the request to run from disc 1",
+     "url": "https://arcarc.nl/archive/Games/I/Ixion/"
+    },
+    {
+     "what": "JASPP game page: 1st person shooter, 3D; 1MB; ARM2, ARM250, ARM3; RISC OS 3.11",
+     "url": "https://forums.jaspp.org.uk/forum/viewforum.php?f=25"
+    },
+    {
+     "what": "Player report: click the logo on the right of the icon bar to start",
+     "url": ""
+    }
+   ],
+   "status": "from-reference"
+  },
+  {
    "id": "jahangir-khan-world-championship-squash",
    "title": "Jahangir Khan World Championship Squash",
    "year": 1991,
@@ -7285,6 +7341,102 @@
    "status": "from-reference"
   },
   {
+   "id": "maddash-2",
+   "title": "MadDash 2",
+   "year": 2001,
+   "publisher": "Ian Hampton",
+   "input": {
+    "keyboard": true,
+    "mouse": true,
+    "joystick": []
+   },
+   "controls": [
+    {
+     "action": "Up",
+     "key": "Up"
+    },
+    {
+     "action": "Down",
+     "key": "Down"
+    },
+    {
+     "action": "Left",
+     "key": "B"
+    },
+    {
+     "action": "Right",
+     "key": "M"
+    },
+    {
+     "action": "Space",
+     "key": "Space"
+    },
+    {
+     "action": "Return",
+     "key": "Return"
+    },
+    {
+     "action": "Ctrl",
+     "key": "Ctrl"
+    },
+    {
+     "action": "Shift",
+     "key": "Shift"
+    },
+    {
+     "action": "Z",
+     "key": "Z"
+    },
+    {
+     "action": "X",
+     "key": "X"
+    },
+    {
+     "action": "Menus",
+     "mouse": "Select / Adjust / Menu"
+    }
+   ],
+   "pad": {
+    "mode": "keys",
+    "mouse_stick": "right",
+    "a": "Space",
+    "b": "Return",
+    "x": "Ctrl",
+    "y": "Shift",
+    "start": "Return",
+    "rightstick": "Mouse Menu",
+    "leftshoulder": "Z",
+    "rightshoulder": "X",
+    "dpup": "Up",
+    "dpdown": "Down",
+    "dpleft": "B",
+    "dpright": "M",
+    "lefttrigger": "Mouse Adjust",
+    "righttrigger": "Mouse Select"
+   },
+   "match": {
+    "disc_apps": [],
+    "dumps": [
+     {
+      "name": "MadDash 2 (2001)(Hampton, Ian).adf",
+      "format": "adf",
+      "size": 819200,
+      "crc32": "82bb1c28",
+      "sha1": "30d431892102a4e5915b095301c2dcd47f7daec2",
+      "source": "TOSEC"
+     }
+    ]
+   },
+   "notes": "Up and Down are the cursor keys, Left is B and Right is M. A is Space, B and Start are Return, X is Left Ctrl, Y is Left Shift, LB is Z and RB is X. The right stick moves the mouse, with RT Select, LT Adjust and R3 Menu.",
+   "sources": [
+    {
+     "what": "Player report: button layout used in Archimedes' Box",
+     "url": ""
+    }
+   ],
+   "status": "tested"
+  },
+  {
    "id": "magic-and-mayhem",
    "title": "Magic and Mayhem",
    "year": 2002,
@@ -7798,6 +7950,187 @@
    "status": "unverified"
   },
   {
+   "id": "mig-29-fulcrum",
+   "title": "MiG-29 Fulcrum",
+   "year": 1991,
+   "publisher": "Domark",
+   "machine": "a5000",
+   "input": {
+    "keyboard": true,
+    "mouse": true,
+    "joystick": []
+   },
+   "controls": [
+    {
+     "action": "Fly (mouse mode): push forward to dive, pull back to climb, left/right to roll",
+     "mouse": "Move"
+    },
+    {
+     "action": "Cannon",
+     "mouse": "Select"
+    },
+    {
+     "action": "Rocket / secondary weapon",
+     "mouse": "Adjust"
+    },
+    {
+     "action": "Engine on/off",
+     "key": "E"
+    },
+    {
+     "action": "Throttle up (past full turns on afterburner)",
+     "key": "="
+    },
+    {
+     "action": "Throttle down",
+     "key": "-"
+    },
+    {
+     "action": "Wheel brakes (release to take off)",
+     "key": "W"
+    },
+    {
+     "action": "Air brakes",
+     "key": "B"
+    },
+    {
+     "action": "Landing gear",
+     "key": "L"
+    },
+    {
+     "action": "Fire secondary weapon",
+     "key": "Space"
+    },
+    {
+     "action": "Cycle secondary weapon",
+     "key": "Backspace"
+    },
+    {
+     "action": "Select / clear target",
+     "key": "Return"
+    },
+    {
+     "action": "Flares",
+     "key": "F"
+    },
+    {
+     "action": "Chaff",
+     "key": "C"
+    },
+    {
+     "action": "Outside view",
+     "key": "V"
+    },
+    {
+     "action": "Pause",
+     "key": "P"
+    },
+    {
+     "action": "Autostabiliser on/off",
+     "key": "A"
+    },
+    {
+     "action": "Roll / pitch (keyboard mode)",
+     "key": "Cursor keys"
+    },
+    {
+     "action": "Rudder",
+     "key": "< and >"
+    },
+    {
+     "action": "HUD on/off",
+     "key": "H"
+    },
+    {
+     "action": "Radar range",
+     "key": "/"
+    },
+    {
+     "action": "Next waypoint",
+     "key": ";"
+    },
+    {
+     "action": "Fast time",
+     "key": "X"
+    },
+    {
+     "action": "Views: forward, sides, rear",
+     "key": "F1-F9"
+    },
+    {
+     "action": "Mouse / keyboard / joystick control",
+     "key": "Ctrl+L / Ctrl+K / Ctrl+J"
+    },
+    {
+     "action": "Simple / advanced flight model",
+     "key": "Ctrl+S / Ctrl+A"
+    },
+    {
+     "action": "Eject",
+     "key": "Ctrl+E"
+    },
+    {
+     "action": "End game",
+     "key": "Escape"
+    },
+    {
+     "action": "Briefing: pick mission",
+     "key": "1-7, cursor keys, Return"
+    }
+   ],
+   "pad": {
+    "mode": "keys",
+    "mouse_stick": "left",
+    "mouse_style": "steer",
+    "righttrigger": "Mouse Select",
+    "lefttrigger": "Mouse Adjust",
+    "rightshoulder": "=",
+    "leftshoulder": "-",
+    "a": "Space",
+    "b": "Return",
+    "x": "Backspace",
+    "y": "W",
+    "start": "P",
+    "leftstick": "B",
+    "rightstick": "V",
+    "dpup": "E",
+    "dpdown": "L",
+    "dpleft": "C",
+    "dpright": "F"
+   },
+   "match": {
+    "disc_apps": [
+     "!MiG29"
+    ],
+    "dumps": [
+     {
+      "name": "Mig 29 Fulcrum (1991)(Domark - Krisalis).adf",
+      "format": "adf",
+      "size": 819200,
+      "crc32": "951a1eb9",
+      "sha1": "edc7727d5e1828b2877d9191fddabf54696da035",
+      "source": "TOSEC"
+     }
+    ]
+   },
+   "notes": "Fly with the left stick (it acts as the mouse and springs back to the middle). RT fires the cannon, LT the rocket. To take off: D-pad up starts the engine, RB opens the throttle (keep pressing for afterburner, LB closes it), Y releases the wheel brakes, then pull back. D-pad down is the landing gear, left and right drop chaff and flares. A fires the selected weapon, X picks the next one, B selects a target. L3 is the air brakes, R3 the outside view, Start pauses. If the plane doesn't answer the stick, it's in keyboard control: press Back for the on-screen keyboard and press Ctrl+L to switch to mouse. The Archimedes version also has the advanced flight model (Ctrl+A); the simple one is the default. The keys come from the Amiga manual of the same Simis game and haven't been checked on the Archimedes yet.",
+   "sources": [
+    {
+     "what": "MiG-29 Fulcrum manual (Amiga version, same Simis game): full key list, mouse mode buttons",
+     "url": "https://otakon273.duckdns.org/Consoles/ROM-ISO/Commodore/Amiga/GameBase%20Amiga%201.6/Extras/Instructions/M/MiG-29%20Fulcrum.txt"
+    },
+    {
+     "what": "Wikipedia: Simis/Domark, 1990; Amiga and ST lack the complex mode",
+     "url": "https://www.wikipedia.org/wiki/MiG-29_Fulcrum_(1990_video_game)"
+    },
+    {
+     "what": "The Archimedes disc (The Archimedes Archive): !MiG29 with joystick calibration files",
+     "url": "https://arcarc.nl/archive/Games/M/Mig%2029%20Fulcrum/"
+    }
+   ],
+   "status": "from-manual"
+  },
+  {
    "id": "mine-hunt-michael-r-ellis",
    "title": "Mine Hunt - Michael R Ellis",
    "year": 1993,
@@ -8265,6 +8598,99 @@
    "status": "tested"
   },
   {
+   "id": "mr-doo",
+   "title": "Mr Doo",
+   "year": 1994,
+   "publisher": "Archimedes World",
+   "input": {
+    "keyboard": true,
+    "mouse": true,
+    "joystick": []
+   },
+   "controls": [
+    {
+     "action": "Left",
+     "key": "Z"
+    },
+    {
+     "action": "Right",
+     "key": "X"
+    },
+    {
+     "action": "Up",
+     "key": "'"
+    },
+    {
+     "action": "Down",
+     "key": "/"
+    },
+    {
+     "action": "Fire / start",
+     "key": "Space"
+    },
+    {
+     "action": "Pause",
+     "key": "P"
+    },
+    {
+     "action": "Carry on after pause",
+     "key": "R"
+    },
+    {
+     "action": "Title menu",
+     "mouse": "Select"
+    }
+   ],
+   "pad": {
+    "mode": "keys",
+    "mouse_stick": "right",
+    "dpleft": "Z",
+    "dpright": "X",
+    "dpup": "'",
+    "dpdown": "/",
+    "a": "Space",
+    "start": "P",
+    "b": "R",
+    "righttrigger": "Mouse Select",
+    "lefttrigger": "Mouse Adjust"
+   },
+   "match": {
+    "disc_apps": [
+     "!MrDoo"
+    ],
+    "dumps": [
+     {
+      "name": "Mr. Doo (1994)(Archimedes World).adf",
+      "format": "adf",
+      "size": 819200,
+      "crc32": "27090aa4",
+      "sha1": "1ecad58219bdf04185ba70a3daf52a1a18b66e70",
+      "source": "TOSEC"
+     },
+     {
+      "name": "Mr. Doo (1994)(Archimedes World)[a].adf",
+      "format": "adf",
+      "size": 819200,
+      "crc32": "6d1e75ba",
+      "sha1": "e853255fd56420c7092311d300872aee288acb7d",
+      "source": "TOSEC"
+     }
+    ]
+   },
+   "notes": "Move with the d-pad or left stick (Z, X, ' and /), A fires and starts the game. Start pauses (P) and B carries on (R). The title menu needs the mouse: the right stick moves the pointer and RT clicks.",
+   "sources": [
+    {
+     "what": "Player report: Z/X left and right, ' up, / down, Space fire, mouse for the menu",
+     "url": ""
+    },
+    {
+     "what": "The game's BASIC on the disc (The Archimedes Archive): P shows PAUSED, R resumes; PRESS SPACE TO PLAY",
+     "url": "https://arcarc.nl/archive/Games/M/Mr%20Doo/"
+    }
+   ],
+   "status": "tested"
+  },
+  {
    "id": "nebulus",
    "title": "Nebulus",
    "year": 1992,
@@ -8419,6 +8845,98 @@
     }
    ],
    "status": "unverified"
+  },
+  {
+   "id": "oddball",
+   "title": "Oddball",
+   "year": 1995,
+   "publisher": "Amnesia",
+   "input": {
+    "keyboard": true,
+    "mouse": true,
+    "joystick": []
+   },
+   "controls": [
+    {
+     "action": "Move the bat",
+     "mouse": "Move"
+    },
+    {
+     "action": "Use the highlighted goody",
+     "mouse": "Select"
+    },
+    {
+     "action": "Choose a goody",
+     "mouse": "Menu (middle button)"
+    },
+    {
+     "action": "Game menu",
+     "key": "Right"
+    },
+    {
+     "action": "Menus: move, choose",
+     "key": "Up/Down, Right; or a number key"
+    },
+    {
+     "action": "Save: confirm / cancel",
+     "key": "Return / Escape or Left"
+    },
+    {
+     "action": "Menu shortcuts in play (2 then Return quick-saves, 4 options)",
+     "key": "1-9"
+    }
+   ],
+   "pad": {
+    "mode": "keys",
+    "mouse_stick": "left",
+    "righttrigger": "Mouse Select",
+    "a": "Mouse Select",
+    "lefttrigger": "Mouse Menu",
+    "x": "Mouse Menu",
+    "start": "Right",
+    "dpup": "Up",
+    "dpdown": "Down",
+    "dpleft": "Left",
+    "dpright": "Right",
+    "b": "Return"
+   },
+   "boot": {
+    "commands": [
+     "Set OddBall$Path adfs::0.$.!OddBall.",
+     "Run OddBall:Code.NoError Run OddBall:Code.Patch1",
+     "SetEval OddBallSound 1",
+     "SetEval OddBallMusic 1",
+     "SetEval OddBallReset 0",
+     "Run OddBall:Code.Start"
+    ]
+   },
+   "match": {
+    "disc_apps": [
+     "!OddBall"
+    ],
+    "dumps": [
+     {
+      "name": "Oddball (1995)(Amnesia).adf",
+      "format": "adf",
+      "size": 814080,
+      "crc32": "80a8cd98",
+      "sha1": "961063d2a9206edd2142cb62ff664e322c24f3c7",
+      "source": "TOSEC"
+     }
+    ]
+   },
+   "notes": "Starts straight into the game (no icon bar click). The left stick moves the bat. Goodies: LT or X steps through them (the middle mouse button), RT or A uses the highlighted one (the left button). Start opens the game menu (right arrow); the d-pad moves through menus, right chooses, B is Return.",
+   "sources": [
+    {
+     "what": "The game's !Help and start-up files on the disc (The Archimedes Archive)",
+     "url": "https://arcarc.nl/archive/Games/O/Oddball/"
+    },
+    {
+     "what": "Player report: mouse controls work, fire and menu were swapped",
+     "url": ""
+    }
+   ],
+   "status": "from-manual"
   },
   {
    "id": "oh-no-more-lemmings",
@@ -9222,6 +9740,51 @@
     }
    ],
    "status": "unverified"
+  },
+  {
+   "id": "pd-lemmings",
+   "title": "PD Lemmings",
+   "input": {
+    "keyboard": false,
+    "mouse": true,
+    "joystick": []
+   },
+   "controls": [
+    {
+     "action": "Pick a skill, then click a lemming",
+     "mouse": "Select"
+    }
+   ],
+   "pad": {
+    "mode": "keys",
+    "mouse_stick": "left",
+    "mouse_style": "pointer",
+    "dpup": "Up",
+    "dpdown": "Down",
+    "dpleft": "Left",
+    "dpright": "Right",
+    "a": "Mouse Select",
+    "b": "Mouse Adjust",
+    "x": "Mouse Menu",
+    "y": "Mouse Select+Adjust",
+    "righttrigger": "Mouse Select",
+    "lefttrigger": "Mouse Adjust",
+    "rightshoulder": "Mouse Select+Adjust",
+    "leftshoulder": "Space",
+    "start": "Escape"
+   },
+   "match": {
+    "disc_apps": [],
+    "dumps": []
+   },
+   "notes": "Played with the mouse: the left stick moves the pointer, A clicks.",
+   "sources": [
+    {
+     "what": "Player report: point and click",
+     "url": ""
+    }
+   ],
+   "status": "tested"
   },
   {
    "id": "pegs",

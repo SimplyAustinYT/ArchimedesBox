@@ -1511,6 +1511,157 @@ static int desktop_boot_and_run(const char *app, char *cmd, size_t size)
 
 /*Builds the auto-boot commands (Obey lines) for a disc image file.*/
 char abox_boot_run_override[96];
+char abox_boot_commands[1024];
+
+static int ci_prefix(const char *s, const char *p)
+{
+	for (; *p; s++, p++)
+		if (tolower((unsigned char)*s) != tolower((unsigned char)*p))
+			return 0;
+	return 1;
+}
+
+static int name_char(int c) { return isalnum(c) || c == '_' || c == '$'; }
+
+/*The target of a Run: on the floppy, or "Var:rest" for a path variable
+  set to the floppy earlier*/
+static int floppy_target(const char *t, const char *paths)
+{
+	const char *colon;
+	char name[40], *hit;
+	size_t n;
+	if (ci_prefix(t, "adfs::0.$."))
+		return t[10] != 0;
+	colon = strchr(t, ':');
+	if (!colon || colon == t || (n = (size_t)(colon - t)) >= sizeof(name) - 1 || !colon[1])
+		return 0;
+	memcpy(name, t, n);
+	name[n] = 0;
+	for (size_t c = 0; c < n; c++)
+		if (!isalnum((unsigned char)name[c]) && name[c] != '_')
+			return 0;
+	for (hit = strstr((char *)paths, name); hit; hit = strstr(hit + 1, name))
+	{
+		size_t len = strlen(name);
+		if ((hit == paths || hit[-1] == ' ') && (hit[len] == ' ' || !hit[len]))
+			return 1;
+	}
+	return 0;
+}
+
+int abox_boot_line_ok(const char *line, char *paths, size_t paths_size)
+{
+	const char *c, *arg;
+	for (c = line; *c; c++)
+		if (!isalnum((unsigned char)*c) && !strchr(" $:._!<>-/", *c))
+			return 0;
+	if (ci_prefix(line, "SetEval ") || ci_prefix(line, "Set "))
+	{
+		int eval = ci_prefix(line, "SetEval ");
+		char var[40];
+		size_t n = 0;
+		arg = line + (eval ? 8 : 4);
+		while (name_char((unsigned char)arg[n]) && n < sizeof(var) - 1)
+			n++;
+		if (!n || arg[n] != ' ' || !arg[n + 1])
+			return 0;
+		memcpy(var, arg, n);
+		var[n] = 0;
+		arg += n + 1;
+		/*nothing that changes how commands, files or the system work*/
+		if (ci_prefix(var, "Alias$") || ci_prefix(var, "Run$") || ci_prefix(var, "File$") ||
+		    ci_prefix(var, "Obey$") || ci_prefix(var, "Boot$") || ci_prefix(var, "System$") ||
+		    ci_prefix(var, "HostFS") || ci_prefix(var, "Wimp$") || ci_prefix(var, "Cli$") ||
+		    ci_prefix(var, "Sys$") || ci_prefix(var, "Key$") || strchr(var, '$') == var)
+			return 0;
+		if (eval)
+		{
+			if (*arg == '-')
+				arg++;
+			if (!*arg)
+				return 0;
+			for (; *arg; arg++)
+				if (!isdigit((unsigned char)*arg))
+					return 0;
+			return 1;
+		}
+		n = strlen(var);
+		if (n > 5 && ci_prefix(var + n - 5, "$Path"))
+		{
+			/*a path variable must point into the floppy, as one item*/
+			if (!ci_prefix(arg, "adfs::0.$.") || strchr(arg, ' ') || strchr(arg, '<') ||
+			    arg[strlen(arg) - 1] != '.')
+				return 0;
+			if (strlen(paths) + n - 5 + 2 < paths_size)
+			{
+				strncat(paths, " ", paths_size - strlen(paths) - 1);
+				strncat(paths, var, n - 5);
+			}
+			return 1;
+		}
+		/*other values: plain words and numbers only*/
+		for (; *arg; arg++)
+			if (!isalnum((unsigned char)*arg) && *arg != '_')
+				return 0;
+		return 1;
+	}
+	if (ci_prefix(line, "Filer_Run "))
+		arg = line + 10;
+	else if (ci_prefix(line, "Filer_Boot "))
+		arg = line + 11;
+	else if (ci_prefix(line, "Run "))
+		arg = line + 4;
+	else
+		return 0;
+	/*one target; Run may carry plain words after it (Code.NoError's command)*/
+	{
+		char target[160];
+		size_t n = strcspn(arg, " ");
+		if (!n || n >= sizeof(target))
+			return 0;
+		memcpy(target, arg, n);
+		target[n] = 0;
+		if (strchr(target, '<') || strchr(target, '>'))
+			return 0;
+		if (!floppy_target(target, paths))
+			return 0;
+		if (arg[n])
+		{
+			/*"Run X:Code.NoError Run X:Code.Patch1": the second part must be
+			  another Run of something on the floppy*/
+			if (line[0] == 'F' || line[0] == 'f')
+				return 0;
+			return abox_boot_line_ok(arg + n + 1, paths, paths_size) && ci_prefix(arg + n + 1, "Run ");
+		}
+	}
+	return 1;
+}
+
+/*Writes the database's start-up lines to the desktop start file, if every
+  line is allowed*/
+static int desktop_commands(char *cmd, size_t size)
+{
+	char start[ABOX_PATH_MAX], paths[256] = "", copy[sizeof(abox_boot_commands)], *line, *next;
+	FILE *f;
+	snprintf(copy, sizeof(copy), "%s", abox_boot_commands);
+	for (line = copy; line && *line; line = next)
+	{
+		next = strchr(line, '\n');
+		if (next)
+			*next++ = 0;
+		if (!abox_boot_line_ok(line, paths, sizeof(paths)))
+			return -1; /*not allowed: use the usual start instead*/
+	}
+	abox_user_path(start, sizeof(start), "hostfs/AboxStart,feb");
+	f = fopen(start, "wb");
+	if (!f)
+		return -1;
+	fprintf(f, "| %s: start the game the way its icon bar icon would\n%s\n", ABOX_NAME, abox_boot_commands);
+	if (fclose(f))
+		return -1;
+	snprintf(cmd, size, "desktop -file HostFS:$.AboxStart");
+	return 0;
+}
 
 void abox_autoboot_command(const char *disc_path, char *cmd, size_t size)
 {
@@ -1570,6 +1721,10 @@ void abox_autoboot_command(const char *disc_path, char *cmd, size_t size)
 			}
 		}
 	}
+
+	/*The game database can give the start-up lines itself*/
+	if (abox_boot_commands[0] && desktop_commands(cmd, size) == 0)
+		return;
 
 	/*The game database can name the application, if it's really on this disc*/
 	if (abox_boot_run_override[0] &&

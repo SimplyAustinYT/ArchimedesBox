@@ -233,6 +233,7 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 		if (abox_game_id(game_path.mb_str(), file_id, sizeof(file_id)))
 			file_id[0] = 0;
 		abox_boot_run_override[0] = 0;
+		abox_boot_commands[0] = 0;
 		if (abox_disc_fingerprint(game_path.mb_str(), &info) == 0)
 			entry = abox_gamedb_identify(&info, &how);
 		abox_layout_key(entry, game_file.GetName().utf8_str(), abox_current_game_id, sizeof(abox_current_game_id));
@@ -281,6 +282,8 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 		}
 		if (entry >= 0 && abox_gamedb_boot_run(entry)[0])
 			snprintf(abox_boot_run_override, sizeof(abox_boot_run_override), "%s", abox_gamedb_boot_run(entry));
+		if (entry >= 0)
+			abox_gamedb_boot_commands(entry, abox_boot_commands, sizeof(abox_boot_commands));
 		if (ch->current == ABOX_LAYOUT_OWN)
 			snprintf(abox_launch_note, sizeof(abox_launch_note), "Controls: your layout for %s",
 				 entry >= 0 ? abox_gamedb_title(entry) : "this game");

@@ -4,6 +4,7 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 `changes.txt` and the git log.
 
 ## [Unreleased] - 0.2.0-dev
+- Games that wait for a click on their icon bar icon (Oddball) can start straight away: the game database can give the start-up lines the icon would run. Only safe lines are accepted (setting the game's own variables, running things on the floppy); anything else is ignored.
 
 ### A proper Archimedes CRT look, and a tidier first start
 

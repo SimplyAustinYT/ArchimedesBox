@@ -156,6 +156,15 @@ int abox_installed_app(char *app, size_t size);
 /*If set (from the game database), auto-boot runs this application instead,
   when it exists on the disc.*/
 extern char abox_boot_run_override[96];
+/*If set (from the game database), auto-boot runs these start-up lines from
+  the desktop instead (one per line, each passed abox_boot_line_ok), for
+  games that wait for a click on their icon bar icon.*/
+extern char abox_boot_commands[1024];
+/*1 if a database start-up line is one of the few safe kinds: Set or SetEval
+  of a game variable, or Run, Filer_Run or Filer_Boot of something on the
+  floppy (adfs::0.$.) or under a path variable set to the floppy by an
+  earlier line. paths holds those variables' names, separated by spaces.*/
+int abox_boot_line_ok(const char *line, char *paths, size_t paths_size);
 int abox_adf_root_names(const uint8_t *data, size_t size, char names[][11], int max);
 /*Copies everything on an L, D or E format floppy into dest_dir (made if
   needed), as HostFS stores files (",xxx" filetypes). Folders that are there

@@ -558,6 +558,45 @@ static void test_boot_choice(void)
 	CHECK(!strcmp(cmd, "ADFS\nDir :0.$\ndesktop -file HostFS:$.AboxStart"));
 	abox_boot_run_override[0] = 0;
 
+	/*Start-up lines from the database (games started from their icon bar
+	  icon): only safe kinds are written, anything else falls back*/
+	{
+		char paths[256] = "", start[ABOX_PATH_MAX], text[1024];
+		FILE *f;
+		size_t got;
+		CHECK(abox_boot_line_ok("Set OddBall$Path adfs::0.$.!OddBall.", paths, sizeof(paths)));
+		CHECK(abox_boot_line_ok("Run OddBall:Code.NoError Run OddBall:Code.Patch1", paths, sizeof(paths)));
+		CHECK(abox_boot_line_ok("SetEval OddBallSound 1", paths, sizeof(paths)));
+		CHECK(abox_boot_line_ok("Run OddBall:Code.Start", paths, sizeof(paths)));
+		CHECK(abox_boot_line_ok("Filer_Run adfs::0.$.!Game", paths, sizeof(paths)));
+		CHECK(!abox_boot_line_ok("Run Other:Code.Start", paths, sizeof(paths)));
+		CHECK(!abox_boot_line_ok("Run HostFS:$.Thing", paths, sizeof(paths)));
+		CHECK(!abox_boot_line_ok("Run OddBall:Code.NoError Delete HostFS:$.Games", paths, sizeof(paths)));
+		CHECK(!abox_boot_line_ok("Set Alias$Run Delete", paths, sizeof(paths)));
+		CHECK(!abox_boot_line_ok("Set Run$Path HostFS:$.", paths, sizeof(paths)));
+		CHECK(!abox_boot_line_ok("Set Evil$Path HostFS:$.", paths, sizeof(paths)));
+		CHECK(!abox_boot_line_ok("SetEval Foo 1+2", paths, sizeof(paths)));
+		CHECK(!abox_boot_line_ok("Delete adfs::0.$.!Boot", paths, sizeof(paths)));
+		CHECK(!abox_boot_line_ok("Run adfs::0.$.X|Delete", paths, sizeof(paths)));
+		CHECK(!abox_boot_line_ok("Run <Foo$Dir>.X", paths, sizeof(paths)));
+
+		snprintf(abox_boot_commands, sizeof(abox_boot_commands), "Set OddBall$Path adfs::0.$.!OddBall.\nRun OddBall:Code.Start");
+		abox_autoboot_command("discs/e_launcher.adf", cmd, sizeof(cmd));
+		CHECK(!strcmp(cmd, "desktop -file HostFS:$.AboxStart"));
+		abox_user_path(start, sizeof(start), "hostfs/AboxStart,feb");
+		f = fopen(start, "rb");
+		got = f ? fread(text, 1, sizeof(text) - 1, f) : 0;
+		if (f)
+			fclose(f);
+		text[got] = 0;
+		CHECK(strstr(text, "Set OddBall$Path adfs::0.$.!OddBall.\nRun OddBall:Code.Start\n") != NULL);
+		snprintf(abox_boot_commands, sizeof(abox_boot_commands), "Set OddBall$Path adfs::0.$.!OddBall.\nRun HostFS:$.X");
+		abox_autoboot_command("discs/e_launcher.adf", cmd, sizeof(cmd));
+		CHECK(strstr(text, "HostFS:$.X") == NULL);
+		CHECK(!strcmp(cmd, "ADFS\nDir :0.$\ndesktop -file HostFS:$.AboxStart")); /*the disc's own app instead*/
+		abox_boot_commands[0] = 0;
+	}
+
 	/*A game installed to the hard disc: install folder opens beside the
 	  disc's installer the first time; after that the installed copy runs*/
 	{

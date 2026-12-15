@@ -380,6 +380,38 @@ const char *abox_gamedb_boot_run(int i)
 	return boot ? str(boot, "run") : "";
 }
 
+void abox_gamedb_boot_commands(int i, char *out, size_t size)
+{
+	const cJSON *boot, *list, *line;
+	size_t used = 0;
+	out[0] = 0;
+	if (i < 0 || i >= entry_count)
+		return;
+	boot = cJSON_GetObjectItemCaseSensitive(entries[i], "boot");
+	list = boot ? cJSON_GetObjectItemCaseSensitive(boot, "commands") : NULL;
+	if (!cJSON_IsArray(list))
+		return;
+	cJSON_ArrayForEach(line, list)
+	{
+		size_t n;
+		if (!cJSON_IsString(line) || strchr(line->valuestring, '\n'))
+		{
+			out[0] = 0;
+			return;
+		}
+		n = strlen(line->valuestring);
+		if (used + n + 2 > size)
+		{
+			out[0] = 0;
+			return;
+		}
+		if (used)
+			out[used++] = '\n';
+		memcpy(out + used, line->valuestring, n + 1);
+		used += n;
+	}
+}
+
 int abox_gamedb_find(const char *id)
 {
 	int c;
