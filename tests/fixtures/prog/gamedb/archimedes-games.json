@@ -150,6 +150,88 @@
    "status": "from-reference"
   },
   {
+   "id": "alien-invasion",
+   "title": "Alien Invasion",
+   "year": 1994,
+   "publisher": "Archimedes World",
+   "input": {
+    "keyboard": true,
+    "mouse": true,
+    "joystick": []
+   },
+   "controls": [
+    {
+     "action": "Left",
+     "key": "Z"
+    },
+    {
+     "action": "Right",
+     "key": "X"
+    },
+    {
+     "action": "Fire",
+     "key": "Return"
+    },
+    {
+     "action": "Shield; starts the game",
+     "key": "Space"
+    },
+    {
+     "action": "Pause",
+     "key": "P"
+    },
+    {
+     "action": "Restart the game",
+     "key": "O"
+    },
+    {
+     "action": "Sound on",
+     "key": "S"
+    },
+    {
+     "action": "Sound off",
+     "key": "Q"
+    },
+    {
+     "action": "Exit the game",
+     "key": "Escape"
+    },
+    {
+     "action": "Start from the menu",
+     "mouse": "Select"
+    }
+   ],
+   "pad": {
+    "mode": "keys",
+    "mouse_stick": "right",
+    "dpleft": "Z",
+    "dpright": "X",
+    "a": "Return",
+    "righttrigger": "Return",
+    "b": "Space",
+    "start": "Space",
+    "y": "P",
+    "rightshoulder": "Mouse Select",
+    "lefttrigger": "Mouse Select"
+   },
+   "match": {
+    "disc_apps": [],
+    "dumps": []
+   },
+   "notes": "The d-pad or left stick moves left and right, A or RT fires, B is the shield, Start (Space) starts the game, Y pauses. The game first needs a mouse click: move the pointer with the right stick and click with RB or LT. Restart (O) and Exit (Escape) are left off the pad.",
+   "sources": [
+    {
+     "what": "The game's own instructions screen",
+     "url": ""
+    },
+    {
+     "what": "Player report: Space starts, left, right and fire are all it needs, the mouse starts the game",
+     "url": ""
+    }
+   ],
+   "status": "from-reference"
+  },
+  {
    "id": "ankh",
    "title": "Ankh",
    "year": 1998,
@@ -2521,13 +2603,23 @@
    "id": "cyber-chess",
    "title": "Cyber Chess",
    "year": 1992,
-   "publisher": "Fourth Dimension",
+   "publisher": "The Fourth Dimension",
    "input": {
     "keyboard": true,
     "mouse": true,
     "joystick": []
    },
-   "controls": [],
+   "controls": [
+    {
+     "action": "Move a piece: drag it to its new square",
+     "mouse": "Select"
+    },
+    {
+     "action": "Options and the game menus",
+     "mouse": "Menu"
+    }
+   ],
+   "machine": "a5000",
    "pad": {
     "mode": "keys",
     "mouse_stick": "left",
@@ -2547,21 +2639,19 @@
     "start": "Return"
    },
    "match": {
-    "disc_apps": [],
+    "disc_apps": [
+     "!CyChess"
+    ],
     "dumps": []
    },
-   "notes": "Played with the mouse: the left stick moves the pointer, A and B are the left and right buttons. The layout is guessed from the kind of game. Not checked yet.",
+   "notes": "A RISC OS desktop program: double-click !CyChess, then click its icon on the icon bar to open a game. Hold A and move the left stick to drag a piece. X (Menu) over the board opens the options: choose the side, 2D or 3D, and the computer's level. The manual says an ARM3 makes the animation smoother, so it runs on the A5000. It needs version 3.75 or later of the Shared C Library, which is in !System on the disc.",
    "sources": [
     {
-     "what": "The Archimedes Archive (title, year, publisher, kind of game)",
-     "url": "https://arcarc.nl/games.html"
-    },
-    {
-     "what": "JASPP game pages (memory, processor and RISC OS needed)",
-     "url": "https://forums.jaspp.org.uk/forum/viewforum.php?f=25"
+     "what": "Cyber Chess owner's manual (The Fourth Dimension, 1992): Conventions and One Page Summary",
+     "url": "https://arcarc.nl/archive/Games/C/Cyber%20Chess/Cyber%20Chess%20-%20Manual%20(1992)(Fourth%20Dimension).pdf"
     }
    ],
-   "status": "unverified"
+   "status": "from-manual"
   },
   {
    "id": "darts",
@@ -3259,6 +3349,10 @@
   {
    "id": "dune-ii",
    "title": "Dune II",
+   "aliases": [
+    "Dune II The Battle for Arrakis",
+    "Dune 2"
+   ],
    "year": 1995,
    "publisher": "Eclipse / Virgin",
    "input": {
@@ -3266,8 +3360,18 @@
     "mouse": true,
     "joystick": []
    },
-   "controls": [],
+   "controls": [
+    {
+     "action": "Choose units, buildings and orders",
+     "mouse": "Select"
+    },
+    {
+     "action": "Choose the monitor type (icon bar menu)",
+     "mouse": "Menu"
+    }
+   ],
    "machine": "a5000",
+   "install": true,
    "pad": {
     "mode": "keys",
     "mouse_stick": "left",
@@ -3290,18 +3394,18 @@
     "disc_apps": [],
     "dumps": []
    },
-   "notes": "Played with the mouse: the left stick moves the pointer, A and B are the left and right buttons. The layout is guessed from the kind of game. Needs more memory than the A3000 has, so it runs on the A5000 (4MB). Not checked yet.",
+   "notes": "Comes on 8 discs, and installing to the hard disc is highly recommended: run !INSTALL, drag the DUNE II icon into the hard disc folder and click INSTALL. Before playing, click X (the middle button, Menu) on the Dune II icon on the icon bar and choose the monitor type, then A (Select) on the icon to start. Played with the mouse: the left stick moves the pointer, A and B are the left and right buttons. Needs 4MB, so it runs on the A5000.",
    "sources": [
     {
-     "what": "The Archimedes Archive (title, year, publisher, kind of game)",
-     "url": "https://arcarc.nl/games.html"
+     "what": "Dune II installation guide (Eclipse, 1995)",
+     "url": "https://arcarc.nl/archive/Games/D/Dune%20II/Dune%20II%20-%20Installation%20Guide%20(1995)(7AS%20Eclipse%20Virgin).pdf"
     },
     {
-     "what": "JASPP game pages (memory, processor and RISC OS needed)",
+     "what": "JASPP game pages: needs 4MB",
      "url": "https://forums.jaspp.org.uk/forum/viewforum.php?f=25"
     }
    ],
-   "status": "unverified"
+   "status": "from-manual"
   },
   {
    "id": "e-type-extra-100-miles",
@@ -7800,6 +7904,102 @@
    "status": "unverified"
   },
   {
+   "id": "pandoras-box",
+   "title": "Pandora's Box",
+   "aliases": [
+    "Pandoras Box"
+   ],
+   "year": 1991,
+   "publisher": "The Fourth Dimension",
+   "input": {
+    "keyboard": true,
+    "mouse": false,
+    "joystick": []
+   },
+   "controls": [
+    {
+     "action": "Up left",
+     "key": "A"
+    },
+    {
+     "action": "Up right",
+     "key": "'"
+    },
+    {
+     "action": "Down right",
+     "key": "Z"
+    },
+    {
+     "action": "Down left",
+     "key": "/"
+    },
+    {
+     "action": "Jump",
+     "key": "Space"
+    },
+    {
+     "action": "Activate the item in hand (fire, use a key, drink a potion...)",
+     "key": "Right Alt"
+    },
+    {
+     "action": "Inventory: previous / next item",
+     "key": "Left"
+    },
+    {
+     "action": "Inventory: next item",
+     "key": "Right"
+    },
+    {
+     "action": "Pick up",
+     "key": "Up"
+    },
+    {
+     "action": "Drop",
+     "key": "Down"
+    },
+    {
+     "action": "Load old position",
+     "key": "F1"
+    },
+    {
+     "action": "Save position",
+     "key": "F2"
+    }
+   ],
+   "pad": {
+    "mode": "keys",
+    "mouse_stick": "none",
+    "dpleft": "A",
+    "dpup": "'",
+    "dpright": "Z",
+    "dpdown": "/",
+    "a": "Space",
+    "b": "Right Alt",
+    "righttrigger": "Right Alt",
+    "x": "Up",
+    "y": "Down",
+    "leftshoulder": "Left",
+    "rightshoulder": "Right",
+    "start": "Space"
+   },
+   "match": {
+    "disc_apps": [],
+    "dumps": []
+   },
+   "notes": "An isometric game with one key per diagonal. The pad turns them a quarter-turn so they suit a d-pad: left goes up-left, up goes up-right, right goes down-right, down goes down-left. A jumps, B (or RT) uses the item in hand, X picks up, Y drops, LB and RB step through the inventory. These are the default keys: they can be redefined with R on the high-score screen. Ctrl+F12 (end the game) is left off the pad.",
+   "sources": [
+    {
+     "what": "Pandora's Box player's manual (The Fourth Dimension, 1991): Game Controls",
+     "url": "https://arcarc.nl/archive/Games/P/Pandora's%20Box/Pandora's%20Box%20-%20Manual%20(1991)(Fourth%20Dimension).pdf"
+    },
+    {
+     "what": "Everygamegoing: Down cursor drops an item, F1 loads an old position",
+     "url": "https://www.everygamegoing.com"
+    }
+   ],
+   "status": "from-manual"
+  },
+  {
    "id": "paradroid-2000",
    "title": "Paradroid 2000",
    "aliases": [
@@ -9910,7 +10110,10 @@
   },
   {
    "id": "simon-the-sorcerer",
-   "title": "Simon The Sorcerer",
+   "title": "Simon the Sorcerer",
+   "aliases": [
+    "Simon the Sorceror"
+   ],
    "year": 1994,
    "publisher": "Gamesware",
    "input": {
@@ -9918,7 +10121,36 @@
     "mouse": true,
     "joystick": []
    },
-   "controls": [],
+   "controls": [
+    {
+     "action": "Walk to / use the verb on what's under the pointer",
+     "mouse": "Select"
+    },
+    {
+     "action": "Skip a scene or a line of speech",
+     "mouse": "Adjust"
+    },
+    {
+     "action": "Music on/off",
+     "key": "M"
+    },
+    {
+     "action": "Sound effects on/off",
+     "key": "S"
+    },
+    {
+     "action": "Faster text",
+     "key": "F1"
+    },
+    {
+     "action": "Normal text speed",
+     "key": "F2"
+    },
+    {
+     "action": "Slower text",
+     "key": "F3"
+    }
+   ],
    "pad": {
     "mode": "keys",
     "mouse_stick": "left",
@@ -9934,21 +10166,21 @@
     "righttrigger": "Mouse Select",
     "lefttrigger": "Mouse Adjust",
     "rightshoulder": "Mouse Select+Adjust",
-    "leftshoulder": "Space",
-    "start": "Return"
+    "leftshoulder": "none",
+    "start": "Mouse Adjust"
    },
    "match": {
     "disc_apps": [],
     "dumps": []
    },
-   "notes": "Played with the mouse: the left stick moves the pointer, A and B are the left and right buttons. The layout is guessed from the kind of game. Not checked yet.",
+   "notes": "Played with the mouse: the left stick moves the pointer, A clicks (pick a verb such as Walk to or Look at, then click on the scene), B or Start skips a scene. The keys for music, sound and text speed are listed but left off the pad. The manual in the archive is the PC one, so the keys may differ slightly on the Archimedes.",
    "sources": [
     {
-     "what": "The Archimedes Archive (title, year, publisher, kind of game)",
-     "url": "https://arcarc.nl/games.html"
+     "what": "Simon the Sorcerer manual (Adventure Soft/Gamesware, 1994): Using the mouse and keyboard, Starting to play",
+     "url": "https://arcarc.nl/archive/Games/S/Simon%20The%20Sorcerer/Simon%20the%20Sorceror%20-%20Manual%20(1994)(Gamesware).pdf"
     }
    ],
-   "status": "unverified"
+   "status": "from-reference"
   },
   {
    "id": "slappit",
@@ -10434,6 +10666,54 @@
     }
    ],
    "status": "unverified"
+  },
+  {
+   "id": "spy-snatcher",
+   "title": "Spy Snatcher",
+   "year": 1992,
+   "publisher": "Topologika",
+   "input": {
+    "keyboard": true,
+    "mouse": false,
+    "joystick": []
+   },
+   "controls": [
+    {
+     "action": "Type a command (such as GO NORTH, TAKE LAMP)",
+     "key": "Return"
+    },
+    {
+     "action": "Clear the title screens; continue past 'Insert database disc'",
+     "key": "Shift"
+    },
+    {
+     "action": "Save your position: type SAVE",
+     "key": "Return"
+    }
+   ],
+   "boot": {
+    "run": "!Adventure"
+   },
+   "pad": {
+    "mode": "keys",
+    "mouse_stick": "none",
+    "a": "Return",
+    "b": "Backspace",
+    "start": "Shift",
+    "y": "Shift"
+   },
+   "match": {
+    "disc_apps": [],
+    "dumps": []
+   },
+   "notes": "A text adventure: press Back (Select) for the on-screen keyboard to type commands, and A for Return. Start (Shift) clears the title screens. When the game asks to 'Insert database disc', ignore it and press Start. Type SAVE to save; don't use the names d, Name or Title for saves. B deletes a letter.",
+   "sources": [
+    {
+     "what": "Topologika: Archimedes Adventure Games, introduction (1992)",
+     "url": "https://arcarc.nl/archive/Games/S/Spy%20Snatcher/Spy%20Snatcher%20-%20Archimedes%20Adventure%20Games%20-%20Introduction%20(1992)(Topologika).pdf"
+    }
+   ],
+   "status": "from-manual"
   },
   {
    "id": "star-fighter-3000",

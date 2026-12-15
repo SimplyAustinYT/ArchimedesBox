@@ -175,7 +175,7 @@ using namespace AboxRo;
 /* ------------------------------------------------------------- title bar */
 
 AboxRoTitleBar::AboxRoTitleBar(wxWindow *parent, const wxString &title)
-	: wxWindow(parent, wxID_ANY), title(title)
+	: wxWindow(parent, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxFULL_REPAINT_ON_RESIZE), title(title)
 {
 	SetBackgroundStyle(wxBG_STYLE_PAINT);
 	Bind(wxEVT_PAINT, &AboxRoTitleBar::OnPaint, this);
@@ -288,7 +288,7 @@ void AboxRoTitleBar::OnDouble(wxMouseEvent &event)
 
 /* ----------------------------------------------------------- adjust size */
 
-AboxRoSizeIcon::AboxRoSizeIcon(wxWindow *parent) : wxWindow(parent, wxID_ANY)
+AboxRoSizeIcon::AboxRoSizeIcon(wxWindow *parent) : wxWindow(parent, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxFULL_REPAINT_ON_RESIZE)
 {
 	SetBackgroundStyle(wxBG_STYLE_PAINT);
 	SetCursor(wxCursor(wxCURSOR_SIZENWSE));
@@ -352,7 +352,7 @@ void AboxRoSizeIcon::OnMove(wxMouseEvent &event)
 /* --------------------------------------------------------------- buttons */
 
 AboxRoButton::AboxRoButton(wxWindow *parent, wxWindowID id, const wxString &label, bool is_default)
-	: wxControl(parent, id, wxDefaultPosition, wxDefaultSize, wxBORDER_NONE | wxWANTS_CHARS), is_default(is_default)
+	: wxControl(parent, id, wxDefaultPosition, wxDefaultSize, wxBORDER_NONE | wxWANTS_CHARS | wxFULL_REPAINT_ON_RESIZE), is_default(is_default)
 {
 	wxString clean = label;
 	clean.Replace("&", "");
@@ -438,7 +438,7 @@ void AboxRoButton::Click()
 /* --------------------------------------------------------- option icons */
 
 AboxRoCheck::AboxRoCheck(wxWindow *parent, const wxString &label)
-	: wxControl(parent, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxBORDER_NONE | wxWANTS_CHARS)
+	: wxControl(parent, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxBORDER_NONE | wxWANTS_CHARS | wxFULL_REPAINT_ON_RESIZE)
 {
 	SetLabel(label);
 	SetBackgroundStyle(wxBG_STYLE_PAINT);
@@ -513,7 +513,7 @@ void AboxRoCheck::Toggle()
 /* ------------------------------------------------------ pop-up menu field */
 
 AboxRoChoice::AboxRoChoice(wxWindow *parent, int min_chars)
-	: wxControl(parent, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxBORDER_NONE | wxWANTS_CHARS), min_chars(min_chars)
+	: wxControl(parent, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxBORDER_NONE | wxWANTS_CHARS | wxFULL_REPAINT_ON_RESIZE), min_chars(min_chars)
 {
 	SetBackgroundStyle(wxBG_STYLE_PAINT);
 	Bind(wxEVT_PAINT, &AboxRoChoice::OnPaint, this);
@@ -605,7 +605,7 @@ void AboxRoChoice::ShowMenu()
 /* ------------------------------------------------------------------ text */
 
 AboxRoLabel::AboxRoLabel(wxWindow *parent, const wxString &text, bool grey)
-	: wxWindow(parent, wxID_ANY), text(text), grey(grey)
+	: wxWindow(parent, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxFULL_REPAINT_ON_RESIZE), text(text), grey(grey)
 {
 	SetBackgroundStyle(wxBG_STYLE_PAINT);
 	Bind(wxEVT_PAINT, &AboxRoLabel::OnPaint, this);
@@ -665,7 +665,7 @@ void AboxRoLabel::OnPaint(wxPaintEvent &)
 /* ------------------------------------------------------------------ list */
 
 AboxRoList::AboxRoList(wxWindow *parent, std::function<wxString(size_t)> row_text)
-	: wxVListBox(parent, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxBORDER_SIMPLE | wxWANTS_CHARS), row_text(row_text)
+	: wxVListBox(parent, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxBORDER_SIMPLE | wxWANTS_CHARS | wxFULL_REPAINT_ON_RESIZE), row_text(row_text)
 {
 	SetBackgroundColour(white);
 	Bind(wxEVT_KEY_DOWN, &AboxRoList::OnKey, this);
@@ -705,7 +705,7 @@ void AboxRoList::OnKey(wxKeyEvent &event)
 
 long AboxRoStyle()
 {
-	return wxBORDER_NONE | wxCLIP_CHILDREN;
+	return wxBORDER_NONE | wxCLIP_CHILDREN | wxFULL_REPAINT_ON_RESIZE;
 }
 
 wxSizer *AboxRoFrame(wxWindow *dlg, const wxString &title, wxSizer *content, bool resizable)
@@ -723,6 +723,13 @@ wxSizer *AboxRoFrame(wxWindow *dlg, const wxString &title, wxSizer *content, boo
 		corner->Add(new AboxRoSizeIcon(dlg), 0);
 		outer->Add(corner, 0, wxEXPAND);
 	}
+	/*Windows only repaints the newly uncovered strip when a window grows
+	  (maximised, or dragged bigger), which leaves the old title bar and
+	  buttons drawn beside the new ones: redraw everything after a resize*/
+	dlg->Bind(wxEVT_SIZE, [dlg](wxSizeEvent &event) {
+		event.Skip();
+		dlg->CallAfter([dlg] { dlg->Refresh(true); });
+	});
 	/*the black outline RISC OS windows have*/
 	dlg->Bind(wxEVT_PAINT, [dlg](wxPaintEvent &) {
 		wxPaintDC dc(dlg);

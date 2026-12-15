@@ -10,7 +10,8 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 - Each game now starts on the right machine and joystick setting: 264 games in the database, 235 of them new from the Archimedes game catalogue (marked unverified: the machine and joystick come from JASPP, mouse layouts are guessed from the kind of game).
 - Joystick games that support the RTFM interface run on the standard A3000; games that only read the A3010's ports run on the A3010; 3D flight games and games that need 4MB run on the A5000.
 - Database entries can carry just settings: they keep the standard layout.
-- New researched layouts: Gods, Flashback, Chopper Force, Lotus Turbo Challenge 2, Saloon Cars.
+- New researched layouts: Gods, Flashback, Chopper Force, Lotus Turbo Challenge 2, Saloon Cars, Pandora's Box, Simon the Sorcerer, Dune II, Cyber Chess, Spy Snatcher; Alien Invasion from a player's report.
+- The library no longer draws its title bar and buttons twice when maximised on Windows.
 
 ### Shaders, a RISC OS library, simpler game list
 - Shaders: RetroArch slang presets (.slangp) run through librashader on
