@@ -6068,6 +6068,85 @@
    "status": "unverified"
   },
   {
+   "id": "frak",
+   "title": "Frak!",
+   "aliases": [
+    "Frak"
+   ],
+   "publisher": "R-Comp",
+   "input": {
+    "keyboard": true,
+    "mouse": false,
+    "joystick": []
+   },
+   "controls": [
+    {
+     "action": "Left",
+     "key": "Z"
+    },
+    {
+     "action": "Right",
+     "key": "X"
+    },
+    {
+     "action": "Up / jump",
+     "key": "'"
+    },
+    {
+     "action": "Down",
+     "key": "/"
+    },
+    {
+     "action": "Yo-yo (hold for further)",
+     "key": "Return"
+    },
+    {
+     "action": "Sound on",
+     "key": "S"
+    },
+    {
+     "action": "Sound off",
+     "key": "Q"
+    },
+    {
+     "action": "Pause",
+     "key": "Copy"
+    },
+    {
+     "action": "Resume",
+     "key": "Delete"
+    }
+   ],
+   "pad": {
+    "mode": "keys",
+    "dpup": "'",
+    "dpdown": "/",
+    "dpleft": "Z",
+    "dpright": "X",
+    "a": "'",
+    "b": "Return",
+    "x": "Return",
+    "start": "Copy",
+    "y": "Delete"
+   },
+   "match": {
+    "disc_apps": [],
+    "dumps": []
+   },
+   "notes": "Trogg the caveman. The BBC original uses Z, X, * (up/jump) and ? (down), Return for the yo-yo (hold it to throw further), Copy to pause and Delete to resume. The Archimedes keyboard has ' and / where * and ? were, so this layout uses them: d-pad moves, A jumps, B or X throws the yo-yo, Start pauses and Y resumes. Return starts the game. Not checked on the Archimedes version: tell us if the keys differ. Escape quits, so it isn't on a button.",
+   "sources": [
+    {
+     "what": "Frak! instructions (BBC/Electron)",
+     "url": "https://8bs.com/elecgame/frak.htm"
+    },
+    {
+     "what": "Centre for Computing History: Frak! (Archimedes, R-Comp)",
+     "url": "https://www.computinghistory.org.uk/det/21533/Frak!/"
+    }
+   ],
+   "status": "unverified"
+  },
+  {
    "id": "fruit-machine-alex-hopkins",
    "title": "Fruit Machine - Alex Hopkins",
    "year": 1989,
@@ -11129,6 +11208,86 @@
    "status": "unverified"
   },
   {
+   "id": "pipe-mania",
+   "title": "Pipe Mania",
+   "aliases": [
+    "PipeMania"
+   ],
+   "year": 1990,
+   "publisher": "Empire",
+   "input": {
+    "keyboard": true,
+    "mouse": true,
+    "joystick": []
+   },
+   "controls": [
+    {
+     "action": "Left",
+     "key": "Z"
+    },
+    {
+     "action": "Right",
+     "key": "X"
+    },
+    {
+     "action": "Up",
+     "key": "'"
+    },
+    {
+     "action": "Down",
+     "key": "/"
+    },
+    {
+     "action": "Place pipe",
+     "key": "Return"
+    },
+    {
+     "action": "Fast flooz",
+     "key": "Tab"
+    },
+    {
+     "action": "Pause",
+     "key": "P"
+    },
+    {
+     "action": "Sound on/off",
+     "key": "Copy"
+    },
+    {
+     "action": "Start (title screen)",
+     "key": "Space"
+    }
+   ],
+   "pad": {
+    "mode": "keys",
+    "dpup": "'",
+    "dpdown": "/",
+    "dpleft": "Z",
+    "dpright": "X",
+    "a": "Return",
+    "b": "Return",
+    "x": "Tab",
+    "y": "Copy",
+    "start": "P",
+    "rightshoulder": "Tab",
+    "leftshoulder": "Space"
+   },
+   "match": {
+    "disc_apps": [
+     "!PipeMania"
+    ],
+    "dumps": []
+   },
+   "notes": "Player 1's default keys from the game's own instructions: Z, X, ' and / move the cursor and Return places a pipe. Here the d-pad moves, A or B places, X (or RB) is Fast flooz (Tab), Y toggles sound (Copy), Start pauses (P). LB is Space, which starts from the title screen. Escape quits, so it isn't on a button.",
+   "sources": [
+    {
+     "what": "Archimedes PipeMania instructions (!Help)",
+     "url": "https://discmaster.textfiles.com/view/6360/DATAFILE_PDCD2.iso/demos/_pipedemo/!PipeDemo/!Help"
+    }
+   ],
+   "status": "from-manual"
+  },
+  {
    "id": "poizone",
    "title": "Poizone",
    "year": 1991,
@@ -11796,6 +11955,74 @@
     {
      "what": "The Archimedes Archive (title, year, publisher, kind of game)",
      "url": "https://arcarc.nl/games.html"
+    }
+   ],
+   "status": "unverified"
+  },
+  {
+   "id": "repton-3",
+   "title": "Repton 3",
+   "year": 1989,
+   "publisher": "Superior Software",
+   "input": {
+    "keyboard": true,
+    "mouse": false,
+    "joystick": []
+   },
+   "controls": [
+    {
+     "action": "Left",
+     "key": "Z"
+    },
+    {
+     "action": "Right",
+     "key": "X"
+    },
+    {
+     "action": "Up",
+     "key": "'"
+    },
+    {
+     "action": "Down",
+     "key": "/"
+    },
+    {
+     "action": "Map",
+     "key": "M"
+    },
+    {
+     "action": "Password",
+     "key": "P"
+    },
+    {
+     "action": "Load screens",
+     "key": "L"
+    },
+    {
+     "action": "Select (menus)",
+     "key": "Return"
+    }
+   ],
+   "pad": {
+    "mode": "keys",
+    "dpup": "'",
+    "dpdown": "/",
+    "dpleft": "Z",
+    "dpright": "X",
+    "a": "Return",
+    "b": "M",
+    "y": "P",
+    "x": "L"
+   },
+   "match": {
+    "disc_apps": [],
+    "dumps": []
+   },
+   "notes": "The BBC/Electron Repton 3 uses Z, X, * and ? to move, with M for the map, P for a password and L to load screens. On the Archimedes keyboard those two right-hand keys sit where ' and / are, so this layout uses Z, X, ' and /. Not checked on the Archimedes version: tell us if the keys differ. Escape (kill yourself) is left off the buttons.",
+   "sources": [
+    {
+     "what": "Repton 3 instructions (Electron/BBC)",
+     "url": "https://8bs.com/elecgame/repton_3.htm"
     }
    ],
    "status": "unverified"
@@ -15226,6 +15453,56 @@
     }
    ],
    "status": "unverified"
+  },
+  {
+   "id": "tower-of-babel",
+   "title": "Tower of Babel",
+   "year": 1991,
+   "publisher": "Cygnus",
+   "input": {
+    "keyboard": true,
+    "mouse": true,
+    "joystick": []
+   },
+   "controls": [
+    {
+     "action": "Point and click (program and steer the spiders)",
+     "mouse": "Move"
+    }
+   ],
+   "pad": {
+    "mode": "keys",
+    "mouse_stick": "left",
+    "mouse_style": "pointer",
+    "dpup": "Up",
+    "dpdown": "Down",
+    "dpleft": "Left",
+    "dpright": "Right",
+    "a": "Mouse Select",
+    "b": "Mouse Adjust",
+    "x": "Mouse Menu",
+    "righttrigger": "Mouse Select",
+    "lefttrigger": "Mouse Adjust",
+    "rightshoulder": "Mouse Menu",
+    "leftshoulder": "Return",
+    "start": "Space"
+   },
+   "match": {
+    "disc_apps": [],
+    "dumps": []
+   },
+   "notes": "A puzzle game played with the mouse: you program three robot spiders or steer them directly. The left stick moves the pointer, A or RT is Select, B or LT is Adjust, X or RB is Menu. The d-pad is the cursor keys, LB is Return and Start is Space.",
+   "sources": [
+    {
+     "what": "Centre for Computing History: Tower of Babel (Archimedes)",
+     "url": "https://www.computinghistory.org.uk/det/21470/Tower-of-Babel/"
+    },
+    {
+     "what": "Atarimania: Tower of Babel (mouse controlled)",
+     "url": "https://www.atarimania.com/game-atari-st-tower-of-babel_24746.html"
+    }
+   ],
+   "status": "from-reference"
   },
   {
    "id": "triomino",
