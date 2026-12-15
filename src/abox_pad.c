@@ -26,6 +26,7 @@
 #include <SDL.h>
 #include "abox.h"
 #include "abox_pad.h"
+#include "abox_shader.h"
 #include "arc.h"
 #include "config.h"
 #include "joystick.h"
@@ -437,7 +438,7 @@ static const char *const pad_short[ABOX_PAD_COUNT] = { "A", "B", "X", "Y", "Back
 
 /*The menu has three pages: the main one, controller settings (the
   technical options, kept out of the way), and the button guide.*/
-enum { MI_RESUME, MI_LAYOUT, MI_GUIDE, MI_DISC, MI_SCREEN, MI_FULLSCREEN, MI_MONITOR, MI_SMOOTH, MI_FASTLOAD,
+enum { MI_RESUME, MI_LAYOUT, MI_GUIDE, MI_DISC, MI_SCREEN, MI_FULLSCREEN, MI_MONITOR, MI_SMOOTH, MI_SHADER, MI_FASTLOAD,
        MI_PADSETTINGS, MI_KEYBOARD, MI_RESET, MI_QUIT,
        MI_BACK, MI_CONTROLLER, MI_MOUSE, MI_STICK, MI_STYLE, MI_NOTE,
        MI_LINE, /*guide lines: MI_LINE + n*/
@@ -598,6 +599,7 @@ static int page_items(int *ids)
 		ids[n++] = MI_FULLSCREEN;
 		ids[n++] = MI_MONITOR;
 		ids[n++] = MI_SMOOTH;
+		ids[n++] = MI_SHADER;
 		ids[n++] = MI_FASTLOAD;
 		ids[n++] = MI_PADSETTINGS;
 		ids[n++] = MI_KEYBOARD;
@@ -713,6 +715,15 @@ void abox_menu_label(int i, char *out, size_t size)
 			break;
 		}
 		case MI_SMOOTH:     snprintf(out, size, "Smoothing: < %s >", abox_settings.smoothing ? "On" : "Off"); break;
+		case MI_SHADER:
+		{
+			char name[ABOX_SHADER_NAME_MAX];
+			snprintf(name, sizeof(name), "%s", abox_settings.shader[0] ? abox_settings.shader : "None");
+			if (strlen(name) > 7 && !SDL_strcasecmp(name + strlen(name) - 7, ".slangp"))
+				name[strlen(name) - 7] = 0;
+			snprintf(out, size, "Shader: < %.24s >", name);
+			break;
+		}
 		case MI_FASTLOAD:   snprintf(out, size, "Fast loading: < %s >", abox_game_fast_mode == ABOX_FAST_OFF ? "Off"
 					 : abox_game_fast_mode == ABOX_FAST_STARTUP ? "Start-up only" : "Always"); break;
 		case MI_PADSETTINGS: snprintf(out, size, "Controller settings..."); break;
@@ -878,6 +889,29 @@ static void menu_change(int i, int dir)
 		if (fullscreen)
 			abox_fullscreen_request = ABOX_FS_MOVE;
 		break;
+		case MI_SHADER:
+		{
+			/*None, then each preset in the shaders folder*/
+			static char names[ABOX_MAX_SHADERS][ABOX_SHADER_NAME_MAX];
+			char folder[ABOX_PATH_MAX];
+			int count, cur = -1, c;
+			abox_shader_folder(folder, sizeof(folder));
+			count = abox_shader_list(folder, names, ABOX_MAX_SHADERS);
+			for (c = 0; c < count; c++)
+				if (!strcmp(names[c], abox_settings.shader))
+					cur = c;
+			cur += dir < 0 ? -1 : 1;
+			if (cur >= count)
+				cur = -1;
+			if (cur < -1)
+				cur = count - 1;
+			snprintf(abox_settings.shader, sizeof(abox_settings.shader), "%s", cur >= 0 ? names[cur] : "");
+			abox_settings_save(&abox_settings);
+			if (cur >= 0 && !abox_shader_available())
+				abox_toast("Shaders need librashader.dll in the program folder");
+			arc_renderer_reset();
+			break;
+		}
 		case MI_SMOOTH:
 		abox_settings.smoothing = !abox_settings.smoothing;
 		video_linear_filtering = abox_settings.smoothing;

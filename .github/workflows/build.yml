@@ -42,6 +42,29 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
+      # librashader runs the slang shaders. Built from its source at a fixed
+      # release (OpenGL only), with the C runtime built in so players don't
+      # need any Microsoft runtime installed. Cached: it only builds once.
+      - name: librashader (cached)
+        id: libra
+        uses: actions/cache@v4
+        with:
+          path: librashader-bin
+          key: librashader-v0.12.1-gl-win64-crtstatic-1
+
+      - name: Build librashader
+        if: steps.libra.outputs.cache-hit != 'true'
+        shell: pwsh
+        env:
+          RUSTFLAGS: -C target-feature=+crt-static
+        run: |
+          git clone --depth 1 --branch librashader-v0.12.1 https://github.com/SnowflakePowered/librashader lr
+          cd lr
+          cargo build -p librashader-capi --release --no-default-features --features runtime-opengl
+          New-Item -ItemType Directory -Force ../librashader-bin | Out-Null
+          Get-ChildItem target/release/*.dll
+          Copy-Item target/release/librashader_capi.dll ../librashader-bin/librashader.dll
+
       - uses: msys2/setup-msys2@v2
         with:
           msystem: UCRT64
@@ -89,7 +112,8 @@ jobs:
             done
           done
           ls dist/ArchimedesBox/*.dll
-          cp -r roms cmos configs hostfs ddnoise frontends gamedb dist/ArchimedesBox/
+          cp librashader-bin/librashader.dll dist/ArchimedesBox/
+          cp -r roms cmos configs hostfs ddnoise frontends gamedb shaders licenses dist/ArchimedesBox/
           cp README.md COPYING CHANGELOG.md dist/ArchimedesBox/
           cp -r docs assets dist/ArchimedesBox/
 

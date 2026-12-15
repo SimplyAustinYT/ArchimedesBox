@@ -19,6 +19,11 @@ int joystick_type = 0;
 joystick_t joystick_state[4];
 static int renderer_resets;
 void arc_renderer_reset(void) { renderer_resets++; }
+/*Shaders: the test has none installed*/
+#include "abox_shader.h"
+int abox_shader_available(void) { return 0; }
+void abox_shader_folder(char *out, size_t size) { snprintf(out, size, "test_tmp_shaders"); }
+int abox_shader_list(const char *folder, char names[][ABOX_SHADER_NAME_MAX], int max) { (void)folder; if (max < 1) return 0; snprintf(names[0], ABOX_SHADER_NAME_MAX, "PS2 CRT.slangp"); return 1; }
 int joystick_get_type(char *name) { (void)name; return 1; }
 void joystick_if_init(void) {}
 
@@ -182,6 +187,16 @@ int main(void)
 		char path[ABOX_PATH_MAX];
 		abox_user_path(path, sizeof(path), "settings.cfg");
 		CHECK(abox_file_exists(path)); /*menu changes are saved*/
+	}
+	/*Shader: None, then each preset; changing it rebuilds the renderer*/
+	{
+		int resets = renderer_resets;
+		abox_settings.shader[0] = 0;
+		CHECK(go_to("Shader"));
+		press(SDL_CONTROLLER_BUTTON_DPAD_RIGHT, 1); slice(); press(SDL_CONTROLLER_BUTTON_DPAD_RIGHT, 0); slice();
+		CHECK(!strcmp(abox_settings.shader, "PS2 CRT.slangp") && renderer_resets == resets + 1);
+		press(SDL_CONTROLLER_BUTTON_DPAD_RIGHT, 1); slice(); press(SDL_CONTROLLER_BUTTON_DPAD_RIGHT, 0); slice();
+		CHECK(abox_settings.shader[0] == 0);
 	}
 	/*Button guide: what each button does, with the game's own names*/
 	abox_layout_choice.jobs = 1;

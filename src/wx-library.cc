@@ -28,6 +28,7 @@
 extern "C"
 {
 	#include "abox.h"
+	#include "abox_shader.h"
 	#include "arc.h"
 	#include "romload.h"
 }
@@ -106,6 +107,8 @@ private:
 	wxStaticText *status;
 	wxCheckBox *fastload_check;
 	wxChoice *screen_choice;
+	wxChoice *shader_choice;
+	wxArrayString shader_files;
 	wxChoice *monitor_choice;
 	wxChoice *profile_choice;
 	wxCheckBox *fullscreen_check;
@@ -198,6 +201,30 @@ GameLibraryDialog::GameLibraryDialog(wxWindow *parent)
 	screen_choice->SetSelection(abox_settings.screen);
 	screen_choice->SetToolTip("Shape of the picture in fullscreen. 4:3 matches the monitors of the time.");
 	display->Add(screen_choice, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 16);
+	display->Add(new wxStaticText(this, wxID_ANY, "Shader:"), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 6);
+	shader_choice = new wxChoice(this, wxID_ANY);
+	shader_choice->Append("None (sharp pixels)");
+	shader_files.Add("");
+	{
+		static char names[ABOX_MAX_SHADERS][ABOX_SHADER_NAME_MAX];
+		char folder[ABOX_PATH_MAX];
+		abox_shader_folder(folder, sizeof(folder));
+		int count = abox_shader_list(folder, names, ABOX_MAX_SHADERS);
+		for (int c = 0; c < count; c++)
+		{
+			wxString label = wxString::FromUTF8(names[c]);
+			label = label.Left(label.length() - 7); /*without .slangp*/
+			shader_choice->Append(label);
+			shader_files.Add(wxString::FromUTF8(names[c]));
+		}
+	}
+	shader_choice->SetSelection(0);
+	for (size_t c = 1; c < shader_files.size(); c++)
+		if (shader_files[c] == wxString::FromUTF8(abox_settings.shader))
+			shader_choice->SetSelection((int)c);
+	shader_choice->SetToolTip("Screen effects such as a CRT look (RetroArch slang presets in the shaders folder). "
+				  "Needs OpenGL 3.3 graphics. Can also be changed in the in-game menu.");
+	display->Add(shader_choice, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 16);
 	display->Add(new wxStaticText(this, wxID_ANY, "Monitor:"), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 6);
 	monitor_choice = new wxChoice(this, wxID_ANY);
 	monitor_choice->Append("Automatic");
@@ -437,6 +464,9 @@ void GameLibraryDialog::SaveOptions()
 	abox_settings.autoboot = autoboot_check->GetValue() ? 1 : 0;
 	abox_settings.fast_load = fastload_check->GetValue() ? 1 : 0;
 	abox_settings.screen = screen_choice->GetSelection();
+	if (shader_choice->GetSelection() >= 0)
+		snprintf(abox_settings.shader, sizeof(abox_settings.shader), "%s",
+			 (const char *)shader_files[shader_choice->GetSelection()].utf8_str());
 	abox_settings.monitor = monitor_choice->GetSelection() - 1;
 	abox_settings_save(&abox_settings);
 }

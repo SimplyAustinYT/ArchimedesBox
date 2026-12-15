@@ -15,6 +15,8 @@
 #include "vidc.h"
 #include "video.h"
 #include "video_sdl2.h"
+#include "abox_shader.h"
+#include "abox_pad.h"
 
 static SDL_Texture *texture = NULL;
 static SDL_Renderer *renderer = NULL;
@@ -67,10 +69,19 @@ static int video_renderer_create(void *main_window)
 	screen_rect.w = screen_rect.h = 2048;
 
 	SDL_SetHint(SDL_HINT_RENDER_DRIVER, sdl_render_drivers[selected_video_renderer].sdl_id);
+	/*Archimedes' Box: shaders run on OpenGL*/
+	if (abox_settings.shader[0] && abox_shader_available())
+		SDL_SetHint(SDL_HINT_RENDER_DRIVER, "opengl");
 	SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, video_linear_filtering ? "1" : "0");
 
 	rpclog("create SDL renderer\n");
 	renderer = SDL_CreateRenderer((SDL_Window *)sdl_main_window, -1, SDL_RENDERER_ACCELERATED);
+	if (!renderer && abox_settings.shader[0])
+	{
+		/*No OpenGL: carry on without the shader*/
+		SDL_SetHint(SDL_HINT_RENDER_DRIVER, sdl_render_drivers[selected_video_renderer].sdl_id);
+		renderer = SDL_CreateRenderer((SDL_Window *)sdl_main_window, -1, SDL_RENDERER_ACCELERATED);
+	}
 
 	if (!renderer)
 	{
@@ -149,6 +160,7 @@ int video_renderer_init(void *main_window)
 
 int video_renderer_reinit(void *main_window)
 {
+	abox_shader_release();
 	if (texture)
 	{
 		SDL_DestroyTexture(texture);
@@ -164,6 +176,7 @@ int video_renderer_reinit(void *main_window)
 
 void video_renderer_close()
 {
+	abox_shader_release();
 	if (texture)
 	{
 		SDL_DestroyTexture(texture);
@@ -637,6 +650,37 @@ static int abox_overlay_visible(void)
 	       abox_overlay.menu_open || (abox_overlay.toast[0] && !SDL_TICKS_PASSED(SDL_GetTicks(), abox_overlay.toast_until));
 }
 
+/*Archimedes' Box: draw the picture through the chosen shader. Returns 0 if
+  it did, so the plain picture isn't drawn too. A shader that can't run is
+  explained once and then left alone until another one is chosen.*/
+static int abox_shader_present(const SDL_Rect *dest, int dblscan)
+{
+	static char failed[sizeof(abox_settings.shader)];
+	char path[ABOX_PATH_MAX + 128], folder[ABOX_PATH_MAX];
+	SDL_ScaleMode mode = SDL_ScaleModeNearest;
+	int ww, wh, r;
+
+	if (!strcmp(failed, abox_settings.shader) || texture_rect.w <= 0 || texture_rect.h <= 0)
+		return -1;
+	SDL_GetRendererOutputSize(renderer, &ww, &wh);
+	abox_shader_folder(folder, sizeof(folder));
+	snprintf(path, sizeof(path), "%s%c%s", folder, ABOX_SEP, abox_settings.shader);
+	SDL_GetTextureScaleMode(texture, &mode);
+	SDL_SetTextureScaleMode(texture, SDL_ScaleModeNearest);
+	r = abox_shader_draw(renderer, texture, &texture_rect, dblscan ? texture_rect.h * 2 : texture_rect.h,
+			     dest, ww, wh, path);
+	SDL_SetTextureScaleMode(texture, mode);
+	if (r)
+	{
+		char msg[300];
+		snprintf(failed, sizeof(failed), "%s", abox_settings.shader);
+		snprintf(msg, sizeof(msg), "Shader off: %s", abox_shader_error());
+		fprintf(stderr, "Archimedes' Box: %s\n", msg);
+		abox_toast_ms(msg, 6000);
+	}
+	return r;
+}
+
 /*Last frame's source area, for video_renderer_redraw()*/
 static int last_src_x, last_src_y, last_src_w, last_src_h, last_dblscan, have_last_frame;
 
@@ -680,8 +724,9 @@ void video_renderer_present(int src_x, int src_y, int src_w, int src_h, int dbls
 	SDL_RenderClear(renderer);
 /*rpclog("Present %i,%i %i,%i -> %i,%i %i,%i\n", texture_rect.x, texture_rect.y, texture_rect.w, texture_rect.h,
 						window_rect.x, window_rect.y, window_rect.w, window_rect.h);*/
-	/*Copy texture to backbuffer*/
-	SDL_RenderCopy(renderer, texture, &texture_rect, &window_rect);
+	/*Copy texture to backbuffer (through the shader, if one is chosen)*/
+	if (!abox_settings.shader[0] || abox_shader_present(&window_rect, dblscan))
+		SDL_RenderCopy(renderer, texture, &texture_rect, &window_rect);
 	if (abox_overlay_visible())
 		abox_draw_overlays();
 	/*Present backbuffer to window*/

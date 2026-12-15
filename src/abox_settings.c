@@ -224,6 +224,8 @@ int abox_settings_load(abox_settings_t *s)
 			s->monitor = atoi(value) - 1; /*1-based in the file; 0 = automatic*/
 		else if (!strcmp(name, "smoothing"))
 			s->smoothing = atoi(value) != 0;
+		else if (!strcmp(name, "shader") && strlen(value) < sizeof(s->shader) && !strpbrk(value, "/\\:"))
+			snprintf(s->shader, sizeof(s->shader), "%s", value);
 		else if (!strcmp(name, "update_gamedb"))
 			s->update_gamedb = atoi(value) != 0;
 		else if (!strcmp(name, "share_auto"))
@@ -257,6 +259,8 @@ int abox_settings_save(const abox_settings_t *s)
 	fprintf(f, "# monitor for fullscreen: 0 = automatic, 1 = first monitor, 2 = second...\n");
 	fprintf(f, "monitor = %d\n", s->monitor + 1);
 	fprintf(f, "smoothing = %d\n", s->smoothing);
+	fprintf(f, "# shader: a .slangp preset file in the shaders folder, or nothing for none\n");
+	fprintf(f, "shader = %s\n", s->shader);
 	fprintf(f, "# download reviewed, signed game database updates (only a plain file download)\n");
 	fprintf(f, "update_gamedb = %d\n", s->update_gamedb);
 	fprintf(f, "# share a game's controller layout when you save it (only the game name and buttons)\n");
