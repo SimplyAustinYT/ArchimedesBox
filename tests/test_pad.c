@@ -105,16 +105,16 @@ int main(void)
 	CHECK(abox_overlay.pads == 1);
 	CHECK(strstr(abox_overlay.toast, "connected") != NULL);
 
-	/*A = Space, d-pad = cursor keys, RT = mouse Select*/
+	/*A = Space, d-pad = Z X ' /, RT = mouse Select*/
 	press(SDL_CONTROLLER_BUTTON_A, 1); slice();
 	CHECK(key[SDL_SCANCODE_SPACE]);
 	press(SDL_CONTROLLER_BUTTON_A, 0); slice();
 	CHECK(!key[SDL_SCANCODE_SPACE]);
 	press(SDL_CONTROLLER_BUTTON_DPAD_LEFT, 1); slice();
-	CHECK(key[SDL_SCANCODE_LEFT]);
+	CHECK(key[SDL_SCANCODE_Z]);
 	press(SDL_CONTROLLER_BUTTON_DPAD_LEFT, 0); slice();
 	SDL_JoystickSetVirtualAxis(vjoy, SDL_CONTROLLER_AXIS_LEFTY, -30000); slice();
-	CHECK(key[SDL_SCANCODE_UP]); /*left stick works like the d-pad*/
+	CHECK(key[SDL_SCANCODE_APOSTROPHE]); /*left stick works like the d-pad*/
 	SDL_JoystickSetVirtualAxis(vjoy, SDL_CONTROLLER_AXIS_LEFTY, 0); slice();
 	SDL_JoystickSetVirtualAxis(vjoy, SDL_CONTROLLER_AXIS_TRIGGERRIGHT, 32767); slice();
 	CHECK(abox_pad_mouse_buttons() & 1);
@@ -368,10 +368,10 @@ int main(void)
 	SDL_JoystickSetVirtualAxis(vjoy, SDL_CONTROLLER_AXIS_LEFTX, -32767);
 	slices(10);
 	abox_pad_take_mouse(&dx, &dy);
-	CHECK(dx < -20 && !key[SDL_SCANCODE_LEFT]);
+	CHECK(dx < -20 && !key[SDL_SCANCODE_Z]);
 	SDL_JoystickSetVirtualAxis(vjoy, SDL_CONTROLLER_AXIS_LEFTX, 0);
 	SDL_JoystickSetVirtualAxis(vjoy, SDL_CONTROLLER_AXIS_RIGHTY, -30000); slice();
-	CHECK(key[SDL_SCANCODE_UP]);
+	CHECK(key[SDL_SCANCODE_APOSTROPHE]);
 	SDL_JoystickSetVirtualAxis(vjoy, SDL_CONTROLLER_AXIS_RIGHTY, 0); slice();
 	press(SDL_CONTROLLER_BUTTON_X, 1); press(SDL_CONTROLLER_BUTTON_Y, 1); slice();
 	CHECK(key[SDL_SCANCODE_LSHIFT] && key[SDL_SCANCODE_END]);
