@@ -12,6 +12,8 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 - Database entries can carry just settings: they keep the standard layout.
 - New researched layouts: Gods, Flashback, Chopper Force, Lotus Turbo Challenge 2, Saloon Cars, Pandora's Box, Simon the Sorcerer, Dune II, Cyber Chess, Spy Snatcher; Alien Invasion from a player's report.
 - The library no longer draws its title bar and buttons twice when maximised on Windows.
+- Shaders get the game's real number of lines: 256-line modes were handed over doubled, so CRT shaders such as the PS2 CRT preset took them for high-resolution pictures and turned their scanlines off.
+- 3D Tanks runs on the A310 (tested); the Krisalis JoyMod games are confirmed to work with the RTFM joystick (James Pond).
 
 ### Shaders, a RISC OS library, simpler game list
 - Shaders: RetroArch slang presets (.slangp) run through librashader on

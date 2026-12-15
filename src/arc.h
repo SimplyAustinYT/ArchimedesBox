@@ -175,6 +175,7 @@ extern int offsetx,offsety;
 extern int fullscreen;
 extern int fullborders,noborders;
 extern int dblscan;
+extern int vidc_lines_doubled;
 extern int stereoimages[8];
 extern int flyback;
 

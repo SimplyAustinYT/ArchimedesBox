@@ -667,7 +667,15 @@ static int abox_shader_present(const SDL_Rect *dest, int dblscan)
 	snprintf(path, sizeof(path), "%s%c%s", folder, ABOX_SEP, abox_settings.shader);
 	SDL_GetTextureScaleMode(texture, &mode);
 	SDL_SetTextureScaleMode(texture, SDL_ScaleModeNearest);
-	r = abox_shader_draw(renderer, texture, &texture_rect, dblscan ? texture_rect.h * 2 : texture_rect.h,
+	/*Give the shader the picture's real lines. A 256-line game mode reaches
+	  here either as 256 lines to be stretched (dblscan) or with every line
+	  drawn twice in software (vidc_lines_doubled). Handing a CRT shader the
+	  doubled 512 makes it treat the picture as high resolution or
+	  interlaced, and it switches its scanlines off (crt-guest-advanced does
+	  above 375 lines). Taking every other row undoes the doubling.*/
+	(void)dblscan;
+	r = abox_shader_draw(renderer, texture, &texture_rect,
+			     vidc_lines_doubled ? texture_rect.h / 2 : texture_rect.h,
 			     dest, ww, wh, path);
 	SDL_SetTextureScaleMode(texture, mode);
 	if (r)

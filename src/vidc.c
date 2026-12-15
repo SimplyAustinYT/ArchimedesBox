@@ -62,6 +62,9 @@ int offsetx = 0, offsety = 0;
 int fullscreen;
 int fullborders,noborders;
 int dblscan;
+/*Archimedes' Box: the last frame had each line drawn twice in software
+  (a low scan-rate mode with hardware doubling off), for the shader*/
+int vidc_lines_doubled;
 
 
 void clear(BITMAP *b)
@@ -618,6 +621,8 @@ static void vidc_poll(void *__p)
 	int l = vidc.line;
 	int xoffset,xoffset2;
 	int do_double_scan = (!vidc.scanrate && !dblscan);
+
+	vidc_lines_doubled = do_double_scan && !vidc.interlace_enable; /*interlaced pictures really have the extra lines*/
 
 	if (do_double_scan)
 		l <<= 1;

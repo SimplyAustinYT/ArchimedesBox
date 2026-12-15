@@ -92,6 +92,70 @@
    "status": "unverified"
   },
   {
+   "id": "3d-tanks",
+   "title": "3D Tanks",
+   "aliases": [
+    "3-D Tanks"
+   ],
+   "year": 1989,
+   "publisher": "Stuart Cupit and Simon Cruse",
+   "input": {
+    "keyboard": true,
+    "mouse": false,
+    "joystick": []
+   },
+   "controls": [
+    {
+     "action": "Forward",
+     "key": "'"
+    },
+    {
+     "action": "Backward",
+     "key": "/"
+    },
+    {
+     "action": "Turn left",
+     "key": "Z"
+    },
+    {
+     "action": "Turn right",
+     "key": "X"
+    },
+    {
+     "action": "Fire",
+     "key": "Return"
+    }
+   ],
+   "machine": "a310-arthur",
+   "pad": {
+    "mode": "keys",
+    "mouse_stick": "none",
+    "dpup": "'",
+    "dpdown": "/",
+    "dpleft": "Z",
+    "dpright": "X",
+    "a": "Return",
+    "righttrigger": "Return",
+    "start": "Return"
+   },
+   "match": {
+    "disc_apps": [],
+    "dumps": []
+   },
+   "notes": "The d-pad or left stick drives (up forward, down backward, left and right turn), A, RT or Start fires. Runs best on the Archimedes 310 with Arthur: it was slow on the other machines.",
+   "sources": [
+    {
+     "what": "Player report: the controls, and the A310 runs it best",
+     "url": ""
+    },
+    {
+     "what": "The Archimedes Archive (title, year, authors)",
+     "url": "https://arcarc.nl/games.html"
+    }
+   ],
+   "status": "tested"
+  },
+  {
    "id": "air-supremacy",
    "title": "Air Supremacy",
    "aliases": [],
@@ -640,7 +704,7 @@
     "disc_apps": [],
     "dumps": []
    },
-   "notes": "Played with the RTFM joystick interface (the d-pad or left stick moves, A or RT fires, B is a second fire button). This game reads the Krisalis JoyMod/RTFM module, which should work with the RTFM interface: not tested yet. Not checked yet.",
+   "notes": "Played with the RTFM joystick interface (the d-pad or left stick moves, A or RT fires, B is a second fire button). This game reads the Krisalis JoyMod/RTFM module, which works with the RTFM interface (confirmed with James Pond). Not checked yet.",
    "sources": [
     {
      "what": "The Archimedes Archive (title, year, publisher, kind of game)",
@@ -3945,7 +4009,7 @@
     "disc_apps": [],
     "dumps": []
    },
-   "notes": "Played with the RTFM joystick interface (the d-pad or left stick moves, A or RT fires, B is a second fire button). This game reads the Krisalis JoyMod/RTFM module, which should work with the RTFM interface: not tested yet. Not checked yet.",
+   "notes": "Played with the RTFM joystick interface (the d-pad or left stick moves, A or RT fires, B is a second fire button). This game reads the Krisalis JoyMod/RTFM module, which works with the RTFM interface (confirmed with James Pond). Not checked yet.",
    "sources": [
     {
      "what": "The Archimedes Archive (title, year, publisher, kind of game)",
@@ -4096,7 +4160,7 @@
     "disc_apps": [],
     "dumps": []
    },
-   "notes": "Played with the RTFM joystick interface (the d-pad or left stick moves, A or RT fires, B is a second fire button). To switch the joystick on in the game: press F1 before starting a game. This game reads the Krisalis JoyMod/RTFM module, which should work with the RTFM interface: not tested yet. Not checked yet.",
+   "notes": "Played with the RTFM joystick interface (the d-pad or left stick moves, A or RT fires, B is a second fire button). To switch the joystick on in the game: press F1 before starting a game. This game reads the Krisalis JoyMod/RTFM module, which works with the RTFM interface (confirmed with James Pond). Not checked yet.",
    "sources": [
     {
      "what": "The Archimedes Archive (title, year, publisher, kind of game)",
@@ -4878,7 +4942,7 @@
     "disc_apps": [],
     "dumps": []
    },
-   "notes": "Played with the RTFM joystick interface (the d-pad or left stick moves, A or RT fires, B is a second fire button). This game reads the Krisalis JoyMod/RTFM module, which should work with the RTFM interface: not tested yet. Not checked yet.",
+   "notes": "Played with the RTFM joystick interface (the d-pad or left stick moves, A or RT fires, B is a second fire button). This game reads the Krisalis JoyMod/RTFM module, which works with the RTFM interface (confirmed with James Pond). Not checked yet.",
    "sources": [
     {
      "what": "The Archimedes Archive (title, year, publisher, kind of game)",
@@ -5325,7 +5389,7 @@
     "disc_apps": [],
     "dumps": []
    },
-   "notes": "Played with the RTFM joystick interface (the d-pad or left stick moves, A or RT fires, B is a second fire button). This game reads the Krisalis JoyMod/RTFM module, which should work with the RTFM interface: not tested yet. Not checked yet.",
+   "notes": "Played with the RTFM joystick interface (the d-pad or left stick moves, A or RT fires, B is a second fire button). This game reads the Krisalis JoyMod/RTFM module, which works with the RTFM interface (confirmed with James Pond). Not checked yet.",
    "sources": [
     {
      "what": "The Archimedes Archive (title, year, publisher, kind of game)",
@@ -5435,7 +5499,7 @@
     "disc_apps": [],
     "dumps": []
    },
-   "notes": "Played with the RTFM joystick interface (the d-pad or left stick moves, A or RT fires, B is a second fire button). This game reads the Krisalis JoyMod/RTFM module, which should work with the RTFM interface: not tested yet. Not checked yet.",
+   "notes": "Played with the RTFM joystick interface: the d-pad or left stick moves, A or RT fires. Tested: the controls work.",
    "sources": [
     {
      "what": "The Archimedes Archive (title, year, publisher, kind of game)",
@@ -5448,9 +5512,13 @@
     {
      "what": "JASPP: Joystick Support (the interfaces each game reads)",
      "url": "https://forums.jaspp.org.uk/forum/viewtopic.php?t=399"
+    },
+    {
+     "what": "Player report: works with the RTFM interface",
+     "url": ""
     }
    ],
-   "status": "unverified"
+   "status": "tested"
   },
   {
    "id": "k-v",
@@ -6331,7 +6399,7 @@
     "disc_apps": [],
     "dumps": []
    },
-   "notes": "Played with the RTFM joystick interface (the d-pad or left stick moves, A or RT fires, B is a second fire button). To switch the joystick on in the game: in a level press CTRL-D, then M. This game reads the Krisalis JoyMod/RTFM module, which should work with the RTFM interface: not tested yet. Not checked yet.",
+   "notes": "Played with the RTFM joystick interface (the d-pad or left stick moves, A or RT fires, B is a second fire button). To switch the joystick on in the game: in a level press CTRL-D, then M. This game reads the Krisalis JoyMod/RTFM module, which works with the RTFM interface (confirmed with James Pond). Not checked yet.",
    "sources": [
     {
      "what": "The Archimedes Archive (title, year, publisher, kind of game)",
@@ -6574,7 +6642,7 @@
     "disc_apps": [],
     "dumps": []
    },
-   "notes": "Played with the RTFM joystick interface (the d-pad or left stick moves, A or RT fires, B is a second fire button). To switch the joystick on in the game: click ? and switch player 1 to Serial Port or RTFM. This game reads the Krisalis JoyMod/RTFM module, which should work with the RTFM interface: not tested yet. Not checked yet.",
+   "notes": "Played with the RTFM joystick interface (the d-pad or left stick moves, A or RT fires, B is a second fire button). To switch the joystick on in the game: click ? and switch player 1 to Serial Port or RTFM. This game reads the Krisalis JoyMod/RTFM module, which works with the RTFM interface (confirmed with James Pond). Not checked yet.",
    "sources": [
     {
      "what": "The Archimedes Archive (title, year, publisher, kind of game)",
@@ -6630,7 +6698,7 @@
     "disc_apps": [],
     "dumps": []
    },
-   "notes": "Played with the RTFM joystick interface (the d-pad or left stick moves, A or RT fires, B is a second fire button). To switch the joystick on in the game: Disk Options, football with ?, DEFINE KEYS FOR JOYSTICK, M to enable. This game reads the Krisalis JoyMod/RTFM module, which should work with the RTFM interface: not tested yet. Not checked yet.",
+   "notes": "Played with the RTFM joystick interface (the d-pad or left stick moves, A or RT fires, B is a second fire button). To switch the joystick on in the game: Disk Options, football with ?, DEFINE KEYS FOR JOYSTICK, M to enable. This game reads the Krisalis JoyMod/RTFM module, which works with the RTFM interface (confirmed with James Pond). Not checked yet.",
    "sources": [
     {
      "what": "The Archimedes Archive (title, year, publisher, kind of game)",
@@ -7283,7 +7351,7 @@
     "disc_apps": [],
     "dumps": []
    },
-   "notes": "Played with the RTFM joystick interface (the d-pad or left stick moves, A or RT fires, B is a second fire button). This game reads the Krisalis JoyMod/RTFM module, which should work with the RTFM interface: not tested yet. Not checked yet.",
+   "notes": "Played with the RTFM joystick interface (the d-pad or left stick moves, A or RT fires, B is a second fire button). This game reads the Krisalis JoyMod/RTFM module, which works with the RTFM interface (confirmed with James Pond). Not checked yet.",
    "sources": [
     {
      "what": "The Archimedes Archive (title, year, publisher, kind of game)",
@@ -9093,7 +9161,7 @@
     "disc_apps": [],
     "dumps": []
    },
-   "notes": "Played with the RTFM joystick interface (the d-pad or left stick moves, A or RT fires, B is a second fire button). To switch the joystick on in the game: F1 on title screen to choose control method, F1 again for Joystick. This game reads the Krisalis JoyMod/RTFM module, which should work with the RTFM interface: not tested yet. Not checked yet.",
+   "notes": "Played with the RTFM joystick interface (the d-pad or left stick moves, A or RT fires, B is a second fire button). To switch the joystick on in the game: F1 on title screen to choose control method, F1 again for Joystick. This game reads the Krisalis JoyMod/RTFM module, which works with the RTFM interface (confirmed with James Pond). Not checked yet.",
    "sources": [
     {
      "what": "The Archimedes Archive (title, year, publisher, kind of game)",
@@ -9542,7 +9610,7 @@
     "disc_apps": [],
     "dumps": []
    },
-   "notes": "Played with the RTFM joystick interface (the d-pad or left stick moves, A or RT fires, B is a second fire button). This game reads the Krisalis JoyMod/RTFM module, which should work with the RTFM interface: not tested yet. Not checked yet.",
+   "notes": "Played with the RTFM joystick interface (the d-pad or left stick moves, A or RT fires, B is a second fire button). This game reads the Krisalis JoyMod/RTFM module, which works with the RTFM interface (confirmed with James Pond). Not checked yet.",
    "sources": [
     {
      "what": "JASPP: Joystick Support (the interfaces each game reads)",
