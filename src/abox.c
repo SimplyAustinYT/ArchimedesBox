@@ -42,6 +42,7 @@ static const abox_profile_t profiles[] =
 	{"a3000",      "A3000 - ARM2, 2MB, RISC OS 3.11",                   "a3000",  0, 1, 1, 2048, "riscos311", 0, 0, "multisync", ""},
 	{"a3010",      "A3010 - ARM250, 2MB, RISC OS 3.11, joystick port",  "a3010",  1, 2, 1, 2048, "riscos311", 1, 0, "multisync", "a3010"},
 	{"a5000",      "A5000 - ARM3 25MHz, 4MB, RISC OS 3.11",             "a5000",  3, 2, 0, 4096, "riscos311", 1, 0, "multisync", ""},
+	{"a5000-8mb",  "A5000 - ARM3 25MHz, 8MB, RISC OS 3.11 (big games)", "a5000",  3, 2, 0, 8192, "riscos311", 1, 0, "multisync", ""},
 	{"a3000-ro2",  "A3000 - ARM2, 1MB, RISC OS 2",                      "a3000",  0, 1, 1, 1024, "riscos200", 0, 0, "multisync", ""},
 	{"a310-arthur","Archimedes 310 - ARM2, 1MB, Arthur 1.20",           "a310",   0, 0, 1, 1024, "arthur120", 0, 0, "multisync", ""},
 };

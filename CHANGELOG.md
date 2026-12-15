@@ -4,6 +4,7 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 `changes.txt` and the git log.
 
 ## [Unreleased] - 0.2.0-dev
+- New machine: an A5000 with 8MB, for games that need more memory than 4MB leaves free (such as Chequered Past).
 - Games packed with CFS (Moria, Guile) no longer stop with "Cfs has no temp directory": every desktop start now has a scratch folder.
 - Games that only put an icon on the icon bar (Gorm, Ixion, Car Wars, Wavelength) now start by themselves: Archimedes' Box clicks the new icon for you. A game's database entry can turn this off.
 - Before starting a game, every application on its disc is booted the way the desktop does when a disc is opened (!System, !Scrap, a game's second part), so games needing "System resources" find them.

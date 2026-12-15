@@ -212,7 +212,7 @@
      "key": "Return"
     }
    ],
-   "machine": "a310-arthur",
+   "machine": "a3010",
    "pad": {
     "mode": "keys",
     "mouse_stick": "none",
@@ -228,7 +228,7 @@
     "disc_apps": [],
     "dumps": []
    },
-   "notes": "The d-pad or left stick drives (up forward, down backward, left and right turn), A, RT or Start fires. Runs best on the Archimedes 310 with Arthur: it was slow on the other machines.",
+   "notes": "The d-pad or left stick drives (up forward, down backward, left and right turn), A, RT or Start fires. Runs on the A3010.",
    "sources": [
     {
      "what": "Player report: the controls, and the A310 runs it best",
@@ -237,6 +237,10 @@
     {
      "what": "The Archimedes Archive (title, year, authors)",
      "url": "https://arcarc.nl/games.html"
+    },
+    {
+     "what": "Player report: runs best on the A3010",
+     "url": ""
     }
    ],
    "status": "tested"
@@ -366,7 +370,8 @@
     "b": "Mouse Adjust",
     "x": "Mouse Menu",
     "rightshoulder": "Mouse Adjust",
-    "start": "Return"
+    "start": "Return",
+    "mouse_speed": 10
    },
    "match": {
     "disc_apps": [],
@@ -377,9 +382,136 @@
     {
      "what": "LaunchBox Games Database: mouse controls (left button forward, right button shoot, middle reverse/stop, mouse turns and climbs)",
      "url": "https://gamesdb.launchbox-app.com/games/details/41408-air-supremacy"
+    },
+    {
+     "what": "Player report: A3010, mouse speed 10",
+     "url": ""
+    }
+   ],
+   "status": "from-reference",
+   "machine": "a3010"
+  },
+  {
+   "id": "aleph-one-pc-software",
+   "title": "Aleph One PC Software",
+   "publisher": "Aleph One",
+   "machine": "a5000",
+   "input": {
+    "keyboard": true,
+    "mouse": true,
+    "joystick": []
+   },
+   "controls": [
+    {
+     "action": "Point and click on the desktop",
+     "mouse": "Move"
+    }
+   ],
+   "pad": {
+    "mode": "keys",
+    "mouse_stick": "left",
+    "mouse_style": "pointer",
+    "dpup": "Up",
+    "dpdown": "Down",
+    "dpleft": "Left",
+    "dpright": "Right",
+    "a": "Mouse Select",
+    "b": "Mouse Adjust",
+    "x": "Mouse Menu",
+    "y": "Mouse Select+Adjust",
+    "righttrigger": "Mouse Select",
+    "lefttrigger": "Mouse Adjust",
+    "rightshoulder": "Mouse Menu",
+    "leftshoulder": "Return",
+    "start": "Space",
+    "rightstick": "Escape"
+   },
+   "match": {
+    "disc_apps": [],
+    "dumps": []
+   },
+   "notes": "Desktop software for Aleph One's 386/486 PC card, a hardware expansion card for the Archimedes. The emulator doesn't emulate that card, so the PC side is unlikely to start; it's set to the A5000 to give it the best chance. The left stick moves the pointer. A is Select, B is Adjust, X or RB is Menu, Y presses Select and Adjust together. The d-pad is the cursor keys, LB is Return, Start is Space and R3 is Escape. Press Back for the on-screen keyboard.",
+   "sources": [
+    {
+     "what": "Player report: Aleph One PC Software v1.00, a desktop program",
+     "url": ""
     }
    ],
    "status": "from-reference"
+  },
+  {
+   "id": "alerion",
+   "title": "Alerion",
+   "year": 1994,
+   "publisher": "Archimedes World",
+   "input": {
+    "keyboard": true,
+    "mouse": true,
+    "joystick": []
+   },
+   "controls": [
+    {
+     "action": "Left / right",
+     "key": "Z / X"
+    },
+    {
+     "action": "Up / down",
+     "key": "' / /"
+    },
+    {
+     "action": "Fire / select",
+     "key": "Return"
+    },
+    {
+     "action": "Space",
+     "key": "Space"
+    },
+    {
+     "action": "Alt",
+     "key": "Alt"
+    }
+   ],
+   "pad": {
+    "mode": "keys",
+    "mouse_stick": "right",
+    "dpup": "'",
+    "dpdown": "/",
+    "dpleft": "Z",
+    "dpright": "X",
+    "a": "Return",
+    "b": "Alt",
+    "x": "Space",
+    "y": "Alt",
+    "start": "Return",
+    "rightstick": "Mouse Menu",
+    "leftshoulder": "Z",
+    "rightshoulder": "X",
+    "lefttrigger": "Mouse Adjust",
+    "righttrigger": "Mouse Select"
+   },
+   "match": {
+    "disc_apps": [
+     "!Alerion"
+    ],
+    "dumps": [
+     {
+      "name": "Alerion (1994)(Archimedes World).adf",
+      "format": "adf",
+      "size": 819200,
+      "crc32": "65e7bac5",
+      "sha1": "3303889188d1920fc3c2ee29395015143c26a490",
+      "source": "The Archimedes Archive"
+     }
+    ]
+   },
+   "notes": "The d-pad moves (Z, X, ' and /). A or Start is Return, X is Space, B or Y is Alt. LB and RB also go left and right. The right stick moves the mouse, RT and LT are the left and right mouse buttons, R3 is the middle button.",
+   "sources": [
+    {
+     "what": "Player's own tested layout",
+     "url": ""
+    }
+   ],
+   "status": "tested"
   },
   {
    "id": "alien-invasion",
@@ -521,6 +653,56 @@
     }
    ],
    "status": "from-reference"
+  },
+  {
+   "id": "all-in-boxing",
+   "title": "All In Boxing",
+   "year": 1989,
+   "publisher": "Alien Images (Mark Dixon)",
+   "input": {
+    "keyboard": true,
+    "mouse": false,
+    "joystick": []
+   },
+   "controls": [
+    {
+     "action": "Fight keys found in the game's code (exact moves not yet known)",
+     "key": "Z, X, . (full stop), /, Right Shift"
+    },
+    {
+     "action": "Other keys the game checks (menus, start, pause)",
+     "key": "Space, P, O, Q, 1, Left Shift, Ctrl"
+    }
+   ],
+   "pad": {
+    "mode": "keys",
+    "mouse_stick": "none",
+    "dpleft": "Z",
+    "dpright": "X",
+    "a": ".",
+    "b": "/",
+    "x": "Right Shift",
+    "y": "Shift",
+    "start": "Space",
+    "leftshoulder": "1",
+    "rightshoulder": "Ctrl",
+    "lefttrigger": "O",
+    "righttrigger": "P"
+   },
+   "match": {
+    "disc_apps": [
+     "!Boxing"
+    ],
+    "dumps": []
+   },
+   "notes": "No manual or key list could be found, so these keys were read from the game's own code: it checks Z, X, full stop, slash and Right Shift together (the fighting keys), and Space, P, O, Q, 1, Left Shift and Ctrl elsewhere. D-pad left and right are Z and X, A is full stop, B is slash, X is Right Shift, Y is Left Shift, Start is Space, LB is 1, RB is Ctrl, LT is O and RT is P. Q is left off the pad in case it quits. Which key does which move hasn't been checked yet.",
+   "sources": [
+    {
+     "what": "Keyboard checks decoded from the game's code (!Boxing.!BOXING, The Archimedes Archive copy)",
+     "url": "https://arcarc.nl/archive/Games/A/All%20In%20Boxing/"
+    }
+   ],
+   "status": "unverified"
   },
   {
    "id": "alone-in-the-dark-demo",
@@ -759,6 +941,60 @@
     {
      "what": "JASPP: Joystick Support (the interfaces each game reads)",
      "url": "https://forums.jaspp.org.uk/forum/viewtopic.php?t=399"
+    }
+   ],
+   "status": "unverified"
+  },
+  {
+   "id": "archimedes-moria",
+   "title": "Moria",
+   "publisher": "",
+   "input": {
+    "keyboard": true,
+    "mouse": false,
+    "joystick": []
+   },
+   "controls": [
+    {
+     "action": "Move (original Moria keys: numbers 1-9 as on the keypad)",
+     "key": "Keypad 1-9"
+    },
+    {
+     "action": "Commands are single letters; ? lists them",
+     "key": "?"
+    },
+    {
+     "action": "Confirm",
+     "key": "Return"
+    },
+    {
+     "action": "Back out",
+     "key": "Escape"
+    }
+   ],
+   "pad": {
+    "mode": "keys",
+    "mouse_stick": "right",
+    "dpup": "Keypad 8",
+    "dpdown": "Keypad 2",
+    "dpleft": "Keypad 4",
+    "dpright": "Keypad 6",
+    "a": "Return",
+    "b": "Escape",
+    "y": "Space",
+    "start": "Return"
+   },
+   "match": {
+    "disc_apps": [
+     "!AMoriaCFS"
+    ],
+    "dumps": []
+   },
+   "notes": "The dungeon game Moria, packed with CFS. The d-pad walks (keypad 8, 2, 4 and 6), A is Return, B is Escape, Y is Space. Most commands are letters: press Back for the on-screen keyboard and type ? for the list.",
+   "sources": [
+    {
+     "what": "Player report: AMoria (CFS-packed) on the archive",
+     "url": ""
     }
    ],
    "status": "unverified"
@@ -2415,6 +2651,73 @@
    "status": "unverified"
   },
   {
+   "id": "castle-black-heart",
+   "title": "Castle Black Heart",
+   "year": 1991,
+   "publisher": "James Watson",
+   "input": {
+    "keyboard": true,
+    "mouse": true,
+    "joystick": []
+   },
+   "match": {
+    "disc_apps": [],
+    "dumps": []
+   },
+   "sources": [
+    {
+     "what": "Player's own tested layout",
+     "url": ""
+    }
+   ],
+   "controls": [
+    {
+     "action": "Left / right",
+     "key": "Z / X"
+    },
+    {
+     "action": "Up / down",
+     "key": "' / /"
+    },
+    {
+     "action": "Return",
+     "key": "Return"
+    },
+    {
+     "action": "Ctrl",
+     "key": "Ctrl"
+    },
+    {
+     "action": "Shift",
+     "key": "Shift"
+    },
+    {
+     "action": "Space",
+     "key": "Space"
+    }
+   ],
+   "pad": {
+    "mode": "keys",
+    "mouse_stick": "right",
+    "dpup": "'",
+    "dpdown": "/",
+    "dpleft": "Z",
+    "dpright": "X",
+    "a": "Return",
+    "b": "Return",
+    "x": "Ctrl",
+    "y": "Shift",
+    "start": "Space",
+    "rightstick": "Mouse Menu",
+    "leftshoulder": "Z",
+    "rightshoulder": "X",
+    "lefttrigger": "Mouse Adjust",
+    "righttrigger": "Mouse Select"
+   },
+   "notes": "The d-pad moves (Z, X, ' and /). A or B is Return, X is Ctrl, Y is Shift, Start is Space. LB and RB also go left and right. The right stick moves the mouse, RT and LT are the left and right mouse buttons, R3 is the middle button.",
+   "status": "tested"
+  },
+  {
    "id": "cataclysm",
    "title": "Cataclysm",
    "year": 1991,
@@ -2504,16 +2807,20 @@
     "joystick": []
    },
    "controls": [],
-   "machine": "a5000",
+   "machine": "a5000-8mb",
    "pad": {},
    "match": {
     "disc_apps": [],
     "dumps": []
    },
-   "notes": "A demoscene music demo (June 2023): it plays by itself with no controls. Needs the A5000.",
+   "notes": "A demoscene music demo (June 2023): it plays by itself with no controls. Needs the A5000. Needs 3400K free, more than a 4MB machine leaves, so it runs on the 8MB A5000.",
    "sources": [
     {
      "what": "Player report: a music demo with no controls that needs an A5000",
+     "url": ""
+    },
+    {
+     "what": "Player report: 'Application needs at least 3400K to start up' on the 4MB A5000",
      "url": ""
     }
    ],
@@ -14498,17 +14805,23 @@
     "leftshoulder": "S"
    },
    "match": {
-    "disc_apps": [],
+    "disc_apps": [
+     "!TwinWorld",
+     "!TwinInfo"
+    ],
     "dumps": []
    },
-   "notes": "Move with the d-pad or left stick (Z, X, ' and /); A jumps, B or RT fires, X chooses the bubble type, Y calls the merchant (once you have the flute), LB saves, Start pauses.",
+   "notes": "Move with the d-pad or left stick (Z, X, ' and /); A jumps, B or RT fires, X chooses the bubble type, Y calls the merchant (once you have the flute), LB saves, Start pauses. Starts !TwinWorld through its !Run file, which sets the TwinWorld$Dir path the game needs (without it the game stops with 'Bad filename .ScreenPanel').",
    "sources": [
     {
      "what": "The game's key file (!TwinWorld.Keys) and Twin World Extras program on the disc (The Archimedes Archive)",
      "url": "https://arcarc.nl/archive/Games/T/Twinworld/"
     }
    ],
-   "status": "from-reference"
+   "status": "from-reference",
+   "boot": {
+    "run": "!TwinWorld"
+   }
   },
   {
    "id": "uim",
