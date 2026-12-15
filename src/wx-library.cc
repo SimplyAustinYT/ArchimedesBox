@@ -569,8 +569,24 @@ void GameLibraryDialog::BuildGroups()
 			t = wxString(title);
 		/*Group by letters and digits only, so "Chocks Away - Extra Missions"
 		  and "Chocks Away Extra Missions" are one game*/
+		/*...and a version number on the end ("Chess 3D v1.33") doesn't make
+		  a different game either*/
+		wxString plain = t;
+		{
+			int sp = plain.Find(' ', true);
+			if (sp > 0)
+			{
+				wxString last = plain.Mid(sp + 1).Lower();
+				bool version = last.length() >= 2 && last[0] == 'v' && wxIsdigit(last[1]);
+				for (size_t c = 1; version && c < last.length(); c++)
+					if (!wxIsdigit(last[c]) && last[c] != '.')
+						version = false;
+				if (version)
+					plain = plain.Left(sp);
+			}
+		}
 		wxString k;
-		for (wxUniChar ch : t.Lower())
+		for (wxUniChar ch : plain.Lower())
 			if (wxIsalnum(ch))
 				k += ch;
 		if (k.empty())

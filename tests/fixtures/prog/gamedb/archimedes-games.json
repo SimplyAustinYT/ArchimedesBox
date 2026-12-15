@@ -430,14 +430,19 @@
     "disc_apps": [],
     "dumps": []
    },
-   "notes": "Desktop software for Aleph One's 386/486 PC card, a hardware expansion card for the Archimedes. The emulator doesn't emulate that card, so the PC side is unlikely to start; it's set to the A5000 to give it the best chance. The left stick moves the pointer. A is Select, B is Adjust, X or RB is Menu, Y presses Select and Adjust together. The d-pad is the cursor keys, LB is Return, Start is Space and R3 is Escape. Press Back for the on-screen keyboard.",
+   "notes": "Desktop software for Aleph One's 386/486 PC card, a hardware card that ran MS-DOS and Windows 3.1 PC software in a RISC OS window. Archimedes' Box fits the emulated card automatically. To actually run a PC it needs a DOS partition and MS-DOS (not supplied), set up with the software's !PCConfig as the Aleph One manual describes. The left stick moves the pointer. A is Select, B is Adjust, X or RB is Menu, Y presses Select and Adjust together. The d-pad is the cursor keys, LB is Return, Start is Space and R3 is Escape. Press Back for the on-screen keyboard.",
    "sources": [
     {
      "what": "Player report: Aleph One PC Software v1.00, a desktop program",
      "url": ""
+    },
+    {
+     "what": "Arculator emulates the Aleph One PC Card (podules/pccard)",
+     "url": ""
     }
    ],
-   "status": "from-reference"
+   "status": "from-reference",
+   "card": "pccard"
   },
   {
    "id": "alerion",
@@ -2594,9 +2599,14 @@
     {
      "what": "Retro forums: Cannon Fodder formats its own save disks",
      "url": "https://misterfpga.org/viewtopic.php?p=7720"
+    },
+    {
+     "what": "Player report: runs on the A5000",
+     "url": ""
     }
    ],
-   "status": "from-reference"
+   "status": "from-reference",
+   "machine": "a5000"
   },
   {
    "id": "cartoon-line-part-one",
@@ -2850,12 +2860,22 @@
    ],
    "pad": {
     "mode": "keys",
-    "mouse_stick": "right",
+    "mouse_stick": "left",
+    "mouse_style": "pointer",
+    "dpup": "Up",
+    "dpdown": "Down",
+    "dpleft": "Left",
+    "dpright": "Right",
     "a": "Mouse Select",
-    "righttrigger": "Mouse Select",
+    "b": "Mouse Adjust",
     "x": "Mouse Menu",
+    "y": "Mouse Select+Adjust",
+    "righttrigger": "Mouse Select",
+    "lefttrigger": "Mouse Adjust",
     "rightshoulder": "Mouse Menu",
-    "lefttrigger": "Mouse Adjust"
+    "leftshoulder": "Return",
+    "start": "Space",
+    "rightstick": "Escape"
    },
    "boot": {
     "run": "!Chess3D"
@@ -2866,10 +2886,14 @@
     ],
     "dumps": []
    },
-   "notes": "A desktop program: it starts as a knight icon on the icon bar (bottom right); click it to play.",
+   "notes": "A desktop game played with the mouse. The left stick moves the pointer. A or RT is Select (pick up and put down pieces), B or LT is Adjust, X or RB is Menu for the game's menus, Y presses Select and Adjust together. The d-pad is the cursor keys, LB is Return, Start is Space and R3 is Escape. Press Back for the on-screen keyboard.",
    "sources": [
     {
      "what": "Tested in Archimedes' Box",
+     "url": ""
+    },
+    {
+     "what": "Player report: a desktop game, needs point and click",
      "url": ""
     }
    ],
@@ -2916,6 +2940,58 @@
     }
    ],
    "status": "unverified"
+  },
+  {
+   "id": "chipo-django-1",
+   "title": "Chipo Django 1",
+   "year": 2022,
+   "publisher": "Raubenage & Bitshifters Collective",
+   "machine": "a5000",
+   "input": {
+    "keyboard": true,
+    "mouse": false,
+    "joystick": []
+   },
+   "controls": [],
+   "pad": {},
+   "match": {
+    "disc_apps": [],
+    "dumps": []
+   },
+   "notes": "A demoscene music disk. It needs the A5000 to run; the standard controls are fine.",
+   "sources": [
+    {
+     "what": "Player report: needs the A5000, controls fine",
+     "url": ""
+    }
+   ],
+   "status": "tested"
+  },
+  {
+   "id": "chipo-django-2",
+   "title": "Chipo Django 2",
+   "year": 2023,
+   "publisher": "Raubenage & Bitshifters Collective",
+   "machine": "a5000",
+   "input": {
+    "keyboard": true,
+    "mouse": false,
+    "joystick": []
+   },
+   "controls": [],
+   "pad": {},
+   "match": {
+    "disc_apps": [],
+    "dumps": []
+   },
+   "notes": "A demoscene music disk. It needs the A5000 to run; the standard controls are fine.",
+   "sources": [
+    {
+     "what": "Player report: needs the A5000, controls fine",
+     "url": ""
+    }
+   ],
+   "status": "tested"
   },
   {
    "id": "chocks-away-extra-missions",
@@ -3419,6 +3495,61 @@
    "status": "unverified"
   },
   {
+   "id": "coconizer",
+   "title": "Coconizer",
+   "year": 1990,
+   "publisher": "Playfield",
+   "machine": "a5000",
+   "input": {
+    "keyboard": true,
+    "mouse": true,
+    "joystick": []
+   },
+   "controls": [
+    {
+     "action": "Click the buttons on screen (Load Song, Play Song, Edit Patt. and so on)",
+     "mouse": "Select"
+    },
+    {
+     "action": "Play notes like a piano: the bottom two rows (Z to /, with S D G H J L ;) and the top two (Q to P, with 2 3 5 6 7 9 0)",
+     "key": "Keyboard"
+    }
+   ],
+   "pad": {
+    "mode": "keys",
+    "mouse_stick": "left",
+    "mouse_style": "pointer",
+    "dpup": "Up",
+    "dpdown": "Down",
+    "dpleft": "Left",
+    "dpright": "Right",
+    "a": "Mouse Select",
+    "b": "Mouse Adjust",
+    "x": "Mouse Menu",
+    "y": "Mouse Select+Adjust",
+    "righttrigger": "Mouse Select",
+    "lefttrigger": "Mouse Adjust",
+    "rightshoulder": "Mouse Menu",
+    "leftshoulder": "Return",
+    "start": "Space",
+    "rightstick": "Escape"
+   },
+   "match": {
+    "disc_apps": [
+     "!Coconizer"
+    ],
+    "dumps": []
+   },
+   "notes": "A music tracker (sound-sample songs, 4 or 8 voices) that fills the whole screen. The left stick moves the pointer, A or RT clicks, B or LT is the right button, X or RB the middle one. The computer keyboard plays notes like a piano, so press Back for the on-screen keyboard to play or type. It runs on the A5000 for the extra memory songs and samples need. Coconizer has no MIDI support: it plays samples through the Archimedes' own sound.",
+   "sources": [
+    {
+     "what": "The program's own screen (player screenshot); Coconizer ReadMe (sample soundtracker, editor and player)",
+     "url": "https://discmaster.textfiles.com/view/1392/PD%20Collection%20CD%201.iso/sound/coco/!Coconizer/ReadMe"
+    }
+   ],
+   "status": "from-reference"
+  },
+  {
    "id": "code-breaker",
    "title": "Code Breaker",
    "year": 1991,
@@ -3459,6 +3590,72 @@
     }
    ],
    "status": "unverified"
+  },
+  {
+   "id": "colour-umoria",
+   "title": "Colour Umoria",
+   "publisher": "",
+   "input": {
+    "keyboard": true,
+    "mouse": true,
+    "joystick": []
+   },
+   "controls": [
+    {
+     "action": "Move",
+     "key": "Keypad 1-9"
+    },
+    {
+     "action": "Shop: purchase / sell / browse",
+     "key": "P / S / B"
+    },
+    {
+     "action": "Inventory / equipment lists",
+     "key": "I / E / T / W / X"
+    },
+    {
+     "action": "Leave a building, back out",
+     "key": "Escape"
+    },
+    {
+     "action": "Redraw the screen",
+     "key": "Ctrl+R"
+    },
+    {
+     "action": "Confirm",
+     "key": "Return"
+    }
+   ],
+   "pad": {
+    "mode": "keys",
+    "mouse_stick": "right",
+    "dpup": "Keypad 8",
+    "dpdown": "Keypad 2",
+    "dpleft": "Keypad 4",
+    "dpright": "Keypad 6",
+    "a": "Return",
+    "b": "Escape",
+    "x": "I",
+    "y": "E",
+    "leftshoulder": "P",
+    "rightshoulder": "S",
+    "start": "Space",
+    "righttrigger": "Mouse Select",
+    "lefttrigger": "Mouse Adjust",
+    "rightstick": "Mouse Menu"
+   },
+   "match": {
+    "disc_apps": [],
+    "dumps": []
+   },
+   "notes": "The dungeon game Umoria in colour, running in a desktop window. The d-pad walks (keypad 8, 2, 4 and 6). A is Return, B is Escape (leave a building, back out). X is the inventory (I) and Y the equipment list (E). In shops LB purchases (P) and RB sells (S). The right stick moves the mouse with RT and LT as its buttons. Most commands are letters: press Back for the on-screen keyboard.",
+   "sources": [
+    {
+     "what": "The game's own shop menu (player screenshot)",
+     "url": ""
+    }
+   ],
+   "status": "from-reference"
   },
   {
    "id": "connect4-b-e-allen",
@@ -3820,6 +4017,64 @@
     }
    ],
    "status": "unverified"
+  },
+  {
+   "id": "creepie-crawlie",
+   "title": "Creepie Crawlie",
+   "publisher": "Mark Johnson",
+   "input": {
+    "keyboard": true,
+    "mouse": false,
+    "joystick": []
+   },
+   "controls": [
+    {
+     "action": "Up / down",
+     "key": "' / /"
+    },
+    {
+     "action": "Left / right",
+     "key": "Z / X"
+    },
+    {
+     "action": "Pause / unpause",
+     "key": "P / O"
+    },
+    {
+     "action": "Sound on / off",
+     "key": "S / Q"
+    },
+    {
+     "action": "Start",
+     "key": "Space"
+    }
+   ],
+   "pad": {
+    "mode": "keys",
+    "mouse_stick": "none",
+    "dpup": "'",
+    "dpdown": "/",
+    "dpleft": "Z",
+    "dpright": "X",
+    "a": "Space",
+    "start": "Space",
+    "x": "P",
+    "y": "O",
+    "rightshoulder": "S"
+   },
+   "fast_load": "startup",
+   "match": {
+    "disc_apps": [],
+    "dumps": []
+   },
+   "notes": "The d-pad or left stick moves. A or Start starts the game (Space). X pauses and Y unpauses. RB turns the sound back on (S); sound off (Q) is left off the pad. Fast loading is on for start-up only.",
+   "sources": [
+    {
+     "what": "The game's own keys screen (player screenshot)",
+     "url": ""
+    }
+   ],
+   "status": "from-manual"
   },
   {
    "id": "cribbage-m-l-phillips",
