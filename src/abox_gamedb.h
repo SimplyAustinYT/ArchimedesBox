@@ -66,6 +66,7 @@ int abox_gamedb_player2(int index, abox_player2_t *p2);
   too long)*/
 int abox_gamedb_click_icon(int i);
 int abox_gamedb_rma_kb(int i);
+const char *abox_gamedb_card(int i);
 void abox_gamedb_boot_commands(int index, char *out, size_t size);
 int abox_gamedb_install(int index);  /*1 if the game is meant to be installed to a hard disc*/
 const char *abox_gamedb_machine(int index);   /*suggested machine id ("a3010", "a5000"...) or ""*/

@@ -156,6 +156,15 @@ int abox_installed_app(char *app, size_t size);
 /*If set (from the game database), auto-boot runs this application instead,
   when it exists on the disc.*/
 extern char abox_boot_run_override[96];
+/*Expansion cards (Arculator podules)*/
+extern char abox_card[32];
+int abox_card_count(void);
+const char *abox_card_id(int i);
+const char *abox_card_label(int i);
+const char *abox_card_rom(int i);
+int abox_card_find(const char *id);
+int abox_card_installed(const char *program_dir, int i);
+const char *abox_card_for_game(const char *player_choice, const char *db_card);
 extern int abox_rma_kb; /*game database: module area to reserve, in KB*/
 extern int abox_no_icon_click; /*game database: don't click the icon-bar icon*/
 int abox_write_click_helper(const char *path, const char *app);

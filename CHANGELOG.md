@@ -4,6 +4,7 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 `changes.txt` and the git log.
 
 ## [Unreleased] - 0.2.0-dev
+- Expansion cards: each game can have one of Arculator's expansion cards fitted (Card in the library, Expansion card in the in-game menu). The game database can choose one; Aleph One PC Software gets the Aleph One PC card. Cards that need their own ROM say so.
 - A game's database entry can reserve module memory before it starts, fixing "Not enough memory in module area" (Chocks Away).
 - The right stick can now have its own four keys (for a camera or views) in games that don't use it as the mouse.
 - The library treats titles that differ only in punctuation ("Chocks Away - Extra Missions" and "Chocks Away Extra Missions") as one game with two versions.

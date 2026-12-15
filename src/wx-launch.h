@@ -25,6 +25,8 @@ struct AboxGameMachine
 	char choice[32];
 	const abox_profile_t *automatic;
 	int why; /*ABOX_MACHINE_WHY_* for the automatic pick*/
+	char card[32];    /*the player's expansion card choice ("" = automatic, "none")*/
+	char db_card[32]; /*the card the game database asks for, "" = none*/
 };
 bool AboxGetGameMachine(const wxString &game_path, AboxGameMachine *out);
 

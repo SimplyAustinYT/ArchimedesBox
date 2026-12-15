@@ -469,7 +469,7 @@ static const char *const pad_short[ABOX_PAD_COUNT] = { "A", "B", "X", "Y", "Back
 /*The menu has three pages: the main one, controller settings (the
   technical options, kept out of the way), and the button guide.*/
 enum { MI_RESUME, MI_LAYOUT, MI_GUIDE, MI_DISC, MI_SCREEN, MI_FULLSCREEN, MI_MONITOR, MI_SMOOTH, MI_VSYNC, MI_PICTURE_SAVE, MI_SHADER, MI_FASTLOAD,
-       MI_PADSETTINGS, MI_KEYBOARD, MI_RESET, MI_QUIT,
+       MI_PADSETTINGS, MI_KEYBOARD, MI_RESET, MI_QUIT, MI_CARD,
        MI_BACK, MI_CONTROLLER, MI_MOUSE, MI_STICK, MI_STYLE, MI_NOTE, MI_PICTURE,
        MI_LINE, /*guide lines: MI_LINE + n*/
        MI_DISCITEM = MI_LINE + 64 /*disc list: MI_DISCITEM + n*/ };
@@ -640,6 +640,7 @@ static int page_items(int *ids)
 		ids[n++] = MI_PADSETTINGS;
 		ids[n++] = MI_PICTURE;
 		ids[n++] = MI_FASTLOAD;
+		ids[n++] = MI_CARD;
 		ids[n++] = MI_RESET;
 		ids[n++] = MI_QUIT;
 		break;
@@ -790,6 +791,18 @@ void abox_menu_label(int i, char *out, size_t size)
 		}
 		case MI_FASTLOAD:   snprintf(out, size, "Fast loading: < %s >", abox_game_fast_mode == ABOX_FAST_OFF ? "Off"
 					 : abox_game_fast_mode == ABOX_FAST_STARTUP ? "Start-up only" : "Always"); break;
+		case MI_CARD:
+		{
+			/*the saved choice for this game; the fitted one changes when the game next starts*/
+			char choice[32] = "";
+			int i;
+			abox_game_setting_get(abox_current_game_id, "card", choice, sizeof(choice));
+			i = abox_card_find(choice);
+			snprintf(out, size, "Expansion card: < %.30s >%s", !choice[0] ? "Automatic" : !strcmp(choice, "none") ? "None"
+				 : i >= 0 ? abox_card_label(i) : choice,
+				 strcmp(choice[0] ? choice : "auto", abox_card[0] ? abox_card : "none") && (choice[0] || abox_card[0]) ? " (next start)" : "");
+			break;
+		}
 		case MI_PADSETTINGS: snprintf(out, size, "Controls"); break;
 		case MI_KEYBOARD:   snprintf(out, size, "On-screen keyboard"); break;
 		case MI_RESET:      snprintf(out, size, "Reset the machine"); break;
@@ -1027,6 +1040,25 @@ static void menu_change(int i, int dir)
 		steer_x = steer_y = 0;
 		save_game_controls();
 		break;
+		case MI_CARD:
+		{
+			/*Automatic, None, then each installed card*/
+			char choice[32] = "";
+			const char *opts[2 + 32];
+			int n = 0, cur = 0, c;
+			opts[n++] = "";
+			opts[n++] = "none";
+			for (c = 0; c < abox_card_count() && n < 2 + 32; c++)
+				if (abox_card_installed(exname, c))
+					opts[n++] = abox_card_id(c);
+			abox_game_setting_get(abox_current_game_id, "card", choice, sizeof(choice));
+			for (c = 0; c < n; c++)
+				if (!strcmp(opts[c], choice))
+					cur = c;
+			cur = (cur + (dir < 0 ? n - 1 : 1)) % n;
+			abox_game_setting_set(abox_current_game_id, "card", opts[cur][0] ? opts[cur] : NULL);
+			break;
+		}
 		case MI_FASTLOAD:
 		/*Always -> Start-up only -> Off, remembered for this game*/
 		abox_game_fast_mode = (abox_game_fast_mode + (dir < 0 ? 1 : 2)) % 3;

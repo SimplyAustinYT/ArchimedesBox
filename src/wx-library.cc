@@ -184,6 +184,7 @@ private:
 	void OnGameSelected(wxCommandEvent &event) { ShowGameDetails(); }
 	void OnVersion(wxCommandEvent &event);
 	void OnMachine(wxCommandEvent &event);
+	void OnCard(wxCommandEvent &event);
 	void LoadGameMachine();
 	const abox_profile_t *ChosenProfile();
 	AboxGameMachine machine;
@@ -220,6 +221,7 @@ private:
 	AboxRoLabel *version_label;
 	AboxRoChoice *version_choice;
 	AboxRoChoice *profile_choice;
+	AboxRoChoice *card_choice;
 };
 
 enum
@@ -342,7 +344,22 @@ GameLibraryDialog::GameLibraryDialog(wxWindow *parent)
 	profile_choice->SetSelection(0);
 	profile_choice->SetToolTip("Saved for each game. Automatic uses the game database's choice, or the A3010 "
 				   "for games played with its joystick port, else the A3000.");
-	right->Add(labelled(this, "Machine:", profile_choice, 9), 0, wxEXPAND | wxBOTTOM, 2 * gap);
+	right->Add(labelled(this, "Machine:", profile_choice, 9), 0, wxEXPAND | wxBOTTOM, gap);
+	card_choice = new AboxRoChoice(this, 20);
+	card_choice->Append("Automatic (none)");
+	card_choice->Append("None");
+	for (int c = 0; c < abox_card_count(); c++)
+	{
+		wxString label = wxString::FromUTF8(abox_card_label(c));
+		if (!abox_card_installed(exname, c))
+			label += abox_card_rom(c)[0] ? wxString::Format(" - needs %s", abox_card_rom(c)) : wxString(" - not installed");
+		card_choice->Append(label);
+	}
+	card_choice->SetSelection(0);
+	card_choice->SetToolTip("An expansion card fitted inside the machine, saved for each game. Automatic fits the one the "
+				"game database asks for (almost every game needs none). Cards that need their own ROM say so: copy the ROM "
+				"into that card's folder in the podules folder.");
+	right->Add(labelled(this, "Card:", card_choice, 9), 0, wxEXPAND | wxBOTTOM, 2 * gap);
 	right->AddStretchSpacer(1);
 	{
 		wxBoxSizer *play_row = new wxBoxSizer(wxHORIZONTAL);
@@ -416,6 +433,7 @@ GameLibraryDialog::GameLibraryDialog(wxWindow *parent)
 		else e.Skip();
 	});
 	profile_choice->Bind(wxEVT_CHOICE, &GameLibraryDialog::OnMachine, this);
+	card_choice->Bind(wxEVT_CHOICE, &GameLibraryDialog::OnCard, this);
 	version_choice->Bind(wxEVT_CHOICE, &GameLibraryDialog::OnVersion, this);
 	Bind(wxEVT_CHAR_HOOK, [this](wxKeyEvent &e) {
 		if (e.GetKeyCode() == WXK_ESCAPE) { SaveOptions(); EndModal(LIBRARY_QUIT); }
@@ -923,6 +941,39 @@ void GameLibraryDialog::LoadGameMachine()
 	else
 		profile_choice->SetString(0, "Automatic (best for this game)");
 	profile_choice->SetSelection(sel);
+
+	/*Expansion card: Automatic, None, then each card*/
+	sel = 0;
+	if (machine_known)
+	{
+		int db = abox_card_find(machine.db_card);
+		card_choice->SetString(0, db >= 0 ? wxString::Format("Automatic (%s)", wxString::FromUTF8(abox_card_label(db)))
+						  : wxString("Automatic (none)"));
+		if (!strcmp(machine.card, "none"))
+			sel = 1;
+		else if (abox_card_find(machine.card) >= 0)
+			sel = 2 + abox_card_find(machine.card);
+	}
+	else
+		card_choice->SetString(0, "Automatic (none)");
+	card_choice->SetSelection(sel);
+}
+
+void GameLibraryDialog::OnCard(wxCommandEvent &event)
+{
+	static const wxString ok_word("OK");
+	int sel = card_choice->GetSelection();
+	const char *value = sel == 1 ? "none" : sel >= 2 ? abox_card_id(sel - 2) : NULL;
+	if (sel >= 2 && !abox_card_installed(exname, sel - 2))
+		AboxRoMessage(this, "Expansion card", wxString::Format("%s isn't installed. %s", wxString::FromUTF8(abox_card_label(sel - 2)),
+			abox_card_rom(sel - 2)[0] ? wxString::Format("It needs its ROM: copy %s into podules\\%s in the program folder.",
+							abox_card_rom(sel - 2), abox_card_id(sel - 2))
+						 : wxString("It's missing from the podules folder.")),
+			wxArrayString(1, &ok_word));
+	if (machine_known && abox_game_setting_set(machine.key, "card", value))
+		AboxShowError("Could not save this game's settings. Check that the user folder is not read-only.", this);
+	if (machine_known)
+		snprintf(machine.card, sizeof(machine.card), "%s", value ? value : "");
 }
 
 const abox_profile_t *GameLibraryDialog::ChosenProfile()

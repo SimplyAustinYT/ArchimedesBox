@@ -85,7 +85,7 @@ jobs:
       - name: Build
         run: |
           autoreconf -fi
-          ./configure --enable-release-build --disable-podules
+          ./configure --enable-release-build
           # configure selects mingw32-make on MinGW; run it directly so the
           # parallel-build jobserver works
           mingw32-make -j"$(nproc)"
@@ -113,6 +113,19 @@ jobs:
           done
           ls dist/ArchimedesBox/*.dll
           cp librashader-bin/librashader.dll dist/ArchimedesBox/
+          # Expansion cards (podules): podules/<name>/<name>.dll, and the DLLs they need
+          for d in podules/*/; do
+            n=$(basename "$d")
+            if [ -f "podules/$n/$n.dll" ]; then
+              mkdir -p "dist/ArchimedesBox/podules/$n"
+              cp "podules/$n/$n.dll" "dist/ArchimedesBox/podules/$n/"
+              ldd "podules/$n/$n.dll" | awk '/ucrt64/ {print $3}' | while read -r dll; do
+                [ -f "dist/ArchimedesBox/$(basename "$dll")" ] || cp "$dll" dist/ArchimedesBox/
+              done
+            fi
+          done
+          ls dist/ArchimedesBox/podules || true
+          cp podules/podules.txt dist/ArchimedesBox/podules/ 2>/dev/null || true
           cp -r roms cmos configs hostfs ddnoise frontends gamedb shaders licenses dist/ArchimedesBox/
           cp README.md COPYING CHANGELOG.md dist/ArchimedesBox/
           cp -r docs assets dist/ArchimedesBox/

@@ -388,6 +388,7 @@ int abox_gamedb_install(int i)
 }
 
 const char *abox_gamedb_machine(int i) { return (i >= 0 && i < entry_count) ? str(entries[i], "machine") : ""; }
+const char *abox_gamedb_card(int i) { return (i >= 0 && i < entry_count) ? str(entries[i], "card") : ""; }
 int abox_gamedb_rma_kb(int i)
 {
 	const cJSON *v;

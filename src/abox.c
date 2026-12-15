@@ -31,6 +31,74 @@ int abox_boot_ff_ms = ABOX_DEFAULT_BOOT_FF_MS;
 volatile int abox_turbo_ms = 0;
 int abox_experimental_jfd = 0;
 
+/* ------------------------------------------------------- expansion cards */
+
+/*Arculator's expansion cards (podules), each a DLL in podules/<id>/.
+  Some need the card's own ROM copied into that folder.*/
+static const struct { const char *id, *label, *rom; } cards[] =
+{
+	{"pccard",        "Aleph One PC card (runs PC software)",        ""},
+	{"aka10",         "Acorn I/O podule (analogue joystick, MIDI)",   ""},
+	{"morley_uap",    "Morley User and Analogue Port",               ""},
+	{"aka12",         "Acorn User Port / MIDI (AKA12)",               ""},
+	{"aka16",         "Acorn MIDI podule (AKA16)",                    ""},
+	{"midimax",       "Wild Vision MIDI Max",                         "midimax.rom"},
+	{"lark",          "Computer Concepts Lark (sound sampler)",       "lark.rom"},
+	{"ultimatecdrom", "HCCS Ultimate CD-ROM",                         "ultimatecdrom.rom"},
+	{"aka31",         "Acorn SCSI podule (AKA31/32)",                 "aka32.rom"},
+	{"oak_scsi",      "Oak 16 bit SCSI",                              ""},
+	{"aeh50",         "Acorn Ethernet II (AEH50)",                    ""},
+	{"aeh54",         "Acorn Ethernet III (AEH54)",                   ""},
+	{"aka05",         "Acorn ROM podule (AKA05)",                     ""},
+	{"designit_e200", "Design IT E200 Access+",                       ""},
+};
+#define CARD_COUNT ((int)(sizeof(cards) / sizeof(cards[0])))
+
+char abox_card[32]; /*the card fitted for this launch, "" = none*/
+
+int abox_card_count(void) { return CARD_COUNT; }
+const char *abox_card_id(int i) { return (i >= 0 && i < CARD_COUNT) ? cards[i].id : ""; }
+const char *abox_card_label(int i) { return (i >= 0 && i < CARD_COUNT) ? cards[i].label : ""; }
+int abox_card_find(const char *id)
+{
+	int i;
+	for (i = 0; id && i < CARD_COUNT; i++)
+		if (!strcmp(cards[i].id, id))
+			return i;
+	return -1;
+}
+/*1 if the card's DLL (and ROM, when it needs one) is in the program folder*/
+int abox_card_installed(const char *program_dir, int i)
+{
+	char path[ABOX_PATH_MAX];
+	if (i < 0 || i >= CARD_COUNT)
+		return 0;
+#ifdef _WIN32
+	snprintf(path, sizeof(path), "%spodules%c%s%c%s.dll", program_dir, ABOX_SEP, cards[i].id, ABOX_SEP, cards[i].id);
+#else
+	snprintf(path, sizeof(path), "%spodules%c%s%c%s.so", program_dir, ABOX_SEP, cards[i].id, ABOX_SEP, cards[i].id);
+#endif
+	if (!abox_file_exists(path))
+		return 0;
+	if (cards[i].rom[0])
+	{
+		snprintf(path, sizeof(path), "%spodules%c%s%c%s", program_dir, ABOX_SEP, cards[i].id, ABOX_SEP, cards[i].rom);
+		if (!abox_file_exists(path))
+			return 0;
+	}
+	return 1;
+}
+const char *abox_card_rom(int i) { return (i >= 0 && i < CARD_COUNT) ? cards[i].rom : ""; }
+
+/*Which card a game gets: the player's choice ("none" = no card), else the
+  game database's*/
+const char *abox_card_for_game(const char *player_choice, const char *db_card)
+{
+	if (player_choice && *player_choice && strcmp(player_choice, "auto"))
+		return strcmp(player_choice, "none") ? player_choice : "";
+	return db_card ? db_card : "";
+}
+
 /* ---------------------------------------------------------------- profiles */
 
 /*Values mirror the presets in wx-config.cc so a generated config behaves
@@ -978,6 +1046,10 @@ int abox_write_launch_config(const abox_profile_t *profile, const char *game_pat
 	fprintf(f, "st506_present = %d\n", profile->st506_present);
 	fprintf(f, "rom_set = %s\n", profile->rom_set);
 	fprintf(f, "monitor_type = %s\n", profile->monitor_type);
+	/*An expansion card: the A3010 only has its mini-podule slot (1);
+	  the others take it in slot 0*/
+	if (abox_card[0] && abox_card_find(abox_card) >= 0)
+		fprintf(f, "podule_%d = %s\n", strcmp(profile->machine, "a3010") ? 0 : 1, abox_card);
 	/*Controller: an emulated joystick interface if the game's layout uses
 	  one, else the machine's own (the A3010's ports)*/
 	if (abox_controls.mode != ABOX_CTRL_KEYS)

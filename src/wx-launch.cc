@@ -160,6 +160,8 @@ bool AboxGetGameMachine(const wxString &game_path, AboxGameMachine *out)
 			port = 1;
 	}
 	abox_game_setting_get(out->key, "machine", out->choice, sizeof(out->choice));
+	abox_game_setting_get(out->key, "card", out->card, sizeof(out->card));
+	snprintf(out->db_card, sizeof(out->db_card), "%s", entry >= 0 ? abox_gamedb_card(entry) : "");
 	out->automatic = abox_game_profile(NULL, entry >= 0 ? abox_gamedb_machine(entry) : "", port, &out->why);
 	return true;
 }
@@ -303,6 +305,14 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 			abox_gamedb_boot_commands(entry, abox_boot_commands, sizeof(abox_boot_commands));
 		abox_no_icon_click = entry >= 0 && !abox_gamedb_click_icon(entry);
 		abox_rma_kb = entry >= 0 ? abox_gamedb_rma_kb(entry) : 0;
+		{
+			char card_choice[32] = "";
+			abox_game_setting_get(abox_current_game_id, "card", card_choice, sizeof(card_choice));
+			snprintf(abox_card, sizeof(abox_card), "%s",
+				 abox_card_for_game(card_choice, entry >= 0 ? abox_gamedb_card(entry) : ""));
+			if (abox_card[0] && !abox_card_installed(exname, abox_card_find(abox_card)))
+				abox_card[0] = 0; /*not installed (or its ROM is missing): play without*/
+		}
 		if (ch->current == ABOX_LAYOUT_OWN)
 			snprintf(abox_launch_note, sizeof(abox_launch_note), "Controls: your layout for %s",
 				 entry >= 0 ? abox_gamedb_title(entry) : "this game");
