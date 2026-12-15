@@ -242,6 +242,7 @@ typedef struct abox_settings_t
 	int screen;     /*ABOX_SCREEN_*/
 	int monitor;    /*-1 automatic, else 0-based monitor number*/
 	int smoothing;  /*linear filtering*/
+	int vsync;      /*wait for the display refresh (no tearing, may add a little lag)*/
 	char shader[96]; /*slang preset file in the shaders folder; "" = none*/
 	int update_gamedb; /*fetch signed game database updates, at most daily*/
 	int share_auto;    /*share a game's controller layout when it's saved (opt-in)*/

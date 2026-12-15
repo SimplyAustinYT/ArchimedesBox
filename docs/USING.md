@@ -192,7 +192,7 @@ then reset and quit.
     mouse: the stick's position is the mouse's, and it springs back to the
     middle) and **Mouse speed** (for steering, how far the stick reaches).
     Changing them makes your own layout for this game.
-- **Picture >** fullscreen, screen shape, shader, smoothing, monitor.
+- **Picture >** fullscreen, screen shape, shader, smoothing, **No tearing (vsync)** (stops the picture tearing in scrolling games; off by default as it can add a little delay), monitor.
 - **Fast loading** for this game: *Always*, *Start-up only* (skips RISC OS
   starting, then runs at real speed so loading music and animations play
   normally) or *Off*. Remembered per game.

@@ -80,7 +80,10 @@ static int video_renderer_create(void *main_window)
 	SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, video_linear_filtering ? "1" : "0");
 
 	rpclog("create SDL renderer\n");
-	renderer = SDL_CreateRenderer((SDL_Window *)sdl_main_window, -1, SDL_RENDERER_ACCELERATED);
+	/*Archimedes' Box: vsync is optional. The emulator keeps its own time
+	  (a blocked present just means it catches up), so it only stops tearing*/
+	Uint32 flags = SDL_RENDERER_ACCELERATED | (abox_settings.vsync ? SDL_RENDERER_PRESENTVSYNC : 0);
+	renderer = SDL_CreateRenderer((SDL_Window *)sdl_main_window, -1, flags);
 	if (renderer && abox_settings.shader[0])
 	{
 		SDL_RendererInfo ri;
@@ -91,7 +94,7 @@ static int video_renderer_create(void *main_window)
 	{
 		/*No OpenGL: carry on without the shader*/
 		SDL_SetHint(SDL_HINT_RENDER_DRIVER, sdl_render_drivers[selected_video_renderer].sdl_id);
-		renderer = SDL_CreateRenderer((SDL_Window *)sdl_main_window, -1, SDL_RENDERER_ACCELERATED);
+		renderer = SDL_CreateRenderer((SDL_Window *)sdl_main_window, -1, flags);
 	}
 
 	if (!renderer)

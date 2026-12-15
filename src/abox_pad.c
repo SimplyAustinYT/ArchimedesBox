@@ -438,7 +438,7 @@ static const char *const pad_short[ABOX_PAD_COUNT] = { "A", "B", "X", "Y", "Back
 
 /*The menu has three pages: the main one, controller settings (the
   technical options, kept out of the way), and the button guide.*/
-enum { MI_RESUME, MI_LAYOUT, MI_GUIDE, MI_DISC, MI_SCREEN, MI_FULLSCREEN, MI_MONITOR, MI_SMOOTH, MI_SHADER, MI_FASTLOAD,
+enum { MI_RESUME, MI_LAYOUT, MI_GUIDE, MI_DISC, MI_SCREEN, MI_FULLSCREEN, MI_MONITOR, MI_SMOOTH, MI_VSYNC, MI_SHADER, MI_FASTLOAD,
        MI_PADSETTINGS, MI_KEYBOARD, MI_RESET, MI_QUIT,
        MI_BACK, MI_CONTROLLER, MI_MOUSE, MI_STICK, MI_STYLE, MI_NOTE, MI_PICTURE,
        MI_LINE, /*guide lines: MI_LINE + n*/
@@ -587,6 +587,7 @@ static int page_items(int *ids)
 		ids[n++] = MI_SCREEN;
 		ids[n++] = MI_SHADER;
 		ids[n++] = MI_SMOOTH;
+		ids[n++] = MI_VSYNC;
 		ids[n++] = MI_MONITOR;
 		break;
 		case PAGE_GUIDE:
@@ -745,6 +746,7 @@ void abox_menu_label(int i, char *out, size_t size)
 			break;
 		}
 		case MI_SMOOTH:     snprintf(out, size, "Smoothing: < %s >", abox_settings.smoothing ? "On" : "Off"); break;
+		case MI_VSYNC:      snprintf(out, size, "No tearing (vsync): < %s >", abox_settings.vsync ? "On" : "Off"); break;
 		case MI_SHADER:
 		{
 			char name[ABOX_SHADER_NAME_MAX];
@@ -948,6 +950,11 @@ static void menu_change(int i, int dir)
 			arc_renderer_reset();
 			break;
 		}
+		case MI_VSYNC:
+		abox_settings.vsync = !abox_settings.vsync;
+		abox_settings_save(&abox_settings);
+		arc_renderer_reset();
+		break;
 		case MI_SMOOTH:
 		abox_settings.smoothing = !abox_settings.smoothing;
 		video_linear_filtering = abox_settings.smoothing;
