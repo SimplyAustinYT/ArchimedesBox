@@ -615,3 +615,43 @@ long abox_rom_find_system_font(const uint8_t *rom, size_t size)
 	return -1;
 }
 
+
+static int name256_cmp(const void *a, const void *b)
+{
+	return ci_compare((const char *)a, (const char *)b);
+}
+
+/*The RISC OS system font from an installed ROM set (roms/<set>/, files
+  joined in name order as romload.c does). 0 if found.*/
+int abox_rom_load_system_font(const char *program_dir, const char *set, uint8_t font[96][8])
+{
+	char dir[ABOX_PATH_MAX], names[16][256], path[ABOX_PATH_MAX + 256];
+	uint8_t *data;
+	size_t pos = 0;
+	long off;
+	int n, c;
+
+	snprintf(dir, sizeof(dir), "%sroms%c%s", program_dir, ABOX_SEP, set);
+	n = list_files(dir, names, 16);
+	if (n > 1)
+		qsort(names, n, sizeof(names[0]), name256_cmp);
+	if (n <= 0 || !(data = (uint8_t *)malloc(0x200000)))
+		return -1;
+	for (c = 0; c < n && pos < 0x200000; c++)
+	{
+		FILE *f;
+		if (abox_rom_is_ignored_file(names[c]))
+			continue;
+		snprintf(path, sizeof(path), "%s%c%s", dir, ABOX_SEP, names[c]);
+		if ((f = fopen(path, "rb")) != NULL)
+		{
+			pos += fread(data + pos, 1, 0x200000 - pos, f);
+			fclose(f);
+		}
+	}
+	off = abox_rom_find_system_font(data, pos);
+	if (off >= 0)
+		memcpy(font, data + off, 96 * 8);
+	free(data);
+	return off >= 0 ? 0 : -1;
+}

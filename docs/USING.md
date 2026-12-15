@@ -20,6 +20,11 @@ automatic builds:
 Archimedes' Box needs the Archimedes operating system ROM, just like a real
 machine. It does not ship with one: use ROM files you own.
 
+**First start:** if no ROM is installed, a welcome message explains what to
+look for. Drag the ROM file (or its zip, or all four chip files) onto that
+message, or click **Choose ROM file...**. Then a second message asks for your
+games folder the same way. Both can be skipped with **Later**.
+
 **Easiest:** in the Game Library click **Add ROM...** and pick your ROM:
 the ROM file(s), or the `.zip`, `.7z` or `.rar` they came in. You can also
 drag it onto the library window, or just drop it into the `roms` folder next
@@ -45,7 +50,16 @@ is missing, and **ROM folder** opens the folder.
 
 ## 2. Build your library
 
-Run `ArchimedesBox.exe`. The **Game Library** opens.
+Run `ArchimedesBox.exe`. The **Game Library** opens. It's drawn like a
+RISC OS 3 window, in the RISC OS system font from your own ROM: drag the
+title bar to move it, the toggle-size icon (top right) or a double-click on
+the title fills the screen, and the icon at the bottom right resizes it.
+
+- **One line per game.** Each game is listed once by its name. If you have
+  more than one copy or version (different releases, a cracked copy, the
+  same file in two folders), a **Version** list appears next to the game's
+  name: pick which one to play. Games on more than one disc are listed once
+  and start from disc 1; the other discs are in the in-game menu.
 
 - **Add folder...**: pick a folder that holds Archimedes games. All
   subfolders are searched too. Add as many folders as you like.
@@ -68,7 +82,12 @@ it holds several discs, the one whose name sorts first ("Disc 1") is used.
 
 ## 3. Play
 
-- **Double-click** a game (or select it and press **Enter**, or click **Play**).
+- **Double-click** a game (or select it and press **Return**, or click **Play**).
+- **Shader** (library, or the in-game menu): screen effects in RetroArch's
+  slang format. **PS2 CRT** gives a CRT look (crt-guest-advanced-hd with the
+  CRT beam simulator, made for 120Hz or faster screens). Shaders need OpenGL
+  3.3 graphics; more presets can go in the `shaders` folder (see the
+  `README.txt` there).
 - **Machine:** the A3000 suits most games. If one doesn't work, try the A5000
   or another machine.
 - **Play fullscreen** (on by default): start in fullscreen. `Ctrl+End`, or

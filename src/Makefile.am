@@ -35,7 +35,7 @@ archimedesbox_SOURCES = 82c711.c 82c711_fdc.c abox.c abox_adfs.c abox_gamedb.c a
  ide_riscdev.c ide_zidefs.c ide_zidefs_a3k.c ioc.c ioeb.c joystick.c keyboard.c lc.c main.c \
  mem.c memc.c podules.c printer.c riscdev_hdfc.c romload.c sound.c sound_sdl2.c st506.c st506_akd52.c \
  timer.c vidc.c wd1770.c wx-app.cc wx-config.cc wx-controls.cc wx-config_sel.cc wx-hd_conf.cc wx-console.cc \
- wx-hd_new.cc wx-joystick-config.cc wx-launch.cc wx-library.cc wx-main.cc wx-podule-config.cc wx-resources.cc wx-sdl2-joystick.c
+ wx-hd_new.cc wx-joystick-config.cc wx-launch.cc wx-library.cc wx-main.cc wx-riscos.cc wx-podule-config.cc wx-resources.cc wx-sdl2-joystick.c
 
 archimedesbox_CFLAGS = $(WX_CFLAGS) $(SDL_CFLAGS) $(X_CFLAGS) -O0 -g3
 archimedesbox_CXXFLAGS = $(WX_CXXFLAGS) $(SDL_CFLAGS) $(X_CFLAGS) -O0 -g3

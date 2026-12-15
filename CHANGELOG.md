@@ -5,6 +5,29 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 
 ## [Unreleased] - 0.2.0-dev
 
+### Shaders, a RISC OS library, simpler game list
+- Shaders: RetroArch slang presets (.slangp) run through librashader on
+  OpenGL. Comes with "PS2 CRT" (crt-guest-advanced-hd with glow, bloom,
+  afterglow and colour LUTs, then the CRT beam simulator). Pick one in the
+  library or the in-game menu; add more to the shaders folder. If a shader
+  can't run, the picture carries on plain and a message says why.
+- The library is drawn as a RISC OS 3 window: cream title bar with back,
+  close and toggle-size icons, adjust-size icon, bevelled buttons, pop-up
+  menu fields, option icons, green selection, and the system font read from
+  your own ROM. It opens much larger, with the chosen game, its version and
+  machine on the right next to Play, and the picture and start-up settings
+  under them. The library and message windows use the program's icon.
+- One line per game: copies and versions of a game are grouped under its
+  name, with a Version list when there's more than one. Later discs of a
+  multi-disc set aren't listed; games start from disc 1.
+- First start: with no ROM installed, a message explains what a RISC OS ROM
+  is and what to look for, and accepts the file dragged onto it. Then the same
+  for the games folder.
+- Game database: Speedball 2, Paradroid 2000 (both player-tested), Chuck
+  Rock (from its Archimedes manual), Lemmings 2: The Tribes, Battle Chess.
+  Pac-Mania's tested keys (P/L for up/down); Populous's buttons from its
+  manual; no game puts Escape on a button where it quits or restarts.
+
 ### Fixes from testing
 - Start+Select (and quitting from the menu) now leaves fullscreen and hands
   the mouse back before closing. The mouse is also released whenever the

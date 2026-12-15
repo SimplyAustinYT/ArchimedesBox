@@ -1,0 +1,175 @@
+/*Archimedes' Box - RISC OS 3 look for the program's own windows.
+
+  Windows have no system frame: a RISC OS title bar (back, close, cream
+  title, toggle size) moves them, and an adjust-size icon in the corner
+  resizes them. Text is drawn with the RISC OS system font, read from the
+  player's installed ROM (a built-in pixel font until a ROM is added).
+
+  Licensed under GPL v2.0, see COPYING.*/
+#ifndef WX_RISCOS_H
+#define WX_RISCOS_H
+
+#include <wx/wx.h>
+#include <wx/vlbox.h>
+#include <functional>
+
+namespace AboxRo
+{
+	extern const wxColour white, grey1, grey2, grey3, grey4, grey5, black, cream, green;
+
+	/*The pixel size of the font and icons (1, or 2 on very high resolution screens)*/
+	int Scale();
+	/*Reloads the system font (after a ROM is added)*/
+	void ReloadFont();
+	int CharWidth();
+	int LineHeight();
+	int TextWidth(const wxString &text);
+	void DrawText(wxDC &dc, int x, int y, const wxString &text, const wxColour &colour);
+	/*Lines of text no wider than width (breaks at spaces and newlines)*/
+	wxArrayString Wrap(const wxString &text, int width);
+	void DrawAcorn(wxDC &dc, int x, int y, int pixel);
+	/*RISC OS 3 bevelled box: raised (buttons) or sunk (fields)*/
+	void DrawBevel(wxDC &dc, const wxRect &r, const wxColour &fill, bool raised);
+}
+
+/*Title bar: drag to move, double-click or toggle icon to maximise, back to
+  minimise, close to close the window*/
+class AboxRoTitleBar : public wxWindow
+{
+public:
+	AboxRoTitleBar(wxWindow *parent, const wxString &title);
+	void SetTitle(const wxString &title) { this->title = title; Refresh(); }
+private:
+	void OnPaint(wxPaintEvent &event);
+	void OnDown(wxMouseEvent &event);
+	void OnUp(wxMouseEvent &event);
+	void OnMove(wxMouseEvent &event);
+	void OnDouble(wxMouseEvent &event);
+	int ToolAt(int x) const; /*0 back, 1 close, 2 toggle, -1 title*/
+	wxSize DoGetBestSize() const override;
+	wxString title;
+	bool dragging = false;
+	wxPoint drag_from;
+};
+
+/*Adjust-size icon for the bottom right corner*/
+class AboxRoSizeIcon : public wxWindow
+{
+public:
+	AboxRoSizeIcon(wxWindow *parent);
+private:
+	void OnPaint(wxPaintEvent &event);
+	void OnDown(wxMouseEvent &event);
+	void OnUp(wxMouseEvent &event);
+	void OnMove(wxMouseEvent &event);
+	wxSize DoGetBestSize() const override;
+	bool dragging = false;
+	wxPoint drag_from;
+	wxSize size_from;
+};
+
+/*Action button (cream when it's the default)*/
+class AboxRoButton : public wxControl
+{
+public:
+	AboxRoButton(wxWindow *parent, wxWindowID id, const wxString &label, bool is_default = false);
+	bool AcceptsFocus() const override { return true; }
+private:
+	void OnPaint(wxPaintEvent &event);
+	void OnDown(wxMouseEvent &event);
+	void OnUp(wxMouseEvent &event);
+	void OnKey(wxKeyEvent &event);
+	void Click();
+	wxSize DoGetBestSize() const override;
+	bool is_default, pressed = false;
+};
+
+/*Option icon with a label*/
+class AboxRoCheck : public wxControl
+{
+public:
+	AboxRoCheck(wxWindow *parent, const wxString &label);
+	bool GetValue() const { return value; }
+	void SetValue(bool on) { value = on; Refresh(); }
+	bool AcceptsFocus() const override { return true; }
+private:
+	void OnPaint(wxPaintEvent &event);
+	void OnDown(wxMouseEvent &event);
+	void OnKey(wxKeyEvent &event);
+	void Toggle();
+	wxSize DoGetBestSize() const override;
+	bool value = false;
+};
+
+/*Display field with a pop-up menu of choices (like a RISC OS menu icon)*/
+class AboxRoChoice : public wxControl
+{
+public:
+	AboxRoChoice(wxWindow *parent, int min_chars = 16);
+	void Append(const wxString &item) { items.Add(item); InvalidateBestSize(); Refresh(); }
+	void Clear() { items.Clear(); sel = -1; Refresh(); }
+	unsigned GetCount() const { return (unsigned)items.size(); }
+	void SetString(unsigned n, const wxString &s) { if (n < items.size()) { items[n] = s; InvalidateBestSize(); Refresh(); } }
+	wxString GetString(unsigned n) const { return n < items.size() ? items[n] : wxString(); }
+	int GetSelection() const { return sel; }
+	void SetSelection(int n) { sel = n; Refresh(); }
+	bool AcceptsFocus() const override { return true; }
+private:
+	void OnPaint(wxPaintEvent &event);
+	void OnDown(wxMouseEvent &event);
+	void OnKey(wxKeyEvent &event);
+	void Pick(int n);
+	void ShowMenu();
+	wxSize DoGetBestSize() const override;
+	wxArrayString items;
+	int sel = -1, min_chars;
+};
+
+/*Text in the system font, wrapped to the width it's given*/
+class AboxRoLabel : public wxWindow
+{
+public:
+	AboxRoLabel(wxWindow *parent, const wxString &text, bool grey = false);
+	void SetLabel(const wxString &text) override;
+	wxString GetLabel() const override { return text; }
+	void Wrap(int) {} /*wraps itself*/
+private:
+	void OnPaint(wxPaintEvent &event);
+	void OnSize(wxSizeEvent &event);
+	wxSize DoGetBestSize() const override;
+	wxString text;
+	bool grey;
+	int last_width = 0;
+};
+
+/*List of rows (text given by a function), green highlight on the selected
+  row. Sends wxEVT_LISTBOX when the selection changes and
+  wxEVT_LISTBOX_DCLICK on double-click or Return.*/
+class AboxRoList : public wxVListBox
+{
+public:
+	AboxRoList(wxWindow *parent, std::function<wxString(size_t)> row_text);
+	void SetRows(size_t count) { SetItemCount(count); Refresh(); }
+private:
+	void OnDrawItem(wxDC &dc, const wxRect &rect, size_t n) const override;
+	void OnDrawBackground(wxDC &dc, const wxRect &rect, size_t n) const override;
+	wxCoord OnMeasureItem(size_t n) const override;
+	void OnKey(wxKeyEvent &event);
+	std::function<wxString(size_t)> row_text;
+};
+
+/*Puts content in a RISC OS window: the dialog gets no system frame, a
+  title bar on top and the adjust-size icon in the corner. Returns the
+  sizer to give the dialog.*/
+wxSizer *AboxRoFrame(wxWindow *dlg, const wxString &title, wxSizer *content, bool resizable = true);
+/*Window style for dialogs shown with AboxRoFrame*/
+long AboxRoStyle();
+
+/*A RISC OS message box: text, then buttons (the first is the default).
+  Returns the index of the button pressed, or -1 if closed. on_drop, if
+  given, receives files dropped on the window; returning true closes it
+  with result -2.*/
+int AboxRoMessage(wxWindow *parent, const wxString &title, const wxString &text,
+		  const wxArrayString &buttons, std::function<bool(const wxArrayString &)> on_drop = nullptr);
+
+#endif

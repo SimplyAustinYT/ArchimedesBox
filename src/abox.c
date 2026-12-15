@@ -1110,6 +1110,114 @@ static int disc_number(const char *name, size_t *at, size_t *len)
 	return 0;
 }
 
+/* ------------------------------------------------- library names, versions */
+
+static int disc_pattern(const char *name, char *out, size_t size, int *number);
+
+int abox_game_disc_number(const char *name)
+{
+	size_t at, len;
+	return name ? disc_number(name, &at, &len) : 0;
+}
+
+/*Copies name without its disc marker: a "(Disk 1 of 2)"-style group goes
+  whole, a bare "Disk 1" goes with its word.*/
+static void without_disc(const char *name, char *out, size_t size)
+{
+	size_t at = 0, len = 0, n = strlen(name), from, to, o = 0, i;
+	if (!size)
+		return;
+	if (!disc_number(name, &at, &len))
+	{
+		snprintf(out, size, "%s", name);
+		return;
+	}
+	from = at;
+	while (from > 0 && isalpha((unsigned char)name[from - 1]))
+		from--;
+	while (from > 0 && (name[from - 1] == ' ' || name[from - 1] == '_' || name[from - 1] == '-'))
+		from--;
+	while (from > 0 && isalpha((unsigned char)name[from - 1]))
+		from--;
+	to = at + len;
+	{
+		/*inside brackets: drop the whole bracketed group*/
+		size_t open = from, close = to;
+		while (open > 0 && name[open - 1] != '(' && name[open - 1] != '[' && name[open - 1] != ')' && name[open - 1] != ']')
+			open--;
+		while (close < n && name[close] != ')' && name[close] != ']' && name[close] != '(' && name[close] != '[')
+			close++;
+		if (open > 0 && (name[open - 1] == '(' || name[open - 1] == '[') && close < n &&
+		    (name[close] == ')' || name[close] == ']'))
+		{
+			from = open - 1;
+			to = close + 1;
+		}
+	}
+	for (i = 0; i < n && o + 1 < size; i++)
+		if (i < from || i >= to)
+			out[o++] = name[i];
+	out[o] = 0;
+}
+
+static void tidy(char *s)
+{
+	char *r = s, *w = s;
+	int space = 1;
+	for (; *r; r++)
+	{
+		if (*r == ' ' || *r == '_')
+		{
+			if (!space)
+				*w++ = ' ';
+			space = 1;
+			continue;
+		}
+		*w++ = *r;
+		space = 0;
+	}
+	*w = 0;
+	while (w > s && (w[-1] == ' ' || w[-1] == '-' || w[-1] == ',' || w[-1] == '.'))
+		*--w = 0;
+}
+
+void abox_game_title(const char *name, char *out, size_t size)
+{
+	char tmp[256];
+	size_t cut;
+	if (!size)
+		return;
+	without_disc(name ? name : "", tmp, sizeof(tmp));
+	cut = strcspn(tmp, "([");
+	tmp[cut] = 0;
+	tidy(tmp);
+	if (!tmp[0])
+	{
+		snprintf(tmp, sizeof(tmp), "%s", name ? name : "");
+		tidy(tmp);
+	}
+	snprintf(out, size, "%s", tmp);
+}
+
+void abox_game_version(const char *name, char *out, size_t size)
+{
+	char tmp[256];
+	size_t cut;
+	if (!size)
+		return;
+	without_disc(name ? name : "", tmp, sizeof(tmp));
+	cut = strcspn(tmp, "([");
+	memmove(tmp, tmp + cut, strlen(tmp + cut) + 1);
+	tidy(tmp);
+	snprintf(out, size, "%s", tmp[0] ? tmp : "Standard");
+}
+
+int abox_game_disc_key(const char *name, char *out, size_t size)
+{
+	int number;
+	return disc_pattern(name, out, size, &number) ? 0 : number;
+}
+
 /*The name with its disc number replaced by '#', for matching a set*/
 static int disc_pattern(const char *name, char *out, size_t size, int *number)
 {

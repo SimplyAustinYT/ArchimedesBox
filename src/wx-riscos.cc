@@ -1,0 +1,794 @@
+/*Archimedes' Box - RISC OS 3 look for the program's own windows.
+  See wx-riscos.h. Licensed under GPL v2.0, see COPYING.*/
+#include "wx-riscos.h"
+#include <wx/display.h>
+#include <wx/dcbuffer.h>
+#include <wx/dnd.h>
+#include <cstring>
+
+extern "C"
+{
+	#include "abox.h"
+	#include "arc.h"
+	#include "abox_font.h"
+}
+
+namespace AboxRo
+{
+	const wxColour white(0xff, 0xff, 0xff), grey1(0xdd, 0xdd, 0xdd), grey2(0xbb, 0xbb, 0xbb),
+		grey3(0x99, 0x99, 0x99), grey4(0x77, 0x77, 0x77), grey5(0x55, 0x55, 0x55),
+		black(0, 0, 0), cream(0xee, 0xee, 0xbb), green(0x00, 0xcc, 0x00);
+
+	static uint8_t sysfont[96][8];
+	static int font_state; /*0 not looked for, 1 from the ROM, -1 built-in*/
+
+	static void FindFont()
+	{
+		static const char *const sets[] = { "riscos311", "riscos200", "arthur120" };
+		if (font_state)
+			return;
+		font_state = -1;
+		for (const char *set : sets)
+			if (abox_rom_load_system_font(exname, set, sysfont) == 0)
+			{
+				font_state = 1;
+				break;
+			}
+	}
+
+	void ReloadFont() { font_state = 0; FindFont(); }
+
+	int Scale()
+	{
+		int h = 1080;
+		if (wxDisplay::GetCount() > 0)
+			h = wxDisplay(0u).GetGeometry().GetHeight();
+		return h >= 2000 ? 2 : 1;
+	}
+
+	int CharWidth() { return 8 * Scale(); }
+	int LineHeight() { return 18 * Scale(); }
+	int TextWidth(const wxString &text) { return (int)text.length() * CharWidth(); }
+
+	void DrawText(wxDC &dc, int x, int y, const wxString &text, const wxColour &colour)
+	{
+		int p = Scale();
+		FindFont();
+		dc.SetPen(*wxTRANSPARENT_PEN);
+		dc.SetBrush(wxBrush(colour));
+		y += p; /*centre the 16-pixel glyphs in the 18-pixel line*/
+		for (size_t i = 0; i < text.length(); i++, x += 8 * p)
+		{
+			int ch = (int)text[i].GetValue();
+			if (ch == 0x2019 || ch == 0x2018)
+				ch = '\'';
+			if (ch < 32 || ch > 126)
+				ch = '?';
+			if (font_state == 1)
+			{
+				for (int row = 0; row < 8; row++)
+				{
+					int bits = sysfont[ch - 32][row], col = 0;
+					while (col < 8)
+					{
+						if (!(bits & (0x80 >> col)))
+						{
+							col++;
+							continue;
+						}
+						int run = col;
+						while (run < 8 && (bits & (0x80 >> run)))
+							run++;
+						dc.DrawRectangle(x + col * p, y + row * 2 * p, (run - col) * p, 2 * p);
+						col = run;
+					}
+				}
+			}
+			else
+			{
+				for (int row = 0; row < ABOX_FONT_H; row++)
+				{
+					int bits = abox_font[ch - 32][row];
+					for (int col = 0; col < ABOX_FONT_W; col++)
+						if (bits & (1 << (ABOX_FONT_W - 1 - col)))
+							dc.DrawRectangle(x + col * p, y + (row + 2) * p, p, p);
+				}
+			}
+		}
+	}
+
+	wxArrayString Wrap(const wxString &text, int width)
+	{
+		wxArrayString lines;
+		int max_chars = width / CharWidth();
+		if (max_chars < 8)
+			max_chars = 8;
+		wxArrayString paras = wxSplit(text, '\n', 0);
+		for (const wxString &para : paras)
+		{
+			wxString rest = para;
+			if (rest.empty())
+			{
+				lines.Add("");
+				continue;
+			}
+			while ((int)rest.length() > max_chars)
+			{
+				int cut = rest.Left(max_chars + 1).Find(' ', true);
+				if (cut <= 0)
+					cut = max_chars;
+				lines.Add(rest.Left(cut));
+				rest = rest.Mid(cut).Trim(false);
+			}
+			lines.Add(rest);
+		}
+		while (!lines.empty() && lines.Last().empty())
+			lines.RemoveAt(lines.size() - 1);
+		return lines;
+	}
+
+	static const char *const acorn_px[] = {
+		".....B.....", "....B......", "..CCCCCCC..", ".CcCcCcCcC.", ".CCCCCCCCC.",
+		"..GGGGGGG..", ".GggGGGGGG.", ".GgGGGGGGG.", ".GgGGGGGGG.", ".GGGGGGGGG.",
+		"..GGGGGGG..", "...GGGGG...", "....GGG....", ".....G.....",
+	};
+
+	void DrawAcorn(wxDC &dc, int x, int y, int p)
+	{
+		dc.SetPen(*wxTRANSPARENT_PEN);
+		for (int r = 0; r < (int)(sizeof(acorn_px) / sizeof(acorn_px[0])); r++)
+			for (int c = 0; acorn_px[r][c]; c++)
+			{
+				wxColour col;
+				switch (acorn_px[r][c])
+				{
+					case 'B': col = wxColour(0x66, 0x44, 0x22); break;
+					case 'C': col = wxColour(0x88, 0x55, 0x22); break;
+					case 'c': col = wxColour(0xbb, 0x88, 0x44); break;
+					case 'G': col = wxColour(0x00, 0x99, 0x00); break;
+					case 'g': col = wxColour(0x66, 0xdd, 0x66); break;
+					default: continue;
+				}
+				dc.SetBrush(wxBrush(col));
+				dc.DrawRectangle(x + c * p, y + r * p, p, p);
+			}
+	}
+
+	void DrawBevel(wxDC &dc, const wxRect &r, const wxColour &fill, bool raised)
+	{
+		int p = Scale(), b = 2 * p;
+		dc.SetPen(*wxTRANSPARENT_PEN);
+		dc.SetBrush(wxBrush(black));
+		dc.DrawRectangle(r);
+		wxRect in = wxRect(r).Deflate(p);
+		dc.SetBrush(wxBrush(raised ? white : grey4));
+		dc.DrawRectangle(in);
+		dc.SetBrush(wxBrush(raised ? grey4 : white));
+		dc.DrawRectangle(in.x + b, in.y + b, in.width - b, in.height - b);
+		dc.SetBrush(wxBrush(fill));
+		dc.DrawRectangle(wxRect(in).Deflate(b));
+	}
+}
+
+using namespace AboxRo;
+
+/* ------------------------------------------------------------- title bar */
+
+AboxRoTitleBar::AboxRoTitleBar(wxWindow *parent, const wxString &title)
+	: wxWindow(parent, wxID_ANY), title(title)
+{
+	SetBackgroundStyle(wxBG_STYLE_PAINT);
+	Bind(wxEVT_PAINT, &AboxRoTitleBar::OnPaint, this);
+	Bind(wxEVT_LEFT_DOWN, &AboxRoTitleBar::OnDown, this);
+	Bind(wxEVT_LEFT_UP, &AboxRoTitleBar::OnUp, this);
+	Bind(wxEVT_MOTION, &AboxRoTitleBar::OnMove, this);
+	Bind(wxEVT_LEFT_DCLICK, &AboxRoTitleBar::OnDouble, this);
+	Bind(wxEVT_MOUSE_CAPTURE_LOST, [this](wxMouseCaptureLostEvent &) { dragging = false; });
+}
+
+wxSize AboxRoTitleBar::DoGetBestSize() const
+{
+	return wxSize(200, 22 * Scale() + 2);
+}
+
+int AboxRoTitleBar::ToolAt(int x) const
+{
+	int tool = GetClientSize().y;
+	if (x < tool)
+		return 0;
+	if (x < 2 * tool)
+		return 1;
+	if (x >= GetClientSize().x - tool)
+		return 2;
+	return -1;
+}
+
+void AboxRoTitleBar::OnPaint(wxPaintEvent &)
+{
+	wxAutoBufferedPaintDC dc(this);
+	wxSize sz = GetClientSize();
+	int h = sz.y, tool = h, p = Scale(), w = sz.x;
+
+	dc.SetPen(*wxTRANSPARENT_PEN);
+	dc.SetBrush(wxBrush(black));
+	dc.DrawRectangle(0, 0, w, h);
+	/*tools*/
+	auto tool_box = [&](int x) { dc.SetBrush(wxBrush(grey2)); dc.DrawRectangle(x + p, p, tool - 2 * p, h - 2 * p); };
+	tool_box(0);
+	tool_box(tool);
+	tool_box(w - tool);
+	/*back: two overlapping squares*/
+	dc.SetBrush(wxBrush(black)); dc.DrawRectangle(tool / 4, h / 4, tool / 2, h / 2);
+	dc.SetBrush(wxBrush(grey2)); dc.DrawRectangle(tool / 4 + p, h / 4 + p, tool / 2 - 2 * p, h / 2 - 2 * p);
+	dc.SetBrush(wxBrush(black)); dc.DrawRectangle(tool / 3 + p, h / 3 + p, tool / 2, h / 2);
+	dc.SetBrush(wxBrush(white)); dc.DrawRectangle(tool / 3 + 2 * p, h / 3 + 2 * p, tool / 2 - 2 * p, h / 2 - 2 * p);
+	/*close: a cross*/
+	dc.SetBrush(wxBrush(black));
+	for (int k = 0; k < tool / 2; k += p)
+	{
+		dc.DrawRectangle(tool + tool / 4 + k, h / 4 + k, 2 * p, 2 * p);
+		dc.DrawRectangle(tool + tool / 4 + tool / 2 - k - p, h / 4 + k, 2 * p, 2 * p);
+	}
+	/*toggle size*/
+	dc.DrawRectangle(w - tool + tool / 4, h / 4, tool / 2, h / 2);
+	dc.SetBrush(wxBrush(white)); dc.DrawRectangle(w - tool + tool / 4 + p, h / 4 + p, tool / 2 - 2 * p, h / 2 - 2 * p);
+	dc.SetBrush(wxBrush(black)); dc.DrawRectangle(w - tool + tool / 4 + p, h / 4 + p, tool / 4, h / 4);
+	/*title, with the acorn*/
+	dc.SetBrush(wxBrush(cream));
+	dc.DrawRectangle(2 * tool, p, w - 3 * tool, h - 2 * p);
+	int ap = (h - 4 * p) / 14 > 0 ? (h - 4 * p) / 14 : 1;
+	int tw = TextWidth(title) + 14 * ap;
+	int x = 2 * tool + (w - 3 * tool - tw) / 2;
+	DrawAcorn(dc, x, (h - 14 * ap) / 2, ap);
+	DrawText(dc, x + 14 * ap, (h - LineHeight()) / 2, title, black);
+}
+
+void AboxRoTitleBar::OnDown(wxMouseEvent &event)
+{
+	if (ToolAt(event.GetX()) >= 0)
+		return;
+	dragging = true;
+	drag_from = ClientToScreen(event.GetPosition()) - wxGetTopLevelParent(this)->GetPosition();
+	CaptureMouse();
+}
+
+void AboxRoTitleBar::OnUp(wxMouseEvent &event)
+{
+	wxTopLevelWindow *top = wxDynamicCast(wxGetTopLevelParent(this), wxTopLevelWindow);
+	if (dragging)
+	{
+		dragging = false;
+		if (HasCapture())
+			ReleaseMouse();
+		return;
+	}
+	if (!top)
+		return;
+	switch (ToolAt(event.GetX()))
+	{
+		case 0: top->Iconize(true); break;
+		case 1: top->Close(); break;
+		case 2: top->Maximize(!top->IsMaximized()); break;
+		default: break;
+	}
+}
+
+void AboxRoTitleBar::OnMove(wxMouseEvent &event)
+{
+	if (dragging && event.LeftIsDown())
+		wxGetTopLevelParent(this)->Move(ClientToScreen(event.GetPosition()) - drag_from);
+}
+
+void AboxRoTitleBar::OnDouble(wxMouseEvent &event)
+{
+	wxTopLevelWindow *top = wxDynamicCast(wxGetTopLevelParent(this), wxTopLevelWindow);
+	if (top && ToolAt(event.GetX()) < 0)
+		top->Maximize(!top->IsMaximized());
+}
+
+/* ----------------------------------------------------------- adjust size */
+
+AboxRoSizeIcon::AboxRoSizeIcon(wxWindow *parent) : wxWindow(parent, wxID_ANY)
+{
+	SetBackgroundStyle(wxBG_STYLE_PAINT);
+	SetCursor(wxCursor(wxCURSOR_SIZENWSE));
+	Bind(wxEVT_PAINT, &AboxRoSizeIcon::OnPaint, this);
+	Bind(wxEVT_LEFT_DOWN, &AboxRoSizeIcon::OnDown, this);
+	Bind(wxEVT_LEFT_UP, &AboxRoSizeIcon::OnUp, this);
+	Bind(wxEVT_MOTION, &AboxRoSizeIcon::OnMove, this);
+	Bind(wxEVT_MOUSE_CAPTURE_LOST, [this](wxMouseCaptureLostEvent &) { dragging = false; });
+}
+
+wxSize AboxRoSizeIcon::DoGetBestSize() const
+{
+	return wxSize(22 * Scale(), 22 * Scale());
+}
+
+void AboxRoSizeIcon::OnPaint(wxPaintEvent &)
+{
+	wxAutoBufferedPaintDC dc(this);
+	wxSize sz = GetClientSize();
+	int p = Scale();
+	dc.SetPen(*wxTRANSPARENT_PEN);
+	dc.SetBrush(wxBrush(black));
+	dc.DrawRectangle(0, 0, sz.x, sz.y);
+	dc.SetBrush(wxBrush(grey2));
+	dc.DrawRectangle(p, p, sz.x - 2 * p, sz.y - 2 * p);
+	/*two overlapping boxes, the RISC OS adjust-size icon*/
+	dc.SetBrush(wxBrush(black)); dc.DrawRectangle(sz.x / 4, sz.y / 4, sz.x / 2, sz.y / 2);
+	dc.SetBrush(wxBrush(white)); dc.DrawRectangle(sz.x / 4 + p, sz.y / 4 + p, sz.x / 2 - 2 * p, sz.y / 2 - 2 * p);
+	dc.SetBrush(wxBrush(black)); dc.DrawRectangle(sz.x / 4 + p, sz.y / 4 + p, sz.x / 4, sz.y / 4);
+}
+
+void AboxRoSizeIcon::OnDown(wxMouseEvent &event)
+{
+	wxWindow *top = wxGetTopLevelParent(this);
+	dragging = true;
+	drag_from = ClientToScreen(event.GetPosition());
+	size_from = top->GetSize();
+	CaptureMouse();
+}
+
+void AboxRoSizeIcon::OnUp(wxMouseEvent &)
+{
+	dragging = false;
+	if (HasCapture())
+		ReleaseMouse();
+}
+
+void AboxRoSizeIcon::OnMove(wxMouseEvent &event)
+{
+	if (!dragging || !event.LeftIsDown())
+		return;
+	wxWindow *top = wxGetTopLevelParent(this);
+	wxPoint d = ClientToScreen(event.GetPosition()) - drag_from;
+	wxSize min = top->GetMinSize();
+	wxSize s(size_from.x + d.x, size_from.y + d.y);
+	if (s.x < min.x) s.x = min.x;
+	if (s.y < min.y) s.y = min.y;
+	top->SetSize(s);
+}
+
+/* --------------------------------------------------------------- buttons */
+
+AboxRoButton::AboxRoButton(wxWindow *parent, wxWindowID id, const wxString &label, bool is_default)
+	: wxControl(parent, id, wxDefaultPosition, wxDefaultSize, wxBORDER_NONE | wxWANTS_CHARS), is_default(is_default)
+{
+	wxString clean = label;
+	clean.Replace("&", "");
+	SetLabel(clean);
+	SetBackgroundStyle(wxBG_STYLE_PAINT);
+	Bind(wxEVT_PAINT, &AboxRoButton::OnPaint, this);
+	Bind(wxEVT_LEFT_DOWN, &AboxRoButton::OnDown, this);
+	Bind(wxEVT_LEFT_DCLICK, &AboxRoButton::OnDown, this);
+	Bind(wxEVT_LEFT_UP, &AboxRoButton::OnUp, this);
+	Bind(wxEVT_KEY_DOWN, &AboxRoButton::OnKey, this);
+	Bind(wxEVT_SET_FOCUS, [this](wxFocusEvent &e) { Refresh(); e.Skip(); });
+	Bind(wxEVT_KILL_FOCUS, [this](wxFocusEvent &e) { Refresh(); e.Skip(); });
+	Bind(wxEVT_MOUSE_CAPTURE_LOST, [this](wxMouseCaptureLostEvent &) { pressed = false; Refresh(); });
+}
+
+wxSize AboxRoButton::DoGetBestSize() const
+{
+	return wxSize(TextWidth(GetLabel()) + 28 * Scale(), LineHeight() + 14 * Scale());
+}
+
+void AboxRoButton::OnPaint(wxPaintEvent &)
+{
+	wxAutoBufferedPaintDC dc(this);
+	wxSize sz = GetClientSize();
+	int p = Scale();
+	dc.SetBackground(wxBrush(GetParent()->GetBackgroundColour()));
+	dc.Clear();
+	wxRect r(0, 0, sz.x, sz.y);
+	if (is_default)
+	{
+		/*default action: a cream surround*/
+		DrawBevel(dc, r, cream, !pressed);
+		r.Deflate(4 * p);
+	}
+	DrawBevel(dc, r, pressed ? grey3 : grey1, !pressed);
+	wxString label = GetLabel();
+	int tx = (sz.x - TextWidth(label)) / 2 + (pressed ? p : 0), ty = (sz.y - LineHeight()) / 2 + (pressed ? p : 0);
+	DrawText(dc, tx, ty, label, IsEnabled() ? black : grey4);
+	if (HasFocus())
+	{
+		dc.SetBrush(*wxTRANSPARENT_BRUSH);
+		dc.SetPen(wxPen(black, 1, wxPENSTYLE_DOT));
+		dc.DrawRectangle(tx - 3 * p, ty, TextWidth(label) + 6 * p, LineHeight());
+	}
+}
+
+void AboxRoButton::OnDown(wxMouseEvent &)
+{
+	if (!IsEnabled())
+		return;
+	pressed = true;
+	SetFocus();
+	CaptureMouse();
+	Refresh();
+}
+
+void AboxRoButton::OnUp(wxMouseEvent &event)
+{
+	bool was = pressed;
+	pressed = false;
+	if (HasCapture())
+		ReleaseMouse();
+	Refresh();
+	if (was && GetClientRect().Contains(event.GetPosition()))
+		Click();
+}
+
+void AboxRoButton::OnKey(wxKeyEvent &event)
+{
+	if (event.GetKeyCode() == WXK_SPACE || event.GetKeyCode() == WXK_RETURN || event.GetKeyCode() == WXK_NUMPAD_ENTER)
+		Click();
+	else
+		event.Skip();
+}
+
+void AboxRoButton::Click()
+{
+	wxCommandEvent e(wxEVT_BUTTON, GetId());
+	e.SetEventObject(this);
+	ProcessWindowEvent(e);
+}
+
+/* --------------------------------------------------------- option icons */
+
+AboxRoCheck::AboxRoCheck(wxWindow *parent, const wxString &label)
+	: wxControl(parent, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxBORDER_NONE | wxWANTS_CHARS)
+{
+	SetLabel(label);
+	SetBackgroundStyle(wxBG_STYLE_PAINT);
+	Bind(wxEVT_PAINT, &AboxRoCheck::OnPaint, this);
+	Bind(wxEVT_LEFT_DOWN, &AboxRoCheck::OnDown, this);
+	Bind(wxEVT_LEFT_DCLICK, &AboxRoCheck::OnDown, this);
+	Bind(wxEVT_KEY_DOWN, &AboxRoCheck::OnKey, this);
+	Bind(wxEVT_SET_FOCUS, [this](wxFocusEvent &e) { Refresh(); e.Skip(); });
+	Bind(wxEVT_KILL_FOCUS, [this](wxFocusEvent &e) { Refresh(); e.Skip(); });
+}
+
+wxSize AboxRoCheck::DoGetBestSize() const
+{
+	return wxSize(LineHeight() + 8 * Scale() + TextWidth(GetLabel()), LineHeight() + 6 * Scale());
+}
+
+void AboxRoCheck::OnPaint(wxPaintEvent &)
+{
+	wxAutoBufferedPaintDC dc(this);
+	wxSize sz = GetClientSize();
+	int p = Scale(), box = LineHeight();
+	dc.SetBackground(wxBrush(GetParent()->GetBackgroundColour()));
+	dc.Clear();
+	int by = (sz.y - box) / 2;
+	DrawBevel(dc, wxRect(0, by, box, box), white, false);
+	if (value)
+	{
+		/*a tick*/
+		dc.SetBrush(wxBrush(black));
+		dc.SetPen(*wxTRANSPARENT_PEN);
+		int s = box / 9 > 0 ? box / 9 : 1;
+		for (int k = 0; k < 2; k++)
+			dc.DrawRectangle(box / 4 + k * s, by + box / 2 + k * s, 2 * s, 2 * s);
+		for (int k = 0; k < 4; k++)
+			dc.DrawRectangle(box / 4 + (2 + k) * s, by + box / 2 + (1 - k) * s, 2 * s, 2 * s);
+	}
+	DrawText(dc, box + 8 * p, (sz.y - LineHeight()) / 2, GetLabel(), IsEnabled() ? black : grey4);
+	if (HasFocus())
+	{
+		dc.SetBrush(*wxTRANSPARENT_BRUSH);
+		dc.SetPen(wxPen(black, 1, wxPENSTYLE_DOT));
+		dc.DrawRectangle(box + 5 * p, (sz.y - LineHeight()) / 2, TextWidth(GetLabel()) + 6 * p, LineHeight());
+	}
+}
+
+void AboxRoCheck::OnDown(wxMouseEvent &)
+{
+	SetFocus();
+	Toggle();
+}
+
+void AboxRoCheck::OnKey(wxKeyEvent &event)
+{
+	if (event.GetKeyCode() == WXK_SPACE)
+		Toggle();
+	else
+		event.Skip();
+}
+
+void AboxRoCheck::Toggle()
+{
+	if (!IsEnabled())
+		return;
+	value = !value;
+	Refresh();
+	wxCommandEvent e(wxEVT_CHECKBOX, GetId());
+	e.SetEventObject(this);
+	e.SetInt(value);
+	ProcessWindowEvent(e);
+}
+
+/* ------------------------------------------------------ pop-up menu field */
+
+AboxRoChoice::AboxRoChoice(wxWindow *parent, int min_chars)
+	: wxControl(parent, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxBORDER_NONE | wxWANTS_CHARS), min_chars(min_chars)
+{
+	SetBackgroundStyle(wxBG_STYLE_PAINT);
+	Bind(wxEVT_PAINT, &AboxRoChoice::OnPaint, this);
+	Bind(wxEVT_LEFT_DOWN, &AboxRoChoice::OnDown, this);
+	Bind(wxEVT_LEFT_DCLICK, &AboxRoChoice::OnDown, this);
+	Bind(wxEVT_KEY_DOWN, &AboxRoChoice::OnKey, this);
+	Bind(wxEVT_SET_FOCUS, [this](wxFocusEvent &e) { Refresh(); e.Skip(); });
+	Bind(wxEVT_KILL_FOCUS, [this](wxFocusEvent &e) { Refresh(); e.Skip(); });
+}
+
+wxSize AboxRoChoice::DoGetBestSize() const
+{
+	int longest = min_chars;
+	for (const wxString &s : items)
+		if ((int)s.length() > longest)
+			longest = (int)s.length();
+	if (longest > 48)
+		longest = 48;
+	return wxSize(longest * CharWidth() + LineHeight() + 22 * Scale(), LineHeight() + 10 * Scale());
+}
+
+void AboxRoChoice::OnPaint(wxPaintEvent &)
+{
+	wxAutoBufferedPaintDC dc(this);
+	wxSize sz = GetClientSize();
+	int p = Scale(), arrow = sz.y;
+	dc.SetBackground(wxBrush(GetParent()->GetBackgroundColour()));
+	dc.Clear();
+	/*display field*/
+	DrawBevel(dc, wxRect(0, 0, sz.x - arrow - 2 * p, sz.y), HasFocus() ? cream : white, false);
+	wxString text = sel >= 0 && sel < (int)items.size() ? items[sel] : wxString();
+	int max_chars = (sz.x - arrow - 14 * p) / CharWidth();
+	if (max_chars > 3 && (int)text.length() > max_chars)
+		text = text.Left(max_chars - 3) + "...";
+	DrawText(dc, 6 * p, (sz.y - LineHeight()) / 2, text, IsEnabled() ? black : grey4);
+	/*menu icon*/
+	DrawBevel(dc, wxRect(sz.x - arrow, 0, arrow, sz.y), grey1, true);
+	dc.SetBrush(wxBrush(IsEnabled() ? black : grey4));
+	int cx = sz.x - arrow / 2, cy = sz.y / 2;
+	for (int k = 0; k < 4; k++)
+		dc.DrawRectangle(cx - (4 - k) * p * 2 / 2 - p, cy - 2 * p + k * p, (4 - k) * 2 * p, p);
+}
+
+void AboxRoChoice::OnDown(wxMouseEvent &)
+{
+	if (!IsEnabled())
+		return;
+	SetFocus();
+	ShowMenu();
+}
+
+void AboxRoChoice::OnKey(wxKeyEvent &event)
+{
+	switch (event.GetKeyCode())
+	{
+		case WXK_SPACE: case WXK_RETURN: case WXK_NUMPAD_ENTER: ShowMenu(); break;
+		case WXK_UP: case WXK_LEFT: if (sel > 0) Pick(sel - 1); break;
+		case WXK_DOWN: case WXK_RIGHT: if (sel + 1 < (int)items.size()) Pick(sel + 1); break;
+		default: event.Skip(); break;
+	}
+}
+
+void AboxRoChoice::Pick(int n)
+{
+	if (n == sel)
+		return;
+	sel = n;
+	Refresh();
+	wxCommandEvent e(wxEVT_CHOICE, GetId());
+	e.SetEventObject(this);
+	e.SetInt(n);
+	ProcessWindowEvent(e);
+}
+
+void AboxRoChoice::ShowMenu()
+{
+	wxMenu menu;
+	for (size_t c = 0; c < items.size(); c++)
+	{
+		menu.AppendCheckItem(wxID_HIGHEST + 5000 + (int)c, items[c]);
+		if ((int)c == sel)
+			menu.Check(wxID_HIGHEST + 5000 + (int)c, true);
+	}
+	int got = GetPopupMenuSelectionFromUser(menu, wxPoint(0, GetClientSize().y));
+	if (got != wxID_NONE)
+		Pick(got - (wxID_HIGHEST + 5000));
+}
+
+/* ------------------------------------------------------------------ text */
+
+AboxRoLabel::AboxRoLabel(wxWindow *parent, const wxString &text, bool grey)
+	: wxWindow(parent, wxID_ANY), text(text), grey(grey)
+{
+	SetBackgroundStyle(wxBG_STYLE_PAINT);
+	Bind(wxEVT_PAINT, &AboxRoLabel::OnPaint, this);
+	Bind(wxEVT_SIZE, &AboxRoLabel::OnSize, this);
+}
+
+void AboxRoLabel::SetLabel(const wxString &t)
+{
+	if (t == text)
+		return;
+	text = t;
+	InvalidateBestSize();
+	Refresh();
+	if (GetParent())
+		GetParent()->Layout();
+}
+
+wxSize AboxRoLabel::DoGetBestSize() const
+{
+	int w = GetClientSize().x;
+	if (w < 50)
+	{
+		/*not laid out yet: as wide as its longest line*/
+		int longest = 0;
+		for (const wxString &l : wxSplit(text, '\n', 0))
+			longest = (int)l.length() > longest ? (int)l.length() : longest;
+		return wxSize(longest * CharWidth(), (int)wxSplit(text, '\n', 0).size() * LineHeight());
+	}
+	return wxSize(CharWidth() * 8, (int)AboxRo::Wrap(text, w).size() * LineHeight());
+}
+
+void AboxRoLabel::OnSize(wxSizeEvent &event)
+{
+	if (event.GetSize().x != last_width)
+	{
+		last_width = event.GetSize().x;
+		InvalidateBestSize();
+		CallAfter([this]() { if (GetParent()) GetParent()->Layout(); });
+	}
+	Refresh();
+	event.Skip();
+}
+
+void AboxRoLabel::OnPaint(wxPaintEvent &)
+{
+	wxAutoBufferedPaintDC dc(this);
+	dc.SetBackground(wxBrush(GetParent()->GetBackgroundColour()));
+	dc.Clear();
+	int y = 0;
+	for (const wxString &line : AboxRo::Wrap(text, GetClientSize().x))
+	{
+		DrawText(dc, 0, y, line, grey ? grey4 : black);
+		y += LineHeight();
+	}
+}
+
+/* ------------------------------------------------------------------ list */
+
+AboxRoList::AboxRoList(wxWindow *parent, std::function<wxString(size_t)> row_text)
+	: wxVListBox(parent, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxBORDER_SIMPLE | wxWANTS_CHARS), row_text(row_text)
+{
+	SetBackgroundColour(white);
+	Bind(wxEVT_KEY_DOWN, &AboxRoList::OnKey, this);
+}
+
+wxCoord AboxRoList::OnMeasureItem(size_t) const
+{
+	return LineHeight() + 6 * Scale();
+}
+
+void AboxRoList::OnDrawBackground(wxDC &dc, const wxRect &rect, size_t n) const
+{
+	dc.SetPen(*wxTRANSPARENT_PEN);
+	dc.SetBrush(wxBrush(IsSelected(n) ? green : white));
+	dc.DrawRectangle(rect);
+}
+
+void AboxRoList::OnDrawItem(wxDC &dc, const wxRect &rect, size_t n) const
+{
+	DrawText(dc, rect.x + 8 * Scale(), rect.y + (rect.height - LineHeight()) / 2, row_text(n), black);
+}
+
+void AboxRoList::OnKey(wxKeyEvent &event)
+{
+	if (event.GetKeyCode() == WXK_RETURN || event.GetKeyCode() == WXK_NUMPAD_ENTER)
+	{
+		wxCommandEvent e(wxEVT_LISTBOX_DCLICK, GetId());
+		e.SetEventObject(this);
+		e.SetInt(GetSelection());
+		ProcessWindowEvent(e);
+	}
+	else
+		event.Skip();
+}
+
+/* ------------------------------------------------------------ the window */
+
+long AboxRoStyle()
+{
+	return wxBORDER_NONE | wxCLIP_CHILDREN;
+}
+
+wxSizer *AboxRoFrame(wxWindow *dlg, const wxString &title, wxSizer *content, bool resizable)
+{
+	int p = Scale();
+	dlg->SetBackgroundColour(grey1);
+	dlg->SetForegroundColour(black);
+	wxBoxSizer *outer = new wxBoxSizer(wxVERTICAL);
+	outer->Add(new AboxRoTitleBar(dlg, title), 0, wxEXPAND);
+	outer->Add(content, 1, wxEXPAND | wxALL, 10 * p);
+	if (resizable)
+	{
+		wxBoxSizer *corner = new wxBoxSizer(wxHORIZONTAL);
+		corner->AddStretchSpacer();
+		corner->Add(new AboxRoSizeIcon(dlg), 0);
+		outer->Add(corner, 0, wxEXPAND);
+	}
+	/*the black outline RISC OS windows have*/
+	dlg->Bind(wxEVT_PAINT, [dlg](wxPaintEvent &) {
+		wxPaintDC dc(dlg);
+		wxSize s = dlg->GetClientSize();
+		dc.SetPen(wxPen(black, Scale()));
+		dc.SetBrush(*wxTRANSPARENT_BRUSH);
+		dc.DrawRectangle(0, 0, s.x, s.y);
+	});
+	return outer;
+}
+
+/* --------------------------------------------------------- message boxes */
+
+namespace
+{
+	class DropAll : public wxFileDropTarget
+	{
+	public:
+		DropAll(std::function<void(const wxArrayString &)> fn) : fn(fn) {}
+		bool OnDropFiles(wxCoord, wxCoord, const wxArrayString &files) override { fn(files); return true; }
+	private:
+		std::function<void(const wxArrayString &)> fn;
+	};
+}
+
+int AboxRoMessage(wxWindow *parent, const wxString &title, const wxString &text,
+		  const wxArrayString &buttons, std::function<bool(const wxArrayString &)> on_drop)
+{
+	wxDialog dlg(parent, wxID_ANY, title, wxDefaultPosition, wxDefaultSize, AboxRoStyle());
+	int p = Scale();
+	wxBoxSizer *content = new wxBoxSizer(wxVERTICAL);
+	AboxRoLabel *label = new AboxRoLabel(&dlg, text);
+	label->SetMinSize(wxSize(60 * CharWidth(), -1));
+	content->Add(label, 1, wxEXPAND | wxBOTTOM, 12 * p);
+	wxBoxSizer *row = new wxBoxSizer(wxHORIZONTAL);
+	row->AddStretchSpacer();
+	for (size_t c = 0; c < buttons.size(); c++)
+	{
+		AboxRoButton *b = new AboxRoButton(&dlg, wxID_HIGHEST + 6000 + (int)c, buttons[c], c == 0);
+		row->Add(b, 0, wxLEFT, 8 * p);
+		b->Bind(wxEVT_BUTTON, [&dlg, c](wxCommandEvent &) { dlg.EndModal((int)c); });
+		if (c == 0)
+			b->SetFocus();
+	}
+	content->Add(row, 0, wxEXPAND);
+	dlg.SetSizer(AboxRoFrame(&dlg, title, content, false));
+	if (on_drop)
+		dlg.SetDropTarget(new DropAll([&dlg, on_drop](const wxArrayString &files) {
+			if (on_drop(files))
+				dlg.CallAfter([&dlg]() { dlg.EndModal(-2); });
+		}));
+	dlg.Bind(wxEVT_CHAR_HOOK, [&dlg](wxKeyEvent &e) {
+		if (e.GetKeyCode() == WXK_ESCAPE)
+			dlg.EndModal(-1);
+		else
+			e.Skip();
+	});
+	dlg.Bind(wxEVT_CLOSE_WINDOW, [&dlg](wxCloseEvent &) { dlg.EndModal(-1); });
+	/*wrap the text at its minimum width, then fit*/
+	dlg.Layout();
+	dlg.Fit();
+	dlg.Layout();
+	dlg.Fit();
+	dlg.CentreOnParent();
+#ifdef _WIN32
+	dlg.SetIcon(wxICON(ICON_ACORN));
+#endif
+	return dlg.ShowModal();
+}

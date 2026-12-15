@@ -341,6 +341,7 @@ int abox_rom_data_valid(const uint8_t *data, size_t size);
 const char *abox_rom_detect_set(const uint8_t *data, size_t size);
 /*Offset of the 8x8 system font (characters 32-127) in a ROM, or -1.*/
 long abox_rom_find_system_font(const uint8_t *rom, size_t size);
+int abox_rom_load_system_font(const char *program_dir, const char *set, uint8_t font[96][8]);
 
 /* -------------------------------------------------------------- portability */
 
@@ -434,6 +435,16 @@ typedef struct abox_game_t
 	char path[ABOX_PATH_MAX];
 	char name[128];
 } abox_game_t;
+
+/*Library names. title: "E-Type (United Kingdom) (Disk 1)" -> "E-Type";
+  version: what's left, without the disc ("(United Kingdom)"), or
+  "Standard". disc_number: 1, 2... or 0 if the name has no disc marker.
+  disc_key: the name with the disc number as '#' (discs of one set share
+  it); returns the disc number, 0 if none.*/
+void abox_game_title(const char *name, char *out, size_t size);
+void abox_game_version(const char *name, char *out, size_t size);
+int abox_game_disc_number(const char *name);
+int abox_game_disc_key(const char *name, char *out, size_t size);
 
 typedef struct abox_game_list_t
 {

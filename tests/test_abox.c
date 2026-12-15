@@ -1024,6 +1024,29 @@ static void test_presets_and_game_settings(void)
 	CHECK(abox_is_save_disc("x/y/" ABOX_SAVE_DISC_NAME) && !abox_is_save_disc("x/y/Game.adf"));
 }
 
+static void test_library_names(void)
+{
+	char t[128], v[128], k1[128], k2[128];
+	abox_game_title("E-Type (United Kingdom) (Disk 1)", t, sizeof(t));
+	abox_game_version("E-Type (United Kingdom) (Disk 1)", v, sizeof(v));
+	CHECK(!strcmp(t, "E-Type") && !strcmp(v, "(United Kingdom)"));
+	abox_game_title("Speedball 2 - Brutal Deluxe (1992)(Krisalis)[a]", t, sizeof(t));
+	abox_game_version("Speedball 2 - Brutal Deluxe (1992)(Krisalis)[a]", v, sizeof(v));
+	CHECK(!strcmp(t, "Speedball 2 - Brutal Deluxe") && !strcmp(v, "(1992)(Krisalis)[a]"));
+	abox_game_title("E-Type United Kingdom Disk 1", t, sizeof(t));
+	CHECK(!strcmp(t, "E-Type United Kingdom"));
+	abox_game_title("Cannon Fodder (1994)(Krisalis)(Disk 2 of 4)", t, sizeof(t));
+	abox_game_version("Cannon Fodder (1994)(Krisalis)(Disk 2 of 4)", v, sizeof(v));
+	CHECK(!strcmp(t, "Cannon Fodder") && !strcmp(v, "(1994)(Krisalis)"));
+	abox_game_title("Zarch", t, sizeof(t));
+	abox_game_version("Zarch", v, sizeof(v));
+	CHECK(!strcmp(t, "Zarch") && !strcmp(v, "Standard"));
+	CHECK(abox_game_disc_number("Chuck Rock (1991)(Krisalis)(Disk 2 Of 2)") == 2);
+	CHECK(abox_game_disc_number("Pac-Mania") == 0);
+	CHECK(abox_game_disc_key("Chuck Rock (Disk 1 of 2).adf", k1, sizeof(k1)) == 1 &&
+	      abox_game_disc_key("Chuck Rock (Disk 2 of 2).adf", k2, sizeof(k2)) == 2 && !strcmp(k1, k2));
+}
+
 static void test_layout_keys(void)
 {
 	char a[ABOX_GAME_ID_MAX], b[ABOX_GAME_ID_MAX];
@@ -1068,6 +1091,7 @@ int main(void)
 	test_gamedb_update();
 	test_library_overlap();
 	test_layout_keys();
+	test_library_names();
 	test_disc_sets();
 	test_presets_and_game_settings();
 	test_write_config();

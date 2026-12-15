@@ -8,8 +8,7 @@
   Enter) plays a game.
 
   Licensed under GPL v2.0, see COPYING.*/
-#include <wx/listctrl.h>
-#include <wx/srchctrl.h>
+#include <wx/display.h>
 #include <wx/dirdlg.h>
 #include <wx/filename.h>
 #include <wx/progdlg.h>
@@ -19,11 +18,15 @@
 #include <wx/utils.h>
 #include <SDL.h>
 #include <vector>
+#include <map>
+#include <string>
+#include <algorithm>
 #include <cstring>
 #include <cstdlib>
 #include "wx-library.h"
 #include "wx-launch.h"
 #include "wx-controls.h"
+#include "wx-riscos.h"
 
 extern "C"
 {
@@ -33,30 +36,14 @@ extern "C"
 	#include "romload.h"
 }
 
-/*Virtual list: rows are drawn on demand, so big libraries show instantly.*/
-class GameListCtrl : public wxListCtrl
+/*One entry per game: its copies and versions are picked from a list next
+  to Play. Later discs of a multi-disc set aren't listed (disc 1 starts it;
+  the others are swapped in from the in-game menu).*/
+struct GameGroup
 {
-public:
-	GameListCtrl(wxWindow *parent, abox_game_list_t *games, wxArrayInt *shown)
-		: wxListCtrl(parent, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxLC_REPORT | wxLC_SINGLE_SEL | wxLC_VIRTUAL),
-		  games(games), shown(shown) {}
-
-	wxString OnGetItemText(long item, long column) const override
-	{
-		if (item < 0 || item >= (long)shown->size())
-			return "";
-		const abox_game_t *g = &games->games[(*shown)[item]];
-		if (column == 0)
-		{
-			wxString name = wxString::FromUTF8(g->name);
-			return name.empty() ? wxString(g->name) : name;
-		}
-		return wxFileName(wxString(g->path)).GetPath();
-	}
-
-private:
-	abox_game_list_t *games;
-	wxArrayInt *shown;
+	wxString title;
+	std::vector<int> versions; /*indexes into games*/
+	wxArrayString labels;      /*one per version*/
 };
 
 class GameLibraryDialog : public wxDialog
@@ -67,27 +54,34 @@ public:
 
 private:
 	void LoadLibrary(bool rescan = true);
+	void BuildGroups();
 	void ShowGames();
 	void PlaySelected();
 	int SelectedGame();
+	int SelectedGroup();
+	void ShowGameDetails();
+	void FirstStart();
 
 	void OnPlay(wxCommandEvent &event) { PlaySelected(); }
-	void OnActivate(wxListEvent &event) { PlaySelected(); }
+	void OnActivate(wxCommandEvent &event) { PlaySelected(); }
 	void OnAddFolder(wxCommandEvent &event);
 	void OnRemoveFolder(wxCommandEvent &event);
 	void OnRefresh(wxCommandEvent &event) { LoadLibrary(); ShowGames(); }
 	void OnSearch(wxCommandEvent &event) { ShowGames(); }
 	void OnAdvanced(wxCommandEvent &event) { SaveOptions(); EndModal(LIBRARY_ADVANCED); }
 	void OnRomFolder(wxCommandEvent &event) { AboxOpenRomFolder(ChosenProfile()); ShowGames(); }
-	void OnGameSelected(wxListEvent &event) { LoadGameMachine(); }
+	void OnGameSelected(wxCommandEvent &event) { ShowGameDetails(); }
+	void OnVersion(wxCommandEvent &event);
 	void OnMachine(wxCommandEvent &event);
 	void LoadGameMachine();
 	const abox_profile_t *ChosenProfile();
 	AboxGameMachine machine;
 	bool machine_known = false;
 	void OnAddRom(wxCommandEvent &event);
+	bool ChooseRom();
 	void OnControls(wxCommandEvent &event);
 	void SaveOptions();
+	void UpdateStatus();
 public:
 	void DropFiles(const wxArrayString &files);
 private:
@@ -98,21 +92,26 @@ private:
 	char folders[ABOX_MAX_LIBRARY_FOLDERS][ABOX_PATH_MAX];
 	int folder_count;
 	abox_game_list_t games;
-	wxArrayInt shown; /*list row -> index into games*/
+	std::vector<GameGroup> groups;
+	std::vector<int> shown;              /*list row -> index into groups*/
+	std::map<wxString, int> version_pick; /*title -> chosen version, this session*/
 	bool scan_cancelled = false;
 	wxString rom_message; /*ROMs just installed, or problems found*/
 
-	wxSearchCtrl *search;
-	GameListCtrl *list;
-	wxStaticText *status;
-	wxCheckBox *fastload_check;
-	wxChoice *screen_choice;
-	wxChoice *shader_choice;
+	wxTextCtrl *search;
+	AboxRoList *list;
+	AboxRoLabel *status;
+	AboxRoLabel *game_title;
+	AboxRoLabel *version_label;
+	AboxRoChoice *version_choice;
+	AboxRoCheck *fastload_check;
+	AboxRoChoice *screen_choice;
+	AboxRoChoice *shader_choice;
 	wxArrayString shader_files;
-	wxChoice *monitor_choice;
-	wxChoice *profile_choice;
-	wxCheckBox *fullscreen_check;
-	wxCheckBox *autoboot_check;
+	AboxRoChoice *monitor_choice;
+	AboxRoChoice *profile_choice;
+	AboxRoCheck *fullscreen_check;
+	AboxRoCheck *autoboot_check;
 };
 
 enum
@@ -143,66 +142,84 @@ private:
 /*Options are kept in user/settings.cfg (abox_settings).*/
 static wxString last_game; /*Selected again when the library reopens*/
 
+static wxArrayString one_button(const wxString &label)
+{
+	wxArrayString a;
+	a.Add(label);
+	return a;
+}
+
+static wxBoxSizer *labelled(wxWindow *parent, const wxString &label, wxWindow *control, int label_chars = 14)
+{
+	wxBoxSizer *row = new wxBoxSizer(wxHORIZONTAL);
+	AboxRoLabel *l = new AboxRoLabel(parent, label);
+	l->SetMinSize(wxSize(label_chars * AboxRo::CharWidth(), AboxRo::LineHeight()));
+	row->Add(l, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 6);
+	row->Add(control, 1, wxALIGN_CENTER_VERTICAL);
+	return row;
+}
+
+static AboxRoLabel *heading(wxWindow *parent, const wxString &text)
+{
+	return new AboxRoLabel(parent, text, true);
+}
+
 GameLibraryDialog::GameLibraryDialog(wxWindow *parent)
 	: wxDialog(parent, wxID_ANY, wxString::FromUTF8(ABOX_NAME " - Game Library"),
-		   wxDefaultPosition, wxSize(760, 560), wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER)
+		   wxDefaultPosition, wxDefaultSize, AboxRoStyle())
 {
 	memset(&games, 0, sizeof(games));
 	folder_count = 0;
+	SetBackgroundColour(AboxRo::grey1);
+	int gap = 8 * AboxRo::Scale();
 
-	wxBoxSizer *top = new wxBoxSizer(wxVERTICAL);
+	wxBoxSizer *content = new wxBoxSizer(wxVERTICAL);
+	wxBoxSizer *columns = new wxBoxSizer(wxHORIZONTAL);
 
-	wxBoxSizer *search_row = new wxBoxSizer(wxHORIZONTAL);
-	search = new wxSearchCtrl(this, wxID_ANY, "", wxDefaultPosition, wxDefaultSize, wxTE_PROCESS_ENTER);
-	search->SetDescriptiveText("Search games");
-	search_row->Add(search, 1, wxEXPAND);
-	top->Add(search_row, 0, wxEXPAND | wxALL, 8);
+	/*Left: find, and the games*/
+	wxBoxSizer *left = new wxBoxSizer(wxVERTICAL);
+	search = new wxTextCtrl(this, wxID_ANY, "", wxDefaultPosition, wxDefaultSize, wxBORDER_SIMPLE);
+	search->SetBackgroundColour(AboxRo::white);
+	search->SetHint("Type part of a game's name");
+	left->Add(labelled(this, "Find:", search, 6), 0, wxEXPAND | wxBOTTOM, gap);
+	list = new AboxRoList(this, [this](size_t row) -> wxString {
+		return row < shown.size() ? groups[shown[row]].title : wxString();
+	});
+	left->Add(list, 1, wxEXPAND);
+	columns->Add(left, 3, wxEXPAND | wxRIGHT, 2 * gap);
 
-	list = new GameListCtrl(this, &games, &shown);
-	list->AppendColumn("Game", wxLIST_FORMAT_LEFT, 300);
-	list->AppendColumn("Location", wxLIST_FORMAT_LEFT, 400);
-	top->Add(list, 1, wxEXPAND | wxLEFT | wxRIGHT, 8);
-
-	status = new wxStaticText(this, wxID_ANY, "");
-	top->Add(status, 0, wxEXPAND | wxALL, 8);
-
-	wxBoxSizer *options = new wxBoxSizer(wxHORIZONTAL);
-	options->Add(new wxStaticText(this, wxID_ANY, "Machine for this game:"), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 6);
-	profile_choice = new wxChoice(this, wxID_ANY);
+	/*Right: the chosen game, then the settings*/
+	wxBoxSizer *right = new wxBoxSizer(wxVERTICAL);
+	game_title = new AboxRoLabel(this, "");
+	right->Add(game_title, 0, wxEXPAND | wxBOTTOM, gap);
+	version_choice = new AboxRoChoice(this, 20);
+	version_choice->SetToolTip("This game has more than one copy or version: pick the one to play. Remembered while the program runs.");
+	wxBoxSizer *version_row = labelled(this, "Version:", version_choice);
+	version_label = (AboxRoLabel *)version_row->GetItem((size_t)0)->GetWindow();
+	right->Add(version_row, 0, wxEXPAND | wxBOTTOM, gap);
+	profile_choice = new AboxRoChoice(this, 20);
 	profile_choice->Append("Automatic (best for this game)");
 	for (int c = 0; c < abox_profile_count(); c++)
 		profile_choice->Append(wxString::FromUTF8(abox_profile_get(c)->label));
 	profile_choice->SetSelection(0);
 	profile_choice->SetToolTip("Saved for each game. Automatic uses the game database's choice, or the A3010 "
 				   "for games played with its joystick port, else the A3000.");
-	options->Add(profile_choice, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 16);
-	fullscreen_check = new wxCheckBox(this, wxID_ANY, "Play fullscreen");
-	fullscreen_check->SetValue(abox_settings.fullscreen != 0);
-	options->Add(fullscreen_check, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 16);
-	autoboot_check = new wxCheckBox(this, wxID_ANY, "Start games automatically");
-	autoboot_check->SetValue(abox_settings.autoboot != 0);
-	autoboot_check->SetToolTip("Runs the game straight away instead of stopping at the RISC OS desktop. "
-				   "Works on RISC OS 3 machines (A3000, A3010, A5000).");
-	options->Add(autoboot_check, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 16);
-	fastload_check = new wxCheckBox(this, wxID_ANY, "Fast loading");
-	fastload_check->SetToolTip("Ticked: games load at full speed. Unticked: only the start-up is sped up. "
-				   "Each game can have its own choice in the in-game menu (Guide button).");
-	fastload_check->SetValue(abox_settings.fast_load != 0);
-	fastload_check->SetToolTip("Speeds the emulator up while the floppy drive is loading, "
-				   "so games load in seconds instead of at real floppy speed.");
-	options->Add(fastload_check, 0, wxALIGN_CENTER_VERTICAL);
-	top->Add(options, 0, wxLEFT | wxRIGHT | wxBOTTOM, 8);
+	right->Add(labelled(this, "Machine:", profile_choice), 0, wxEXPAND | wxBOTTOM, gap);
+	{
+		wxBoxSizer *play_row = new wxBoxSizer(wxHORIZONTAL);
+		play_row->Add(new AboxRoButton(this, wxID_OK, "Play", true), 1, wxRIGHT, gap);
+		play_row->Add(new AboxRoButton(this, ID_CONTROLS, "Controls..."), 1);
+		right->Add(play_row, 0, wxEXPAND | wxBOTTOM, 3 * gap);
+	}
 
-	wxBoxSizer *display = new wxBoxSizer(wxHORIZONTAL);
-	display->Add(new wxStaticText(this, wxID_ANY, "Screen:"), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 6);
-	screen_choice = new wxChoice(this, wxID_ANY);
+	right->Add(heading(this, "Picture"), 0, wxEXPAND | wxBOTTOM, gap);
+	screen_choice = new AboxRoChoice(this);
 	for (int c = 0; c < ABOX_SCREEN_COUNT; c++)
 		screen_choice->Append(wxString::FromUTF8(abox_screen_mode_label(c)));
 	screen_choice->SetSelection(abox_settings.screen);
 	screen_choice->SetToolTip("Shape of the picture in fullscreen. 4:3 matches the monitors of the time.");
-	display->Add(screen_choice, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 16);
-	display->Add(new wxStaticText(this, wxID_ANY, "Shader:"), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 6);
-	shader_choice = new wxChoice(this, wxID_ANY);
+	right->Add(labelled(this, "Screen:", screen_choice), 0, wxEXPAND | wxBOTTOM, gap);
+	shader_choice = new AboxRoChoice(this);
 	shader_choice->Append("None (sharp pixels)");
 	shader_files.Add("");
 	{
@@ -213,8 +230,7 @@ GameLibraryDialog::GameLibraryDialog(wxWindow *parent)
 		for (int c = 0; c < count; c++)
 		{
 			wxString label = wxString::FromUTF8(names[c]);
-			label = label.Left(label.length() - 7); /*without .slangp*/
-			shader_choice->Append(label);
+			shader_choice->Append(label.Left(label.length() - 7)); /*without .slangp*/
 			shader_files.Add(wxString::FromUTF8(names[c]));
 		}
 	}
@@ -224,9 +240,8 @@ GameLibraryDialog::GameLibraryDialog(wxWindow *parent)
 			shader_choice->SetSelection((int)c);
 	shader_choice->SetToolTip("Screen effects such as a CRT look (RetroArch slang presets in the shaders folder). "
 				  "Needs OpenGL 3.3 graphics. Can also be changed in the in-game menu.");
-	display->Add(shader_choice, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 16);
-	display->Add(new wxStaticText(this, wxID_ANY, "Monitor:"), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 6);
-	monitor_choice = new wxChoice(this, wxID_ANY);
+	right->Add(labelled(this, "Shader:", shader_choice), 0, wxEXPAND | wxBOTTOM, gap);
+	monitor_choice = new AboxRoChoice(this);
 	monitor_choice->Append("Automatic");
 	for (int c = 0; c < SDL_GetNumVideoDisplays(); c++)
 	{
@@ -235,25 +250,53 @@ GameLibraryDialog::GameLibraryDialog(wxWindow *parent)
 	}
 	monitor_choice->SetSelection(abox_settings.monitor + 1 < (int)monitor_choice->GetCount() ? abox_settings.monitor + 1 : 0);
 	monitor_choice->SetToolTip("Which monitor fullscreen games use.");
-	display->Add(monitor_choice, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 16);
-	display->Add(new wxButton(this, ID_CONTROLS, "&Controls..."), 0, wxALIGN_CENTER_VERTICAL);
-	top->Add(display, 0, wxLEFT | wxRIGHT | wxBOTTOM, 8);
+	right->Add(labelled(this, "Monitor:", monitor_choice), 0, wxEXPAND | wxBOTTOM, gap);
+	fullscreen_check = new AboxRoCheck(this, "Play fullscreen");
+	fullscreen_check->SetValue(abox_settings.fullscreen != 0);
+	right->Add(fullscreen_check, 0, wxBOTTOM, 3 * gap);
+
+	right->Add(heading(this, "Starting games"), 0, wxEXPAND | wxBOTTOM, gap);
+	autoboot_check = new AboxRoCheck(this, "Start games automatically");
+	autoboot_check->SetValue(abox_settings.autoboot != 0);
+	autoboot_check->SetToolTip("Runs the game straight away instead of stopping at the RISC OS desktop. "
+				   "Works on RISC OS 3 machines (A3000, A3010, A5000).");
+	right->Add(autoboot_check, 0, wxBOTTOM, gap);
+	fastload_check = new AboxRoCheck(this, "Fast loading");
+	fastload_check->SetToolTip("Ticked: games load at full speed. Unticked: only the start-up is sped up. "
+				   "Each game can have its own choice in the in-game menu (Guide button).");
+	fastload_check->SetValue(abox_settings.fast_load != 0);
+	right->Add(fastload_check, 0, wxBOTTOM, gap);
+	right->AddStretchSpacer();
+	columns->Add(right, 2, wxEXPAND);
+	content->Add(columns, 1, wxEXPAND | wxBOTTOM, gap);
+
+	status = new AboxRoLabel(this, "");
+	content->Add(status, 0, wxEXPAND | wxBOTTOM, gap);
 
 	wxBoxSizer *buttons = new wxBoxSizer(wxHORIZONTAL);
-	wxButton *play = new wxButton(this, wxID_OK, "&Play");
-	buttons->Add(play, 0, wxRIGHT, 6);
-	buttons->Add(new wxButton(this, ID_ADD_FOLDER, "&Add folder..."), 0, wxRIGHT, 6);
-	buttons->Add(new wxButton(this, ID_REMOVE_FOLDER, "&Remove folder..."), 0, wxRIGHT, 6);
-	buttons->Add(new wxButton(this, wxID_REFRESH, "Re&fresh"), 0, wxRIGHT, 6);
-	buttons->Add(new wxButton(this, ID_ADD_ROM, "Add R&OM..."), 0, wxRIGHT, 6);
-	buttons->Add(new wxButton(this, ID_ROM_FOLDER, "ROM fol&der"), 0, wxRIGHT, 6);
+	buttons->Add(new AboxRoButton(this, ID_ADD_FOLDER, "Add folder..."), 0, wxRIGHT, gap);
+	buttons->Add(new AboxRoButton(this, ID_REMOVE_FOLDER, "Remove folder..."), 0, wxRIGHT, gap);
+	buttons->Add(new AboxRoButton(this, wxID_REFRESH, "Refresh"), 0, wxRIGHT, gap);
+	buttons->Add(new AboxRoButton(this, ID_ADD_ROM, "Add ROM..."), 0, wxRIGHT, gap);
+	buttons->Add(new AboxRoButton(this, ID_ROM_FOLDER, "ROM folder"), 0, wxRIGHT, gap);
 	buttons->AddStretchSpacer();
-	buttons->Add(new wxButton(this, ID_ADVANCED, "Ad&vanced (Arculator)..."), 0, wxRIGHT, 6);
-	buttons->Add(new wxButton(this, wxID_EXIT, "&Quit"), 0);
-	top->Add(buttons, 0, wxEXPAND | wxALL, 8);
+	buttons->Add(new AboxRoButton(this, ID_ADVANCED, "Advanced..."), 0, wxRIGHT, gap);
+	buttons->Add(new AboxRoButton(this, wxID_EXIT, "Quit"), 0);
+	content->Add(buttons, 0, wxEXPAND);
 
-	SetSizer(top);
-	play->SetDefault();
+	SetSizer(AboxRoFrame(this, wxString::FromUTF8(ABOX_NAME " - Game Library"), content));
+#ifdef _WIN32
+	SetIcon(wxICON(ICON_ACORN));
+#endif
+	/*Big enough for everything: most of the screen, up to 1280x860*/
+	{
+		wxRect area = wxDisplay(wxDisplay::GetFromWindow(parent) >= 0 ? (unsigned)wxDisplay::GetFromWindow(parent) : 0u).GetClientArea();
+		int w = area.width * 85 / 100, h = area.height * 85 / 100;
+		if (w > 1280 * AboxRo::Scale()) w = 1280 * AboxRo::Scale();
+		if (h > 860 * AboxRo::Scale()) h = 860 * AboxRo::Scale();
+		SetMinSize(wxSize(900 < area.width ? 900 : area.width, 600 < area.height ? 600 : area.height));
+		SetSize(w, h);
+	}
 	SetEscapeId(wxID_EXIT);
 
 	Bind(wxEVT_BUTTON, &GameLibraryDialog::OnPlay, this, wxID_OK);
@@ -264,19 +307,31 @@ GameLibraryDialog::GameLibraryDialog(wxWindow *parent)
 	Bind(wxEVT_BUTTON, &GameLibraryDialog::OnRomFolder, this, ID_ROM_FOLDER);
 	Bind(wxEVT_BUTTON, &GameLibraryDialog::OnAddRom, this, ID_ADD_ROM);
 	Bind(wxEVT_BUTTON, &GameLibraryDialog::OnControls, this, ID_CONTROLS);
+	Bind(wxEVT_BUTTON, &GameLibraryDialog::OnQuit, this, wxID_EXIT);
 	SetDropTarget(new LibraryDropTarget(this));
 	list->SetDropTarget(new LibraryDropTarget(this));
-	Bind(wxEVT_BUTTON, &GameLibraryDialog::OnQuit, this, wxID_EXIT);
 	Bind(wxEVT_CLOSE_WINDOW, &GameLibraryDialog::OnClose, this);
-	Bind(wxEVT_LIST_ITEM_ACTIVATED, &GameLibraryDialog::OnActivate, this);
+	list->Bind(wxEVT_LISTBOX, &GameLibraryDialog::OnGameSelected, this);
+	list->Bind(wxEVT_LISTBOX_DCLICK, &GameLibraryDialog::OnActivate, this);
 	search->Bind(wxEVT_TEXT, &GameLibraryDialog::OnSearch, this);
+	search->Bind(wxEVT_KEY_DOWN, [this](wxKeyEvent &e) {
+		/*Down from the search box goes to the list; Return plays*/
+		if (e.GetKeyCode() == WXK_DOWN) list->SetFocus();
+		else if (e.GetKeyCode() == WXK_RETURN) PlaySelected();
+		else e.Skip();
+	});
 	profile_choice->Bind(wxEVT_CHOICE, &GameLibraryDialog::OnMachine, this);
-	Bind(wxEVT_LIST_ITEM_SELECTED, &GameLibraryDialog::OnGameSelected, this);
+	version_choice->Bind(wxEVT_CHOICE, &GameLibraryDialog::OnVersion, this);
+	Bind(wxEVT_CHAR_HOOK, [this](wxKeyEvent &e) {
+		if (e.GetKeyCode() == WXK_ESCAPE) { SaveOptions(); EndModal(LIBRARY_QUIT); }
+		else e.Skip();
+	});
 
 	LoadLibrary(false); /*scans only the first time in this run*/
 	ShowGames();
 	CentreOnScreen();
 	list->SetFocus();
+	CallAfter(&GameLibraryDialog::FirstStart);
 }
 
 GameLibraryDialog::~GameLibraryDialog()
@@ -338,7 +393,7 @@ void GameLibraryDialog::LoadLibrary(bool rescan)
 	if (!roms.empty())
 		rom_message = roms;
 	abox_game_list_free(&games);
-	shown.Clear();
+	shown.clear();
 	folder_count = abox_library_load_folders(folders, ABOX_MAX_LIBRARY_FOLDERS);
 	if (!rescan && session_valid && session_folders == folder_signature(folders, folder_count))
 	{
@@ -354,6 +409,7 @@ void GameLibraryDialog::LoadLibrary(bool rescan)
 		}
 		scan_cancelled = false;
 		abox_game_list_sort(&games);
+		BuildGroups();
 		return;
 	}
 	progress.parent = IsShown() ? (wxWindow *)this : NULL;
@@ -365,45 +421,100 @@ void GameLibraryDialog::LoadLibrary(bool rescan)
 	}
 	delete progress.dlg;
 	abox_game_list_sort(&games);
+	BuildGroups();
 	session_games.assign(games.games, games.games + games.count);
 	session_folders = folder_signature(folders, folder_count);
 	session_valid = !scan_cancelled;
 }
 
+/*Groups the scanned files by title; later discs of a set are left out*/
+void GameLibraryDialog::BuildGroups()
+{
+	std::map<std::string, int> first_disc; /*disc set -> lowest disc number found*/
+	std::map<wxString, size_t> by_title;
+	char key[ABOX_PATH_MAX], title[128], version[128];
+
+	groups.clear();
+	for (int c = 0; c < games.count; c++)
+	{
+		const char *base = strrchr(games.games[c].path, ABOX_SEP);
+		int n = abox_game_disc_key(base ? base + 1 : games.games[c].path, key, sizeof(key));
+		if (n && (!first_disc.count(key) || first_disc[key] > n))
+			first_disc[key] = n;
+	}
+	for (int c = 0; c < games.count; c++)
+	{
+		const char *base = strrchr(games.games[c].path, ABOX_SEP);
+		int n = abox_game_disc_key(base ? base + 1 : games.games[c].path, key, sizeof(key));
+		if (n && first_disc[key] != n)
+			continue; /*disc 2 and on: swapped in from the in-game menu*/
+		abox_game_title(games.games[c].name, title, sizeof(title));
+		wxString t = wxString::FromUTF8(title);
+		if (t.empty())
+			t = wxString(title);
+		wxString k = t.Lower();
+		if (!by_title.count(k))
+		{
+			by_title[k] = groups.size();
+			GameGroup g;
+			g.title = t;
+			groups.push_back(g);
+		}
+		GameGroup &g = groups[by_title[k]];
+		abox_game_version(games.games[c].name, version, sizeof(version));
+		g.versions.push_back(c);
+		g.labels.Add(wxString::FromUTF8(version));
+	}
+	/*Versions with the same label: tell them apart by their folder*/
+	for (GameGroup &g : groups)
+		for (size_t a = 0; a < g.labels.size(); a++)
+		{
+			bool dup = false;
+			for (size_t b = 0; b < g.labels.size(); b++)
+				dup = dup || (a != b && g.labels[a] == g.labels[b]);
+			if (dup)
+			{
+				wxFileName fn(wxString(games.games[g.versions[a]].path));
+				wxString dir = fn.GetDirCount() ? fn.GetDirs().Last() : wxString();
+				g.labels[a] += " - " + dir + " - " + fn.GetFullName();
+			}
+		}
+	std::sort(groups.begin(), groups.end(), [](const GameGroup &a, const GameGroup &b) {
+		return a.title.CmpNoCase(b.title) < 0;
+	});
+}
+
 void GameLibraryDialog::ShowGames()
 {
 	wxString filter = search->GetValue().Lower();
+	int select = -1;
 
-	shown.Clear();
-	for (int c = 0; c < games.count; c++)
+	shown.clear();
+	for (size_t c = 0; c < groups.size(); c++)
 	{
-		if (!filter.empty())
-		{
-			wxString name = wxString::FromUTF8(games.games[c].name);
-			if (name.empty())
-				name = wxString(games.games[c].name);
-			if (!name.Lower().Contains(filter))
-				continue;
-		}
-		shown.Add(c);
+		if (!filter.empty() && !groups[c].title.Lower().Contains(filter))
+			continue;
+		for (int v : groups[c].versions)
+			if (select < 0 && wxString(games.games[v].path) == last_game)
+				select = (int)shown.size();
+		shown.push_back((int)c);
 	}
-	list->SetItemCount((long)shown.size());
-	list->Refresh();
-	if (list->GetItemCount())
+	int previous = list->GetSelection();
+	list->SetRows(shown.size());
+	if (!shown.empty())
 	{
-		long select = 0;
-		for (size_t c = 0; c < shown.size(); c++)
-		{
-			if (wxString(games.games[shown[c]].path) == last_game)
-			{
-				select = (long)c;
-				break;
-			}
-		}
-		list->SetItemState(select, wxLIST_STATE_SELECTED | wxLIST_STATE_FOCUSED, wxLIST_STATE_SELECTED | wxLIST_STATE_FOCUSED);
-		list->EnsureVisible(select);
+		if (select < 0)
+			select = previous >= 0 && previous < (int)shown.size() ? previous : 0;
+		list->SetSelection(select);
+		list->ScrollToRow(select);
 	}
+	ShowGameDetails();
+	UpdateStatus();
+}
 
+void GameLibraryDialog::UpdateStatus()
+{
+	wxString filter = search->GetValue();
 	wxString rom_note;
 	const abox_profile_t *profile = ChosenProfile();
 	if (!rom_message.empty())
@@ -412,31 +523,83 @@ void GameLibraryDialog::ShowGames()
 		rom_note += wxString::Format("RISC OS ROM needed for this machine (%s): click \"Add ROM...\" and pick the ROM "
 					    "file or the .zip/.7z it came in, or drag it onto this window. Games can't start without it.\n",
 					    profile->rom_set);
-
 	if (!folder_count)
-		status->SetLabel(rom_note + "No game folders yet. Click \"Add folder...\" and choose a folder containing "
-				 "Archimedes disc images (.adf, .apd, .hfe, .scp, or zipped).");
+		status->SetLabel(rom_note + "No game folders yet. Click \"Add folder...\" or drag a folder of Archimedes "
+				 "disc images (.adf, .apd, .hfe, .scp, or zipped) onto this window.");
 	else if (!games.count)
 		status->SetLabel(rom_note + wxString::Format("No games found in your %d folder(s). Supported files: .adf, .adl, .apd, .hfe, .scp, .fdi, or a .zip holding one.", folder_count));
 	else
 	{
-		wxString label = wxString::Format("%d game(s) in %d folder(s)", games.count, folder_count);
+		wxString label = wxString::Format("%d game(s) in %d folder(s)", (int)groups.size(), folder_count);
 		if (!filter.empty())
 			label += wxString::Format(", %d shown", (int)shown.size());
 		if (scan_cancelled)
 			label += " (scan stopped early - click Refresh to finish it)";
-		status->SetLabel(rom_note + label + ". Double-click a game or press Enter to play.");
+		status->SetLabel(rom_note + label + ". Double-click a game or press Return to play.");
 	}
-	status->Wrap(GetClientSize().x - 16);
 	Layout();
+}
+
+int GameLibraryDialog::SelectedGroup()
+{
+	int row = list->GetSelection();
+	if (row < 0 || row >= (int)shown.size())
+		return -1;
+	return shown[row];
 }
 
 int GameLibraryDialog::SelectedGame()
 {
-	long row = list->GetNextItem(-1, wxLIST_NEXT_ALL, wxLIST_STATE_SELECTED);
-	if (row < 0 || row >= (long)shown.size())
+	int g = SelectedGroup();
+	if (g < 0 || groups[g].versions.empty())
 		return -1;
-	return shown[row];
+	int v = version_pick.count(groups[g].title) ? version_pick[groups[g].title] : -1;
+	if (v < 0 || v >= (int)groups[g].versions.size())
+	{
+		v = 0;
+		for (size_t c = 0; c < groups[g].versions.size(); c++)
+			if (wxString(games.games[groups[g].versions[c]].path) == last_game)
+				v = (int)c;
+	}
+	return groups[g].versions[v];
+}
+
+/*The chosen game's name, its versions (only if there's a choice) and machine*/
+void GameLibraryDialog::ShowGameDetails()
+{
+	int g = SelectedGroup();
+	version_choice->Clear();
+	if (g < 0)
+	{
+		game_title->SetLabel(games.count ? "" : "No games yet");
+		version_choice->Show(false);
+		version_label->Show(false);
+		LoadGameMachine();
+		Layout();
+		return;
+	}
+	game_title->SetLabel(groups[g].title);
+	int game = SelectedGame();
+	for (size_t c = 0; c < groups[g].labels.size(); c++)
+	{
+		version_choice->Append(groups[g].labels[c]);
+		if (groups[g].versions[c] == game)
+			version_choice->SetSelection((int)c);
+	}
+	bool many = groups[g].versions.size() > 1;
+	version_choice->Show(many);
+	version_label->Show(many);
+	LoadGameMachine();
+	Layout();
+}
+
+void GameLibraryDialog::OnVersion(wxCommandEvent &event)
+{
+	int g = SelectedGroup();
+	if (g >= 0)
+		version_pick[groups[g].title] = version_choice->GetSelection();
+	LoadGameMachine();
+	UpdateStatus();
 }
 
 void GameLibraryDialog::PlaySelected()
@@ -505,7 +668,7 @@ void GameLibraryDialog::OnMachine(wxCommandEvent &event)
 		AboxShowError("Could not save this game's settings. Check that the user folder is not read-only.", this);
 	if (machine_known)
 		snprintf(machine.choice, sizeof(machine.choice), "%s", p ? p->id : "");
-	ShowGames();
+	UpdateStatus();
 }
 
 void GameLibraryDialog::OnControls(wxCommandEvent &event)
@@ -573,21 +736,122 @@ void GameLibraryDialog::OnAddFolder(wxCommandEvent &event)
 	}
 }
 
-void GameLibraryDialog::OnAddRom(wxCommandEvent &event)
+/*Asks for ROM files; true if a ROM was installed*/
+bool GameLibraryDialog::ChooseRom()
 {
 	wxFileDialog dlg(this, "Choose your RISC OS ROM file(s), or the .zip/.7z they came in", "", "",
 			 "ROM files and archives (*.rom;*.bin;*.zip;*.7z;*.rar)|*.rom;*.bin;*.zip;*.7z;*.rar|All files (*.*)|*.*",
 			 wxFD_OPEN | wxFD_FILE_MUST_EXIST | wxFD_MULTIPLE);
 	if (dlg.ShowModal() != wxID_OK)
-		return;
+		return false;
 	wxArrayString files;
 	dlg.GetPaths(files);
 	int installed = 0;
 	wxString report = AboxImportRomFiles(files, &installed);
 	rom_message = report;
-	wxMessageBox(report.empty() ? wxString("No RISC OS ROM was found in those files.") : report,
-		     wxString::FromUTF8(ABOX_NAME), wxOK | wxCENTRE | (installed ? wxICON_INFORMATION : wxICON_WARNING), this);
-	ShowGames();
+	AboxRoMessage(this, wxString::FromUTF8(ABOX_NAME), report.empty() ? wxString("No RISC OS ROM was found in those files.") : report,
+		      one_button("OK"));
+	if (installed)
+	{
+		AboxRo::ReloadFont();
+		Refresh();
+	}
+	UpdateStatus();
+	return installed != 0;
+}
+
+void GameLibraryDialog::OnAddRom(wxCommandEvent &event)
+{
+	ChooseRom();
+}
+
+/*First start: no ROM yet, then no games yet. Each is explained, and the
+  file or folder can be dragged straight onto the message.*/
+void GameLibraryDialog::FirstStart()
+{
+	const abox_profile_t *standard = abox_profile_default();
+	while (!AboxRomsInstalled(standard))
+	{
+		wxArrayString buttons;
+		buttons.Add("Choose ROM file...");
+		buttons.Add("Open ROM folder");
+		buttons.Add("Later");
+		bool got = false;
+		int pick = AboxRoMessage(this, "Welcome to Archimedes' Box",
+			"Welcome! To play games, Archimedes' Box needs a RISC OS ROM: a copy of the operating system "
+			"that was built into the Archimedes, on chips inside the computer. Nothing can start without it.\n\n"
+			"What to look for: RISC OS 3.11 is best - it runs almost every game. It usually comes as one file of "
+			"about 2MB (often ending .rom or .bin), or as four files called something like IC24, IC25, IC26 "
+			"and IC27, or zipped up in a .zip or .7z.\n\n"
+			"Drag the file - or the zip, or all four files - onto this window, or click \"Choose ROM file...\". "
+			"Archimedes' Box checks it, works out which version it is and puts it in the right place.\n\n"
+			"The ROM is copyright software, so use one you're entitled to.",
+			buttons, [this, &got](const wxArrayString &files) {
+				int installed = 0;
+				rom_message = AboxImportRomFiles(files, &installed);
+				got = installed != 0;
+				return true;
+			});
+		if (pick == -2)
+		{
+			if (!got)
+			{
+				wxArrayString ok = one_button("Try again");
+				AboxRoMessage(this, wxString::FromUTF8(ABOX_NAME),
+					      rom_message.empty() ? wxString("That isn't a RISC OS ROM Archimedes' Box recognises.") : rom_message, ok);
+			}
+			else
+			{
+				AboxRo::ReloadFont();
+				Refresh();
+			}
+			continue;
+		}
+		if (pick == 0)
+		{
+			ChooseRom();
+			continue;
+		}
+		if (pick == 1)
+			AboxOpenRomFolder(standard);
+		break;
+	}
+	UpdateStatus();
+
+	if (folder_count)
+		return;
+	wxArrayString buttons;
+	buttons.Add("Choose folder...");
+	buttons.Add("Later");
+	int added = 0;
+	int pick = AboxRoMessage(this, "Add your games",
+		"Now add your games.\n\n"
+		"Archimedes games come as disc images: files ending .adf (the most common), .apd, .hfe, .scp or .fdi, "
+		"or any of those zipped in a .zip. Keep them in a folder - folders inside it are searched too, and "
+		"games you put there later show up by themselves.\n\n"
+		"Drag that folder onto this window, or click \"Choose folder...\".\n\n"
+		"Each game is listed once by its name. If you have more than one copy or version, pick which to play "
+		"next to the Play button. Games on more than one disc start from disc 1; swap discs from the in-game "
+		"menu (the Guide button on your controller).",
+		buttons, [this, &added](const wxArrayString &files) {
+			for (const wxString &f : files)
+				if (wxDirExists(f))
+					added += AddFolder(f) ? 1 : 0;
+				else if (abox_is_launchable_file(f.mb_str()))
+					added += AddFolder(wxFileName(f).GetPath()) ? 1 : 0;
+			return added > 0;
+		});
+	if (pick == 0)
+	{
+		wxCommandEvent e;
+		OnAddFolder(e);
+		return;
+	}
+	if (added)
+	{
+		LoadLibrary();
+		ShowGames();
+	}
 }
 
 void GameLibraryDialog::DropFiles(const wxArrayString &files)
@@ -619,7 +883,12 @@ void GameLibraryDialog::DropFiles(const wxArrayString &files)
 	if (!report.empty())
 	{
 		rom_message = report;
-		wxMessageBox(report, wxString::FromUTF8(ABOX_NAME), wxOK | wxCENTRE | (installed ? wxICON_INFORMATION : wxICON_WARNING), this);
+		AboxRoMessage(this, wxString::FromUTF8(ABOX_NAME), report, one_button("OK"));
+	}
+	if (installed)
+	{
+		AboxRo::ReloadFont();
+		Refresh();
 	}
 	if (folders_added)
 		LoadLibrary();
