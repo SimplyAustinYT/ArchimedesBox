@@ -1,0 +1,3 @@
+# Signed test files must keep their exact bytes
+tests/data/** binary
+tests/fixtures/** binary
