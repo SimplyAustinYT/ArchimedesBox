@@ -25,6 +25,7 @@ typedef struct abox_overlay_t
 {
 	int menu_open, menu_sel, menu_page;
 	int kb_open, kb_index, kb_shift, kb_ctrl;
+	int kb_assign;       /*choosing a key for pad button kb_assign-1*/
 	int quit_progress;   /*0-1000 while Select+Start is held*/
 	int pads;            /*controllers connected*/
 	char toast[192];
@@ -57,6 +58,7 @@ int abox_menu_selectable(int item); /*0 for information lines*/
 int abox_menu_dim(int item);        /*notes, drawn in grey*/
 const char *abox_menu_title(void);
 const char *abox_menu_help(void);
+const char *abox_osk_help(int wide);
 
 struct SDL_Window;
 void abox_place_on_monitor(struct SDL_Window *window);

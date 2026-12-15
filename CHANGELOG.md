@@ -32,6 +32,17 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
   Side B; zipped or not), side by side or each in its own folder (as TOSEC
   and No-Intro sets are often unpacked), and can be swapped from the menu
   or picked from a list.
+- Change buttons in the game: "Buttons: see and change" lists every
+  button; Left/Right picks from common choices (keys, mouse buttons,
+  joystick), A opens the on-screen keyboard to pick any key. Changes become
+  your own layout for that game.
+- Much smoother mouse from the stick: a round 20% dead zone, a gentler
+  curve and a lower, wider speed range (5 is now about a third as fast).
+  New "steering" style for games flown or driven with the mouse (Zarch,
+  Lander, E-Type): the stick's position is the mouse's position and it
+  springs back to the middle, like the original mouse held still.
+- Game database: Xenon 2: Megablast, Lemmings, Wolfenstein 3D; E-Type gear
+  keys; steering for Zarch, Lander and E-Type.
 - Database layouts are complete: buttons an entry doesn't list do nothing,
   so games never get stray keys (Star Fighter 3000's X sent Ctrl).
 

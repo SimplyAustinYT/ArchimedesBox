@@ -36,7 +36,7 @@ extern int key[512];
 
 #define MAX_PADS 4
 #define AXIS_PRESS 16000     /*stick/trigger travel that counts as a press*/
-#define MOUSE_DEADZONE 7000
+#define MOUSE_DEADZONE 6500 /*about 20%: worn sticks rest off-centre*/
 
 abox_overlay_t abox_overlay;
 volatile int abox_fullscreen_request = 0;
@@ -342,21 +342,73 @@ static void read_pad(SDL_GameController *p, int *s, int *rx, int *ry)
 }
 
 /*Right stick -> mouse: dead zone, then a curve so small moves are precise.*/
-static void stick_to_mouse(int x, int y)
+/*Mouse speed 1-10 as a scale: each step about 30% more, 5 = 1.0*/
+static float speed_scale(void)
 {
-	float mag = sqrtf((float)x * x + (float)y * y), v, speed;
+	int s = abox_controls.mouse_speed < 1 ? 1 : abox_controls.mouse_speed > 10 ? 10 : abox_controls.mouse_speed;
+	return powf(1.3f, (float)(s - 5));
+}
+
+/*Stick deflection 0..1 after a round dead zone, rescaled so it still
+  starts from zero at the edge of the dead zone (no jump).*/
+static float stick_amount(int x, int y, float *ux, float *uy)
+{
+	float mag = sqrtf((float)x * x + (float)y * y), v;
 	if (mag < MOUSE_DEADZONE)
-		return;
+	{
+		*ux = *uy = 0;
+		return 0;
+	}
 	v = (mag - MOUSE_DEADZONE) / (32767.0f - MOUSE_DEADZONE);
-	if (v > 1.0f)
-		v = 1.0f;
-	speed = v * v * (2.0f + abox_controls.mouse_speed * 2.0f); /*pixels per 10 ms*/
-	mouse_fx += speed * x / mag;
-	mouse_fy += speed * y / mag;
+	*ux = x / mag;
+	*uy = y / mag;
+	return v > 1.0f ? 1.0f : v;
+}
+
+static float steer_x, steer_y; /*where the steering stick has put the mouse*/
+
+static void emit(float dx, float dy)
+{
+	mouse_fx += dx;
+	mouse_fy += dy;
 	mouse_dx += (int)mouse_fx;
 	mouse_dy += (int)mouse_fy;
 	mouse_fx -= (int)mouse_fx;
 	mouse_fy -= (int)mouse_fy;
+}
+
+/*Called every 10 ms with the stick that moves the mouse*/
+static void stick_to_mouse(int x, int y)
+{
+	float ux, uy, v = stick_amount(x, y, &ux, &uy);
+
+	if (abox_controls.mouse_style == ABOX_MOUSE_STYLE_STEER)
+	{
+		/*Steering: the stick's position is the mouse's position. A gentle
+		  curve gives fine control near the middle; letting go brings the
+		  mouse back to where it started. The reach is 40 mouse units at
+		  speed 5 (1-10 scales it).*/
+		float reach = 40.0f * speed_scale(), curve = v * (0.35f + 0.65f * v);
+		float tx = ux * curve * reach, ty = uy * curve * reach;
+		/*ease towards the target so a flick isn't a jump*/
+		float dx = (tx - steer_x) * 0.5f, dy = (ty - steer_y) * 0.5f;
+		if (fabsf(tx - steer_x) < 0.5f && fabsf(ty - steer_y) < 0.5f)
+			dx = tx - steer_x, dy = ty - steer_y;
+		steer_x += dx;
+		steer_y += dy;
+		emit(dx, dy);
+		return;
+	}
+	steer_x = steer_y = 0;
+	if (v <= 0)
+		return;
+	/*Pointer: speed rises with the cube of how far the stick is pushed, so
+	  small pushes are slow and precise. At speed 5 a full push crosses
+	  about 400 screen pixels a second.*/
+	{
+		float speed = v * v * v * 4.0f * speed_scale(); /*per 10 ms*/
+		emit(speed * ux, speed * uy);
+	}
 }
 
 void abox_pad_take_mouse(int *dx, int *dy)
@@ -385,13 +437,16 @@ static const char *const pad_short[ABOX_PAD_COUNT] = { "A", "B", "X", "Y", "Back
   technical options, kept out of the way), and the button guide.*/
 enum { MI_RESUME, MI_LAYOUT, MI_GUIDE, MI_DISC, MI_SCREEN, MI_FULLSCREEN, MI_MONITOR, MI_SMOOTH, MI_FASTLOAD,
        MI_PADSETTINGS, MI_KEYBOARD, MI_RESET, MI_QUIT,
-       MI_BACK, MI_CONTROLLER, MI_MOUSE, MI_STICK, MI_NOTE,
+       MI_BACK, MI_CONTROLLER, MI_MOUSE, MI_STICK, MI_STYLE, MI_NOTE,
        MI_LINE, /*guide lines: MI_LINE + n*/
        MI_DISCITEM = MI_LINE + 64 /*disc list: MI_DISCITEM + n*/ };
 
 #define GUIDE_MAX 32
 static char guide[GUIDE_MAX][96];
 static int guide_lines;
+
+static int guide_button[GUIDE_MAX]; /*pad button on each line, -1 for notes*/
+static void save_game_controls(void);
 
 static void build_guide(void)
 {
@@ -400,25 +455,83 @@ static void build_guide(void)
 	for (b = 0; b < ABOX_PAD_COUNT && guide_lines < GUIDE_MAX - 4; b++)
 	{
 		const char *act = abox_controls.action[b], *job = "";
-		if (abox_pad_button_reserved(b) || !act[0])
+		if (abox_pad_button_reserved(b))
 			continue;
-		for (j = 0; j < abox_layout_choice.jobs; j++)
+		for (j = 0; j < abox_layout_choice.jobs && act[0]; j++)
 			if (!strcasecmp(abox_layout_choice.job_key[j], act) ||
 			    (!strncasecmp(act, "Left ", 5) && !strcasecmp(abox_layout_choice.job_key[j], act + 5)))
 				job = abox_layout_choice.job_name[j];
-		if (job[0])
+		guide_button[guide_lines] = b;
+		if (!act[0])
+			snprintf(guide[guide_lines++], sizeof(guide[0]), "%-6s -", pad_short[b]);
+		else if (job[0])
 			snprintf(guide[guide_lines++], sizeof(guide[0]), "%-6s %s (%s)", pad_short[b], job, act);
 		else
 			snprintf(guide[guide_lines++], sizeof(guide[0]), "%-6s %s", pad_short[b], act);
 	}
-	if (!guide_lines)
-		snprintf(guide[guide_lines++], sizeof(guide[0]), "No buttons are set for this game");
 	if (abox_controls.mouse_stick != ABOX_MOUSE_STICK_NONE)
+	{
+		guide_button[guide_lines] = -1;
 		snprintf(guide[guide_lines++], sizeof(guide[0]), "%-6s moves the mouse",
 			 abox_controls.mouse_stick == ABOX_MOUSE_STICK_LEFT ? "L.stk" : "R.stk");
+	}
+	guide_button[guide_lines] = -1;
 	snprintf(guide[guide_lines++], sizeof(guide[0]), "%-6s this menu    %-5s keyboard", "Guide", "Back");
+	guide_button[guide_lines] = -1;
 	snprintf(guide[guide_lines++], sizeof(guide[0]), "Hold Back+Start to quit");
 }
+
+/*Choices offered with Left/Right on a button (any key: A, then pick it)*/
+static const char *const quick_choices[] = {
+	"", "Space", "Return", "Escape", "Ctrl", "Shift", "Alt", "Up", "Down", "Left", "Right", "Z", "X", "Tab",
+	"Mouse Select", "Mouse Menu", "Mouse Adjust",
+	"Joy Up", "Joy Down", "Joy Left", "Joy Right", "Joy Fire 1", "Joy Fire 2", "Joy Fire 3", "Joy Fire 4",
+};
+
+static void set_button(int b, const char *action)
+{
+	char msg[96];
+	snprintf(abox_controls.action[b], sizeof(abox_controls.action[b]), "%s", action);
+	abox_pad_apply_controls();
+	save_game_controls();
+	build_guide();
+	snprintf(msg, sizeof(msg), "%s now %s", pad_short[b], action[0] ? action : "does nothing");
+	abox_toast(msg);
+}
+
+static void cycle_button(int b, int dir)
+{
+	int n = (int)(sizeof(quick_choices) / sizeof(quick_choices[0])), i, cur = -1, k;
+	for (i = 0; i < n; i++)
+		if (!strcasecmp(quick_choices[i], abox_controls.action[b]))
+			cur = i;
+	for (k = 0; k < n; k++)
+	{
+		cur = (cur + (dir < 0 ? n - 1 : 1) + n) % n;
+		/*joystick actions only when the controller acts as a joystick*/
+		if (!strncmp(quick_choices[cur], "Joy ", 4) && abox_controls.mode == ABOX_CTRL_KEYS)
+			continue;
+		break;
+	}
+	set_button(b, quick_choices[cur]);
+}
+
+/*The key name a picked on-screen key stands for (Acorn names where the
+  game database uses them)*/
+static void key_name_for(int scancode, char *out, size_t size)
+{
+	static const char *const acorn[][2] = {
+		{ "Left Shift", "Shift" }, { "Left Ctrl", "Ctrl" }, { "Left Alt", "Alt" },
+		{ "End", "Copy" }, { "Pause", "Break" }, { "PrintScreen", "Print" }
+	};
+	const char *n = SDL_GetScancodeName((SDL_Scancode)scancode);
+	size_t k;
+	for (k = 0; k < sizeof(acorn) / sizeof(acorn[0]); k++)
+		if (!strcmp(n, acorn[k][0]))
+			n = acorn[k][1];
+	snprintf(out, size, "%s", n);
+}
+
 
 /*The items on the current page*/
 static int page_items(int *ids)
@@ -429,8 +542,9 @@ static int page_items(int *ids)
 		case PAGE_SETTINGS:
 		ids[n++] = MI_BACK;
 		ids[n++] = MI_CONTROLLER;
-		ids[n++] = MI_MOUSE;
 		ids[n++] = MI_STICK;
+		ids[n++] = MI_STYLE;
+		ids[n++] = MI_MOUSE;
 		if (abox_layout_choice.current != ABOX_LAYOUT_OWN)
 			ids[n++] = MI_NOTE;
 		break;
@@ -481,6 +595,8 @@ int abox_menu_item(int i) { return item_at(i); }
 int abox_menu_selectable(int i)
 {
 	int id = item_at(i);
+	if (id >= MI_LINE && id < MI_DISCITEM)
+		return id - MI_LINE < guide_lines && guide_button[id - MI_LINE] >= 0; /*a button you can change*/
 	return id >= 0 && id != MI_NOTE && (id < MI_LINE || id >= MI_DISCITEM);
 }
 
@@ -504,13 +620,24 @@ const char *abox_menu_title(void)
 	return ABOX_NAME;
 }
 
+const char *abox_osk_help(int wide)
+{
+	static char help[96];
+	if (abox_overlay.kb_assign)
+	{
+		snprintf(help, sizeof(help), "Key for %s:  A choose  B cancel", pad_short[(abox_overlay.kb_assign - 1) % ABOX_PAD_COUNT]);
+		return help;
+	}
+	return wide ? "D-pad move  A press  X shift  Y ctrl  LB bksp  RB space  B close" : "A press  X shift  Y ctrl  B close";
+}
+
 const char *abox_menu_help(void)
 {
 	switch (abox_overlay.menu_page)
 	{
 		case PAGE_SETTINGS: return "Left/Right change  B back";
 		case PAGE_DISCS:    return "A put in the drive  B back";
-		case PAGE_GUIDE:    return "B back";
+		case PAGE_GUIDE:    return "A pick a key  Left/Right other choices  B back";
 		default:            return "Left/Right change  A select  B close";
 	}
 }
@@ -533,7 +660,7 @@ void abox_menu_label(int i, char *out, size_t size)
 		snprintf(out, size, layouts_available() > 1 ? "Controls: < %s >" : "Controls: %s",
 			 layout_names[abox_layout_choice.current % ABOX_LAYOUT_COUNT]);
 		break;
-		case MI_GUIDE:      snprintf(out, size, "Show what the buttons do"); break;
+		case MI_GUIDE:      snprintf(out, size, "Buttons: see and change"); break;
 		case MI_DISC:       snprintf(out, size, "Disc in drive: < %d of %d >  (A: list)", abox_discs.current + 1, abox_discs.count); break;
 		case MI_SCREEN:     snprintf(out, size, "Screen: < %s >", screen_short[abox_settings.screen % ABOX_SCREEN_COUNT]); break;
 		case MI_FULLSCREEN: snprintf(out, size, "Fullscreen: < %s >", fullscreen ? "On" : "Off"); break;
@@ -560,6 +687,8 @@ void abox_menu_label(int i, char *out, size_t size)
 		case MI_MOUSE:      snprintf(out, size, "Mouse speed: < %d >", abox_controls.mouse_speed); break;
 		case MI_STICK:      snprintf(out, size, "Stick that moves the mouse: < %s >", abox_controls.mouse_stick == ABOX_MOUSE_STICK_LEFT ? "Left"
 					 : abox_controls.mouse_stick == ABOX_MOUSE_STICK_NONE ? "None" : "Right"); break;
+		case MI_STYLE:      snprintf(out, size, "Stick works as: < %s >", abox_controls.mouse_style == ABOX_MOUSE_STYLE_STEER
+					 ? "Steering (springs back)" : "Pointer"); break;
 		case MI_NOTE:       snprintf(out, size, "(Changing these makes your own layout)"); break;
 		default:
 		if (item >= MI_DISCITEM && item - MI_DISCITEM < abox_discs.count)
@@ -735,6 +864,11 @@ static void menu_change(int i, int dir)
 		abox_controls.mouse_stick = (abox_controls.mouse_stick + (dir < 0 ? 2 : 1)) % 3;
 		save_game_controls();
 		break;
+		case MI_STYLE:
+		abox_controls.mouse_style = !abox_controls.mouse_style;
+		steer_x = steer_y = 0;
+		save_game_controls();
+		break;
 		case MI_FASTLOAD:
 		abox_fast_load = !abox_fast_load;
 		abox_settings.fast_load = abox_fast_load;
@@ -763,6 +897,20 @@ static void menu_change(int i, int dir)
 		}
 		break;
 		default:
+		if (item >= MI_LINE && item < MI_DISCITEM && item - MI_LINE < guide_lines && guide_button[item - MI_LINE] >= 0)
+		{
+			int b = guide_button[item - MI_LINE];
+			if (dir)
+				cycle_button(b, dir);
+			else
+			{
+				/*Pick any key from the on-screen keyboard*/
+				abox_overlay.kb_assign = b + 1;
+				abox_overlay.kb_open = 1;
+				abox_overlay.menu_open = 0;
+			}
+			break;
+		}
 		if (item >= MI_DISCITEM && item - MI_DISCITEM < abox_discs.count && !dir)
 		{
 			char msg[96];
@@ -920,6 +1068,29 @@ void abox_pad_poll(void)
 	}
 
 	/* ---- on-screen keyboard: d-pad moves, A types; the game keeps running ---- */
+	if (abox_overlay.kb_open && abox_overlay.kb_assign)
+	{
+		/*Choosing a key for a button: the game stays paused*/
+		int d = nav_dir(s), b = abox_overlay.kb_assign - 1, line = abox_overlay.menu_sel;
+		if (d >= 0)
+			osk_move(d);
+		if (pressed(s, ABOX_PAD_A) || pressed(s, ABOX_PAD_B))
+		{
+			if (pressed(s, ABOX_PAD_A))
+			{
+				char name[32];
+				key_name_for(abox_osk_layout[abox_overlay.kb_index].scancode, name, sizeof(name));
+				set_button(b, name);
+			}
+			abox_overlay.kb_assign = 0;
+			abox_overlay.kb_open = 0;
+			abox_overlay.menu_open = 1;
+			abox_overlay.menu_page = PAGE_GUIDE;
+			abox_overlay.menu_sel = line; /*back on the same button*/
+		}
+		memcpy(prev, s, sizeof(prev));
+		return;
+	}
 	if (abox_overlay.kb_open)
 	{
 		int d = nav_dir(s);
@@ -1012,7 +1183,7 @@ void abox_pad_poll(void)
 
 int abox_pad_paused(void)
 {
-	return abox_overlay.menu_open;
+	return abox_overlay.menu_open || abox_overlay.kb_assign;
 }
 
 /*Moves the window onto the chosen monitor before it goes fullscreen.*/

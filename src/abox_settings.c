@@ -283,11 +283,17 @@ static int controls_read(abox_controls_t *c, const char *path)
 				if (ieq(value, mode_names[m]))
 				{
 					/*a new mode starts from that mode's layout; lines after it override*/
-					int speed = c->mouse_speed, stick = c->mouse_stick;
+					int speed = c->mouse_speed, stick = c->mouse_stick, style = c->mouse_style;
 					abox_controls_defaults(c, m);
 					c->mouse_speed = speed;
 					c->mouse_stick = stick;
+					c->mouse_style = style;
 				}
+			continue;
+		}
+		if (!strcmp(name, "mouse_style"))
+		{
+			c->mouse_style = ieq(value, "steer") ? ABOX_MOUSE_STYLE_STEER : ABOX_MOUSE_STYLE_POINTER;
 			continue;
 		}
 		if (!strcmp(name, "mouse_stick"))
@@ -349,6 +355,8 @@ int abox_controls_save(const abox_controls_t *c, const char *game_id)
 	fprintf(f, "# Select and Guide are kept for the on-screen keyboard, menu and quit.\n");
 	fprintf(f, "mode = %s\n", abox_controls_mode_name(c->mode));
 	fprintf(f, "mouse_speed = %d\n", c->mouse_speed);
+	fprintf(f, "# mouse_style: pointer (moves the pointer) or steer (stick position = mouse position)\n");
+	fprintf(f, "mouse_style = %s\n", c->mouse_style == ABOX_MOUSE_STYLE_STEER ? "steer" : "pointer");
 	fprintf(f, "# mouse_stick: which stick moves the mouse (right, left or none)\n");
 	fprintf(f, "mouse_stick = %s\n", c->mouse_stick == ABOX_MOUSE_STICK_LEFT ? "left"
 		: c->mouse_stick == ABOX_MOUSE_STICK_NONE ? "none" : "right");

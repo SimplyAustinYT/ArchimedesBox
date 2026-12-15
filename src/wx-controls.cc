@@ -52,6 +52,7 @@ private:
 	wxComboBox *actions[ABOX_PAD_COUNT];
 	wxSpinCtrl *mouse_speed;
 	wxChoice *mouse_stick;
+	wxChoice *mouse_style;
 };
 
 enum { ID_SAVE_GAME = wxID_HIGHEST + 300, ID_SAVE_DEFAULT, ID_RESTORE, ID_USE_DB, ID_SHARE };
@@ -168,6 +169,11 @@ ControlsDialog::ControlsDialog(wxWindow *parent, const wxString &name, const cha
 	mouse_stick->Append("Left stick (right stick works like the d-pad)");
 	mouse_stick->Append("Neither");
 	grid->Add(mouse_stick, 0, wxEXPAND);
+	grid->Add(new wxStaticText(scroll, wxID_ANY, "How the stick moves the mouse"), 0, wxALIGN_CENTER_VERTICAL);
+	mouse_style = new wxChoice(scroll, wxID_ANY);
+	mouse_style->Append("Pointer: moves the pointer (desktop, menus, most games)");
+	mouse_style->Append("Steering: springs back to the middle (games flown or driven with the mouse)");
+	grid->Add(mouse_style, 0, wxEXPAND);
 	grid->Add(new wxStaticText(scroll, wxID_ANY, "Mouse speed (1-10)"), 0, wxALIGN_CENTER_VERTICAL);
 	mouse_speed = new wxSpinCtrl(scroll, wxID_ANY, "", wxDefaultPosition, wxDefaultSize, wxSP_ARROW_KEYS, 1, 10, 5);
 	grid->Add(mouse_speed, 0);
@@ -214,6 +220,7 @@ void ControlsDialog::Fill(const abox_controls_t &c)
 			actions[b]->SetValue(c.action[b][0] ? wxString::FromUTF8(c.action[b]) : wxString("none"));
 	mouse_speed->SetValue(c.mouse_speed);
 	mouse_stick->SetSelection(c.mouse_stick);
+	mouse_style->SetSelection(c.mouse_style);
 }
 
 void ControlsDialog::Read(abox_controls_t &c)
@@ -230,6 +237,7 @@ void ControlsDialog::Read(abox_controls_t &c)
 	}
 	c.mouse_speed = mouse_speed->GetValue();
 	c.mouse_stick = mouse_stick->GetSelection() < 0 ? 0 : mouse_stick->GetSelection();
+	c.mouse_style = mouse_style->GetSelection() == 1 ? ABOX_MOUSE_STYLE_STEER : ABOX_MOUSE_STYLE_POINTER;
 }
 
 void ControlsDialog::OnMode(wxCommandEvent &event)
@@ -238,6 +246,7 @@ void ControlsDialog::OnMode(wxCommandEvent &event)
 	abox_controls_defaults(&c, mode->GetSelection());
 	c.mouse_speed = mouse_speed->GetValue();
 	c.mouse_stick = mouse_stick->GetSelection() < 0 ? 0 : mouse_stick->GetSelection();
+	c.mouse_style = mouse_style->GetSelection() == 1 ? ABOX_MOUSE_STYLE_STEER : ABOX_MOUSE_STYLE_POINTER;
 	Fill(c);
 }
 

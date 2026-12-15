@@ -518,6 +518,7 @@ int abox_gamedb_controls(int index, abox_controls_t *c)
 	  the game never gets keys it wasn't designed for*/
 	for (b = 0; b < ABOX_PAD_COUNT; b++)
 		c->action[b][0] = 0;
+	c->mouse_style = !strcmp(str(pad, "mouse_style"), "steer") ? ABOX_MOUSE_STYLE_STEER : ABOX_MOUSE_STYLE_POINTER;
 	stick = str(pad, "mouse_stick");
 	c->mouse_stick = !strcmp(stick, "left") ? ABOX_MOUSE_STICK_LEFT : !strcmp(stick, "none") ? ABOX_MOUSE_STICK_NONE
 		       : ABOX_MOUSE_STICK_RIGHT;
@@ -709,6 +710,8 @@ char *abox_layout_payload(const char *title, const char *game_id, const abox_con
 	cJSON_AddStringToObject(pad, "mode", abox_controls_mode_name(c->mode));
 	cJSON_AddStringToObject(pad, "mouse_stick", c->mouse_stick == ABOX_MOUSE_STICK_LEFT ? "left"
 				: c->mouse_stick == ABOX_MOUSE_STICK_NONE ? "none" : "right");
+	if (c->mouse_style == ABOX_MOUSE_STYLE_STEER)
+		cJSON_AddStringToObject(pad, "mouse_style", "steer");
 	cJSON_AddNumberToObject(pad, "mouse_speed", c->mouse_speed < 1 ? 1 : c->mouse_speed > 10 ? 10 : c->mouse_speed);
 	for (b = 0; b < ABOX_PAD_COUNT; b++)
 		if (!abox_pad_button_reserved(b))

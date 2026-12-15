@@ -228,12 +228,19 @@ enum
   right one unless the layout says otherwise) moves the mouse; the other
   works like the d-pad.*/
 enum { ABOX_MOUSE_STICK_RIGHT = 0, ABOX_MOUSE_STICK_LEFT, ABOX_MOUSE_STICK_NONE };
+/*Pointer: the stick moves the pointer, faster the further it's pushed.
+  Steering: where the stick is, is where the mouse is (from where it was
+  when the stick was let go), springing back to the middle - for games
+  steered or flown with the mouse (Zarch, E-Type). Like Steam Input's
+  "mouse region" and MAME's absolute analogue controls.*/
+enum { ABOX_MOUSE_STYLE_POINTER = 0, ABOX_MOUSE_STYLE_STEER };
 
 typedef struct abox_controls_t
 {
 	int mode;         /*ABOX_CTRL_*/
 	int mouse_speed;  /*1-10*/
 	int mouse_stick;  /*ABOX_MOUSE_STICK_*: which stick moves the mouse*/
+	int mouse_style;  /*ABOX_MOUSE_STYLE_*: how it moves it*/
 	char action[ABOX_PAD_COUNT][32];
 } abox_controls_t;
 

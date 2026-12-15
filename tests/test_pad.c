@@ -126,6 +126,28 @@ int main(void)
 	dx = 0; abox_pad_take_mouse(&dx, &dy);
 	slices(5); dx = 0; abox_pad_take_mouse(&dx, &dy);
 	CHECK(dx == 0); /*dead zone: stops when released*/
+	/*A small push moves slowly (fine aiming)*/
+	SDL_JoystickSetVirtualAxis(vjoy, SDL_CONTROLLER_AXIS_RIGHTX, 14000);
+	slices(10);
+	dx = 0; abox_pad_take_mouse(&dx, &dy);
+	CHECK(dx >= 0 && dx <= 3);
+	SDL_JoystickSetVirtualAxis(vjoy, SDL_CONTROLLER_AXIS_RIGHTX, 0); slices(3);
+	dx = dy = 0; abox_pad_take_mouse(&dx, &dy); dx = dy = 0;
+
+	/*Steering: the stick's position is the mouse's, and it springs back*/
+	abox_controls.mouse_style = ABOX_MOUSE_STYLE_STEER;
+	SDL_JoystickSetVirtualAxis(vjoy, SDL_CONTROLLER_AXIS_RIGHTX, 32767);
+	slices(30);
+	dx = 0; abox_pad_take_mouse(&dx, &dy);
+	CHECK(dx >= 38 && dx <= 41); /*reach 40 at speed 5*/
+	slices(30);
+	dx = 0; abox_pad_take_mouse(&dx, &dy);
+	CHECK(dx == 0); /*held: stays put, doesn't keep going*/
+	SDL_JoystickSetVirtualAxis(vjoy, SDL_CONTROLLER_AXIS_RIGHTX, 0);
+	slices(30);
+	dx = 0; abox_pad_take_mouse(&dx, &dy);
+	CHECK(dx <= -38 && dx >= -41); /*let go: back to the middle*/
+	abox_controls.mouse_style = ABOX_MOUSE_STYLE_POINTER;
 
 	/*Guide tap: menu opens, game paused and gets no input*/
 	press(SDL_CONTROLLER_BUTTON_GUIDE, 1); slice();
@@ -166,7 +188,7 @@ int main(void)
 	strcpy(abox_layout_choice.job_key[0], "Space");
 	strcpy(abox_layout_choice.job_name[0], "Thrust");
 	strcpy(abox_layout_choice.game_title, "Test Game");
-	CHECK(go_to("Show what the buttons do"));
+	CHECK(go_to("Buttons: see and change"));
 	press(SDL_CONTROLLER_BUTTON_A, 1); slice(); press(SDL_CONTROLLER_BUTTON_A, 0); slice();
 	CHECK(abox_overlay.menu_page == 2 && !strcmp(abox_menu_title(), "Buttons: Test Game"));
 	{
@@ -177,13 +199,45 @@ int main(void)
 			abox_menu_label(i, label, sizeof(label));
 			if (strstr(label, "A") == label && strstr(label, "Thrust (Space)"))
 				found = 1;
-			if (i > 0)
-				CHECK(!abox_menu_selectable(i)); /*guide lines aren't items*/
 		}
 		CHECK(found);
 	}
-	press(SDL_CONTROLLER_BUTTON_DPAD_DOWN, 1); slice(); press(SDL_CONTROLLER_BUTTON_DPAD_DOWN, 0); slice();
-	CHECK(abox_overlay.menu_sel == 0); /*only Back can be chosen*/
+	/*Change a button: Left/Right for common choices...*/
+	strcpy(abox_current_game_id, "t-testgame");
+	CHECK(go_to("A      Thrust"));
+	press(SDL_CONTROLLER_BUTTON_DPAD_RIGHT, 1); slice(); press(SDL_CONTROLLER_BUTTON_DPAD_RIGHT, 0); slice();
+	CHECK(!strcmp(abox_controls.action[ABOX_PAD_A], "Return"));
+	CHECK(abox_layout_choice.current == ABOX_LAYOUT_OWN); /*becomes your own layout*/
+	/*...or A, then pick any key from the on-screen keyboard*/
+	{
+		int line = abox_overlay.menu_sel, z = -1;
+		press(SDL_CONTROLLER_BUTTON_A, 1); slice(); press(SDL_CONTROLLER_BUTTON_A, 0); slice();
+		CHECK(abox_overlay.kb_open && abox_overlay.kb_assign == ABOX_PAD_A + 1 && abox_pad_paused());
+		for (int k = 0; k < abox_osk_count; k++)
+			if (!strcmp(abox_osk_layout[k].label, "Z"))
+				z = k;
+		abox_overlay.kb_index = z;
+		press(SDL_CONTROLLER_BUTTON_A, 1); slice();
+		CHECK(!key[SDL_SCANCODE_Z]); /*picking a key doesn't press it in the game*/
+		press(SDL_CONTROLLER_BUTTON_A, 0); slice();
+		CHECK(!strcmp(abox_controls.action[ABOX_PAD_A], "Z"));
+		CHECK(!abox_overlay.kb_open && abox_overlay.menu_open && abox_overlay.menu_sel == line);
+		/*B cancels without changing anything*/
+		press(SDL_CONTROLLER_BUTTON_A, 1); slice(); press(SDL_CONTROLLER_BUTTON_A, 0); slice();
+		press(SDL_CONTROLLER_BUTTON_B, 1); slice(); press(SDL_CONTROLLER_BUTTON_B, 0); slice();
+		CHECK(!strcmp(abox_controls.action[ABOX_PAD_A], "Z") && abox_overlay.menu_open);
+		/*Ctrl from the keyboard is saved with its Acorn name*/
+		press(SDL_CONTROLLER_BUTTON_A, 1); slice(); press(SDL_CONTROLLER_BUTTON_A, 0); slice();
+		for (int k = 0; k < abox_osk_count; k++)
+			if (!strcmp(abox_osk_layout[k].label, "Ctrl"))
+				abox_overlay.kb_index = k;
+		press(SDL_CONTROLLER_BUTTON_A, 1); slice(); press(SDL_CONTROLLER_BUTTON_A, 0); slice();
+		CHECK(!strcmp(abox_controls.action[ABOX_PAD_A], "Ctrl"));
+	}
+	abox_controls_delete("t-testgame");
+	abox_controls_defaults(&abox_controls, ABOX_CTRL_KEYS);
+	abox_pad_apply_controls();
+	CHECK(go_to("< Back"));
 	press(SDL_CONTROLLER_BUTTON_A, 1); slice(); press(SDL_CONTROLLER_BUTTON_A, 0); slice();
 	CHECK(abox_overlay.menu_page == 0);
 

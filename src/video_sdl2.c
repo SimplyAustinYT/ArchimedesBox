@@ -543,8 +543,7 @@ static void ov_keyboard(void)
 {
 	int units = 0, row_units = 0, last_row = abox_osk_layout[abox_osk_count - 1].row;
 	int i, unit, key_h, kb_w, kb_h, kx, ky, row = -1, x = 0, ch = ov_char_h(), gap;
-	const char *help = ov_w >= 900 ? "D-pad move  A press  X shift  Y ctrl  LB bksp  RB space  B close"
-				       : "A press  X shift  Y ctrl  B close";
+	const char *help = abox_osk_help(ov_w >= 900);
 
 	for (i = 0; i < abox_osk_count; i++)
 	{
