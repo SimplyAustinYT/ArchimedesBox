@@ -4,6 +4,8 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 `changes.txt` and the git log.
 
 ## [Unreleased] - 0.2.0-dev
+- The standard keyboard layout now uses the most common Archimedes direction keys: d-pad up ', down /, left Z, right X. The bumpers are now P (pause) and M. Games with their own layout, and layouts you saved yourself, are unchanged.
+- The quick key choices in the in-game menu now include ', /, P and M.
 - The library can be used with a controller: the d-pad or stick chooses a game, A plays, Y opens Controls, X marks a favourite, Start opens Options, LB/RB jump a page.
 - Controller guidance under the game list, with controller and keyboard icons drawn in the RISC OS style.
 - The standard machine is now the A3010 (ARM250, RISC OS 3.11, joystick ports): games the database has no machine for use it. A machine chosen for a game, or the database's, still comes first.

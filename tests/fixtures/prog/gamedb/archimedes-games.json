@@ -178,6 +178,55 @@
    "status": "unverified"
   },
   {
+   "id": "3d-noughts-and-crosses",
+   "title": "3D Noughts and Crosses",
+   "input": {
+    "keyboard": true,
+    "mouse": true,
+    "joystick": []
+   },
+   "controls": [
+    {
+     "action": "Point and click",
+     "mouse": "Move"
+    }
+   ],
+   "pad": {
+    "mode": "keys",
+    "mouse_stick": "left",
+    "mouse_style": "pointer",
+    "dpup": "Up",
+    "dpdown": "Down",
+    "dpleft": "Left",
+    "dpright": "Right",
+    "a": "Mouse Select",
+    "b": "Mouse Adjust",
+    "x": "Mouse Menu",
+    "y": "Mouse Select+Adjust",
+    "righttrigger": "Mouse Select",
+    "lefttrigger": "Mouse Adjust",
+    "rightshoulder": "Mouse Menu",
+    "leftshoulder": "Return",
+    "start": "Space"
+   },
+   "match": {
+    "disc_apps": [],
+    "dumps": []
+   },
+   "notes": "Baseline layout from the kind of game (a mouse-driven board, card or puzzle game): the left stick moves the pointer, A or RT is Select, B or LT is Adjust, X or RB is Menu, Y presses Select and Adjust together. The d-pad is the cursor keys, LB is Return and Start is Space. Not checked yet.",
+   "sources": [
+    {
+     "what": "Archimedes Archive game list (genre)",
+     "url": "https://arcarc.nl/games.html"
+    },
+    {
+     "what": "JASPP game pages (genre)",
+     "url": "https://forums.jaspp.org.uk/forum/viewforum.php?f=25"
+    }
+   ],
+   "status": "unverified"
+  },
+  {
    "id": "3d-tanks",
    "title": "3D Tanks",
    "aliases": [
@@ -1007,6 +1056,55 @@
    "status": "unverified"
   },
   {
+   "id": "archanoid",
+   "title": "Archanoid",
+   "input": {
+    "keyboard": true,
+    "mouse": true,
+    "joystick": []
+   },
+   "controls": [
+    {
+     "action": "Point and click",
+     "mouse": "Move"
+    }
+   ],
+   "pad": {
+    "mode": "keys",
+    "mouse_stick": "left",
+    "mouse_style": "pointer",
+    "dpup": "Up",
+    "dpdown": "Down",
+    "dpleft": "Left",
+    "dpright": "Right",
+    "a": "Mouse Select",
+    "b": "Mouse Adjust",
+    "x": "Mouse Menu",
+    "y": "Mouse Select+Adjust",
+    "righttrigger": "Mouse Select",
+    "lefttrigger": "Mouse Adjust",
+    "rightshoulder": "Mouse Menu",
+    "leftshoulder": "Return",
+    "start": "Space"
+   },
+   "match": {
+    "disc_apps": [],
+    "dumps": []
+   },
+   "notes": "Baseline layout from the kind of game (a mouse-driven board, card or puzzle game): the left stick moves the pointer, A or RT is Select, B or LT is Adjust, X or RB is Menu, Y presses Select and Adjust together. The d-pad is the cursor keys, LB is Return and Start is Space. Not checked yet.",
+   "sources": [
+    {
+     "what": "Archimedes Archive game list (genre)",
+     "url": "https://arcarc.nl/games.html"
+    },
+    {
+     "what": "JASPP game pages (genre)",
+     "url": "https://forums.jaspp.org.uk/forum/viewforum.php?f=25"
+    }
+   ],
+   "status": "unverified"
+  },
+  {
    "id": "archimedes-moria",
    "title": "Moria",
    "publisher": "",
@@ -1189,6 +1287,55 @@
     {
      "what": "JASPP: Joystick Support (the interfaces each game reads)",
      "url": "https://forums.jaspp.org.uk/forum/viewtopic.php?t=399"
+    }
+   ],
+   "status": "unverified"
+  },
+  {
+   "id": "arkanoid",
+   "title": "Arkanoid",
+   "input": {
+    "keyboard": true,
+    "mouse": true,
+    "joystick": []
+   },
+   "controls": [
+    {
+     "action": "Point and click",
+     "mouse": "Move"
+    }
+   ],
+   "pad": {
+    "mode": "keys",
+    "mouse_stick": "left",
+    "mouse_style": "pointer",
+    "dpup": "Up",
+    "dpdown": "Down",
+    "dpleft": "Left",
+    "dpright": "Right",
+    "a": "Mouse Select",
+    "b": "Mouse Adjust",
+    "x": "Mouse Menu",
+    "y": "Mouse Select+Adjust",
+    "righttrigger": "Mouse Select",
+    "lefttrigger": "Mouse Adjust",
+    "rightshoulder": "Mouse Menu",
+    "leftshoulder": "Return",
+    "start": "Space"
+   },
+   "match": {
+    "disc_apps": [],
+    "dumps": []
+   },
+   "notes": "Baseline layout from the kind of game (a mouse-driven board, card or puzzle game): the left stick moves the pointer, A or RT is Select, B or LT is Adjust, X or RB is Menu, Y presses Select and Adjust together. The d-pad is the cursor keys, LB is Return and Start is Space. Not checked yet.",
+   "sources": [
+    {
+     "what": "Archimedes Archive game list (genre)",
+     "url": "https://arcarc.nl/games.html"
+    },
+    {
+     "what": "JASPP game pages (genre)",
+     "url": "https://forums.jaspp.org.uk/forum/viewforum.php?f=25"
     }
    ],
    "status": "unverified"
@@ -2346,6 +2493,55 @@
    "status": "unverified"
   },
   {
+   "id": "bowls",
+   "title": "Bowls",
+   "input": {
+    "keyboard": true,
+    "mouse": true,
+    "joystick": []
+   },
+   "controls": [
+    {
+     "action": "Point and click",
+     "mouse": "Move"
+    }
+   ],
+   "pad": {
+    "mode": "keys",
+    "mouse_stick": "left",
+    "mouse_style": "pointer",
+    "dpup": "Up",
+    "dpdown": "Down",
+    "dpleft": "Left",
+    "dpright": "Right",
+    "a": "Mouse Select",
+    "b": "Mouse Adjust",
+    "x": "Mouse Menu",
+    "y": "Mouse Select+Adjust",
+    "righttrigger": "Mouse Select",
+    "lefttrigger": "Mouse Adjust",
+    "rightshoulder": "Mouse Menu",
+    "leftshoulder": "Return",
+    "start": "Space"
+   },
+   "match": {
+    "disc_apps": [],
+    "dumps": []
+   },
+   "notes": "Baseline layout from the kind of game (a mouse-driven board, card or puzzle game): the left stick moves the pointer, A or RT is Select, B or LT is Adjust, X or RB is Menu, Y presses Select and Adjust together. The d-pad is the cursor keys, LB is Return and Start is Space. Not checked yet.",
+   "sources": [
+    {
+     "what": "Archimedes Archive game list (genre)",
+     "url": "https://arcarc.nl/games.html"
+    },
+    {
+     "what": "JASPP game pages (genre)",
+     "url": "https://forums.jaspp.org.uk/forum/viewforum.php?f=25"
+    }
+   ],
+   "status": "unverified"
+  },
+  {
    "id": "brain-drain",
    "title": "Brain Drain",
    "year": 1989,
@@ -2471,6 +2667,55 @@
     {
      "what": "The Archimedes Archive (title, year, publisher, kind of game)",
      "url": "https://arcarc.nl/games.html"
+    }
+   ],
+   "status": "unverified"
+  },
+  {
+   "id": "bridget",
+   "title": "Bridget",
+   "input": {
+    "keyboard": true,
+    "mouse": true,
+    "joystick": []
+   },
+   "controls": [
+    {
+     "action": "Point and click",
+     "mouse": "Move"
+    }
+   ],
+   "pad": {
+    "mode": "keys",
+    "mouse_stick": "left",
+    "mouse_style": "pointer",
+    "dpup": "Up",
+    "dpdown": "Down",
+    "dpleft": "Left",
+    "dpright": "Right",
+    "a": "Mouse Select",
+    "b": "Mouse Adjust",
+    "x": "Mouse Menu",
+    "y": "Mouse Select+Adjust",
+    "righttrigger": "Mouse Select",
+    "lefttrigger": "Mouse Adjust",
+    "rightshoulder": "Mouse Menu",
+    "leftshoulder": "Return",
+    "start": "Space"
+   },
+   "match": {
+    "disc_apps": [],
+    "dumps": []
+   },
+   "notes": "Baseline layout from the kind of game (a mouse-driven board, card or puzzle game): the left stick moves the pointer, A or RT is Select, B or LT is Adjust, X or RB is Menu, Y presses Select and Adjust together. The d-pad is the cursor keys, LB is Return and Start is Space. Not checked yet.",
+   "sources": [
+    {
+     "what": "Archimedes Archive game list (genre)",
+     "url": "https://arcarc.nl/games.html"
+    },
+    {
+     "what": "JASPP game pages (genre)",
+     "url": "https://forums.jaspp.org.uk/forum/viewforum.php?f=25"
     }
    ],
    "status": "unverified"
@@ -5033,6 +5278,55 @@
    "status": "unverified"
   },
   {
+   "id": "dreadnoughts",
+   "title": "Dreadnoughts",
+   "input": {
+    "keyboard": true,
+    "mouse": true,
+    "joystick": []
+   },
+   "controls": [
+    {
+     "action": "Point and click",
+     "mouse": "Move"
+    }
+   ],
+   "pad": {
+    "mode": "keys",
+    "mouse_stick": "left",
+    "mouse_style": "pointer",
+    "dpup": "Up",
+    "dpdown": "Down",
+    "dpleft": "Left",
+    "dpright": "Right",
+    "a": "Mouse Select",
+    "b": "Mouse Adjust",
+    "x": "Mouse Menu",
+    "y": "Mouse Select+Adjust",
+    "righttrigger": "Mouse Select",
+    "lefttrigger": "Mouse Adjust",
+    "rightshoulder": "Mouse Menu",
+    "leftshoulder": "Return",
+    "start": "Space"
+   },
+   "match": {
+    "disc_apps": [],
+    "dumps": []
+   },
+   "notes": "Baseline layout from the kind of game (a mouse-driven board, card or puzzle game): the left stick moves the pointer, A or RT is Select, B or LT is Adjust, X or RB is Menu, Y presses Select and Adjust together. The d-pad is the cursor keys, LB is Return and Start is Space. Not checked yet.",
+   "sources": [
+    {
+     "what": "Archimedes Archive game list (genre)",
+     "url": "https://arcarc.nl/games.html"
+    },
+    {
+     "what": "JASPP game pages (genre)",
+     "url": "https://forums.jaspp.org.uk/forum/viewforum.php?f=25"
+    }
+   ],
+   "status": "unverified"
+  },
+  {
    "id": "drifter",
    "title": "Drifter",
    "year": 1997,
@@ -6075,6 +6369,53 @@
    "status": "from-manual"
   },
   {
+   "id": "flight-sim-toolkit",
+   "title": "Flight Sim Toolkit",
+   "input": {
+    "keyboard": true,
+    "mouse": true,
+    "joystick": []
+   },
+   "controls": [
+    {
+     "action": "Steer with the mouse",
+     "mouse": "Move"
+    }
+   ],
+   "pad": {
+    "mode": "keys",
+    "mouse_stick": "left",
+    "mouse_style": "steer",
+    "dpup": "Up",
+    "dpdown": "Down",
+    "dpleft": "Left",
+    "dpright": "Right",
+    "a": "Mouse Select",
+    "b": "Mouse Adjust",
+    "x": "Mouse Menu",
+    "righttrigger": "Mouse Select",
+    "lefttrigger": "Mouse Adjust",
+    "leftshoulder": "Return",
+    "start": "Space"
+   },
+   "match": {
+    "disc_apps": [],
+    "dumps": []
+   },
+   "notes": "Baseline layout from the kind of game (mouse-flown or mouse-driven): the left stick steers through the mouse, RT and LT are the mouse buttons, X is Menu. The d-pad is the cursor keys, LB is Return and Start is Space. Not checked yet.",
+   "sources": [
+    {
+     "what": "Archimedes Archive game list (genre)",
+     "url": "https://arcarc.nl/games.html"
+    },
+    {
+     "what": "JASPP game pages (genre)",
+     "url": "https://forums.jaspp.org.uk/forum/viewforum.php?f=25"
+    }
+   ],
+   "status": "unverified"
+  },
+  {
    "id": "formula-fun",
    "title": "Formula Fun",
    "year": 1993,
@@ -6198,6 +6539,55 @@
     {
      "what": "Centre for Computing History: Frak! (Archimedes, R-Comp)",
      "url": "https://www.computinghistory.org.uk/det/21533/Frak!/"
+    }
+   ],
+   "status": "unverified"
+  },
+  {
+   "id": "freecell",
+   "title": "FreeCell",
+   "input": {
+    "keyboard": true,
+    "mouse": true,
+    "joystick": []
+   },
+   "controls": [
+    {
+     "action": "Point and click",
+     "mouse": "Move"
+    }
+   ],
+   "pad": {
+    "mode": "keys",
+    "mouse_stick": "left",
+    "mouse_style": "pointer",
+    "dpup": "Up",
+    "dpdown": "Down",
+    "dpleft": "Left",
+    "dpright": "Right",
+    "a": "Mouse Select",
+    "b": "Mouse Adjust",
+    "x": "Mouse Menu",
+    "y": "Mouse Select+Adjust",
+    "righttrigger": "Mouse Select",
+    "lefttrigger": "Mouse Adjust",
+    "rightshoulder": "Mouse Menu",
+    "leftshoulder": "Return",
+    "start": "Space"
+   },
+   "match": {
+    "disc_apps": [],
+    "dumps": []
+   },
+   "notes": "Baseline layout from the kind of game (a mouse-driven board, card or puzzle game): the left stick moves the pointer, A or RT is Select, B or LT is Adjust, X or RB is Menu, Y presses Select and Adjust together. The d-pad is the cursor keys, LB is Return and Start is Space. Not checked yet.",
+   "sources": [
+    {
+     "what": "Archimedes Archive game list (genre)",
+     "url": "https://arcarc.nl/games.html"
+    },
+    {
+     "what": "JASPP game pages (genre)",
+     "url": "https://forums.jaspp.org.uk/forum/viewforum.php?f=25"
     }
    ],
    "status": "unverified"
@@ -6392,6 +6782,104 @@
     {
      "what": "The Archimedes Archive (title, year, publisher, kind of game)",
      "url": "https://arcarc.nl/games.html"
+    }
+   ],
+   "status": "unverified"
+  },
+  {
+   "id": "gnu-chess-4",
+   "title": "GNU Chess 4",
+   "input": {
+    "keyboard": true,
+    "mouse": true,
+    "joystick": []
+   },
+   "controls": [
+    {
+     "action": "Point and click",
+     "mouse": "Move"
+    }
+   ],
+   "pad": {
+    "mode": "keys",
+    "mouse_stick": "left",
+    "mouse_style": "pointer",
+    "dpup": "Up",
+    "dpdown": "Down",
+    "dpleft": "Left",
+    "dpright": "Right",
+    "a": "Mouse Select",
+    "b": "Mouse Adjust",
+    "x": "Mouse Menu",
+    "y": "Mouse Select+Adjust",
+    "righttrigger": "Mouse Select",
+    "lefttrigger": "Mouse Adjust",
+    "rightshoulder": "Mouse Menu",
+    "leftshoulder": "Return",
+    "start": "Space"
+   },
+   "match": {
+    "disc_apps": [],
+    "dumps": []
+   },
+   "notes": "Baseline layout from the kind of game (a mouse-driven board, card or puzzle game): the left stick moves the pointer, A or RT is Select, B or LT is Adjust, X or RB is Menu, Y presses Select and Adjust together. The d-pad is the cursor keys, LB is Return and Start is Space. Not checked yet.",
+   "sources": [
+    {
+     "what": "Archimedes Archive game list (genre)",
+     "url": "https://arcarc.nl/games.html"
+    },
+    {
+     "what": "JASPP game pages (genre)",
+     "url": "https://forums.jaspp.org.uk/forum/viewforum.php?f=25"
+    }
+   ],
+   "status": "unverified"
+  },
+  {
+   "id": "gnu-chess",
+   "title": "GNU Chess",
+   "input": {
+    "keyboard": true,
+    "mouse": true,
+    "joystick": []
+   },
+   "controls": [
+    {
+     "action": "Point and click",
+     "mouse": "Move"
+    }
+   ],
+   "pad": {
+    "mode": "keys",
+    "mouse_stick": "left",
+    "mouse_style": "pointer",
+    "dpup": "Up",
+    "dpdown": "Down",
+    "dpleft": "Left",
+    "dpright": "Right",
+    "a": "Mouse Select",
+    "b": "Mouse Adjust",
+    "x": "Mouse Menu",
+    "y": "Mouse Select+Adjust",
+    "righttrigger": "Mouse Select",
+    "lefttrigger": "Mouse Adjust",
+    "rightshoulder": "Mouse Menu",
+    "leftshoulder": "Return",
+    "start": "Space"
+   },
+   "match": {
+    "disc_apps": [],
+    "dumps": []
+   },
+   "notes": "Baseline layout from the kind of game (a mouse-driven board, card or puzzle game): the left stick moves the pointer, A or RT is Select, B or LT is Adjust, X or RB is Menu, Y presses Select and Adjust together. The d-pad is the cursor keys, LB is Return and Start is Space. Not checked yet.",
+   "sources": [
+    {
+     "what": "Archimedes Archive game list (genre)",
+     "url": "https://arcarc.nl/games.html"
+    },
+    {
+     "what": "JASPP game pages (genre)",
+     "url": "https://forums.jaspp.org.uk/forum/viewforum.php?f=25"
     }
    ],
    "status": "unverified"
@@ -6778,6 +7266,55 @@
    "status": "unverified"
   },
   {
+   "id": "hangman-steve-fryatt",
+   "title": "Hangman - Steve Fryatt",
+   "input": {
+    "keyboard": true,
+    "mouse": true,
+    "joystick": []
+   },
+   "controls": [
+    {
+     "action": "Point and click",
+     "mouse": "Move"
+    }
+   ],
+   "pad": {
+    "mode": "keys",
+    "mouse_stick": "left",
+    "mouse_style": "pointer",
+    "dpup": "Up",
+    "dpdown": "Down",
+    "dpleft": "Left",
+    "dpright": "Right",
+    "a": "Mouse Select",
+    "b": "Mouse Adjust",
+    "x": "Mouse Menu",
+    "y": "Mouse Select+Adjust",
+    "righttrigger": "Mouse Select",
+    "lefttrigger": "Mouse Adjust",
+    "rightshoulder": "Mouse Menu",
+    "leftshoulder": "Return",
+    "start": "Space"
+   },
+   "match": {
+    "disc_apps": [],
+    "dumps": []
+   },
+   "notes": "Baseline layout from the kind of game (a mouse-driven board, card or puzzle game): the left stick moves the pointer, A or RT is Select, B or LT is Adjust, X or RB is Menu, Y presses Select and Adjust together. The d-pad is the cursor keys, LB is Return and Start is Space. Not checked yet.",
+   "sources": [
+    {
+     "what": "Archimedes Archive game list (genre)",
+     "url": "https://arcarc.nl/games.html"
+    },
+    {
+     "what": "JASPP game pages (genre)",
+     "url": "https://forums.jaspp.org.uk/forum/viewforum.php?f=25"
+    }
+   ],
+   "status": "unverified"
+  },
+  {
    "id": "hanoi",
    "title": "Hanoi",
    "year": 1993,
@@ -6815,6 +7352,53 @@
     {
      "what": "The Archimedes Archive (title, year, publisher, kind of game)",
      "url": "https://arcarc.nl/games.html"
+    }
+   ],
+   "status": "unverified"
+  },
+  {
+   "id": "harrier-pre-release",
+   "title": "Harrier (pre release)",
+   "input": {
+    "keyboard": true,
+    "mouse": true,
+    "joystick": []
+   },
+   "controls": [
+    {
+     "action": "Steer with the mouse",
+     "mouse": "Move"
+    }
+   ],
+   "pad": {
+    "mode": "keys",
+    "mouse_stick": "left",
+    "mouse_style": "steer",
+    "dpup": "Up",
+    "dpdown": "Down",
+    "dpleft": "Left",
+    "dpright": "Right",
+    "a": "Mouse Select",
+    "b": "Mouse Adjust",
+    "x": "Mouse Menu",
+    "righttrigger": "Mouse Select",
+    "lefttrigger": "Mouse Adjust",
+    "leftshoulder": "Return",
+    "start": "Space"
+   },
+   "match": {
+    "disc_apps": [],
+    "dumps": []
+   },
+   "notes": "Baseline layout from the kind of game (mouse-flown or mouse-driven): the left stick steers through the mouse, RT and LT are the mouse buttons, X is Menu. The d-pad is the cursor keys, LB is Return and Start is Space. Not checked yet.",
+   "sources": [
+    {
+     "what": "Archimedes Archive game list (genre)",
+     "url": "https://arcarc.nl/games.html"
+    },
+    {
+     "what": "JASPP game pages (genre)",
+     "url": "https://forums.jaspp.org.uk/forum/viewforum.php?f=25"
     }
    ],
    "status": "unverified"
@@ -7384,6 +7968,55 @@
     }
    ],
    "status": "from-reference"
+  },
+  {
+   "id": "islands",
+   "title": "Islands",
+   "input": {
+    "keyboard": true,
+    "mouse": true,
+    "joystick": []
+   },
+   "controls": [
+    {
+     "action": "Point and click",
+     "mouse": "Move"
+    }
+   ],
+   "pad": {
+    "mode": "keys",
+    "mouse_stick": "left",
+    "mouse_style": "pointer",
+    "dpup": "Up",
+    "dpdown": "Down",
+    "dpleft": "Left",
+    "dpright": "Right",
+    "a": "Mouse Select",
+    "b": "Mouse Adjust",
+    "x": "Mouse Menu",
+    "y": "Mouse Select+Adjust",
+    "righttrigger": "Mouse Select",
+    "lefttrigger": "Mouse Adjust",
+    "rightshoulder": "Mouse Menu",
+    "leftshoulder": "Return",
+    "start": "Space"
+   },
+   "match": {
+    "disc_apps": [],
+    "dumps": []
+   },
+   "notes": "Baseline layout from the kind of game (a mouse-driven board, card or puzzle game): the left stick moves the pointer, A or RT is Select, B or LT is Adjust, X or RB is Menu, Y presses Select and Adjust together. The d-pad is the cursor keys, LB is Return and Start is Space. Not checked yet.",
+   "sources": [
+    {
+     "what": "Archimedes Archive game list (genre)",
+     "url": "https://arcarc.nl/games.html"
+    },
+    {
+     "what": "JASPP game pages (genre)",
+     "url": "https://forums.jaspp.org.uk/forum/viewforum.php?f=25"
+    }
+   ],
+   "status": "unverified"
   },
   {
    "id": "ixion",
@@ -8010,6 +8643,55 @@
     }
    ],
    "status": "from-reference"
+  },
+  {
+   "id": "leeds-united-champions",
+   "title": "Leeds United - Champions!",
+   "input": {
+    "keyboard": true,
+    "mouse": true,
+    "joystick": []
+   },
+   "controls": [
+    {
+     "action": "Point and click",
+     "mouse": "Move"
+    }
+   ],
+   "pad": {
+    "mode": "keys",
+    "mouse_stick": "left",
+    "mouse_style": "pointer",
+    "dpup": "Up",
+    "dpdown": "Down",
+    "dpleft": "Left",
+    "dpright": "Right",
+    "a": "Mouse Select",
+    "b": "Mouse Adjust",
+    "x": "Mouse Menu",
+    "y": "Mouse Select+Adjust",
+    "righttrigger": "Mouse Select",
+    "lefttrigger": "Mouse Adjust",
+    "rightshoulder": "Mouse Menu",
+    "leftshoulder": "Return",
+    "start": "Space"
+   },
+   "match": {
+    "disc_apps": [],
+    "dumps": []
+   },
+   "notes": "Baseline layout from the kind of game (a mouse-driven board, card or puzzle game): the left stick moves the pointer, A or RT is Select, B or LT is Adjust, X or RB is Menu, Y presses Select and Adjust together. The d-pad is the cursor keys, LB is Return and Start is Space. Not checked yet.",
+   "sources": [
+    {
+     "what": "Archimedes Archive game list (genre)",
+     "url": "https://arcarc.nl/games.html"
+    },
+    {
+     "what": "JASPP game pages (genre)",
+     "url": "https://forums.jaspp.org.uk/forum/viewforum.php?f=25"
+    }
+   ],
+   "status": "unverified"
   },
   {
    "id": "lemmings-2-the-tribes",
@@ -8771,6 +9453,55 @@
    }
   },
   {
+   "id": "mahjong-david-a-chapman",
+   "title": "Mahjong - David A Chapman",
+   "input": {
+    "keyboard": true,
+    "mouse": true,
+    "joystick": []
+   },
+   "controls": [
+    {
+     "action": "Point and click",
+     "mouse": "Move"
+    }
+   ],
+   "pad": {
+    "mode": "keys",
+    "mouse_stick": "left",
+    "mouse_style": "pointer",
+    "dpup": "Up",
+    "dpdown": "Down",
+    "dpleft": "Left",
+    "dpright": "Right",
+    "a": "Mouse Select",
+    "b": "Mouse Adjust",
+    "x": "Mouse Menu",
+    "y": "Mouse Select+Adjust",
+    "righttrigger": "Mouse Select",
+    "lefttrigger": "Mouse Adjust",
+    "rightshoulder": "Mouse Menu",
+    "leftshoulder": "Return",
+    "start": "Space"
+   },
+   "match": {
+    "disc_apps": [],
+    "dumps": []
+   },
+   "notes": "Baseline layout from the kind of game (a mouse-driven board, card or puzzle game): the left stick moves the pointer, A or RT is Select, B or LT is Adjust, X or RB is Menu, Y presses Select and Adjust together. The d-pad is the cursor keys, LB is Return and Start is Space. Not checked yet.",
+   "sources": [
+    {
+     "what": "Archimedes Archive game list (genre)",
+     "url": "https://arcarc.nl/games.html"
+    },
+    {
+     "what": "JASPP game pages (genre)",
+     "url": "https://forums.jaspp.org.uk/forum/viewforum.php?f=25"
+    }
+   ],
+   "status": "unverified"
+  },
+  {
    "id": "mahjong-evan-r-lewis",
    "title": "MahJong - Evan R Lewis",
    "year": 1998,
@@ -9186,6 +9917,55 @@
    "status": "unverified"
   },
   {
+   "id": "micropower-chess",
+   "title": "MicroPower Chess",
+   "input": {
+    "keyboard": true,
+    "mouse": true,
+    "joystick": []
+   },
+   "controls": [
+    {
+     "action": "Point and click",
+     "mouse": "Move"
+    }
+   ],
+   "pad": {
+    "mode": "keys",
+    "mouse_stick": "left",
+    "mouse_style": "pointer",
+    "dpup": "Up",
+    "dpdown": "Down",
+    "dpleft": "Left",
+    "dpright": "Right",
+    "a": "Mouse Select",
+    "b": "Mouse Adjust",
+    "x": "Mouse Menu",
+    "y": "Mouse Select+Adjust",
+    "righttrigger": "Mouse Select",
+    "lefttrigger": "Mouse Adjust",
+    "rightshoulder": "Mouse Menu",
+    "leftshoulder": "Return",
+    "start": "Space"
+   },
+   "match": {
+    "disc_apps": [],
+    "dumps": []
+   },
+   "notes": "Baseline layout from the kind of game (a mouse-driven board, card or puzzle game): the left stick moves the pointer, A or RT is Select, B or LT is Adjust, X or RB is Menu, Y presses Select and Adjust together. The d-pad is the cursor keys, LB is Return and Start is Space. Not checked yet.",
+   "sources": [
+    {
+     "what": "Archimedes Archive game list (genre)",
+     "url": "https://arcarc.nl/games.html"
+    },
+    {
+     "what": "JASPP game pages (genre)",
+     "url": "https://forums.jaspp.org.uk/forum/viewforum.php?f=25"
+    }
+   ],
+   "status": "unverified"
+  },
+  {
    "id": "mig-29-fulcrum",
    "title": "MiG-29 Fulcrum",
    "year": 1991,
@@ -9365,6 +10145,55 @@
     }
    ],
    "status": "from-manual"
+  },
+  {
+   "id": "mind",
+   "title": "Mind",
+   "input": {
+    "keyboard": true,
+    "mouse": true,
+    "joystick": []
+   },
+   "controls": [
+    {
+     "action": "Point and click",
+     "mouse": "Move"
+    }
+   ],
+   "pad": {
+    "mode": "keys",
+    "mouse_stick": "left",
+    "mouse_style": "pointer",
+    "dpup": "Up",
+    "dpdown": "Down",
+    "dpleft": "Left",
+    "dpright": "Right",
+    "a": "Mouse Select",
+    "b": "Mouse Adjust",
+    "x": "Mouse Menu",
+    "y": "Mouse Select+Adjust",
+    "righttrigger": "Mouse Select",
+    "lefttrigger": "Mouse Adjust",
+    "rightshoulder": "Mouse Menu",
+    "leftshoulder": "Return",
+    "start": "Space"
+   },
+   "match": {
+    "disc_apps": [],
+    "dumps": []
+   },
+   "notes": "Baseline layout from the kind of game (a mouse-driven board, card or puzzle game): the left stick moves the pointer, A or RT is Select, B or LT is Adjust, X or RB is Menu, Y presses Select and Adjust together. The d-pad is the cursor keys, LB is Return and Start is Space. Not checked yet.",
+   "sources": [
+    {
+     "what": "Archimedes Archive game list (genre)",
+     "url": "https://arcarc.nl/games.html"
+    },
+    {
+     "what": "JASPP game pages (genre)",
+     "url": "https://forums.jaspp.org.uk/forum/viewforum.php?f=25"
+    }
+   ],
+   "status": "unverified"
   },
   {
    "id": "mine-hunt-michael-r-ellis",
@@ -9770,6 +10599,153 @@
     }
    ],
    "status": "tested"
+  },
+  {
+   "id": "monopoly-d-a-b-mortimer",
+   "title": "Monopoly - D A B Mortimer",
+   "input": {
+    "keyboard": true,
+    "mouse": true,
+    "joystick": []
+   },
+   "controls": [
+    {
+     "action": "Point and click",
+     "mouse": "Move"
+    }
+   ],
+   "pad": {
+    "mode": "keys",
+    "mouse_stick": "left",
+    "mouse_style": "pointer",
+    "dpup": "Up",
+    "dpdown": "Down",
+    "dpleft": "Left",
+    "dpright": "Right",
+    "a": "Mouse Select",
+    "b": "Mouse Adjust",
+    "x": "Mouse Menu",
+    "y": "Mouse Select+Adjust",
+    "righttrigger": "Mouse Select",
+    "lefttrigger": "Mouse Adjust",
+    "rightshoulder": "Mouse Menu",
+    "leftshoulder": "Return",
+    "start": "Space"
+   },
+   "match": {
+    "disc_apps": [],
+    "dumps": []
+   },
+   "notes": "Baseline layout from the kind of game (a mouse-driven board, card or puzzle game): the left stick moves the pointer, A or RT is Select, B or LT is Adjust, X or RB is Menu, Y presses Select and Adjust together. The d-pad is the cursor keys, LB is Return and Start is Space. Not checked yet.",
+   "sources": [
+    {
+     "what": "Archimedes Archive game list (genre)",
+     "url": "https://arcarc.nl/games.html"
+    },
+    {
+     "what": "JASPP game pages (genre)",
+     "url": "https://forums.jaspp.org.uk/forum/viewforum.php?f=25"
+    }
+   ],
+   "status": "unverified"
+  },
+  {
+   "id": "monopoly-lee-mcginty",
+   "title": "Monopoly - Lee McGinty",
+   "input": {
+    "keyboard": true,
+    "mouse": true,
+    "joystick": []
+   },
+   "controls": [
+    {
+     "action": "Point and click",
+     "mouse": "Move"
+    }
+   ],
+   "pad": {
+    "mode": "keys",
+    "mouse_stick": "left",
+    "mouse_style": "pointer",
+    "dpup": "Up",
+    "dpdown": "Down",
+    "dpleft": "Left",
+    "dpright": "Right",
+    "a": "Mouse Select",
+    "b": "Mouse Adjust",
+    "x": "Mouse Menu",
+    "y": "Mouse Select+Adjust",
+    "righttrigger": "Mouse Select",
+    "lefttrigger": "Mouse Adjust",
+    "rightshoulder": "Mouse Menu",
+    "leftshoulder": "Return",
+    "start": "Space"
+   },
+   "match": {
+    "disc_apps": [],
+    "dumps": []
+   },
+   "notes": "Baseline layout from the kind of game (a mouse-driven board, card or puzzle game): the left stick moves the pointer, A or RT is Select, B or LT is Adjust, X or RB is Menu, Y presses Select and Adjust together. The d-pad is the cursor keys, LB is Return and Start is Space. Not checked yet.",
+   "sources": [
+    {
+     "what": "Archimedes Archive game list (genre)",
+     "url": "https://arcarc.nl/games.html"
+    },
+    {
+     "what": "JASPP game pages (genre)",
+     "url": "https://forums.jaspp.org.uk/forum/viewforum.php?f=25"
+    }
+   ],
+   "status": "unverified"
+  },
+  {
+   "id": "monopoly-minerva",
+   "title": "Monopoly - Minerva",
+   "input": {
+    "keyboard": true,
+    "mouse": true,
+    "joystick": []
+   },
+   "controls": [
+    {
+     "action": "Point and click",
+     "mouse": "Move"
+    }
+   ],
+   "pad": {
+    "mode": "keys",
+    "mouse_stick": "left",
+    "mouse_style": "pointer",
+    "dpup": "Up",
+    "dpdown": "Down",
+    "dpleft": "Left",
+    "dpright": "Right",
+    "a": "Mouse Select",
+    "b": "Mouse Adjust",
+    "x": "Mouse Menu",
+    "y": "Mouse Select+Adjust",
+    "righttrigger": "Mouse Select",
+    "lefttrigger": "Mouse Adjust",
+    "rightshoulder": "Mouse Menu",
+    "leftshoulder": "Return",
+    "start": "Space"
+   },
+   "match": {
+    "disc_apps": [],
+    "dumps": []
+   },
+   "notes": "Baseline layout from the kind of game (a mouse-driven board, card or puzzle game): the left stick moves the pointer, A or RT is Select, B or LT is Adjust, X or RB is Menu, Y presses Select and Adjust together. The d-pad is the cursor keys, LB is Return and Start is Space. Not checked yet.",
+   "sources": [
+    {
+     "what": "Archimedes Archive game list (genre)",
+     "url": "https://arcarc.nl/games.html"
+    },
+    {
+     "what": "JASPP game pages (genre)",
+     "url": "https://forums.jaspp.org.uk/forum/viewforum.php?f=25"
+    }
+   ],
+   "status": "unverified"
   },
   {
    "id": "moon-quake",
@@ -10998,6 +11974,55 @@
    "status": "unverified"
   },
   {
+   "id": "patience-david-spence",
+   "title": "Patience - David Spence",
+   "input": {
+    "keyboard": true,
+    "mouse": true,
+    "joystick": []
+   },
+   "controls": [
+    {
+     "action": "Point and click",
+     "mouse": "Move"
+    }
+   ],
+   "pad": {
+    "mode": "keys",
+    "mouse_stick": "left",
+    "mouse_style": "pointer",
+    "dpup": "Up",
+    "dpdown": "Down",
+    "dpleft": "Left",
+    "dpright": "Right",
+    "a": "Mouse Select",
+    "b": "Mouse Adjust",
+    "x": "Mouse Menu",
+    "y": "Mouse Select+Adjust",
+    "righttrigger": "Mouse Select",
+    "lefttrigger": "Mouse Adjust",
+    "rightshoulder": "Mouse Menu",
+    "leftshoulder": "Return",
+    "start": "Space"
+   },
+   "match": {
+    "disc_apps": [],
+    "dumps": []
+   },
+   "notes": "Baseline layout from the kind of game (a mouse-driven board, card or puzzle game): the left stick moves the pointer, A or RT is Select, B or LT is Adjust, X or RB is Menu, Y presses Select and Adjust together. The d-pad is the cursor keys, LB is Return and Start is Space. Not checked yet.",
+   "sources": [
+    {
+     "what": "Archimedes Archive game list (genre)",
+     "url": "https://arcarc.nl/games.html"
+    },
+    {
+     "what": "JASPP game pages (genre)",
+     "url": "https://forums.jaspp.org.uk/forum/viewforum.php?f=25"
+    }
+   ],
+   "status": "unverified"
+  },
+  {
    "id": "patience-j-m-faber",
    "title": "Patience - J M Faber",
    "year": 1988,
@@ -11035,6 +12060,55 @@
     {
      "what": "The Archimedes Archive (title, year, publisher, kind of game)",
      "url": "https://arcarc.nl/games.html"
+    }
+   ],
+   "status": "unverified"
+  },
+  {
+   "id": "patience-wally-varley",
+   "title": "Patience - Wally Varley",
+   "input": {
+    "keyboard": true,
+    "mouse": true,
+    "joystick": []
+   },
+   "controls": [
+    {
+     "action": "Point and click",
+     "mouse": "Move"
+    }
+   ],
+   "pad": {
+    "mode": "keys",
+    "mouse_stick": "left",
+    "mouse_style": "pointer",
+    "dpup": "Up",
+    "dpdown": "Down",
+    "dpleft": "Left",
+    "dpright": "Right",
+    "a": "Mouse Select",
+    "b": "Mouse Adjust",
+    "x": "Mouse Menu",
+    "y": "Mouse Select+Adjust",
+    "righttrigger": "Mouse Select",
+    "lefttrigger": "Mouse Adjust",
+    "rightshoulder": "Mouse Menu",
+    "leftshoulder": "Return",
+    "start": "Space"
+   },
+   "match": {
+    "disc_apps": [],
+    "dumps": []
+   },
+   "notes": "Baseline layout from the kind of game (a mouse-driven board, card or puzzle game): the left stick moves the pointer, A or RT is Select, B or LT is Adjust, X or RB is Menu, Y presses Select and Adjust together. The d-pad is the cursor keys, LB is Return and Start is Space. Not checked yet.",
+   "sources": [
+    {
+     "what": "Archimedes Archive game list (genre)",
+     "url": "https://arcarc.nl/games.html"
+    },
+    {
+     "what": "JASPP game pages (genre)",
+     "url": "https://forums.jaspp.org.uk/forum/viewforum.php?f=25"
     }
    ],
    "status": "unverified"
@@ -11164,6 +12238,104 @@
     {
      "what": "The Archimedes Archive (title, year, publisher, kind of game)",
      "url": "https://arcarc.nl/games.html"
+    }
+   ],
+   "status": "unverified"
+  },
+  {
+   "id": "pelmanism",
+   "title": "Pelmanism",
+   "input": {
+    "keyboard": true,
+    "mouse": true,
+    "joystick": []
+   },
+   "controls": [
+    {
+     "action": "Point and click",
+     "mouse": "Move"
+    }
+   ],
+   "pad": {
+    "mode": "keys",
+    "mouse_stick": "left",
+    "mouse_style": "pointer",
+    "dpup": "Up",
+    "dpdown": "Down",
+    "dpleft": "Left",
+    "dpright": "Right",
+    "a": "Mouse Select",
+    "b": "Mouse Adjust",
+    "x": "Mouse Menu",
+    "y": "Mouse Select+Adjust",
+    "righttrigger": "Mouse Select",
+    "lefttrigger": "Mouse Adjust",
+    "rightshoulder": "Mouse Menu",
+    "leftshoulder": "Return",
+    "start": "Space"
+   },
+   "match": {
+    "disc_apps": [],
+    "dumps": []
+   },
+   "notes": "Baseline layout from the kind of game (a mouse-driven board, card or puzzle game): the left stick moves the pointer, A or RT is Select, B or LT is Adjust, X or RB is Menu, Y presses Select and Adjust together. The d-pad is the cursor keys, LB is Return and Start is Space. Not checked yet.",
+   "sources": [
+    {
+     "what": "Archimedes Archive game list (genre)",
+     "url": "https://arcarc.nl/games.html"
+    },
+    {
+     "what": "JASPP game pages (genre)",
+     "url": "https://forums.jaspp.org.uk/forum/viewforum.php?f=25"
+    }
+   ],
+   "status": "unverified"
+  },
+  {
+   "id": "pentamino",
+   "title": "Pentamino",
+   "input": {
+    "keyboard": true,
+    "mouse": true,
+    "joystick": []
+   },
+   "controls": [
+    {
+     "action": "Point and click",
+     "mouse": "Move"
+    }
+   ],
+   "pad": {
+    "mode": "keys",
+    "mouse_stick": "left",
+    "mouse_style": "pointer",
+    "dpup": "Up",
+    "dpdown": "Down",
+    "dpleft": "Left",
+    "dpright": "Right",
+    "a": "Mouse Select",
+    "b": "Mouse Adjust",
+    "x": "Mouse Menu",
+    "y": "Mouse Select+Adjust",
+    "righttrigger": "Mouse Select",
+    "lefttrigger": "Mouse Adjust",
+    "rightshoulder": "Mouse Menu",
+    "leftshoulder": "Return",
+    "start": "Space"
+   },
+   "match": {
+    "disc_apps": [],
+    "dumps": []
+   },
+   "notes": "Baseline layout from the kind of game (a mouse-driven board, card or puzzle game): the left stick moves the pointer, A or RT is Select, B or LT is Adjust, X or RB is Menu, Y presses Select and Adjust together. The d-pad is the cursor keys, LB is Return and Start is Space. Not checked yet.",
+   "sources": [
+    {
+     "what": "Archimedes Archive game list (genre)",
+     "url": "https://arcarc.nl/games.html"
+    },
+    {
+     "what": "JASPP game pages (genre)",
+     "url": "https://forums.jaspp.org.uk/forum/viewforum.php?f=25"
     }
    ],
    "status": "unverified"
@@ -11918,6 +13090,55 @@
    "status": "unverified"
   },
   {
+   "id": "queens",
+   "title": "Queens",
+   "input": {
+    "keyboard": true,
+    "mouse": true,
+    "joystick": []
+   },
+   "controls": [
+    {
+     "action": "Point and click",
+     "mouse": "Move"
+    }
+   ],
+   "pad": {
+    "mode": "keys",
+    "mouse_stick": "left",
+    "mouse_style": "pointer",
+    "dpup": "Up",
+    "dpdown": "Down",
+    "dpleft": "Left",
+    "dpright": "Right",
+    "a": "Mouse Select",
+    "b": "Mouse Adjust",
+    "x": "Mouse Menu",
+    "y": "Mouse Select+Adjust",
+    "righttrigger": "Mouse Select",
+    "lefttrigger": "Mouse Adjust",
+    "rightshoulder": "Mouse Menu",
+    "leftshoulder": "Return",
+    "start": "Space"
+   },
+   "match": {
+    "disc_apps": [],
+    "dumps": []
+   },
+   "notes": "Baseline layout from the kind of game (a mouse-driven board, card or puzzle game): the left stick moves the pointer, A or RT is Select, B or LT is Adjust, X or RB is Menu, Y presses Select and Adjust together. The d-pad is the cursor keys, LB is Return and Start is Space. Not checked yet.",
+   "sources": [
+    {
+     "what": "Archimedes Archive game list (genre)",
+     "url": "https://arcarc.nl/games.html"
+    },
+    {
+     "what": "JASPP game pages (genre)",
+     "url": "https://forums.jaspp.org.uk/forum/viewforum.php?f=25"
+    }
+   ],
+   "status": "unverified"
+  },
+  {
    "id": "quest-for-gold",
    "title": "Quest for Gold",
    "year": 1992,
@@ -12225,6 +13446,55 @@
     {
      "what": "The Archimedes Archive (title, year, publisher, kind of game)",
      "url": "https://arcarc.nl/games.html"
+    }
+   ],
+   "status": "unverified"
+  },
+  {
+   "id": "reversi-frank-hertel",
+   "title": "Reversi - Frank Hertel",
+   "input": {
+    "keyboard": true,
+    "mouse": true,
+    "joystick": []
+   },
+   "controls": [
+    {
+     "action": "Point and click",
+     "mouse": "Move"
+    }
+   ],
+   "pad": {
+    "mode": "keys",
+    "mouse_stick": "left",
+    "mouse_style": "pointer",
+    "dpup": "Up",
+    "dpdown": "Down",
+    "dpleft": "Left",
+    "dpright": "Right",
+    "a": "Mouse Select",
+    "b": "Mouse Adjust",
+    "x": "Mouse Menu",
+    "y": "Mouse Select+Adjust",
+    "righttrigger": "Mouse Select",
+    "lefttrigger": "Mouse Adjust",
+    "rightshoulder": "Mouse Menu",
+    "leftshoulder": "Return",
+    "start": "Space"
+   },
+   "match": {
+    "disc_apps": [],
+    "dumps": []
+   },
+   "notes": "Baseline layout from the kind of game (a mouse-driven board, card or puzzle game): the left stick moves the pointer, A or RT is Select, B or LT is Adjust, X or RB is Menu, Y presses Select and Adjust together. The d-pad is the cursor keys, LB is Return and Start is Space. Not checked yet.",
+   "sources": [
+    {
+     "what": "Archimedes Archive game list (genre)",
+     "url": "https://arcarc.nl/games.html"
+    },
+    {
+     "what": "JASPP game pages (genre)",
+     "url": "https://forums.jaspp.org.uk/forum/viewforum.php?f=25"
     }
    ],
    "status": "unverified"
@@ -12817,6 +14087,55 @@
     }
    ],
    "status": "from-manual"
+  },
+  {
+   "id": "sanghai",
+   "title": "Sanghai",
+   "input": {
+    "keyboard": true,
+    "mouse": true,
+    "joystick": []
+   },
+   "controls": [
+    {
+     "action": "Point and click",
+     "mouse": "Move"
+    }
+   ],
+   "pad": {
+    "mode": "keys",
+    "mouse_stick": "left",
+    "mouse_style": "pointer",
+    "dpup": "Up",
+    "dpdown": "Down",
+    "dpleft": "Left",
+    "dpright": "Right",
+    "a": "Mouse Select",
+    "b": "Mouse Adjust",
+    "x": "Mouse Menu",
+    "y": "Mouse Select+Adjust",
+    "righttrigger": "Mouse Select",
+    "lefttrigger": "Mouse Adjust",
+    "rightshoulder": "Mouse Menu",
+    "leftshoulder": "Return",
+    "start": "Space"
+   },
+   "match": {
+    "disc_apps": [],
+    "dumps": []
+   },
+   "notes": "Baseline layout from the kind of game (a mouse-driven board, card or puzzle game): the left stick moves the pointer, A or RT is Select, B or LT is Adjust, X or RB is Menu, Y presses Select and Adjust together. The d-pad is the cursor keys, LB is Return and Start is Space. Not checked yet.",
+   "sources": [
+    {
+     "what": "Archimedes Archive game list (genre)",
+     "url": "https://arcarc.nl/games.html"
+    },
+    {
+     "what": "JASPP game pages (genre)",
+     "url": "https://forums.jaspp.org.uk/forum/viewforum.php?f=25"
+    }
+   ],
+   "status": "unverified"
   },
   {
    "id": "scrabble-phil-love",
@@ -13480,6 +14799,104 @@
    "status": "unverified"
   },
   {
+   "id": "solitaire-angelos-tou-thanatou",
+   "title": "Solitaire - Angelos tou Thanatou",
+   "input": {
+    "keyboard": true,
+    "mouse": true,
+    "joystick": []
+   },
+   "controls": [
+    {
+     "action": "Point and click",
+     "mouse": "Move"
+    }
+   ],
+   "pad": {
+    "mode": "keys",
+    "mouse_stick": "left",
+    "mouse_style": "pointer",
+    "dpup": "Up",
+    "dpdown": "Down",
+    "dpleft": "Left",
+    "dpright": "Right",
+    "a": "Mouse Select",
+    "b": "Mouse Adjust",
+    "x": "Mouse Menu",
+    "y": "Mouse Select+Adjust",
+    "righttrigger": "Mouse Select",
+    "lefttrigger": "Mouse Adjust",
+    "rightshoulder": "Mouse Menu",
+    "leftshoulder": "Return",
+    "start": "Space"
+   },
+   "match": {
+    "disc_apps": [],
+    "dumps": []
+   },
+   "notes": "Baseline layout from the kind of game (a mouse-driven board, card or puzzle game): the left stick moves the pointer, A or RT is Select, B or LT is Adjust, X or RB is Menu, Y presses Select and Adjust together. The d-pad is the cursor keys, LB is Return and Start is Space. Not checked yet.",
+   "sources": [
+    {
+     "what": "Archimedes Archive game list (genre)",
+     "url": "https://arcarc.nl/games.html"
+    },
+    {
+     "what": "JASPP game pages (genre)",
+     "url": "https://forums.jaspp.org.uk/forum/viewforum.php?f=25"
+    }
+   ],
+   "status": "unverified"
+  },
+  {
+   "id": "solitaire-colin-whitehead",
+   "title": "Solitaire - Colin Whitehead",
+   "input": {
+    "keyboard": true,
+    "mouse": true,
+    "joystick": []
+   },
+   "controls": [
+    {
+     "action": "Point and click",
+     "mouse": "Move"
+    }
+   ],
+   "pad": {
+    "mode": "keys",
+    "mouse_stick": "left",
+    "mouse_style": "pointer",
+    "dpup": "Up",
+    "dpdown": "Down",
+    "dpleft": "Left",
+    "dpright": "Right",
+    "a": "Mouse Select",
+    "b": "Mouse Adjust",
+    "x": "Mouse Menu",
+    "y": "Mouse Select+Adjust",
+    "righttrigger": "Mouse Select",
+    "lefttrigger": "Mouse Adjust",
+    "rightshoulder": "Mouse Menu",
+    "leftshoulder": "Return",
+    "start": "Space"
+   },
+   "match": {
+    "disc_apps": [],
+    "dumps": []
+   },
+   "notes": "Baseline layout from the kind of game (a mouse-driven board, card or puzzle game): the left stick moves the pointer, A or RT is Select, B or LT is Adjust, X or RB is Menu, Y presses Select and Adjust together. The d-pad is the cursor keys, LB is Return and Start is Space. Not checked yet.",
+   "sources": [
+    {
+     "what": "Archimedes Archive game list (genre)",
+     "url": "https://arcarc.nl/games.html"
+    },
+    {
+     "what": "JASPP game pages (genre)",
+     "url": "https://forums.jaspp.org.uk/forum/viewforum.php?f=25"
+    }
+   ],
+   "status": "unverified"
+  },
+  {
    "id": "solitaire-e-spier",
    "title": "Solitaire - E Spier",
    "year": 1989,
@@ -14079,6 +15496,55 @@
     },
     {
      "what": "JASPP game pages (memory, processor and RISC OS needed)",
+     "url": "https://forums.jaspp.org.uk/forum/viewforum.php?f=25"
+    }
+   ],
+   "status": "unverified"
+  },
+  {
+   "id": "stratagem",
+   "title": "Stratagem",
+   "input": {
+    "keyboard": true,
+    "mouse": true,
+    "joystick": []
+   },
+   "controls": [
+    {
+     "action": "Point and click",
+     "mouse": "Move"
+    }
+   ],
+   "pad": {
+    "mode": "keys",
+    "mouse_stick": "left",
+    "mouse_style": "pointer",
+    "dpup": "Up",
+    "dpdown": "Down",
+    "dpleft": "Left",
+    "dpright": "Right",
+    "a": "Mouse Select",
+    "b": "Mouse Adjust",
+    "x": "Mouse Menu",
+    "y": "Mouse Select+Adjust",
+    "righttrigger": "Mouse Select",
+    "lefttrigger": "Mouse Adjust",
+    "rightshoulder": "Mouse Menu",
+    "leftshoulder": "Return",
+    "start": "Space"
+   },
+   "match": {
+    "disc_apps": [],
+    "dumps": []
+   },
+   "notes": "Baseline layout from the kind of game (a mouse-driven board, card or puzzle game): the left stick moves the pointer, A or RT is Select, B or LT is Adjust, X or RB is Menu, Y presses Select and Adjust together. The d-pad is the cursor keys, LB is Return and Start is Space. Not checked yet.",
+   "sources": [
+    {
+     "what": "Archimedes Archive game list (genre)",
+     "url": "https://arcarc.nl/games.html"
+    },
+    {
+     "what": "JASPP game pages (genre)",
      "url": "https://forums.jaspp.org.uk/forum/viewforum.php?f=25"
     }
    ],
@@ -15120,6 +16586,55 @@
    "status": "unverified"
   },
   {
+   "id": "the-punters-predictor",
+   "title": "The Punters Predictor",
+   "input": {
+    "keyboard": true,
+    "mouse": true,
+    "joystick": []
+   },
+   "controls": [
+    {
+     "action": "Point and click",
+     "mouse": "Move"
+    }
+   ],
+   "pad": {
+    "mode": "keys",
+    "mouse_stick": "left",
+    "mouse_style": "pointer",
+    "dpup": "Up",
+    "dpdown": "Down",
+    "dpleft": "Left",
+    "dpright": "Right",
+    "a": "Mouse Select",
+    "b": "Mouse Adjust",
+    "x": "Mouse Menu",
+    "y": "Mouse Select+Adjust",
+    "righttrigger": "Mouse Select",
+    "lefttrigger": "Mouse Adjust",
+    "rightshoulder": "Mouse Menu",
+    "leftshoulder": "Return",
+    "start": "Space"
+   },
+   "match": {
+    "disc_apps": [],
+    "dumps": []
+   },
+   "notes": "Baseline layout from the kind of game (a mouse-driven board, card or puzzle game): the left stick moves the pointer, A or RT is Select, B or LT is Adjust, X or RB is Menu, Y presses Select and Adjust together. The d-pad is the cursor keys, LB is Return and Start is Space. Not checked yet.",
+   "sources": [
+    {
+     "what": "Archimedes Archive game list (genre)",
+     "url": "https://arcarc.nl/games.html"
+    },
+    {
+     "what": "JASPP game pages (genre)",
+     "url": "https://forums.jaspp.org.uk/forum/viewforum.php?f=25"
+    }
+   ],
+   "status": "unverified"
+  },
+  {
    "id": "the-thames-local",
    "title": "The Thames Local",
    "year": 2005,
@@ -15241,6 +16756,55 @@
     {
      "what": "The Archimedes Archive (title, year, publisher, kind of game)",
      "url": "https://arcarc.nl/games.html"
+    }
+   ],
+   "status": "unverified"
+  },
+  {
+   "id": "tiles-e-t-emms",
+   "title": "Tiles - E T Emms",
+   "input": {
+    "keyboard": true,
+    "mouse": true,
+    "joystick": []
+   },
+   "controls": [
+    {
+     "action": "Point and click",
+     "mouse": "Move"
+    }
+   ],
+   "pad": {
+    "mode": "keys",
+    "mouse_stick": "left",
+    "mouse_style": "pointer",
+    "dpup": "Up",
+    "dpdown": "Down",
+    "dpleft": "Left",
+    "dpright": "Right",
+    "a": "Mouse Select",
+    "b": "Mouse Adjust",
+    "x": "Mouse Menu",
+    "y": "Mouse Select+Adjust",
+    "righttrigger": "Mouse Select",
+    "lefttrigger": "Mouse Adjust",
+    "rightshoulder": "Mouse Menu",
+    "leftshoulder": "Return",
+    "start": "Space"
+   },
+   "match": {
+    "disc_apps": [],
+    "dumps": []
+   },
+   "notes": "Baseline layout from the kind of game (a mouse-driven board, card or puzzle game): the left stick moves the pointer, A or RT is Select, B or LT is Adjust, X or RB is Menu, Y presses Select and Adjust together. The d-pad is the cursor keys, LB is Return and Start is Space. Not checked yet.",
+   "sources": [
+    {
+     "what": "Archimedes Archive game list (genre)",
+     "url": "https://arcarc.nl/games.html"
+    },
+    {
+     "what": "JASPP game pages (genre)",
+     "url": "https://forums.jaspp.org.uk/forum/viewforum.php?f=25"
     }
    ],
    "status": "unverified"

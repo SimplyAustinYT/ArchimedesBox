@@ -329,10 +329,12 @@ void abox_controls_defaults(abox_controls_t *c, int mode)
 	c->mouse_speed = 5;
 	if (c->mode == ABOX_CTRL_KEYS)
 	{
-		set_action(c, ABOX_PAD_UP, "Up");
-		set_action(c, ABOX_PAD_DOWN, "Down");
-		set_action(c, ABOX_PAD_LEFT, "Left");
-		set_action(c, ABOX_PAD_RIGHT, "Right");
+		/*Z, X, ' and / are the most common Archimedes direction keys
+		  (most games in the database use them), so they are the standard*/
+		set_action(c, ABOX_PAD_UP, "'");
+		set_action(c, ABOX_PAD_DOWN, "/");
+		set_action(c, ABOX_PAD_LEFT, "Z");
+		set_action(c, ABOX_PAD_RIGHT, "X");
 		set_action(c, ABOX_PAD_A, "Space");
 		set_action(c, ABOX_PAD_B, "Return");
 		set_action(c, ABOX_PAD_X, "Left Ctrl");
@@ -368,8 +370,18 @@ void abox_controls_defaults(abox_controls_t *c, int mode)
 		set_action(c, ABOX_PAD_X, "Space");
 		set_action(c, ABOX_PAD_Y, "Return");
 	}
-	set_action(c, ABOX_PAD_LB, "Z");
-	set_action(c, ABOX_PAD_RB, "X");
+	if (c->mode == ABOX_CTRL_KEYS)
+	{
+		/*Z and X are on the d-pad now; P (pause, the commonest key after
+		  the directions and fire keys) and M (map/music) take the bumpers*/
+		set_action(c, ABOX_PAD_LB, "P");
+		set_action(c, ABOX_PAD_RB, "M");
+	}
+	else
+	{
+		set_action(c, ABOX_PAD_LB, "Z");
+		set_action(c, ABOX_PAD_RB, "X");
+	}
 	set_action(c, ABOX_PAD_START, "Return");
 	set_action(c, ABOX_PAD_RT, "Mouse Select");
 	set_action(c, ABOX_PAD_LT, "Mouse Adjust");

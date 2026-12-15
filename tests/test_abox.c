@@ -690,7 +690,9 @@ static void test_settings_and_controls(void)
 	/*Controller layouts*/
 	abox_controls_defaults(&c, ABOX_CTRL_KEYS);
 	CHECK(!strcmp(c.action[ABOX_PAD_A], "Space"));
-	CHECK(!strcmp(c.action[ABOX_PAD_UP], "Up"));
+	CHECK(!strcmp(c.action[ABOX_PAD_UP], "'") && !strcmp(c.action[ABOX_PAD_DOWN], "/"));
+	CHECK(!strcmp(c.action[ABOX_PAD_LEFT], "Z") && !strcmp(c.action[ABOX_PAD_RIGHT], "X"));
+	CHECK(!strcmp(c.action[ABOX_PAD_LB], "P") && !strcmp(c.action[ABOX_PAD_RB], "M"));
 	CHECK(!strcmp(c.action[ABOX_PAD_RT], "Mouse Select"));
 	CHECK(c.action[ABOX_PAD_SELECT][0] == 0 && c.action[ABOX_PAD_GUIDE][0] == 0);
 	abox_controls_defaults(&c, ABOX_CTRL_RTFM);
@@ -792,7 +794,7 @@ static void test_gamedb(void)
 	e = abox_gamedb_find("exodus");
 	CHECK(e >= 0 && !strcmp(abox_gamedb_machine(e), "a5000"));
 	CHECK(abox_gamedb_controls(e, &c) == 0);
-	CHECK(c.mode == ABOX_CTRL_KEYS && !strcmp(c.action[ABOX_PAD_A], "Space") && !strcmp(c.action[ABOX_PAD_UP], "Up"));
+	CHECK(c.mode == ABOX_CTRL_KEYS && !strcmp(c.action[ABOX_PAD_A], "Space") && !strcmp(c.action[ABOX_PAD_UP], "'"));
 	e = abox_gamedb_find("gods");
 	CHECK(e >= 0 && !strcmp(abox_gamedb_machine(e), "a3010"));
 	CHECK(abox_gamedb_controls(e, &c) == 0 && c.mode == ABOX_CTRL_A3010 && !strcmp(c.action[ABOX_PAD_A], "Joy Fire 1"));
