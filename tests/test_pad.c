@@ -11,6 +11,7 @@
 
 /*Stubs for the emulator parts abox_pad.c talks to*/
 int key[512];
+char exname[512] = "./"; /*the program folder (expansion cards)*/
 int fullscreen = 0;
 int video_fullscreen_scale = 1;
 int video_linear_filtering = 0;
