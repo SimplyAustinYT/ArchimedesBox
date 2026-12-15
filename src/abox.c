@@ -1927,3 +1927,19 @@ FILE *abox_fopen_log(const char *name, const char *mode)
 	return fopen(path, mode);
 }
 
+char abox_picture_path[ABOX_PATH_MAX];
+volatile int abox_picture_request;
+
+void abox_picture_file(const char *title, char *out, size_t size)
+{
+	char name[96], rel[128];
+	size_t n = 0;
+	for (; *title && n < sizeof(name) - 1; title++)
+	{
+		unsigned char c = (unsigned char)*title;
+		name[n++] = (isalnum(c) || c == '-' || c == '_' || c == ' ') ? (char)tolower(c) : '_';
+	}
+	name[n] = 0;
+	snprintf(rel, sizeof(rel), "pictures%c%s.bmp", ABOX_SEP, n ? name : "game");
+	abox_user_path(out, size, rel);
+}

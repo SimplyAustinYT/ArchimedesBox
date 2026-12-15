@@ -47,6 +47,7 @@ volatile int abox_reset_request = 0;
 static SDL_GameController *pads[MAX_PADS];
 static int pad_count_shown = -1;
 static int poll_count = 0;
+static int game_polls = 0; /*since the game's controls were set up (100 a second)*/
 static int ready = 0;
 
 /*Resolved layout*/
@@ -232,6 +233,7 @@ void abox_pad_apply_controls(void)
 		joystick_if_init();
 	}
 	resolve_layout();
+	game_polls = 0;
 }
 
 /* -------------------------------------------------------------- controllers */
@@ -451,7 +453,7 @@ static const char *const pad_short[ABOX_PAD_COUNT] = { "A", "B", "X", "Y", "Back
 
 /*The menu has three pages: the main one, controller settings (the
   technical options, kept out of the way), and the button guide.*/
-enum { MI_RESUME, MI_LAYOUT, MI_GUIDE, MI_DISC, MI_SCREEN, MI_FULLSCREEN, MI_MONITOR, MI_SMOOTH, MI_VSYNC, MI_SHADER, MI_FASTLOAD,
+enum { MI_RESUME, MI_LAYOUT, MI_GUIDE, MI_DISC, MI_SCREEN, MI_FULLSCREEN, MI_MONITOR, MI_SMOOTH, MI_VSYNC, MI_PICTURE_SAVE, MI_SHADER, MI_FASTLOAD,
        MI_PADSETTINGS, MI_KEYBOARD, MI_RESET, MI_QUIT,
        MI_BACK, MI_CONTROLLER, MI_MOUSE, MI_STICK, MI_STYLE, MI_NOTE, MI_PICTURE,
        MI_LINE, /*guide lines: MI_LINE + n*/
@@ -602,6 +604,7 @@ static int page_items(int *ids)
 		ids[n++] = MI_SMOOTH;
 		ids[n++] = MI_VSYNC;
 		ids[n++] = MI_MONITOR;
+		ids[n++] = MI_PICTURE_SAVE;
 		break;
 		case PAGE_GUIDE:
 		ids[n++] = MI_BACK;
@@ -760,6 +763,7 @@ void abox_menu_label(int i, char *out, size_t size)
 		}
 		case MI_SMOOTH:     snprintf(out, size, "Smoothing: < %s >", abox_settings.smoothing ? "On" : "Off"); break;
 		case MI_VSYNC:      snprintf(out, size, "No tearing (vsync): < %s >", abox_settings.vsync ? "On" : "Off"); break;
+		case MI_PICTURE_SAVE: snprintf(out, size, "Take library picture"); break;
 		case MI_SHADER:
 		{
 			char name[ABOX_SHADER_NAME_MAX];
@@ -963,6 +967,14 @@ static void menu_change(int i, int dir)
 			arc_renderer_reset();
 			break;
 		}
+		case MI_PICTURE_SAVE:
+		if (!dir)
+		{
+			/*the frame drawn after the menu closes*/
+			abox_overlay.menu_open = 0;
+			abox_picture_request = 2;
+		}
+		break;
 		case MI_VSYNC:
 		abox_settings.vsync = !abox_settings.vsync;
 		abox_settings_save(&abox_settings);
@@ -1104,6 +1116,10 @@ void abox_pad_poll(void)
 		return;
 	if (poll_count++ % 50 == 0) /*every 0.5 s*/
 		rescan_pads();
+	/*20 seconds in (title screens are up by then): the library's picture,
+	  if this game has none yet*/
+	if (++game_polls == 2000 && !abox_overlay.menu_open)
+		abox_picture_request = 1;
 	SDL_GameControllerUpdate();
 
 	memset(s, 0, sizeof(s));

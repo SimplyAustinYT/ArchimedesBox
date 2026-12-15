@@ -250,6 +250,14 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 			ch->layout[ABOX_LAYOUT_DATABASE] = ch->layout[ABOX_LAYOUT_STANDARD];
 			ch->have[ABOX_LAYOUT_DATABASE] = abox_gamedb_controls(entry, &ch->layout[ABOX_LAYOUT_DATABASE]) == 0;
 		}
+		{
+			/*the library picture: named by the title the library shows*/
+			char name[128], title[128];
+			abox_display_name(game_path.mb_str(), name, sizeof(name)); /*as the library names it*/
+			abox_game_title(name, title, sizeof(title));
+			abox_picture_file(title, abox_picture_path, sizeof(abox_picture_path));
+			abox_picture_request = 0;
+		}
 		if (entry < 0 || abox_gamedb_player2(entry, &abox_player2))
 			memset(&abox_player2, 0, sizeof(abox_player2));
 		ch->current = ch->have[ABOX_LAYOUT_OWN] ? ABOX_LAYOUT_OWN

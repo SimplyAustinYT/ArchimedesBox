@@ -213,6 +213,44 @@ void video_renderer_close()
 }
 
 /*Update display texture from memory bitmap src.*/
+/*Library picture: this frame at the game's own resolution (doubled lines
+  taken once), saved as a BMP*/
+static void save_picture(const uint32_t *px, int stride, int w, int h)
+{
+	int step = vidc_lines_doubled ? 2 : 1, y;
+	int force = abox_picture_request == 2;
+	char dir[ABOX_PATH_MAX], *sep;
+	SDL_Surface *surf, *rgb;
+	FILE *f;
+
+	abox_picture_request = 0;
+	if (w < 64 || h < 64)
+		return;
+	if (!force && (f = fopen(abox_picture_path, "rb")) != NULL)
+	{
+		fclose(f);
+		return; /*already has one*/
+	}
+	snprintf(dir, sizeof(dir), "%s", abox_picture_path);
+	sep = strrchr(dir, ABOX_SEP);
+	if (sep)
+	{
+		*sep = 0;
+		abox_mkdir_p(dir);
+	}
+	surf = SDL_CreateRGBSurfaceWithFormat(0, w, h / step, 32, SDL_PIXELFORMAT_ARGB8888);
+	if (!surf)
+		return;
+	for (y = 0; y < h / step; y++)
+		memcpy((uint8_t *)surf->pixels + y * surf->pitch, px + (size_t)y * step * stride, (size_t)w * 4);
+	rgb = SDL_ConvertSurfaceFormat(surf, SDL_PIXELFORMAT_RGB24, 0);
+	if (rgb && SDL_SaveBMP(rgb, abox_picture_path) == 0 && force)
+		abox_toast("Saved as this game's picture in the library");
+	if (rgb)
+		SDL_FreeSurface(rgb);
+	SDL_FreeSurface(surf);
+}
+
 void video_renderer_update(BITMAP *src, int src_x, int src_y, int dest_x, int dest_y, int w, int h)
 {
 	LOG_VIDEO_FRAMES("video_renderer_update: src=%i,%i dest=%i,%i size=%i,%i\n", src_x,src_y, dest_x,dest_y, w,h);
@@ -269,6 +307,8 @@ void video_renderer_update(BITMAP *src, int src_x, int src_y, int dest_x, int de
 		texture_rect.w, texture_rect.h,
 		src_x, src_y, src->w);
 	SDL_UpdateTexture(texture, &texture_rect, &((uint32_t *)src->dat)[src_y * src->w + src_x], src->w * 4);
+	if (abox_picture_request && abox_picture_path[0])
+		save_picture(&((uint32_t *)src->dat)[src_y * src->w + src_x], src->w, texture_rect.w, texture_rect.h);
 }
 
 static void sdl_scale(int scale, SDL_Rect src, SDL_Rect *dst, int w, int h)

@@ -47,6 +47,22 @@ private:
 	int height;
 };
 
+/*A game's picture (any image file) in a sunken frame, kept 4:3; the icon
+  bar acorn when there's none*/
+class AboxRoPicture : public wxWindow
+{
+public:
+	AboxRoPicture(wxWindow *parent);
+	void SetPicture(const wxString &path); /*"" or a missing file: the acorn*/
+protected:
+	wxSize DoGetBestSize() const override;
+private:
+	wxImage image;
+	wxString shown;
+	wxBitmap scaled;
+	wxSize scaled_for;
+};
+
 class AboxRoTitleBar : public wxWindow
 {
 public:

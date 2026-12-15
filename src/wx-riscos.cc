@@ -6,6 +6,8 @@
 #include <wx/dnd.h>
 #include <cstring>
 #include <map>
+#include <wx/log.h>
+#include <wx/filefn.h>
 #include <string>
 #include <vector>
 
@@ -253,6 +255,64 @@ wxSize AboxRoLogo::DoGetBestSize() const
 {
 	int ah = height * Scale();
 	return wxSize(SpriteWidth(sprite, ah), ah);
+}
+
+/* --------------------------------------------------------------- picture */
+
+AboxRoPicture::AboxRoPicture(wxWindow *parent)
+	: wxWindow(parent, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxFULL_REPAINT_ON_RESIZE)
+{
+	SetBackgroundColour(parent->GetBackgroundColour());
+	Bind(wxEVT_PAINT, [this](wxPaintEvent &) {
+		wxPaintDC dc(this);
+		wxSize sz = GetClientSize();
+		int p = Scale();
+		dc.SetBackground(wxBrush(GetBackgroundColour()));
+		dc.Clear();
+		if (!image.IsOk())
+		{
+			int ah = 80 * p < sz.y ? 80 * p : sz.y;
+			DrawSprite(dc, "switcher", (sz.x - SpriteWidth("switcher", ah)) / 2, (sz.y - ah) / 2, ah);
+			return;
+		}
+		/*the biggest 4:3 box that fits, in a sunken frame*/
+		int w = sz.x - 4 * p, h = w * 3 / 4;
+		if (h > sz.y - 4 * p)
+		{
+			h = sz.y - 4 * p;
+			w = h * 4 / 3;
+		}
+		if (w < 8 || h < 8)
+			return;
+		wxRect frame((sz.x - w) / 2 - 2 * p, (sz.y - h) / 2 - 2 * p, w + 4 * p, h + 4 * p);
+		DrawBevel(dc, frame, black, false);
+		if (!scaled.IsOk() || scaled_for != wxSize(w, h))
+		{
+			scaled = wxBitmap(image.Scale(w, h, wxIMAGE_QUALITY_BOX_AVERAGE));
+			scaled_for = wxSize(w, h);
+		}
+		dc.DrawBitmap(scaled, frame.x + 2 * p, frame.y + 2 * p);
+	});
+}
+
+void AboxRoPicture::SetPicture(const wxString &path)
+{
+	if (path == shown)
+		return;
+	shown = path;
+	image = wxImage();
+	scaled = wxBitmap();
+	if (!path.empty() && wxFileExists(path))
+	{
+		wxLogNull quiet;
+		image.LoadFile(path, wxBITMAP_TYPE_BMP);
+	}
+	Refresh();
+}
+
+wxSize AboxRoPicture::DoGetBestSize() const
+{
+	return wxSize(160 * Scale(), 120 * Scale());
 }
 
 /* ------------------------------------------------------------- title bar */

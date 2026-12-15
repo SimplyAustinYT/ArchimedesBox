@@ -350,6 +350,15 @@ typedef struct abox_player2_t
 } abox_player2_t;
 extern abox_player2_t abox_player2;
 
+/*Library pictures: a snapshot of the game's screen, user/pictures/<title>.bmp
+  (title as the library shows it). abox_picture_path is set when a game
+  starts; abox_picture_request asks the video code to save the next frame
+  (1: only if there's no picture yet, 2: replace it).*/
+extern char abox_picture_path[ABOX_PATH_MAX];
+extern volatile int abox_picture_request;
+/*The picture file for a library title*/
+void abox_picture_file(const char *title, char *out, size_t size);
+
 /*A game's id, "<Title>-<CRC32>": names its save folder and its controller
   layout. Returns 0 on success.*/
 int abox_game_id(const char *game_path, char *id, size_t size);

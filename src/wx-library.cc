@@ -212,6 +212,7 @@ private:
 	AboxRoChoice *show_choice; /*All, Favourites, Recently played*/
 	AboxRoCheck *favourite_check;
 	AboxRoLabel *played_label;
+	AboxRoPicture *picture;
 	AboxRoList *list;
 	AboxRoLabel *status;
 	AboxRoLabel *game_title;
@@ -403,11 +404,12 @@ GameLibraryDialog::GameLibraryDialog(wxWindow *parent)
 				   "Each game can have its own choice in the in-game menu (Guide button).");
 	fastload_check->SetValue(abox_settings.fast_load != 0);
 	right->Add(fastload_check, 0, wxBOTTOM, gap);
-	/*the icon bar acorn, in the space under the settings*/
-	right->AddStretchSpacer(1);
-	right->Add(new AboxRoLogo(this, "switcher", 80), 0, wxALIGN_CENTER_HORIZONTAL | wxTOP | wxBOTTOM, gap);
-	right->AddStretchSpacer(1);
-	right->AddStretchSpacer();
+	/*the game's picture (the icon bar acorn until it has one), in the
+	  space under the settings*/
+	picture = new AboxRoPicture(this);
+	picture->SetToolTip("A picture of the game, taken 20 seconds in the first time you play it. "
+			    "To use another screen, choose Picture > Take library picture in the in-game menu.");
+	right->Add(picture, 1, wxEXPAND | wxTOP, gap);
 	columns->Add(right, 2, wxEXPAND);
 	content->Add(columns, 1, wxEXPAND | wxBOTTOM, gap);
 
@@ -770,6 +772,7 @@ void GameLibraryDialog::ShowGameDetails()
 		game_title->SetLabel(games.count ? "" : "No games yet");
 		played_label->SetLabel("");
 		favourite_check->Show(false);
+		picture->SetPicture("");
 		version_choice->Show(false);
 		version_label->Show(false);
 		LoadGameMachine();
@@ -782,6 +785,9 @@ void GameLibraryDialog::ShowGameDetails()
 		GameHistory none;
 		const GameHistory &gh = h != history.end() ? h->second : none;
 		played_label->SetLabel(played_text(gh));
+		char pic[ABOX_PATH_MAX];
+		abox_picture_file(groups[g].title.utf8_str(), pic, sizeof(pic));
+		picture->SetPicture(wxString(pic));
 		favourite_check->Show(true);
 		favourite_check->SetValue(gh.favourite);
 	}

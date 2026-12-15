@@ -4,6 +4,7 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 `changes.txt` and the git log.
 
 ## [Unreleased] - 0.2.0-dev
+- Library pictures: a snapshot of each game 20 seconds in the first time it's played, shown in the library. Picture > Take library picture in the in-game menu replaces it.
 - Library: favourites (marked *), play time and last played for each game, and a Show list for All games / Favourites / Recently played.
 - Library: bad dumps ([b] in the name) are marked, a good copy is picked first, and playing a bad one asks first.
 - Two players on keyboard games: when the game database gives player 2's keys (pad2), the second controller plays player 2 (Blitz, Tron). Keypad keys in the Controls window.
