@@ -1635,7 +1635,8 @@ static void write_scratch_lines(FILE *f)
   clicks that icon for the player. It notes the icons already there, runs
   the game, then clicks the first new icon, preferring one named after the
   game (so a helper such as ArcFS isn't chosen). Games that take over the
-  screen make no icon, and it gives up after a minute.*/
+  screen make no icon, and it gives up after five minutes (slow floppy
+  loads). It checks twice a second so it doesn't slow the loading.*/
 static const char click_helper[] =
 "REM Archimedes' Box: start a game and click its icon-bar icon\n"
 "DIM b% 64, old%(255), new%(255)\n"
@@ -1645,9 +1646,9 @@ static const char click_helper[] =
 "OSCLI \"Filer_Run \"+app$\n"
 "start%=TIME:last%=0:seen%=-1:done%=FALSE\n"
 "REPEAT\n"
-"SYS \"Wimp_Poll\",0,b%\n"
-"IF TIME-start%<6000 AND TIME-last%>50 THEN last%=TIME:PROCscan\n"
-"UNTIL done% OR TIME-start%>=6000\n"
+"SYS \"Wimp_PollIdle\",0,b%,TIME+50\n"
+"IF TIME-start%<30000 AND TIME-last%>=50 THEN last%=TIME:PROCscan\n"
+"UNTIL done% OR TIME-start%>=30000\n"
 "SYS \"Wimp_CloseDown\"\n"
 "END\n"
 "DEF FNexists(i%)\n"

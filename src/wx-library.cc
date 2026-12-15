@@ -886,7 +886,18 @@ void GameLibraryDialog::OnOptions(wxCommandEvent &event)
 	content->Add(labelled(&dlg, "Monitor:", monitor_choice, 10), 0, wxEXPAND | wxBOTTOM, gap);
 	AboxRoCheck *fullscreen_check = new AboxRoCheck(&dlg, "Play fullscreen");
 	fullscreen_check->SetValue(abox_settings.fullscreen != 0);
-	content->Add(fullscreen_check, 0, wxBOTTOM, 3 * gap);
+	content->Add(fullscreen_check, 0, wxBOTTOM, gap);
+	static const wxString size_note_ok("OK");
+	AboxRoChoice *size_choice = new AboxRoChoice(&dlg, 40);
+	size_choice->Append("Automatic (by screen size)");
+	size_choice->Append("1 - small");
+	size_choice->Append("2 - like a RISC OS screen at double size");
+	size_choice->Append("3 - large (big screens)");
+	size_choice->Append("4 - very large");
+	size_choice->SetSelection(abox_settings.ui_scale >= 0 && abox_settings.ui_scale <= 4 ? abox_settings.ui_scale : 0);
+	size_choice->SetToolTip("How many screen pixels make one RISC OS pixel in these windows. Bigger sizes match the "
+				"emulated desktop more closely but need a big screen. Takes effect when the program next starts.");
+	content->Add(labelled(&dlg, "Window size:", size_choice, 10), 0, wxEXPAND | wxBOTTOM, 3 * gap);
 
 	content->Add(heading(&dlg, "Starting games"), 0, wxEXPAND | wxBOTTOM, gap);
 	AboxRoCheck *autoboot_check = new AboxRoCheck(&dlg, "Start games automatically");
@@ -934,6 +945,12 @@ void GameLibraryDialog::OnOptions(wxCommandEvent &event)
 		snprintf(abox_settings.shader, sizeof(abox_settings.shader), "%s",
 			 (const char *)shader_files[shader_choice->GetSelection()].utf8_str());
 	abox_settings.monitor = monitor_choice->GetSelection() - 1;
+	if (size_choice->GetSelection() != abox_settings.ui_scale)
+	{
+		abox_settings.ui_scale = size_choice->GetSelection();
+		AboxRoMessage(this, "Window size", "The new window size takes effect when Archimedes' Box next starts.",
+			      wxArrayString(1, &size_note_ok));
+	}
 	abox_settings_save(&abox_settings);
 	ShowGames(); /*the ROM message may have changed*/
 	if (advanced)

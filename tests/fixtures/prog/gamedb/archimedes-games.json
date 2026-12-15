@@ -6152,6 +6152,32 @@
    "status": "unverified"
   },
   {
+   "id": "gags",
+   "title": "Gags",
+   "input": {
+    "keyboard": true,
+    "mouse": false,
+    "joystick": []
+   },
+   "controls": [],
+   "pad": {},
+   "boot": {
+    "run": "Gags"
+   },
+   "match": {
+    "disc_apps": [],
+    "dumps": []
+   },
+   "notes": "The disc holds a single program called Gags with no application around it; Archimedes' Box runs it directly.",
+   "sources": [
+    {
+     "what": "Player report: the disc opens as a folder holding Gags",
+     "url": ""
+    }
+   ],
+   "status": "unverified"
+  },
+  {
    "id": "game-36",
    "title": "Game 36",
    "year": 1991,
@@ -6549,6 +6575,30 @@
    },
    "notes": "Guile is packed with Computer Concepts' compressed filing system: !Cfs is started first, then !Guile, which opens the game's folder.",
    "status": "unverified"
+  },
+  {
+   "id": "hamsters",
+   "title": "Hamsters",
+   "machine": "a3010",
+   "input": {
+    "keyboard": true,
+    "mouse": true,
+    "joystick": []
+   },
+   "controls": [],
+   "pad": {},
+   "match": {
+    "disc_apps": [],
+    "dumps": []
+   },
+   "notes": "Needs the A3010 or better. It waits on the icon bar; Archimedes' Box clicks its icon to start it.",
+   "sources": [
+    {
+     "what": "Player report: needs the A3010, starts from its icon-bar icon",
+     "url": ""
+    }
+   ],
+   "status": "from-reference"
   },
   {
    "id": "hangman-brian-trott",
@@ -7069,11 +7119,15 @@
     "disc_apps": [],
     "dumps": []
    },
-   "notes": "Flown or driven with the mouse: the left stick steers and springs back to the middle. Runs on the faster A5000 for a smoother picture. The layout is guessed from the kind of game. Not checked yet.",
+   "notes": "Flown or driven with the mouse: the left stick steers and springs back to the middle. Runs on the faster A5000 for a smoother picture. The layout is guessed from the kind of game. Not checked yet. The original disc is copy-protected: a plain .adf copy stops at the title screen. Use a .jfd or .apd copy, which keeps the protection, or a copy with the protection removed.",
    "sources": [
     {
      "what": "The Archimedes Archive (title, year, publisher, kind of game)",
      "url": "https://arcarc.nl/games.html"
+    },
+    {
+     "what": "Player report: stops at the title (copy protection)",
+     "url": ""
     }
    ],
    "status": "unverified"

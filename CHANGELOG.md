@@ -4,6 +4,10 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 `changes.txt` and the git log.
 
 ## [Unreleased] - 0.2.0-dev
+- The Windows key no longer acts as the RISC OS Menu button on Windows (it opened the Pinboard menu whenever a screenshot was taken with Win+Shift+S).
+- Icon-bar games: the automatic click now waits up to five minutes for slow floppy loads and no longer slows the loading.
+- Steering games (E-Type and others played with a steering left stick): the right stick now moves the pointer the ordinary way.
+- Window title bars are RISC OS grey, and Options has a Window size choice (1-4 screen pixels per RISC OS pixel) to match the emulated desktop on big screens.
 - Programs that check for a !System folder ("System resources not found") now find a stand-in one: RISC OS 3.11 has what it held in ROM.
 - A game's database entry can reserve system sprite area too ("No memory in system sprite area", Deeva).
 - The library also treats "Chess 3D" and "Chess 3D v1.33" as one game: a version number at the end of a name no longer makes a separate entry.

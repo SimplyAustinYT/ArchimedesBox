@@ -322,6 +322,11 @@ static void rescan_pads(void)
 	pad_count_shown = open_count;
 }
 
+/*While the left stick steers, the right stick moves the pointer the
+  ordinary way (menus, and games like E-Type that also use the pointer)*/
+static int point_x, point_y;
+static int steer_with_pointer(void);
+
 static void read_pad(SDL_GameController *p, int *s, int *rx, int *ry)
 {
 	int b;
@@ -353,6 +358,14 @@ static void read_pad(SDL_GameController *p, int *s, int *rx, int *ry)
 		if (ry2 > AXIS_PRESS)  s[ABOX_PAD_RS_DOWN] = 1;
 		if (abox_controls.mouse_stick == ABOX_MOUSE_STICK_LEFT)
 			lx = ly = 0; /*the right stick was the second d-pad*/
+	}
+	else if (steer_with_pointer())
+	{
+		int x = SDL_GameControllerGetAxis(p, SDL_CONTROLLER_AXIS_RIGHTX);
+		int y = SDL_GameControllerGetAxis(p, SDL_CONTROLLER_AXIS_RIGHTY);
+		if (abs(x) > abs(point_x)) point_x = x;
+		if (abs(y) > abs(point_y)) point_y = y;
+		lx = ly = 0; /*not a second d-pad*/
 	}
 	if (lx < -AXIS_PRESS) s[ABOX_PAD_LEFT] = 1;
 	if (lx > AXIS_PRESS)  s[ABOX_PAD_RIGHT] = 1;
@@ -409,6 +422,25 @@ static void emit(float dx, float dy)
 }
 
 /*Called every 10 ms with the stick that moves the mouse*/
+static int steer_with_pointer(void)
+{
+	return abox_controls.mouse_style == ABOX_MOUSE_STYLE_STEER && abox_controls.mouse_stick == ABOX_MOUSE_STICK_LEFT &&
+	       !(acts[ABOX_PAD_RS_UP].type || acts[ABOX_PAD_RS_DOWN].type || acts[ABOX_PAD_RS_LEFT].type || acts[ABOX_PAD_RS_RIGHT].type);
+}
+
+/*Pointer movement: speed rises with the cube of how far the stick is
+  pushed, so small pushes are slow and precise. At speed 5 a full push
+  crosses about 400 screen pixels a second.*/
+static void pointer_move(int x, int y)
+{
+	float ux, uy, v = stick_amount(x, y, &ux, &uy);
+	if (v > 0)
+	{
+		float speed = v * v * v * 4.0f * speed_scale(); /*per 10 ms*/
+		emit(speed * ux, speed * uy);
+	}
+}
+
 static void stick_to_mouse(int x, int y)
 {
 	float ux, uy, v = stick_amount(x, y, &ux, &uy);
@@ -428,18 +460,17 @@ static void stick_to_mouse(int x, int y)
 		steer_x += dx;
 		steer_y += dy;
 		emit(dx, dy);
+		if (steer_with_pointer())
+			pointer_move(point_x, point_y);
+		point_x = point_y = 0;
 		return;
 	}
 	steer_x = steer_y = 0;
-	if (v <= 0)
-		return;
-	/*Pointer: speed rises with the cube of how far the stick is pushed, so
-	  small pushes are slow and precise. At speed 5 a full push crosses
-	  about 400 screen pixels a second.*/
-	{
-		float speed = v * v * v * 4.0f * speed_scale(); /*per 10 ms*/
-		emit(speed * ux, speed * uy);
-	}
+	point_x = point_y = 0;
+	(void)ux;
+	(void)uy;
+	if (v > 0)
+		pointer_move(x, y);
 }
 
 void abox_pad_take_mouse(int *dx, int *dy)

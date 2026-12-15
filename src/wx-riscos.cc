@@ -10,6 +10,10 @@
 #include <wx/filefn.h>
 #include <string>
 #include <vector>
+extern "C"
+{
+	#include "abox.h"
+}
 
 extern "C"
 {
@@ -55,6 +59,8 @@ namespace AboxRo
 	int Scale()
 	{
 		int h = 1080;
+		if (abox_settings.ui_scale >= 1 && abox_settings.ui_scale <= 4)
+			return abox_settings.ui_scale;
 		if (wxDisplay::GetCount() > 0)
 			h = wxDisplay(0u).GetGeometry().GetHeight();
 		return h >= 2000 ? 2 : 1;
@@ -394,7 +400,7 @@ void AboxRoTitleBar::OnPaint(wxPaintEvent &)
 	dc.SetBrush(wxBrush(white)); dc.DrawRectangle(w - tool + tool / 4 + p, h / 4 + p, tool / 2 - 2 * p, h / 2 - 2 * p);
 	dc.SetBrush(wxBrush(black)); dc.DrawRectangle(w - tool + tool / 4 + p, h / 4 + p, tool / 4, h / 4);
 	/*title, with the acorn*/
-	dc.SetBrush(wxBrush(cream));
+	dc.SetBrush(wxBrush(grey2));
 	dc.DrawRectangle(2 * tool, p, w - 3 * tool, h - 2 * p);
 	int ah = h - 4 * p, aw = AcornWidth(ah);
 	int tw = TextWidth(title) + aw + 2 * p;

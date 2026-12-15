@@ -192,6 +192,7 @@ void abox_settings_defaults(abox_settings_t *s)
 	s->monitor = -1;
 	s->smoothing = 0;
 	s->vsync = 0;
+	s->ui_scale = 0;
 	s->update_gamedb = 1;
 	s->share_auto = 0;
 	strcpy(s->share_url, ABOX_SHARE_URL);
@@ -227,6 +228,12 @@ int abox_settings_load(abox_settings_t *s)
 			s->smoothing = atoi(value) != 0;
 		else if (!strcmp(name, "vsync"))
 			s->vsync = atoi(value) != 0;
+		else if (!strcmp(name, "ui_scale"))
+		{
+			s->ui_scale = atoi(value);
+			if (s->ui_scale < 0 || s->ui_scale > 4)
+				s->ui_scale = 0;
+		}
 		else if (!strcmp(name, "shader") && strlen(value) < sizeof(s->shader) && !strpbrk(value, "/\\:"))
 			/*"PS2 CRT" was renamed "CRT Beam"*/
 			snprintf(s->shader, sizeof(s->shader), "%s", !strcmp(value, "PS2 CRT.slangp") ? "CRT Beam.slangp" : value);
@@ -264,6 +271,7 @@ int abox_settings_save(const abox_settings_t *s)
 	fprintf(f, "monitor = %d\n", s->monitor + 1);
 	fprintf(f, "smoothing = %d\n", s->smoothing);
 	fprintf(f, "vsync = %d\n", s->vsync);
+	fprintf(f, "ui_scale = %d\n", s->ui_scale);
 	fprintf(f, "# shader: a .slangp preset file in the shaders folder, or nothing for none\n");
 	fprintf(f, "shader = %s\n", s->shader);
 	fprintf(f, "# download reviewed, signed game database updates (only a plain file download)\n");

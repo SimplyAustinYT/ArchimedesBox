@@ -440,10 +440,17 @@ void keyboard_poll(void *p)
 	   - Click the middle mouse button, on a three-button mouse
 	   - Press the Menu key (KEY_MENU), on a modern Windows keyboard
 	   - Press the left Command key (KEY_LWIN), on a Mac*/
-	if (((mouse_buttons & 4) | ((key[KEY_MENU] || key[KEY_LWIN]) ? 4 : 0)) != mousedown[2]) /*Middle button*/
+	/*Archimedes' Box: not the Windows key on Windows, where it starts
+	  shortcuts (Win+Shift+S for a screenshot) and would menu-click the game*/
+#ifdef _WIN32
+#define ABOX_MENU_KEYS (key[KEY_MENU])
+#else
+#define ABOX_MENU_KEYS (key[KEY_MENU] || key[KEY_LWIN])
+#endif
+	if (((mouse_buttons & 4) | (ABOX_MENU_KEYS ? 4 : 0)) != mousedown[2]) /*Middle button*/
 	{
 		LOG_KB_MOUSE("mouse middle click / menu key pressed\n");
-		mousedown[2] = (mouse_buttons & 4) | ((key[KEY_MENU] || key[KEY_LWIN]) ? 4 : 0);
+		mousedown[2] = (mouse_buttons & 4) | (ABOX_MENU_KEYS ? 4 : 0);
 		if (keyboard_type == KEYBOARD_STANDARD)
 		{
 			if (mousedown[2])
