@@ -1526,6 +1526,19 @@ int abox_install_from_discs(void)
   when its folder is shown: the Filer "boots" it first (runs its !Boot,
   which often sets the path variables the game needs, such as Flashback:),
   then runs it. A start-up file on HostFS holds the two commands.*/
+/*A scratch folder for programs that unpack themselves (CFS-packed games
+  such as Moria and Guile stop with "Cfs has no temp directory" without
+  one). A disc's own !Scrap, booted afterwards, still takes over.*/
+static void write_scratch_lines(FILE *f)
+{
+	char dir[ABOX_PATH_MAX];
+	abox_user_path(dir, sizeof(dir), "hostfs/Scrap");
+	abox_mkdir_p(dir);
+	fprintf(f, "If \"<Wimp$ScrapDir>\" = \"\" Then Set Wimp$ScrapDir HostFS:$.Scrap\n");
+	fprintf(f, "If \"<WimpScrap$Dir>\" = \"\" Then Set WimpScrap$Dir HostFS:$.Scrap\n");
+	fprintf(f, "If \"<CFSTemp>\" = \"\" Then Set CFSTemp HostFS:$.Scrap\n");
+}
+
 /*A small BASIC program (RISC OS 3's BASIC reads it as text) that starts
   the game and, if the game only puts an icon on the icon bar and waits,
   clicks that icon for the player. It notes the icons already there, runs
@@ -1617,6 +1630,7 @@ static int desktop_boot_and_run(const char *app, char *cmd, size_t size)
 	if (!f)
 		return -1;
 	fprintf(f, "| %s: start the game as the desktop Filer would\n", ABOX_NAME);
+	write_scratch_lines(f);
 	if (boot_disc && !strncasecmp(app, "adfs::0.$.", 10))
 	{
 		/*Opening a folder makes the Filer boot every application in it:
@@ -1795,7 +1809,9 @@ static int desktop_commands(char *cmd, size_t size)
 	f = fopen(start, "wb");
 	if (!f)
 		return -1;
-	fprintf(f, "| %s: start the game the way its icon bar icon would\n%s\n", ABOX_NAME, abox_boot_commands);
+	fprintf(f, "| %s: start the game the way its icon bar icon would\n", ABOX_NAME);
+	write_scratch_lines(f);
+	fprintf(f, "%s\n", abox_boot_commands);
 	if (fclose(f))
 		return -1;
 	snprintf(cmd, size, "desktop -file HostFS:$.AboxStart");
