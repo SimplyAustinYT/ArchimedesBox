@@ -610,8 +610,18 @@ static void test_boot_choice(void)
 		CHECK(file_contains(path, "Filer_OpenDir HostFS:$.Games.Wolfenstei 680 360"));
 		CHECK(file_contains(path, "Filer_Run adfs::0.$.!Speedball"));
 		CHECK(abox_installed_app(app, sizeof(app)) == 0);
+		abox_user_path(path, sizeof(path), "hostfs/Games/Wolfenstei/!System/Modules");
+		CHECK(abox_mkdir_p(path) == 0); /*RISC OS's own folder: never the game*/
 		abox_user_path(path, sizeof(path), "hostfs/Games/Wolfenstei/!Wolf");
 		CHECK(abox_mkdir_p(path) == 0);
+		CHECK(abox_installed_app(app, sizeof(app)) == 0); /*no !Run: not a program*/
+		abox_user_path(path, sizeof(path), "hostfs/Games/Wolfenstei/!Wolf/!Run,feb");
+		{
+			FILE *rf = fopen(path, "wb");
+			CHECK(rf != NULL);
+			if (rf)
+				fclose(rf);
+		}
 		CHECK(abox_installed_app(app, sizeof(app)) == 1 && !strcmp(app, "!Wolf"));
 		abox_autoboot_command("discs/e_readme.adf", cmd, sizeof(cmd));
 		CHECK(!strcmp(cmd, "desktop -file HostFS:$.AboxStart"));
@@ -785,6 +795,23 @@ static void test_gamedb(void)
 		CHECK(f != NULL);
 		if (f)
 			fclose(f);
+
+		/*A game copied from its discs: the blank save disc (listed last,
+		  not made yet) is not one of them*/
+		{
+			char app[16];
+			abox_disc_set_t saved = abox_discs;
+			snprintf(abox_install_name, sizeof(abox_install_name), "DiscsTest");
+			memset(&abox_discs, 0, sizeof(abox_discs));
+			snprintf(abox_discs.path[0], ABOX_PATH_MAX, "discs/e_chess.adf");
+			snprintf(abox_discs.path[1], ABOX_PATH_MAX, "discs/d_program.adf");
+			snprintf(abox_discs.path[2], ABOX_PATH_MAX, "test_tmp/no such dir/Save disc.adf");
+			abox_discs.count = 3;
+			CHECK(abox_install_from_discs() == 5);
+			CHECK(abox_installed_app(app, sizeof(app)) && !strcmp(app, "!Chess3D"));
+			abox_discs = saved;
+			abox_install_name[0] = 0;
+		}
 	}
 
 	/*Unknown: nothing guessed*/

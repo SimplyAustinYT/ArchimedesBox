@@ -356,6 +356,9 @@ extern abox_player2_t abox_player2;
   (1: only if there's no picture yet, 2: replace it).*/
 extern char abox_picture_path[ABOX_PATH_MAX];
 extern volatile int abox_picture_request;
+/*Automatic pictures: while set (a game with no picture yet), the video
+  code scores frames every few seconds and keeps the best one; 0 stops it.*/
+extern volatile int abox_picture_auto;
 /*The picture file for a library title*/
 void abox_picture_file(const char *title, char *out, size_t size);
 

@@ -213,24 +213,71 @@ void video_renderer_close()
 }
 
 /*Update display texture from memory bitmap src.*/
-/*Library picture: this frame at the game's own resolution (doubled lines
-  taken once), saved as a BMP*/
+/*Library picture. How interesting a frame is: frames that are mostly one
+  colour (black loading screens, the plain desktop) score 0; otherwise more
+  colours, spread over more of the screen, score higher.*/
+
+static int picture_best = -1;
+static char picture_best_for[ABOX_PATH_MAX];
+
+static int picture_score(const uint32_t *px, int stride, int w, int h, int step)
+{
+	enum { SLOTS = 256 };
+	uint32_t colour[SLOTS];
+	int count[SLOTS], used = 0, samples = 0, x, y, k, top = 0;
+	for (y = 0; y < h; y += 4 * step)
+		for (x = 0; x < w; x += 4)
+		{
+			uint32_t c = px[(size_t)y * stride + x] & 0xffffff;
+			samples++;
+			for (k = 0; k < used && colour[k] != c; k++)
+				;
+			if (k == used)
+			{
+				if (used == SLOTS)
+					continue;
+				colour[used] = c;
+				count[used++] = 0;
+			}
+			count[k]++;
+		}
+	for (k = 0; k < used; k++)
+		if (count[k] > top)
+			top = count[k];
+	if (!samples || top * 100 > samples * 80 || used < 4)
+		return 0; /*mostly one colour*/
+	return used * (samples - top) / samples * 100 + (samples - top) * 100 / samples;
+}
+
+/*Saves this frame (at the game's own resolution, doubled lines taken once)
+  as the library picture: always when asked from the menu, else only if it
+  beats the best frame seen so far in this game*/
 static void save_picture(const uint32_t *px, int stride, int w, int h)
 {
-	int step = vidc_lines_doubled ? 2 : 1, y;
+	int step = vidc_lines_doubled ? 2 : 1, y, score;
 	int force = abox_picture_request == 2;
 	char dir[ABOX_PATH_MAX], *sep;
 	SDL_Surface *surf, *rgb;
-	FILE *f;
 
 	abox_picture_request = 0;
 	if (w < 64 || h < 64)
 		return;
-	if (!force && (f = fopen(abox_picture_path, "rb")) != NULL)
+	if (strcmp(picture_best_for, abox_picture_path))
 	{
-		fclose(f);
-		return; /*already has one*/
+		snprintf(picture_best_for, sizeof(picture_best_for), "%s", abox_picture_path);
+		picture_best = -1;
 	}
+	if (!force)
+	{
+		if (!abox_picture_auto)
+			return;
+		score = picture_score(px, stride, w, h, step);
+		if (score <= 0 || score <= picture_best)
+			return;
+		picture_best = score;
+	}
+	else
+		abox_picture_auto = 0; /*the player's choice stays*/
 	snprintf(dir, sizeof(dir), "%s", abox_picture_path);
 	sep = strrchr(dir, ABOX_SEP);
 	if (sep)

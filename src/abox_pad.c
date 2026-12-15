@@ -1118,8 +1118,14 @@ void abox_pad_poll(void)
 		rescan_pads();
 	/*20 seconds in (title screens are up by then): the library's picture,
 	  if this game has none yet*/
-	if (++game_polls == 2000 && !abox_overlay.menu_open)
-		abox_picture_request = 1;
+	/*Library picture for a game that has none: a candidate frame every 3
+	  seconds from 10 s to 2 minutes in (the video code keeps the best)*/
+	if (abox_picture_auto && !abox_overlay.menu_open && !abox_overlay.kb_open)
+	{
+		game_polls++;
+		if (game_polls >= 1000 && game_polls <= 12000 && game_polls % 300 == 0)
+			abox_picture_request = 1;
+	}
 	SDL_GameControllerUpdate();
 
 	memset(s, 0, sizeof(s));

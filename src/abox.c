@@ -1436,8 +1436,25 @@ static void install_dir(char *out, size_t size)
 	abox_user_path(out, size, rel);
 }
 
+/*1 if dir holds a !Run file (any filetype suffix)*/
+static int has_run_file(const char *dir)
+{
+	DIR *d = opendir(dir);
+	struct dirent *e;
+	int found = 0;
+	if (!d)
+		return 0;
+	while ((e = readdir(d)) != NULL && !found)
+		if (!strncasecmp(e->d_name, "!Run", 4) && (e->d_name[4] == 0 || e->d_name[4] == ','))
+			found = 1;
+	closedir(d);
+	return found;
+}
+
 int abox_installed_app(char *app, size_t size)
 {
+	/*RISC OS's own folders that come on game discs: never the game*/
+	static const char *const system_dirs[] = { "!System", "!Scrap", "!Boot", "!Fonts", "!Scrap2", NULL };
 	char dir[ABOX_PATH_MAX];
 	DIR *d;
 	struct dirent *e;
@@ -1450,17 +1467,31 @@ int abox_installed_app(char *app, size_t size)
 	d = opendir(dir);
 	if (!d)
 		return 0;
-	while ((e = readdir(d)) != NULL && !found)
+	while ((e = readdir(d)) != NULL && found < 2)
 	{
 		char sub[ABOX_PATH_MAX];
+		int k, skip = 0;
 		if (e->d_name[0] != '!' || strlen(e->d_name) > 10 ||
 		    snprintf(sub, sizeof(sub), "%s%c%s", dir, ABOX_SEP, e->d_name) >= (int)sizeof(sub) || !is_dir_path(sub))
 			continue;
-		snprintf(app, size, "%s", e->d_name);
-		found = 1;
+		for (k = 0; system_dirs[k]; k++)
+			skip = skip || !strcasecmp(e->d_name, system_dirs[k]);
+		if (skip || !has_run_file(sub))
+			continue;
+		/*the program the game database names wins; else the first found*/
+		if (abox_boot_run_override[0] && !strcasecmp(e->d_name, abox_boot_run_override))
+		{
+			snprintf(app, size, "%s", e->d_name);
+			found = 2;
+		}
+		else if (!found)
+		{
+			snprintf(app, size, "%s", e->d_name);
+			found = 1;
+		}
 	}
 	closedir(d);
-	return found;
+	return found != 0;
 }
 
 int abox_install_from_discs(void)
@@ -1469,10 +1500,12 @@ int abox_install_from_discs(void)
 	char dir[ABOX_PATH_MAX];
 	int c, total = 0;
 
-	if (!abox_install_name[0] || abox_discs.count < 1)
+	/*the game's discs only: the last in the list is the blank save disc*/
+	int discs = abox_discs.count - 1;
+	if (!abox_install_name[0] || discs < 1)
 		return -1;
 	install_dir(dir, sizeof(dir));
-	for (c = 0; c < abox_discs.count && c < ABOX_MAX_DISCS; c++)
+	for (c = 0; c < discs && c < ABOX_MAX_DISCS; c++)
 	{
 		FILE *f = fopen(abox_discs.path[c], "rb");
 		size_t got;
@@ -1697,7 +1730,7 @@ void abox_autoboot_command(const char *disc_path, char *cmd, size_t size)
 		}
 		/*Needs installing: open the game's hard disc folder beside the
 		  disc's installer (a Desktop start-up file runs both)*/
-		if (abox_install_wanted && abox_install_name[0])
+		if (abox_install_wanted == ABOX_INSTALL_DRAG && abox_install_name[0])
 		{
 			char start[ABOX_PATH_MAX], run[160] = "";
 			FILE *f;
@@ -1929,6 +1962,7 @@ FILE *abox_fopen_log(const char *name, const char *mode)
 
 char abox_picture_path[ABOX_PATH_MAX];
 volatile int abox_picture_request;
+volatile int abox_picture_auto;
 
 void abox_picture_file(const char *title, char *out, size_t size)
 {

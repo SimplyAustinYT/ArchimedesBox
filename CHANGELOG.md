@@ -4,6 +4,9 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 `changes.txt` and the git log.
 
 ## [Unreleased] - 0.2.0-dev
+- Library pictures: instead of one fixed moment, frames are checked every 3 seconds from 10 s to 2 minutes in and the most interesting one is kept; black loading screens and the plain desktop are skipped.
+- Fixed: games copied from their discs to the hard disc (Alone in the Dark demo) failed because the blank save disc was treated as one of the game's discs, and the drag-to-install view opened instead. A failed copy now runs the game from its disc.
+- Fixed: an installed game could be started as RISC OS's own !System or !Scrap folder; only folders with a !Run file count, and the game database's program comes first.
 - Library redesigned: the right side shows only the chosen game (picture at the top, then its name, play time, Favourite, Version, Machine, Play and Controls). Settings for every game moved to a new Options window (picture, starting games, RISC OS ROMs, Arculator settings). Icons drawn at whole-pixel sizes and centred; no picture yet shows a framed placeholder.
 - Library pictures: a snapshot of each game 20 seconds in the first time it's played, shown in the library. Picture > Take library picture in the in-game menu replaces it.
 - Library: favourites (marked *), play time and last played for each game, and a Show list for All games / Favourites / Recently played.

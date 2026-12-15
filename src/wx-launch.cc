@@ -257,6 +257,12 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 			abox_game_title(name, title, sizeof(title));
 			abox_picture_file(title, abox_picture_path, sizeof(abox_picture_path));
 			abox_picture_request = 0;
+			{
+				FILE *pf = fopen(abox_picture_path, "rb");
+				abox_picture_auto = pf == NULL; /*only for games without one*/
+				if (pf)
+					fclose(pf);
+			}
 		}
 		if (entry < 0 || abox_gamedb_player2(entry, &abox_player2))
 			memset(&abox_player2, 0, sizeof(abox_player2));
