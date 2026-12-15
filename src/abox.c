@@ -1286,6 +1286,58 @@ int abox_is_save_disc(const char *path)
 	return !strcmp(base, ABOX_SAVE_DISC_NAME);
 }
 
+/* ------------------------------------------------------- hard disc installs */
+
+char abox_install_name[16];
+int abox_install_wanted;
+
+/*A RISC OS-safe folder name (letters and digits, at most 10) for a game*/
+void abox_install_name_for(const char *title, char *out, size_t size)
+{
+	size_t o = 0;
+	for (; title && *title && o + 1 < size && o < 10; title++)
+		if (isalnum((unsigned char)*title))
+			out[o++] = *title;
+	if (!o && size > 4)
+		snprintf(out, size, "Game");
+	else
+		out[o] = 0;
+}
+
+static void install_dir(char *out, size_t size)
+{
+	char rel[64];
+	snprintf(rel, sizeof(rel), "hostfs/Games/%s", abox_install_name);
+	abox_user_path(out, size, rel);
+}
+
+int abox_installed_app(char *app, size_t size)
+{
+	char dir[ABOX_PATH_MAX];
+	DIR *d;
+	struct dirent *e;
+	int found = 0;
+
+	app[0] = 0;
+	if (!abox_install_name[0])
+		return 0;
+	install_dir(dir, sizeof(dir));
+	d = opendir(dir);
+	if (!d)
+		return 0;
+	while ((e = readdir(d)) != NULL && !found)
+	{
+		char sub[ABOX_PATH_MAX];
+		if (e->d_name[0] != '!' || strlen(e->d_name) > 10 ||
+		    snprintf(sub, sizeof(sub), "%s%c%s", dir, ABOX_SEP, e->d_name) >= (int)sizeof(sub) || !is_dir_path(sub))
+			continue;
+		snprintf(app, size, "%s", e->d_name);
+		found = 1;
+	}
+	closedir(d);
+	return found;
+}
+
 /*Builds the auto-boot commands (Obey lines) for a disc image file.*/
 char abox_boot_run_override[96];
 
@@ -1304,6 +1356,44 @@ void abox_autoboot_command(const char *disc_path, char *cmd, size_t size)
 			got = fread(disc, 1, sizeof(disc), f);
 			fclose(f);
 			kind = abox_adf_boot_plan(disc, got, &plan);
+		}
+	}
+
+	/*Installed to the hard disc: run that copy*/
+	{
+		char app[16], dir[ABOX_PATH_MAX];
+		if (abox_installed_app(app, sizeof(app)))
+		{
+			snprintf(cmd, size, "desktop filer_run HostFS:$.Games.%s.%s", abox_install_name, app);
+			return;
+		}
+		/*Needs installing: open the game's hard disc folder beside the
+		  disc's installer (a Desktop start-up file runs both)*/
+		if (abox_install_wanted && abox_install_name[0])
+		{
+			char start[ABOX_PATH_MAX], run[160] = "";
+			FILE *f;
+			install_dir(dir, sizeof(dir));
+			abox_mkdir_p(dir);
+			if (abox_boot_run_override[0] && (kind == ABOX_BOOT_UNKNOWN || abox_adf_path_exists(disc, got, abox_boot_run_override) > 0))
+				snprintf(run, sizeof(run), "Filer_Run adfs::0.$.%s", abox_boot_run_override);
+			else if (kind == ABOX_BOOT_APP)
+				snprintf(run, sizeof(run), "Filer_Run adfs::0.$.%s", plan.path);
+			else
+				snprintf(run, sizeof(run), "Filer_OpenDir adfs::0.$");
+			abox_user_path(start, sizeof(start), "hostfs/AboxStart,feb");
+			f = fopen(start, "wb");
+			if (f)
+			{
+				fprintf(f, "| %s: install this game to its hard disc folder\n", ABOX_NAME);
+				/*the hard disc folder on the right (x y width height, OS units)*/
+				fprintf(f, "Filer_OpenDir HostFS:$.Games.%s 680 360 560 420\n%s\n", abox_install_name, run);
+				if (!fclose(f))
+				{
+					snprintf(cmd, size, "desktop -file HostFS:$.AboxStart");
+					return;
+				}
+			}
 		}
 	}
 

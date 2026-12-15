@@ -248,6 +248,18 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 		else
 			snprintf(abox_launch_note, sizeof(abox_launch_note),
 				 "Controls: standard layout (Guide button = menu to change it)");
+		/*Hard disc installs: the game's folder on HostFS*/
+		abox_install_name_for(entry >= 0 ? abox_gamedb_title(entry) : (const char *)game_file.GetName().utf8_str(),
+				      abox_install_name, sizeof(abox_install_name));
+		abox_install_wanted = entry >= 0 && abox_gamedb_install(entry);
+		{
+			char app[16];
+			if (abox_installed_app(app, sizeof(app)))
+				snprintf(abox_launch_note, sizeof(abox_launch_note), "Running %s from the hard disc", app);
+			else if (abox_install_wanted)
+				snprintf(abox_launch_note, sizeof(abox_launch_note),
+					 "First time only: drag the game's icon into the %s window to install it", abox_install_name);
+		}
 		/*What each key does in this game, for the button guide*/
 		ch->jobs = entry >= 0 ? abox_gamedb_jobs(entry, ch->job_key, ch->job_name, ABOX_MAX_JOBS) : 0;
 		snprintf(ch->game_title, sizeof(ch->game_title), "%s",

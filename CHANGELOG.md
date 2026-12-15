@@ -41,6 +41,12 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
   New "steering" style for games flown or driven with the mouse (Zarch,
   Lander, E-Type): the stick's position is the mouse's position and it
   springs back to the middle, like the original mouse held still.
+- Hard disc installs: every game has its own folder on the emulated hard
+  disc (HostFS, in user/hostfs/Games). Games that install themselves
+  (Wolfenstein 3D) open that folder next to the installer the first time,
+  so installing is one drag; after that the installed copy starts directly.
+- Game database: Terramex, The Last Ninja, Powerband, Air Supremacy,
+  Spheres of Chaos.
 - Save disc: every game has a blank disc (in its user/saves folder) to put
   in the drive from the menu when a game asks for a save disk; the game
   formats it if it needs to (Cannon Fodder).

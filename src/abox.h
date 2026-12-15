@@ -136,6 +136,16 @@ int abox_adf_path_exists(const uint8_t *data, size_t size, const char *path);
 int abox_adf_choose_boot(const uint8_t *data, size_t size, char *name, size_t name_size);
 /*The auto-boot commands (Obey lines, LF separated) for a disc*/
 void abox_autoboot_command(const char *disc_path, char *cmd, size_t size);
+/*Games installed to the emulated hard disc. Each game has a folder on
+  HostFS (user/hostfs/Games/<abox_install_name>). If an application is in
+  it, auto-boot runs that instead of the floppy. If the game needs installing
+  (abox_install_wanted, from the game database) and isn't yet, auto-boot
+  opens that folder next to the disc's installer, so installing is one drag.*/
+extern char abox_install_name[16];
+extern int abox_install_wanted;
+void abox_install_name_for(const char *title, char *out, size_t size);
+/*The installed application's name in the game's HostFS folder, or ""*/
+int abox_installed_app(char *app, size_t size);
 /*If set (from the game database), auto-boot runs this application instead,
   when it exists on the disc.*/
 extern char abox_boot_run_override[96];

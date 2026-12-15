@@ -158,6 +158,10 @@ were played with the keyboard, so by default the pad presses keys:
   found by name (same name, another disc number: "Disk 1 of 2", "Disc 2",
   "Side B"), zipped or not, in the same folder or each in its own folder
   next to the others.
+- **Games that install to a hard disc** (Wolfenstein 3D): the first time,
+  the installer and the game's own hard disc folder open side by side: drag
+  the game's icon into the folder once. From then on the game starts from
+  the hard disc. Installed games live in `user\hostfs\Games`.
 - **Disc in drive** also lists a blank **Save disc** for every game: put it
   in when a game asks for a save disk (let the game format it if it asks).
   It's kept in the game's `user\saves` folder.

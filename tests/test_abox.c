@@ -551,6 +551,28 @@ static void test_boot_choice(void)
 	CHECK(!strcmp(cmd, "ADFS\nDir :0.$\ndesktop filer_run adfs::0.$.!Demo.Game.!Game"));
 	abox_boot_run_override[0] = 0;
 
+	/*A game installed to the hard disc: install folder opens beside the
+	  disc's installer the first time; after that the installed copy runs*/
+	{
+		char path[ABOX_PATH_MAX], app[16];
+		abox_install_name_for("Wolfenstein 3D", abox_install_name, sizeof(abox_install_name));
+		CHECK(!strcmp(abox_install_name, "Wolfenstei"));
+		abox_install_wanted = 1;
+		abox_autoboot_command("discs/e_readme.adf", cmd, sizeof(cmd));
+		CHECK(!strcmp(cmd, "desktop -file HostFS:$.AboxStart"));
+		abox_user_path(path, sizeof(path), "hostfs/AboxStart,feb");
+		CHECK(file_contains(path, "Filer_OpenDir HostFS:$.Games.Wolfenstei 680 360"));
+		CHECK(file_contains(path, "Filer_Run adfs::0.$.!Speedball"));
+		CHECK(abox_installed_app(app, sizeof(app)) == 0);
+		abox_user_path(path, sizeof(path), "hostfs/Games/Wolfenstei/!Wolf");
+		CHECK(abox_mkdir_p(path) == 0);
+		CHECK(abox_installed_app(app, sizeof(app)) == 1 && !strcmp(app, "!Wolf"));
+		abox_autoboot_command("discs/e_readme.adf", cmd, sizeof(cmd));
+		CHECK(!strcmp(cmd, "desktop filer_run HostFS:$.Games.Wolfenstei.!Wolf"));
+		abox_install_wanted = 0;
+		abox_install_name[0] = 0;
+	}
+
 	/*Not a disc image we can read*/
 	memset(img, 0, 0x3000);
 	CHECK(abox_adf_choose_boot(img, 0x3000, name, sizeof(name)) == -1);
