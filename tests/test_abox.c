@@ -995,6 +995,27 @@ static void test_presets_and_game_settings(void)
 	CHECK(abox_game_fast_load_get("t-cannonfodder") == ABOX_FAST_OFF);
 	CHECK(abox_fast_mode_from_name("always") == ABOX_FAST_ALWAYS && abox_fast_mode_from_name("") == ABOX_FAST_DEFAULT);
 
+	/*Other settings share the game's file without losing each other*/
+	{
+		char v[32];
+		int why;
+		CHECK(abox_game_setting_get("t-cannonfodder", "machine", v, sizeof(v)) != 0 && !v[0]);
+		CHECK(abox_game_setting_set("t-cannonfodder", "machine", "a5000") == 0);
+		CHECK(abox_game_setting_get("t-cannonfodder", "machine", v, sizeof(v)) == 0 && !strcmp(v, "a5000"));
+		CHECK(abox_game_fast_load_get("t-cannonfodder") == ABOX_FAST_OFF);
+		CHECK(abox_game_fast_load_set("t-cannonfodder", ABOX_FAST_ALWAYS) == 0);
+		CHECK(abox_game_setting_get("t-cannonfodder", "machine", v, sizeof(v)) == 0 && !strcmp(v, "a5000"));
+		CHECK(abox_game_setting_set("t-cannonfodder", "machine", NULL) == 0);
+		CHECK(abox_game_setting_get("t-cannonfodder", "machine", v, sizeof(v)) != 0);
+		CHECK(abox_game_fast_load_get("t-cannonfodder") == ABOX_FAST_ALWAYS);
+
+		/*Which machine: player, database, joystick port, standard*/
+		CHECK(!strcmp(abox_game_profile("a5000", "a3010", 1, &why)->id, "a5000") && why == ABOX_MACHINE_WHY_PLAYER);
+		CHECK(!strcmp(abox_game_profile("auto", "a5000", 1, &why)->id, "a5000") && why == ABOX_MACHINE_WHY_DATABASE);
+		CHECK(!strcmp(abox_game_profile("", "", 1, &why)->id, "a3010") && why == ABOX_MACHINE_WHY_JOYSTICK);
+		CHECK(!strcmp(abox_game_profile("nonsense", "nonsense", 0, &why)->id, abox_profile_default()->id) && why == ABOX_MACHINE_WHY_STANDARD);
+	}
+
 	/*A blank save disc: 800K, unformatted*/
 	CHECK(abox_make_blank_disc("test_tmp/" ABOX_SAVE_DISC_NAME) == 0);
 	f = fopen("test_tmp/" ABOX_SAVE_DISC_NAME, "rb");

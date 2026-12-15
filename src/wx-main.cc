@@ -42,7 +42,7 @@ static void print_usage(void)
 	printf("  --windowed         Start the game in a window\n");
 	printf("  --screen=<shape>   Fullscreen picture: 4:3 (default), stretch, square or integer\n");
 	printf("  --monitor=<n>      Monitor for fullscreen: 1, 2, ... (0 = automatic)\n");
-	printf("  --profile=<id>     Machine to use (default: %s)\n", abox_profile_default()->id);
+	printf("  --profile=<id>     Machine to use (default: the game's own choice, else %s)\n", abox_profile_default()->id);
 	printf("  --no-autoboot      Start at the RISC OS desktop instead of running the game\n");
 	printf("  --no-fast-load     Load from floppy at real speed (fast loading is on by default)\n");
 	printf("  --boot-ff=<ms>     Fast-forward this much emulated time when a game\n");
@@ -63,7 +63,7 @@ static void print_usage(void)
 
 int main(int argc, char **argv)
 {
-	const abox_profile_t *profile = abox_profile_default();
+	const abox_profile_t *profile = NULL; /*NULL: the game's own machine*/
 	const char *target = NULL;
 	int c, opt_fullscreen = -1, opt_fast_load = -1, opt_autoboot = -1, opt_screen = -1, opt_monitor = -2;
 

@@ -15,6 +15,18 @@ extern "C"
   failure.*/
 bool AboxPrepareLaunch(const wxString &game_path, const abox_profile_t *profile,
 		       abox_launch_mode_t mode, wxWindow *parent = NULL);
+/*(profile NULL = the game's own machine, see abox_game_profile)*/
+
+/*What the library shows for a game's machine: the game's settings key, the
+  player's choice ("auto" or "" = automatic) and the machine Automatic picks.*/
+struct AboxGameMachine
+{
+	char key[ABOX_GAME_ID_MAX];
+	char choice[32];
+	const abox_profile_t *automatic;
+	int why; /*ABOX_MACHINE_WHY_* for the automatic pick*/
+};
+bool AboxGetGameMachine(const wxString &game_path, AboxGameMachine *out);
 
 /*Installs any ROM archives/files waiting in the roms folder (see
   abox_rom.c) and re-checks which ROMs are available. Returns what happened

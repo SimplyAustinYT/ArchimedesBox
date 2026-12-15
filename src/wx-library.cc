@@ -77,7 +77,13 @@ private:
 	void OnRefresh(wxCommandEvent &event) { LoadLibrary(); ShowGames(); }
 	void OnSearch(wxCommandEvent &event) { ShowGames(); }
 	void OnAdvanced(wxCommandEvent &event) { SaveOptions(); EndModal(LIBRARY_ADVANCED); }
-	void OnRomFolder(wxCommandEvent &event) { AboxOpenRomFolder(abox_profile_get(profile_choice->GetSelection())); ShowGames(); }
+	void OnRomFolder(wxCommandEvent &event) { AboxOpenRomFolder(ChosenProfile()); ShowGames(); }
+	void OnGameSelected(wxListEvent &event) { LoadGameMachine(); }
+	void OnMachine(wxCommandEvent &event);
+	void LoadGameMachine();
+	const abox_profile_t *ChosenProfile();
+	AboxGameMachine machine;
+	bool machine_known = false;
 	void OnAddRom(wxCommandEvent &event);
 	void OnControls(wxCommandEvent &event);
 	void SaveOptions();
@@ -158,17 +164,14 @@ GameLibraryDialog::GameLibraryDialog(wxWindow *parent)
 	top->Add(status, 0, wxEXPAND | wxALL, 8);
 
 	wxBoxSizer *options = new wxBoxSizer(wxHORIZONTAL);
-	options->Add(new wxStaticText(this, wxID_ANY, "Machine:"), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 6);
+	options->Add(new wxStaticText(this, wxID_ANY, "Machine for this game:"), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 6);
 	profile_choice = new wxChoice(this, wxID_ANY);
+	profile_choice->Append("Automatic (best for this game)");
 	for (int c = 0; c < abox_profile_count(); c++)
 		profile_choice->Append(wxString::FromUTF8(abox_profile_get(c)->label));
-	{
-		int sel = 0;
-		for (int c = 0; c < abox_profile_count(); c++)
-			if (!strcmp(abox_profile_get(c)->id, abox_settings.profile))
-				sel = c;
-		profile_choice->SetSelection(sel);
-	}
+	profile_choice->SetSelection(0);
+	profile_choice->SetToolTip("Saved for each game. Automatic uses the game database's choice, or the A3010 "
+				   "for games played with its joystick port, else the A3000.");
 	options->Add(profile_choice, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 16);
 	fullscreen_check = new wxCheckBox(this, wxID_ANY, "Play fullscreen");
 	fullscreen_check->SetValue(abox_settings.fullscreen != 0);
@@ -240,7 +243,8 @@ GameLibraryDialog::GameLibraryDialog(wxWindow *parent)
 	Bind(wxEVT_CLOSE_WINDOW, &GameLibraryDialog::OnClose, this);
 	Bind(wxEVT_LIST_ITEM_ACTIVATED, &GameLibraryDialog::OnActivate, this);
 	search->Bind(wxEVT_TEXT, &GameLibraryDialog::OnSearch, this);
-	profile_choice->Bind(wxEVT_CHOICE, &GameLibraryDialog::OnSearch, this);
+	profile_choice->Bind(wxEVT_CHOICE, &GameLibraryDialog::OnMachine, this);
+	Bind(wxEVT_LIST_ITEM_SELECTED, &GameLibraryDialog::OnGameSelected, this);
 
 	LoadLibrary(false); /*scans only the first time in this run*/
 	ShowGames();
@@ -374,7 +378,7 @@ void GameLibraryDialog::ShowGames()
 	}
 
 	wxString rom_note;
-	const abox_profile_t *profile = abox_profile_get(profile_choice->GetSelection());
+	const abox_profile_t *profile = ChosenProfile();
 	if (!rom_message.empty())
 		rom_note = rom_message + "\n";
 	if (profile && !AboxRomsInstalled(profile))
@@ -419,12 +423,8 @@ void GameLibraryDialog::PlaySelected()
 	SaveOptions();
 	abox_autoboot = abox_settings.autoboot;
 	abox_fast_load = abox_settings.fast_load;
-	const abox_profile_t *profile = abox_profile_get(profile_choice->GetSelection());
-	if (!profile)
-		profile = abox_profile_default();
-
 	last_game = wxString(games.games[index].path);
-	if (AboxPrepareLaunch(last_game, profile, ABOX_LAUNCH_LIBRARY, this))
+	if (AboxPrepareLaunch(last_game, NULL, ABOX_LAUNCH_LIBRARY, this))
 	{
 		abox_start_fullscreen = abox_settings.fullscreen;
 		EndModal(LIBRARY_PLAY);
@@ -433,15 +433,49 @@ void GameLibraryDialog::PlaySelected()
 
 void GameLibraryDialog::SaveOptions()
 {
-	const abox_profile_t *p = abox_profile_get(profile_choice->GetSelection());
-	if (p)
-		snprintf(abox_settings.profile, sizeof(abox_settings.profile), "%s", p->id);
 	abox_settings.fullscreen = fullscreen_check->GetValue() ? 1 : 0;
 	abox_settings.autoboot = autoboot_check->GetValue() ? 1 : 0;
 	abox_settings.fast_load = fastload_check->GetValue() ? 1 : 0;
 	abox_settings.screen = screen_choice->GetSelection();
 	abox_settings.monitor = monitor_choice->GetSelection() - 1;
 	abox_settings_save(&abox_settings);
+}
+
+/*The selected game's machine setting, shown in the Machine list*/
+void GameLibraryDialog::LoadGameMachine()
+{
+	int index = SelectedGame(), sel = 0;
+	machine_known = index >= 0 && AboxGetGameMachine(wxString(games.games[index].path), &machine);
+	if (machine_known)
+	{
+		const char *why = machine.why == ABOX_MACHINE_WHY_DATABASE ? ", from the game database"
+				: machine.why == ABOX_MACHINE_WHY_JOYSTICK ? ", for its joystick port" : "";
+		profile_choice->SetString(0, wxString::Format("Automatic (%s%s)", wxString::FromUTF8(machine.automatic->id).Upper(), why));
+		for (int c = 0; c < abox_profile_count(); c++)
+			if (!strcmp(abox_profile_get(c)->id, machine.choice))
+				sel = c + 1;
+	}
+	else
+		profile_choice->SetString(0, "Automatic (best for this game)");
+	profile_choice->SetSelection(sel);
+}
+
+const abox_profile_t *GameLibraryDialog::ChosenProfile()
+{
+	const abox_profile_t *p = abox_profile_get(profile_choice->GetSelection() - 1);
+	if (p)
+		return p;
+	return machine_known ? machine.automatic : abox_profile_default();
+}
+
+void GameLibraryDialog::OnMachine(wxCommandEvent &event)
+{
+	const abox_profile_t *p = abox_profile_get(profile_choice->GetSelection() - 1);
+	if (machine_known && abox_game_setting_set(machine.key, "machine", p ? p->id : NULL))
+		AboxShowError("Could not save this game's settings. Check that the user folder is not read-only.", this);
+	if (machine_known)
+		snprintf(machine.choice, sizeof(machine.choice), "%s", p ? p->id : "");
+	ShowGames();
 }
 
 void GameLibraryDialog::OnControls(wxCommandEvent &event)

@@ -79,6 +79,23 @@ const abox_profile_t *abox_profile_default(void)
 	return &profiles[0];
 }
 
+const abox_profile_t *abox_game_profile(const char *player_choice, const char *db_machine, int uses_a3010_port, int *why)
+{
+	const abox_profile_t *p;
+	int w = ABOX_MACHINE_WHY_STANDARD;
+	if (player_choice && *player_choice && strcmp(player_choice, "auto") && (p = abox_profile_find(player_choice)))
+		w = ABOX_MACHINE_WHY_PLAYER;
+	else if (db_machine && *db_machine && (p = abox_profile_find(db_machine)))
+		w = ABOX_MACHINE_WHY_DATABASE;
+	else if (uses_a3010_port && (p = abox_profile_find("a3010")))
+		w = ABOX_MACHINE_WHY_JOYSTICK;
+	else
+		p = abox_profile_default();
+	if (why)
+		*why = w;
+	return p;
+}
+
 /* ------------------------------------------------------------- file helpers */
 
 /*Disc image formats Arculator's disc layer loads (see loaders[] in disc.c).

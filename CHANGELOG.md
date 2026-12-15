@@ -41,6 +41,14 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
   New "steering" style for games flown or driven with the mouse (Zarch,
   Lander, E-Type): the stick's position is the mouse's position and it
   springs back to the middle, like the original mouse held still.
+- Machine for each game: the library's Machine list is now saved per game,
+  with "Automatic" as the default. Automatic uses the game database's
+  choice, or the A3010 for games played with its joystick port (the only
+  machine that has one), else the A3000. LaunchBox launches follow it too.
+  Fixes joystick games like SWIV doing nothing on the A3000.
+- Game settings file (user/games/<game>.cfg) now holds every per-game
+  choice (fast loading, machine) without one overwriting another.
+- Game database: SWIV, Pac-Mania, Populous, SimCity, Oh No! More Lemmings.
 - Hard disc installs: every game has its own folder on the emulated hard
   disc (HostFS, in user/hostfs/Games). Games that install themselves
   (Wolfenstein 3D) open that folder next to the installer the first time,

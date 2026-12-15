@@ -158,6 +158,11 @@ were played with the keyboard, so by default the pad presses keys:
   found by name (same name, another disc number: "Disk 1 of 2", "Disc 2",
   "Side B"), zipped or not, in the same folder or each in its own folder
   next to the others.
+- **Machine for this game** (library): leave it on **Automatic** unless a
+  game misbehaves. Automatic picks the A3010 for joystick-port games such as
+  SWIV (only the A3010 has joystick ports), the game database's choice when
+  it has one, and the A3000 otherwise. A choice you make is remembered for
+  that game only.
 - **Games that install to a hard disc** (Wolfenstein 3D): the first time,
   the installer and the game's own hard disc folder open side by side: drag
   the game's icon into the folder once. From then on the game starts from

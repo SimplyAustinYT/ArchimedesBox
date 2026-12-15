@@ -46,40 +46,77 @@ static void game_cfg_path(char *path, size_t size, const char *key)
 	abox_user_path(path, size, rel);
 }
 
-int abox_game_fast_load_get(const char *key)
+/*user/games/<key>.cfg holds everything chosen for one game ("name = value"
+  lines): fast_load, machine. Lines this version doesn't know are kept.*/
+int abox_game_setting_get(const char *key, const char *setting, char *out, size_t size)
 {
 	char path[ABOX_PATH_MAX], line[256], *name, *value;
-	int mode = ABOX_FAST_DEFAULT;
+	int found = -1;
 	FILE *f;
-	if (!key || !*key)
-		return ABOX_FAST_DEFAULT;
+	if (out && size)
+		out[0] = 0;
+	if (!key || !*key || !setting)
+		return -1;
 	game_cfg_path(path, sizeof(path), key);
 	f = fopen(path, "rt");
 	if (!f)
-		return ABOX_FAST_DEFAULT;
+		return -1;
 	while (fgets(line, sizeof(line), f))
-		if (split_line(line, &name, &value) && !strcmp(name, "fast_load"))
-			mode = abox_fast_mode_from_name(value);
+		if (split_line(line, &name, &value) && !strcmp(name, setting))
+		{
+			if (out && size)
+				snprintf(out, size, "%s", value);
+			found = 0;
+		}
 	fclose(f);
-	return mode;
+	return found;
 }
 
-int abox_game_fast_load_set(const char *key, int mode)
+int abox_game_setting_set(const char *key, const char *setting, const char *new_value)
 {
-	char path[ABOX_PATH_MAX];
+	char path[ABOX_PATH_MAX], keep[24][256], line[256], copy[256], *name, *value;
+	int kept = 0, c;
 	FILE *f;
-	if (!key || !*key)
+	if (!key || !*key || !setting)
 		return -1;
 	abox_user_path(path, sizeof(path), "games");
 	abox_mkdir_p(path);
 	game_cfg_path(path, sizeof(path), key);
+	f = fopen(path, "rt");
+	if (f)
+	{
+		while (fgets(line, sizeof(line), f) && kept < 24)
+		{
+			snprintf(copy, sizeof(copy), "%s", line);
+			if (split_line(copy, &name, &value) && strcmp(name, setting))
+				snprintf(keep[kept++], sizeof(keep[0]), "%s = %s", name, value);
+		}
+		fclose(f);
+	}
 	f = fopen(path, "wt");
 	if (!f)
 		return -1;
 	fprintf(f, "# %s settings for this game\n", ABOX_NAME);
 	fprintf(f, "# fast_load: always, startup (start-up only) or off\n");
-	fprintf(f, "fast_load = %s\n", abox_fast_mode_name(mode));
+	fprintf(f, "# machine: auto, or a machine id (a3000, a3010, a5000, a3000-ro2, a310-arthur)\n");
+	for (c = 0; c < kept; c++)
+		fprintf(f, "%s\n", keep[c]);
+	if (new_value && *new_value)
+		fprintf(f, "%s = %s\n", setting, new_value);
 	return fclose(f) ? -1 : 0;
+}
+
+int abox_game_fast_load_get(const char *key)
+{
+	char value[32];
+	if (abox_game_setting_get(key, "fast_load", value, sizeof(value)))
+		return ABOX_FAST_DEFAULT;
+	return abox_fast_mode_from_name(value);
+}
+
+int abox_game_fast_load_set(const char *key, int mode)
+{
+	return abox_game_setting_set(key, "fast_load", abox_fast_mode_name(mode));
 }
 abox_disc_set_t abox_discs;
 void (*abox_insert_disc_hook)(const char *path);

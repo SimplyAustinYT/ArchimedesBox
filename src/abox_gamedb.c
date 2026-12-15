@@ -366,6 +366,7 @@ int abox_gamedb_install(int i)
 	return cJSON_IsTrue(v);
 }
 
+const char *abox_gamedb_machine(int i) { return (i >= 0 && i < entry_count) ? str(entries[i], "machine") : ""; }
 const char *abox_gamedb_fast_load(int i) { return (i >= 0 && i < entry_count) ? str(entries[i], "fast_load") : ""; }
 
 const char *abox_gamedb_boot_run(int i)

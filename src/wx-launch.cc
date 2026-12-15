@@ -134,6 +134,35 @@ static void insert_disc(const char *path)
 	arc_disc_change(0, name);
 }
 
+bool AboxGetGameMachine(const wxString &game_path, AboxGameMachine *out)
+{
+	abox_disc_info_t info;
+	abox_match_t how = ABOX_MATCH_NONE;
+	abox_controls_t c;
+	char file_id[ABOX_GAME_ID_MAX];
+	int entry = -1, port = 0;
+	wxFileName file(game_path);
+
+	memset(out, 0, sizeof(*out));
+	memset(&info, 0, sizeof(info));
+	if (abox_disc_fingerprint(game_path.mb_str(), &info) == 0)
+		entry = abox_gamedb_identify(&info, &how);
+	abox_layout_key(entry, file.GetName().utf8_str(), out->key, sizeof(out->key));
+	if (abox_game_id(game_path.mb_str(), file_id, sizeof(file_id)))
+		file_id[0] = 0;
+	if (abox_controls_load_game(&c, out->key, file_id) && c.mode == ABOX_CTRL_A3010)
+		port = 1;
+	if (entry >= 0)
+	{
+		abox_controls_load(&c, NULL);
+		if (abox_gamedb_controls(entry, &c) == 0 && c.mode == ABOX_CTRL_A3010)
+			port = 1;
+	}
+	abox_game_setting_get(out->key, "machine", out->choice, sizeof(out->choice));
+	out->automatic = abox_game_profile(NULL, entry >= 0 ? abox_gamedb_machine(entry) : "", port, &out->why);
+	return true;
+}
+
 bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profile,
 		       abox_launch_mode_t mode, wxWindow *parent)
 {
@@ -147,9 +176,6 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 		AboxShowError("Can't find the game file:\n" + game_path, parent);
 		return false;
 	}
-	if (!CheckRoms(profile, parent))
-		return false;
-
 	/*Run the game from its protected copy in user/saves so the original
 	  file is never modified and saves can be backed up.*/
 	if (abox_prepare_save_disc(game_path.mb_str(), save_path, sizeof(save_path), err, sizeof(err)))
@@ -237,6 +263,22 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 			abox_game_fast_mode = fm;
 			abox_fast_load = fm == ABOX_FAST_ALWAYS;
 		}
+		/*The machine: given on the command line, else this game's own
+		  choice, the database's, the A3010 for its joystick port, or the
+		  standard one*/
+		if (!profile)
+		{
+			char choice[32];
+			int why, uses_port = 0, c;
+			for (c = 0; c < ABOX_LAYOUT_COUNT; c++)
+				if (ch->have[c] && ch->layout[c].mode == ABOX_CTRL_A3010 && (c == ch->current || c == ABOX_LAYOUT_DATABASE || c == ABOX_LAYOUT_OWN))
+					uses_port = 1;
+			abox_game_setting_get(abox_current_game_id, "machine", choice, sizeof(choice));
+			profile = abox_game_profile(choice, entry >= 0 ? abox_gamedb_machine(entry) : "", uses_port, &why);
+			rpclog("Archimedes' Box: machine %s (%s)\n", profile->id,
+			       why == ABOX_MACHINE_WHY_PLAYER ? "chosen for this game" : why == ABOX_MACHINE_WHY_DATABASE ? "game database"
+			       : why == ABOX_MACHINE_WHY_JOYSTICK ? "joystick port" : "standard");
+		}
 		if (entry >= 0 && abox_gamedb_boot_run(entry)[0])
 			snprintf(abox_boot_run_override, sizeof(abox_boot_run_override), "%s", abox_gamedb_boot_run(entry));
 		if (ch->current == ABOX_LAYOUT_OWN)
@@ -271,6 +313,15 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 				 ". Disc %d of %d: change discs in the menu (Guide button)", abox_discs.current + 1, abox_discs.count);
 		}
 		rpclog("Archimedes' Box: %s (layout %s, sha1 %s)\n", abox_launch_note, abox_current_game_id, info.sha1);
+	}
+
+	if (!CheckRoms(profile, parent))
+		return false;
+	if (abox_controls.mode == ABOX_CTRL_A3010 && strcmp(profile->machine, "a3010"))
+	{
+		size_t l = strlen(abox_launch_note);
+		snprintf(abox_launch_note + l, sizeof(abox_launch_note) - l,
+			 ". Joystick needs the A3010 machine: pick Automatic or A3010 in the library");
 	}
 
 	abox_user_path(cfg_path, sizeof(cfg_path), "configs/game-launch.cfg");

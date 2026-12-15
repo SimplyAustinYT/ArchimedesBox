@@ -61,6 +61,7 @@ const char *abox_gamedb_notes(int index);   /*"" if none*/
 const char *abox_gamedb_status(int index);
 const char *abox_gamedb_boot_run(int index); /*"" if none*/
 int abox_gamedb_install(int index);  /*1 if the game is meant to be installed to a hard disc*/
+const char *abox_gamedb_machine(int index);   /*suggested machine id ("a3010", "a5000"...) or ""*/
 const char *abox_gamedb_fast_load(int index); /*suggested: "always", "startup", "off" or ""*/
 int abox_gamedb_find(const char *id);       /*index or -1*/
 

@@ -179,6 +179,15 @@ enum { ABOX_FAST_DEFAULT = -1, ABOX_FAST_OFF = 0, ABOX_FAST_STARTUP, ABOX_FAST_A
 extern int abox_game_fast_mode; /*for the running game*/
 int abox_game_fast_load_get(const char *key);           /*ABOX_FAST_DEFAULT if not set*/
 int abox_game_fast_load_set(const char *key, int mode);
+/*Any per-game setting (user/games/<key>.cfg). get: 0 if set. set: ""/NULL removes it.*/
+int abox_game_setting_get(const char *key, const char *setting, char *out, size_t size);
+int abox_game_setting_set(const char *key, const char *setting, const char *value);
+/*Which machine a game runs on. In order: the player's choice for the game
+  (unless "auto" or unknown), the game database's suggestion, the A3010 when
+  the game's controls use the A3010 joystick port (only that machine has
+  one), else the standard machine. *why says which, for messages.*/
+enum { ABOX_MACHINE_WHY_PLAYER, ABOX_MACHINE_WHY_DATABASE, ABOX_MACHINE_WHY_JOYSTICK, ABOX_MACHINE_WHY_STANDARD };
+const abox_profile_t *abox_game_profile(const char *player_choice, const char *db_machine, int uses_a3010_port, int *why);
 const char *abox_fast_mode_name(int mode);              /*"always", "startup", "off"*/
 int abox_fast_mode_from_name(const char *name);         /*ABOX_FAST_DEFAULT if unknown*/
 
