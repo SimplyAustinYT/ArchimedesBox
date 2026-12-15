@@ -47,7 +47,7 @@ static void print_usage(void)
 	printf("  --no-fast-load     Load from floppy at real speed (fast loading is on by default)\n");
 	printf("  --boot-ff=<ms>     Fast-forward this much emulated time when a game\n");
 	printf("                     auto-starts (default %d; 0 = off)\n", ABOX_DEFAULT_BOOT_FF_MS);
-	printf("  --experimental-jfd Accept JASPP .jfd discs (preliminary loader, untested)\n");
+	printf("  --no-jfd           Ignore JASPP .jfd discs (their loader is preliminary)\n");
 	printf("  --list-profiles    Show the machine profiles\n");
 	printf("  --help             Show this help\n\n");
 	printf("Machine profiles:\n");
@@ -121,6 +121,8 @@ int main(int argc, char **argv)
 		}
 		else if (!strcmp(argv[c], "--experimental-jfd"))
 			abox_experimental_jfd = 1;
+		else if (!strcmp(argv[c], "--no-jfd"))
+			abox_experimental_jfd = 0;
 		else if (!strcmp(argv[c], "--no-fast-load"))
 			opt_fast_load = 0;
 		else if (!strcmp(argv[c], "--no-autoboot"))

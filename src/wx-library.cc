@@ -690,7 +690,7 @@ void GameLibraryDialog::UpdateStatus()
 		status->SetLabel(rom_note + "No game folders yet. Click \"Add folder...\" or drag a folder of Archimedes "
 				 "disc images (.adf, .apd, .hfe, .scp, or zipped) onto this window.");
 	else if (!games.count)
-		status->SetLabel(rom_note + wxString::Format("No games found in your %d folder(s). Supported files: .adf, .adl, .apd, .hfe, .scp, .fdi, or a .zip holding one.", folder_count));
+		status->SetLabel(rom_note + wxString::Format("No games found in your %d folder(s). Supported files: .adf, .adl, .apd, .hfe, .scp, .fdi, .jfd, or a .zip holding one.", folder_count));
 	else
 	{
 		wxString label = wxString::Format("%d game(s) in %d folder(s)", (int)groups.size(), folder_count);
@@ -1151,7 +1151,7 @@ void GameLibraryDialog::FirstStart()
 	int added = 0;
 	int pick = AboxRoMessage(this, "Add your games",
 		"Now add your games.\n\n"
-		"Archimedes games come as disc images: files ending .adf (the most common), .apd, .hfe, .scp or .fdi, "
+		"Archimedes games come as disc images: files ending .adf (the most common), .apd, .hfe, .scp, .fdi or .jfd (copy-protected originals), "
 		"or any of those zipped in a .zip. Keep them in a folder - folders inside it are searched too, and "
 		"games you put there later show up by themselves.\n\n"
 		"Drag that folder onto this window, or click \"Choose folder...\".\n\n"

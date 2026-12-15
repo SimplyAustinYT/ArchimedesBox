@@ -67,7 +67,7 @@ static void test_game_file_detection(void)
 	CHECK(abox_is_game_file("/home/me/games/Chocks Away.apd"));
 	CHECK(abox_is_game_file("disc.hfe"));
 	CHECK(abox_is_game_file("disc.scp"));
-	CHECK(!abox_is_game_file("disc.jfd"));          /*loader disabled upstream*/
+	CHECK(abox_is_game_file("disc.jfd"));           /*on as standard*/
 	CHECK(!abox_is_game_file("My A3000"));          /*a config name*/
 	CHECK(!abox_is_game_file("folder.adf/readme")); /*dot belongs to a folder*/
 	CHECK(!abox_is_game_file("folder.adf\\readme"));
@@ -382,11 +382,11 @@ static void test_zip(void)
 		remove(cache);
 	}
 
-	/*JFD only when opted in*/
-	CHECK(!abox_is_game_file("x.jfd"));
-	abox_experimental_jfd = 1;
+	/*JFD on as standard; --no-jfd turns it off*/
 	CHECK(abox_is_game_file("x.jfd"));
 	abox_experimental_jfd = 0;
+	CHECK(!abox_is_game_file("x.jfd"));
+	abox_experimental_jfd = 1;
 }
 
 static void test_write_config(void)

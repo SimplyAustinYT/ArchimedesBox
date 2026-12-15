@@ -29,7 +29,10 @@ int abox_autoboot = 1;
 int abox_autoboot_active = 0;
 int abox_boot_ff_ms = ABOX_DEFAULT_BOOT_FF_MS;
 volatile int abox_turbo_ms = 0;
-int abox_experimental_jfd = 0;
+/*JASPP .jfd discs (copy-protected originals): on as standard. Arculator's
+  JFD loader is incomplete, but it is only used for .jfd files, so other
+  discs are unaffected; --no-jfd turns it off.*/
+int abox_experimental_jfd = 1;
 
 /* ------------------------------------------------------- expansion cards */
 
