@@ -610,29 +610,43 @@
     "mouse": true,
     "joystick": []
    },
-   "controls": [],
+   "controls": [
+    {
+     "action": "Steer / aim (and point at the planet list and map)",
+     "mouse": "Move"
+    },
+    {
+     "action": "Move forward (and pick a planet or drop point)",
+     "mouse": "Select"
+    },
+    {
+     "action": "Climb",
+     "mouse": "Menu"
+    },
+    {
+     "action": "Fire",
+     "mouse": "Adjust"
+    }
+   ],
    "machine": "a5000",
    "pad": {
     "mode": "keys",
     "mouse_stick": "left",
-    "mouse_style": "steer",
-    "dpup": "Up",
-    "dpdown": "Down",
-    "dpleft": "Left",
-    "dpright": "Right",
-    "righttrigger": "Mouse Select",
-    "lefttrigger": "Mouse Adjust",
+    "mouse_style": "pointer",
     "a": "Mouse Select",
+    "righttrigger": "Mouse Adjust",
     "b": "Mouse Adjust",
+    "lefttrigger": "Mouse Menu",
     "x": "Mouse Menu",
-    "rightshoulder": "Mouse Menu",
-    "start": "Return"
+    "rightshoulder": "Mouse Select"
    },
    "match": {
-    "disc_apps": [],
+    "disc_apps": [
+     "!Apocalyps"
+    ],
     "dumps": []
    },
-   "notes": "Flown or driven with the mouse: the left stick steers and springs back to the middle. Runs on the faster A5000 for a smoother picture. Checked by a player with this layout.",
+   "notes": "Flown with the mouse. The left stick moves the pointer, so you can point at a planet in the list and at the drop point on the map, then press A. In flight A (or RB) drives forward, RT or B fires, LT or X climbs. The earlier steering layout sprang the pointer back to the middle, so menus couldn't be clicked.",
    "sources": [
     {
      "what": "The Archimedes Archive (title, year, publisher, kind of game)",
@@ -643,11 +657,15 @@
      "url": "https://forums.jaspp.org.uk/forum/viewforum.php?f=25"
     },
     {
-     "what": "Player report: works with this layout",
+     "what": "The King of Grabs review: left button forward, middle climbs, right fires; planet list and map",
+     "url": "https://thekingofgrabs.com/2021/11/14/apocalypse-archimedes/"
+    },
+    {
+     "what": "Player report: the steering layout couldn't click anything",
      "url": ""
     }
    ],
-   "status": "tested"
+   "status": "from-reference"
   },
   {
    "id": "arc-a3000-christmas-box-pon-in-winterland",
@@ -5598,6 +5616,67 @@
    "status": "unverified"
   },
   {
+   "id": "gorm",
+   "title": "Gorm",
+   "year": 1994,
+   "publisher": "Archimedes World (Chris Allen)",
+   "input": {
+    "keyboard": true,
+    "mouse": true,
+    "joystick": []
+   },
+   "controls": [
+    {
+     "action": "Open the adventure window (icon bar icon)",
+     "mouse": "Select"
+    },
+    {
+     "action": "Open the map and picture",
+     "mouse": "Adjust"
+    },
+    {
+     "action": "Program menu",
+     "mouse": "Menu"
+    },
+    {
+     "action": "Type instructions, then press Return",
+     "key": "Return"
+    }
+   ],
+   "pad": {
+    "mode": "keys",
+    "mouse_stick": "left",
+    "mouse_style": "pointer",
+    "dpup": "Up",
+    "dpdown": "Down",
+    "dpleft": "Left",
+    "dpright": "Right",
+    "a": "Mouse Select",
+    "b": "Mouse Adjust",
+    "x": "Mouse Menu",
+    "y": "Mouse Select+Adjust",
+    "righttrigger": "Mouse Select",
+    "lefttrigger": "Mouse Adjust",
+    "rightshoulder": "Mouse Menu",
+    "leftshoulder": "Return",
+    "start": "Space"
+   },
+   "match": {
+    "disc_apps": [
+     "!Gorm"
+    ],
+    "dumps": []
+   },
+   "notes": "A text adventure that runs on the desktop: you type instructions such as 'go north' or 'ask the vicar about the church'. The panel's buttons go north, east, south, west, up and down, look, inventory and exits. The left stick moves the pointer. A is Select (left button), B is Adjust (right button), X or RB is Menu (middle button) for the program's menus, Y presses Select and Adjust together. The d-pad is the cursor keys, LB is Return and Start is Space. Press Back for the on-screen keyboard to type.",
+   "sources": [
+    {
+     "what": "The !Help file on the disc",
+     "url": "https://arcarc.nl/archive/Games/G/Gorm/"
+    }
+   ],
+   "status": "from-manual"
+  },
+  {
    "id": "gribblys-day-out",
    "title": "Gribblys Day Out",
    "year": 1992,
@@ -5648,6 +5727,55 @@
      "url": "https://forums.jaspp.org.uk/forum/viewtopic.php?t=399"
     }
    ],
+   "status": "unverified"
+  },
+  {
+   "id": "guile",
+   "title": "Guile",
+   "publisher": "Dream Software",
+   "input": {
+    "keyboard": true,
+    "mouse": true,
+    "joystick": []
+   },
+   "controls": [],
+   "pad": {
+    "mode": "keys",
+    "mouse_stick": "left",
+    "mouse_style": "pointer",
+    "dpup": "Up",
+    "dpdown": "Down",
+    "dpleft": "Left",
+    "dpright": "Right",
+    "a": "Mouse Select",
+    "b": "Mouse Adjust",
+    "x": "Mouse Menu",
+    "y": "Mouse Select+Adjust",
+    "righttrigger": "Mouse Select",
+    "lefttrigger": "Mouse Adjust",
+    "rightshoulder": "Mouse Menu",
+    "leftshoulder": "Return",
+    "start": "Space"
+   },
+   "match": {
+    "disc_apps": [
+     "!Guile"
+    ],
+    "dumps": []
+   },
+   "sources": [
+    {
+     "what": "The disc's !Run files (The Archimedes Archive)",
+     "url": "https://arcarc.nl/archive/Games/G/Guile/"
+    }
+   ],
+   "boot": {
+    "commands": [
+     "Filer_Run adfs::0.$.!Cfs",
+     "Filer_Run adfs::0.$.!Guile"
+    ]
+   },
+   "notes": "Guile is packed with Computer Concepts' compressed filing system: !Cfs is started first, then !Guile, which opens the game's folder.",
    "status": "unverified"
   },
   {
@@ -8598,6 +8726,30 @@
     }
    ],
    "status": "unverified"
+  },
+  {
+   "id": "moirisc",
+   "title": "Moirisc",
+   "input": {
+    "keyboard": false,
+    "mouse": false,
+    "joystick": []
+   },
+   "controls": [],
+   "pad": {},
+   "fast_load": "off",
+   "match": {
+    "disc_apps": [],
+    "dumps": []
+   },
+   "notes": "A music demo: nothing to control. It takes a long time to start, so give it a while.",
+   "sources": [
+    {
+     "what": "Player report: a music demo that's slow to start",
+     "url": ""
+    }
+   ],
+   "status": "tested"
   },
   {
    "id": "moon-quake",
@@ -12801,10 +12953,12 @@
     "rightshoulder": "Mouse Adjust"
    },
    "match": {
-    "disc_apps": [],
+    "disc_apps": [
+     "!Sr2000"
+    ],
     "dumps": []
    },
-   "notes": "Played with the RTFM joystick interface (the d-pad or left stick moves, A or RT fires, B is a second fire button). Not checked yet.",
+   "notes": "Played with the RTFM joystick interface (the d-pad or left stick moves, A or RT fires, B is a second fire button). Not checked yet. Starts !Sr2000 from the disc (the disc also holds Drivers and Recorder folders).",
    "sources": [
     {
      "what": "The Archimedes Archive (title, year, publisher, kind of game)",
@@ -12819,7 +12973,10 @@
      "url": "https://forums.jaspp.org.uk/forum/viewtopic.php?t=399"
     }
    ],
-   "status": "unverified"
+   "status": "unverified",
+   "boot": {
+    "run": "!Sr2000"
+   }
   },
   {
    "id": "sudoku",
@@ -13578,6 +13735,96 @@
     }
    ],
    "status": "unverified"
+  },
+  {
+   "id": "the-hacker-3-05",
+   "title": "The Hacker 3.05",
+   "input": {
+    "keyboard": true,
+    "mouse": true,
+    "joystick": []
+   },
+   "match": {
+    "disc_apps": [],
+    "dumps": []
+   },
+   "sources": [
+    {
+     "what": "Player report: a desktop program",
+     "url": ""
+    }
+   ],
+   "pad": {
+    "mode": "keys",
+    "mouse_stick": "left",
+    "mouse_style": "pointer",
+    "dpup": "Up",
+    "dpdown": "Down",
+    "dpleft": "Left",
+    "dpright": "Right",
+    "a": "Mouse Select",
+    "b": "Mouse Adjust",
+    "x": "Mouse Menu",
+    "y": "Mouse Select+Adjust",
+    "righttrigger": "Mouse Select",
+    "lefttrigger": "Mouse Adjust",
+    "rightshoulder": "Mouse Menu",
+    "leftshoulder": "Return",
+    "start": "Space"
+   },
+   "controls": [
+    {
+     "action": "Point and click on the desktop",
+     "mouse": "Move"
+    }
+   ],
+   "notes": "A desktop program used with the mouse and menus. The left stick moves the pointer. A is Select (left button), B is Adjust (right button), X or RB is Menu (middle button) for the program's menus, Y presses Select and Adjust together. The d-pad is the cursor keys, LB is Return and Start is Space. Press Back for the on-screen keyboard to type.",
+   "status": "from-reference"
+  },
+  {
+   "id": "the-hacker",
+   "title": "The Hacker",
+   "input": {
+    "keyboard": true,
+    "mouse": true,
+    "joystick": []
+   },
+   "match": {
+    "disc_apps": [],
+    "dumps": []
+   },
+   "sources": [
+    {
+     "what": "Player report: a desktop program",
+     "url": ""
+    }
+   ],
+   "pad": {
+    "mode": "keys",
+    "mouse_stick": "left",
+    "mouse_style": "pointer",
+    "dpup": "Up",
+    "dpdown": "Down",
+    "dpleft": "Left",
+    "dpright": "Right",
+    "a": "Mouse Select",
+    "b": "Mouse Adjust",
+    "x": "Mouse Menu",
+    "y": "Mouse Select+Adjust",
+    "righttrigger": "Mouse Select",
+    "lefttrigger": "Mouse Adjust",
+    "rightshoulder": "Mouse Menu",
+    "leftshoulder": "Return",
+    "start": "Space"
+   },
+   "controls": [
+    {
+     "action": "Point and click on the desktop",
+     "mouse": "Move"
+    }
+   ],
+   "notes": "A desktop program used with the mouse and menus. The left stick moves the pointer. A is Select (left button), B is Adjust (right button), X or RB is Menu (middle button) for the program's menus, Y presses Select and Adjust together. The d-pad is the cursor keys, LB is Return and Start is Space. Press Back for the on-screen keyboard to type.",
+   "status": "from-reference"
   },
   {
    "id": "the-last-ninja",
@@ -14452,40 +14699,134 @@
    },
    "controls": [
     {
-     "action": "Move",
-     "joystick": "Stick"
+     "action": "Rotate anticlockwise",
+     "key": "Z"
+    },
+    {
+     "action": "Rotate clockwise",
+     "key": "X"
+    },
+    {
+     "action": "Thrust",
+     "key": "Shift"
     },
     {
      "action": "Fire",
-     "joystick": "Fire"
+     "key": "Return"
+    },
+    {
+     "action": "Smart bomb",
+     "key": "Space"
     }
    ],
-   "machine": "a3010",
    "pad": {
-    "mode": "a3010",
+    "mode": "keys",
     "mouse_stick": "right",
-    "dpup": "Joy Up",
-    "dpdown": "Joy Down",
-    "dpleft": "Joy Left",
-    "dpright": "Joy Right",
-    "a": "Joy Fire 1",
-    "righttrigger": "Joy Fire 1",
-    "b": "Joy Fire 2",
-    "lefttrigger": "Mouse Select",
-    "rightshoulder": "Mouse Adjust"
+    "dpleft": "Z",
+    "dpright": "X",
+    "dpup": "Shift",
+    "a": "Shift",
+    "b": "Return",
+    "righttrigger": "Return",
+    "x": "Space",
+    "leftshoulder": "Space"
+   },
+   "match": {
+    "disc_apps": [
+     "!WaveLgth1",
+     "!WaveLength"
+    ],
+    "dumps": []
+   },
+   "notes": "D-pad left and right rotate, A (or d-pad up) thrusts, B or RT fires, X or LB drops a smart bomb. The game waits on the icon bar; Archimedes' Box clicks it to start.",
+   "sources": [
+    {
+     "what": "The game's README in the demo archive (The Archimedes Archive)",
+     "url": "https://arcarc.nl/archive/Games/W/Wavelength%20Demo%20(FR)/"
+    }
+   ],
+   "status": "from-manual"
+  },
+  {
+   "id": "white-magic-2",
+   "title": "White Magic 2",
+   "year": 1989,
+   "publisher": "Fourth Dimension",
+   "input": {
+    "keyboard": true,
+    "mouse": false,
+    "joystick": []
+   },
+   "controls": [
+    {
+     "action": "Left (west)",
+     "key": "Z"
+    },
+    {
+     "action": "Right (east)",
+     "key": "X"
+    },
+    {
+     "action": "Up (north)",
+     "key": "'"
+    },
+    {
+     "action": "Down (south)",
+     "key": "/"
+    },
+    {
+     "action": "Fire",
+     "key": "Return"
+    },
+    {
+     "action": "Use a potion",
+     "key": "P"
+    },
+    {
+     "action": "Become the Leprechaun / Enchanter / Titan / Warrior",
+     "key": "1 / 2 / 3 / 4"
+    },
+    {
+     "action": "Pause on/off",
+     "key": "Copy"
+    },
+    {
+     "action": "Sound on / off",
+     "key": "S / Q"
+    },
+    {
+     "action": "Quit the game",
+     "key": "E and Escape"
+    }
+   ],
+   "pad": {
+    "mode": "keys",
+    "mouse_stick": "none",
+    "dpleft": "Z",
+    "dpright": "X",
+    "dpup": "'",
+    "dpdown": "/",
+    "a": "Return",
+    "righttrigger": "Return",
+    "b": "P",
+    "x": "1",
+    "y": "2",
+    "leftshoulder": "3",
+    "rightshoulder": "4",
+    "start": "Copy"
    },
    "match": {
     "disc_apps": [],
     "dumps": []
    },
-   "notes": "Played with the A3010's joystick port (the d-pad or left stick moves, A or RT fires, B is a second fire button). Not checked yet.",
+   "notes": "Move with the d-pad, A or RT fires, B uses a potion. X, Y, LB and RB change to the Leprechaun, Enchanter, Titan and Warrior. Start pauses. The keys come from the BBC/Electron version of the game; the Archimedes keys haven't been checked yet.",
    "sources": [
     {
-     "what": "JASPP: Joystick Support (the interfaces each game reads)",
-     "url": "https://forums.jaspp.org.uk/forum/viewtopic.php?t=399"
+     "what": "The 4th Dimension archive: White Magic 2 instructions (BBC/Electron)",
+     "url": "https://acornelectron.co.uk/info/electron/4thdimension/White-Magic-2.html"
     }
    ],
-   "status": "unverified"
+   "status": "from-reference"
   },
   {
    "id": "wolfenstein-3d",

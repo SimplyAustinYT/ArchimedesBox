@@ -399,6 +399,17 @@ const char *abox_gamedb_boot_run(int i)
 	return boot ? str(boot, "run") : "";
 }
 
+/*"boot": {"click_icon": false} for programs whose icon-bar icon shouldn't
+  be clicked for the player*/
+int abox_gamedb_click_icon(int i)
+{
+	const cJSON *boot;
+	if (i < 0 || i >= entry_count)
+		return 1;
+	boot = cJSON_GetObjectItemCaseSensitive(entries[i], "boot");
+	return !(boot && cJSON_IsFalse(cJSON_GetObjectItemCaseSensitive(boot, "click_icon")));
+}
+
 void abox_gamedb_boot_commands(int i, char *out, size_t size)
 {
 	const cJSON *boot, *list, *line;

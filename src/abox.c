@@ -1526,16 +1526,118 @@ int abox_install_from_discs(void)
   when its folder is shown: the Filer "boots" it first (runs its !Boot,
   which often sets the path variables the game needs, such as Flashback:),
   then runs it. A start-up file on HostFS holds the two commands.*/
+/*A small BASIC program (RISC OS 3's BASIC reads it as text) that starts
+  the game and, if the game only puts an icon on the icon bar and waits,
+  clicks that icon for the player. It notes the icons already there, runs
+  the game, then clicks the first new icon, preferring one named after the
+  game (so a helper such as ArcFS isn't chosen). Games that take over the
+  screen make no icon, and it gives up after a minute.*/
+static const char click_helper[] =
+"REM Archimedes' Box: start a game and click its icon-bar icon\n"
+"DIM b% 64, old%(255), new%(255)\n"
+"ON ERROR ON ERROR OFF:SYS \"XWimp_CloseDown\":END\n"
+"SYS \"Wimp_Initialise\",200,&4B534154,\"AboxStart\"\n"
+"FOR i%=0 TO 255:old%(i%)=FNexists(i%):NEXT\n"
+"OSCLI \"Filer_Run \"+app$\n"
+"start%=TIME:last%=0:seen%=-1:done%=FALSE\n"
+"REPEAT\n"
+"SYS \"Wimp_Poll\",0,b%\n"
+"IF TIME-start%<6000 AND TIME-last%>50 THEN last%=TIME:PROCscan\n"
+"UNTIL done% OR TIME-start%>=6000\n"
+"SYS \"Wimp_CloseDown\"\n"
+"END\n"
+"DEF FNexists(i%)\n"
+"LOCAL f%\n"
+"b%!0=-2:b%!4=i%\n"
+"SYS \"XWimp_GetIconState\",,b% TO ;f%\n"
+"IF f% AND 1 THEN =FALSE\n"
+"=(b%!24 AND &800000)=0\n"
+"DEF FNname\n"
+"LOCAL a%,n$,m%\n"
+"IF (b%!24 AND 2)=0 THEN =\"\"\n"
+"IF (b%!24 AND &101)=0 THEN a%=b%+28:m%=12 ELSE IF (b%!24 AND &101)=&100 AND b%!36>0 THEN a%=b%!28:m%=b%!36 ELSE =\"\"\n"
+"WHILE m%>0 AND ?a%>32:n$+=CHR$(?a% OR 32):a%+=1:m%-=1:ENDWHILE\n"
+"=n$\n"
+"DEF PROCscan\n"
+"LOCAL i%,n%,pick%\n"
+"n%=0:pick%=-1\n"
+"FOR i%=0 TO 255\n"
+"new%(i%)=FALSE\n"
+"IF NOT old%(i%) AND FNexists(i%) THEN\n"
+"new%(i%)=TRUE:n%+=1\n"
+"IF pick%<0 THEN pick%=i%\n"
+"IF FNname=leaf$ THEN pick%=i%\n"
+"ENDIF\n"
+"NEXT\n"
+"REM wait until no more icons appear for a second, then click\n"
+"IF n%=0 OR n%<>seen% THEN seen%=n%:ENDPROC\n"
+"b%!0=-2:b%!4=pick%:SYS \"Wimp_GetIconState\",,b%\n"
+"b%!0=(b%!8+b%!16) DIV 2:b%!4=(b%!12+b%!20) DIV 2:b%!8=4:b%!12=-2:b%!16=pick%\n"
+"SYS \"Wimp_SendMessage\",6,b%,-2,pick%\n"
+"done%=TRUE\n"
+"ENDPROC\n";
+
+int abox_write_click_helper(const char *path, const char *app)
+{
+	const char *leaf = strrchr(app, '.');
+	FILE *f = fopen(path, "wb");
+	size_t i;
+	if (!f)
+		return -1;
+	leaf = leaf ? leaf + 1 : app;
+	fprintf(f, "app$=\"%s\"\nleaf$=\"", app);
+	for (i = 0; leaf[i]; i++)
+		fputc(tolower((unsigned char)leaf[i]), f);
+	fprintf(f, "\"\n%s", click_helper);
+	return fclose(f) ? -1 : 0;
+}
+
+/*Path variables some games need from the disc's own !System and !Scrap:
+  the Filer would have booted them when the disc was opened.*/
+static const uint8_t *boot_disc;
+/*Only names that are safe to put on a command line*/
+static int plain_name(const char *n)
+{
+	for (; *n; n++)
+		if (!isalnum((unsigned char)*n) && !strchr("!_-", *n))
+			return 0;
+	return 1;
+}
+static size_t boot_disc_size;
+
 static int desktop_boot_and_run(const char *app, char *cmd, size_t size)
 {
-	char start[ABOX_PATH_MAX];
+	char start[ABOX_PATH_MAX], helper[ABOX_PATH_MAX];
 	FILE *f;
+	int click;
 	abox_user_path(start, sizeof(start), "hostfs/AboxStart,feb");
+	abox_user_path(helper, sizeof(helper), "hostfs/AboxClick,ffb");
+	click = !abox_no_icon_click && !abox_write_click_helper(helper, app);
 	f = fopen(start, "wb");
 	if (!f)
 		return -1;
 	fprintf(f, "| %s: start the game as the desktop Filer would\n", ABOX_NAME);
-	fprintf(f, "Filer_Boot %s\nFiler_Run %s\n", app, app);
+	if (boot_disc && !strncasecmp(app, "adfs::0.$.", 10))
+	{
+		/*Opening a folder makes the Filer boot every application in it:
+		  !System and !Scrap first, then the others (a game's second part,
+		  a decompressor such as !Cfs), as on a real Archimedes*/
+		static const char *const sys[] = {"!System", "!Scrap"};
+		char names[32][11];
+		int k, n = abox_adf_root_names(boot_disc, boot_disc_size, names, 32);
+		for (k = 0; k < 2; k++)
+			if (abox_adf_path_exists(boot_disc, boot_disc_size, sys[k]) > 0)
+				fprintf(f, "Filer_Boot adfs::0.$.%s\n", sys[k]);
+		for (k = 0; k < n; k++)
+			if (names[k][0] == '!' && strcasecmp(names[k], "!System") && strcasecmp(names[k], "!Scrap") &&
+			    strcasecmp(names[k], "!Boot") && strcasecmp(app + 10, names[k]) &&
+			    plain_name(names[k]))
+				fprintf(f, "Filer_Boot adfs::0.$.%s\n", names[k]);
+	}
+	if (click)
+		fprintf(f, "Filer_Boot %s\nBASIC -quit HostFS:$.AboxClick\n", app);
+	else
+		fprintf(f, "Filer_Boot %s\nFiler_Run %s\n", app, app);
 	if (fclose(f))
 		return -1;
 	snprintf(cmd, size, "desktop -file HostFS:$.AboxStart");
@@ -1544,6 +1646,7 @@ static int desktop_boot_and_run(const char *app, char *cmd, size_t size)
 
 /*Builds the auto-boot commands (Obey lines) for a disc image file.*/
 char abox_boot_run_override[96];
+int abox_no_icon_click;
 char abox_boot_commands[1024];
 
 static int ci_prefix(const char *s, const char *p)
@@ -1741,6 +1844,8 @@ void abox_autoboot_command(const char *disc_path, char *cmd, size_t size)
 			kind = abox_adf_boot_plan(disc, got, &plan);
 		}
 	}
+	boot_disc = got ? disc : NULL;
+	boot_disc_size = got;
 
 	/*Installed to the hard disc: run that copy*/
 	{

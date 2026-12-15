@@ -64,6 +64,7 @@ const char *abox_gamedb_boot_run(int index); /*"" if none*/
 int abox_gamedb_player2(int index, abox_player2_t *p2);
 /*The entry's boot.commands joined with newlines into out ("" if none or
   too long)*/
+int abox_gamedb_click_icon(int i);
 void abox_gamedb_boot_commands(int index, char *out, size_t size);
 int abox_gamedb_install(int index);  /*1 if the game is meant to be installed to a hard disc*/
 const char *abox_gamedb_machine(int index);   /*suggested machine id ("a3010", "a5000"...) or ""*/

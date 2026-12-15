@@ -4,6 +4,8 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 `changes.txt` and the git log.
 
 ## [Unreleased] - 0.2.0-dev
+- Games that only put an icon on the icon bar (Gorm, Ixion, Car Wars, Wavelength) now start by themselves: Archimedes' Box clicks the new icon for you. A game's database entry can turn this off.
+- Before starting a game, every application on its disc is booted the way the desktop does when a disc is opened (!System, !Scrap, a game's second part), so games needing "System resources" find them.
 - Games on new-format discs whose names use accented letters (such as Elite's "!élite") now start instead of giving "File not found".
 - Game files named "Last Ninja, The" style are now recognised the same as "The Last Ninja".
 - Library pictures: instead of one fixed moment, frames are checked every 3 seconds from 10 s to 2 minutes in and the most interesting one is kept; black loading screens and the plain desktop are skipped.

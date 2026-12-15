@@ -156,6 +156,8 @@ int abox_installed_app(char *app, size_t size);
 /*If set (from the game database), auto-boot runs this application instead,
   when it exists on the disc.*/
 extern char abox_boot_run_override[96];
+extern int abox_no_icon_click; /*game database: don't click the icon-bar icon*/
+int abox_write_click_helper(const char *path, const char *app);
 /*If set (from the game database), auto-boot runs these start-up lines from
   the desktop instead (one per line, each passed abox_boot_line_ok), for
   games that wait for a click on their icon bar icon.*/
