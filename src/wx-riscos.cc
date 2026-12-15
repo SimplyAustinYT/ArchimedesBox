@@ -5,6 +5,8 @@
 #include <wx/dcbuffer.h>
 #include <wx/dnd.h>
 #include <cstring>
+#include <map>
+#include <string>
 #include <vector>
 
 extern "C"
@@ -13,6 +15,7 @@ extern "C"
 	#include "arc.h"
 	#include "abox_font.h"
 #include "abox_ro_font.h"
+#include "abox_ro_sprites.h"
 }
 
 namespace AboxRo
@@ -136,32 +139,81 @@ namespace AboxRo
 		return lines;
 	}
 
-	static const char *const acorn_px[] = {
-		".....B.....", "....B......", "..CCCCCCC..", ".CcCcCcCcC.", ".CCCCCCCCC.",
-		"..GGGGGGG..", ".GggGGGGGG.", ".GgGGGGGGG.", ".GgGGGGGGG.", ".GGGGGGGGG.",
-		"..GGGGGGG..", "...GGGGG...", "....GGG....", ".....G.....",
+	/*The RISC OS desktop's 16 Wimp colours*/
+	const unsigned char wimp_rgb[16][3] = {
+		{0xff,0xff,0xff},{0xdd,0xdd,0xdd},{0xbb,0xbb,0xbb},{0x99,0x99,0x99},
+		{0x77,0x77,0x77},{0x55,0x55,0x55},{0x33,0x33,0x33},{0x00,0x00,0x00},
+		{0x00,0x44,0x99},{0xee,0xee,0x00},{0x00,0xcc,0x00},{0xdd,0x00,0x00},
+		{0xee,0xee,0xbb},{0x55,0x88,0x00},{0xff,0xbb,0x00},{0x00,0xbb,0xff},
 	};
 
-	void DrawAcorn(wxDC &dc, int x, int y, int p)
+	const abox_ro_sprite *FindSprite(const char *name)
 	{
-		dc.SetPen(*wxTRANSPARENT_PEN);
-		for (int r = 0; r < (int)(sizeof(acorn_px) / sizeof(acorn_px[0])); r++)
-			for (int c = 0; acorn_px[r][c]; c++)
-			{
-				wxColour col;
-				switch (acorn_px[r][c])
-				{
-					case 'B': col = wxColour(0x66, 0x44, 0x22); break;
-					case 'C': col = wxColour(0x88, 0x55, 0x22); break;
-					case 'c': col = wxColour(0xbb, 0x88, 0x44); break;
-					case 'G': col = wxColour(0x00, 0x99, 0x00); break;
-					case 'g': col = wxColour(0x66, 0xdd, 0x66); break;
-					default: continue;
-				}
-				dc.SetBrush(wxBrush(col));
-				dc.DrawRectangle(x + c * p, y + r * p, p, p);
-			}
+		for (const abox_ro_sprite &sp : abox_ro_sprites)
+			if (!strcmp(sp.name, name))
+				return &sp;
+		return nullptr;
 	}
+
+	/*A RISC OS 3.11 sprite as a picture: natural size is its desktop size
+	  (mode 12 pixels are twice as tall as wide). height scales it; whole
+	  multiples stay crisp, other sizes are smoothed. Cached.*/
+	const wxBitmap &SpriteBitmap(const char *name, int height)
+	{
+		static std::map<std::pair<std::string, int>, wxBitmap> cache;
+		static const wxBitmap none;
+		const abox_ro_sprite *sp = FindSprite(name);
+		if (!sp)
+			return none;
+		int nw = sp->w * sp->xmul, nh = sp->h * sp->ymul;
+		if (height < 4)
+			height = 4;
+		auto key = std::make_pair(std::string(name), height);
+		auto hit = cache.find(key);
+		if (hit != cache.end())
+			return hit->second;
+		wxImage img(nw, nh);
+		img.InitAlpha();
+		for (int y = 0; y < nh; y++)
+			for (int x = 0; x < nw; x++)
+			{
+				char c = sp->rows[y / sp->ymul][x / sp->xmul];
+				int v = c >= 'a' ? c - 'a' + 10 : c - '0';
+				if (c == '.')
+				{
+					img.SetRGB(x, y, 0, 0, 0);
+					img.SetAlpha(x, y, 0);
+				}
+				else
+				{
+					img.SetRGB(x, y, wimp_rgb[v][0], wimp_rgb[v][1], wimp_rgb[v][2]);
+					img.SetAlpha(x, y, 255);
+				}
+			}
+		int width = (height * nw + nh / 2) / nh;
+		img.Rescale(width, height, (height % nh == 0) ? wxIMAGE_QUALITY_NEAREST : wxIMAGE_QUALITY_HIGH);
+		return cache.emplace(key, wxBitmap(img)).first->second;
+	}
+
+	int SpriteWidth(const char *name, int height)
+	{
+		const abox_ro_sprite *sp = FindSprite(name);
+		if (!sp)
+			return 0;
+		int nw = sp->w * sp->xmul, nh = sp->h * sp->ymul;
+		return (height * nw + nh / 2) / nh;
+	}
+
+	void DrawSprite(wxDC &dc, const char *name, int x, int y, int height)
+	{
+		const wxBitmap &bm = SpriteBitmap(name, height);
+		if (bm.IsOk())
+			dc.DrawBitmap(bm, x, y, true);
+	}
+
+	/*The icon bar acorn (the Task Manager's sprite)*/
+	int AcornWidth(int height) { return SpriteWidth("switcher", height); }
+	void DrawAcorn(wxDC &dc, int x, int y, int height) { DrawSprite(dc, "switcher", x, y, height); }
 
 	void DrawBevel(wxDC &dc, const wxRect &r, const wxColour &fill, bool raised)
 	{
@@ -180,6 +232,28 @@ namespace AboxRo
 }
 
 using namespace AboxRo;
+
+/* ------------------------------------------------------------------ logo */
+
+AboxRoLogo::AboxRoLogo(wxWindow *parent, const char *sprite, int height)
+	: wxWindow(parent, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxFULL_REPAINT_ON_RESIZE), sprite(sprite), height(height)
+{
+	SetBackgroundColour(parent->GetBackgroundColour());
+	Bind(wxEVT_PAINT, [this](wxPaintEvent &) {
+		wxPaintDC dc(this);
+		wxSize sz = GetClientSize();
+		int ah = this->height * Scale();
+		if (ah > sz.y)
+			ah = sz.y;
+		DrawSprite(dc, this->sprite, (sz.x - SpriteWidth(this->sprite, ah)) / 2, (sz.y - ah) / 2, ah);
+	});
+}
+
+wxSize AboxRoLogo::DoGetBestSize() const
+{
+	int ah = height * Scale();
+	return wxSize(SpriteWidth(sprite, ah), ah);
+}
 
 /* ------------------------------------------------------------- title bar */
 
@@ -245,11 +319,11 @@ void AboxRoTitleBar::OnPaint(wxPaintEvent &)
 	/*title, with the acorn*/
 	dc.SetBrush(wxBrush(cream));
 	dc.DrawRectangle(2 * tool, p, w - 3 * tool, h - 2 * p);
-	int ap = (h - 4 * p) / 14 > 0 ? (h - 4 * p) / 14 : 1;
-	int tw = TextWidth(title) + 14 * ap;
+	int ah = h - 4 * p, aw = AcornWidth(ah);
+	int tw = TextWidth(title) + aw + 2 * p;
 	int x = 2 * tool + (w - 3 * tool - tw) / 2;
-	DrawAcorn(dc, x, (h - 14 * ap) / 2, ap);
-	DrawText(dc, x + 14 * ap, (h - LineHeight()) / 2, title, black);
+	DrawAcorn(dc, x, (h - ah) / 2, ah);
+	DrawText(dc, x + aw + 2 * p, (h - LineHeight()) / 2, title, black);
 }
 
 void AboxRoTitleBar::OnDown(wxMouseEvent &event)
@@ -379,7 +453,13 @@ AboxRoButton::AboxRoButton(wxWindow *parent, wxWindowID id, const wxString &labe
 
 wxSize AboxRoButton::DoGetBestSize() const
 {
-	return wxSize(TextWidth(GetLabel()) + 28 * Scale(), LineHeight() + 14 * Scale());
+	return wxSize(TextWidth(GetLabel()) + 28 * Scale() + SpriteSpace(), LineHeight() + 14 * Scale());
+}
+
+/*the icon is as tall as a line of text, plus a gap after it*/
+int AboxRoButton::SpriteSpace() const
+{
+	return sprite ? SpriteWidth(sprite, LineHeight()) + 4 * Scale() : 0;
 }
 
 void AboxRoButton::OnPaint(wxPaintEvent &)
@@ -398,7 +478,10 @@ void AboxRoButton::OnPaint(wxPaintEvent &)
 	}
 	DrawBevel(dc, r, pressed ? grey3 : grey1, !pressed);
 	wxString label = GetLabel();
-	int tx = (sz.x - TextWidth(label)) / 2 + (pressed ? p : 0), ty = (sz.y - LineHeight()) / 2 + (pressed ? p : 0);
+	int space = SpriteSpace();
+	int tx = (sz.x - TextWidth(label) - space) / 2 + (pressed ? p : 0) + space, ty = (sz.y - LineHeight()) / 2 + (pressed ? p : 0);
+	if (sprite)
+		DrawSprite(dc, sprite, tx - space, ty, LineHeight());
 	DrawText(dc, tx, ty, label, IsEnabled() ? black : grey4);
 	if (HasFocus())
 	{
@@ -553,7 +636,7 @@ void AboxRoChoice::OnPaint(wxPaintEvent &)
 	dc.Clear();
 	/*display field*/
 	DrawBevel(dc, wxRect(0, 0, sz.x - arrow - 2 * p, sz.y), HasFocus() ? cream : white, false);
-	wxString text = sel >= 0 && sel < (int)items.size() ? items[sel] : wxString();
+	wxString text = sel >= 0 && sel < (int)items.size() ? GetString((unsigned)sel) : wxString();
 	int max_chars = (sz.x - arrow - 14 * p) / CharWidth();
 	if (max_chars > 3 && (int)text.length() > max_chars)
 		text = text.Left(max_chars - 3) + "...";
@@ -600,11 +683,25 @@ void AboxRoChoice::Pick(int n)
 void AboxRoChoice::ShowMenu()
 {
 	wxMenu menu;
+	std::map<wxString, wxMenu *> groups;
 	for (size_t c = 0; c < items.size(); c++)
 	{
-		menu.AppendCheckItem(wxID_HIGHEST + 5000 + (int)c, items[c]);
+		wxMenu *into = &menu;
+		if (items[c].Contains("\t"))
+		{
+			wxString g = items[c].BeforeFirst('\t');
+			auto it = groups.find(g);
+			if (it == groups.end())
+			{
+				wxMenu *sub = new wxMenu;
+				menu.AppendSubMenu(sub, g);
+				it = groups.emplace(g, sub).first;
+			}
+			into = it->second;
+		}
+		into->AppendCheckItem(wxID_HIGHEST + 5000 + (int)c, GetString((unsigned)c));
 		if ((int)c == sel)
-			menu.Check(wxID_HIGHEST + 5000 + (int)c, true);
+			into->Check(wxID_HIGHEST + 5000 + (int)c, true);
 	}
 	int got = GetPopupMenuSelectionFromUser(menu, wxPoint(0, GetClientSize().y));
 	if (got != wxID_NONE)
@@ -777,14 +874,20 @@ void AboxRoCloseMessage(int code)
 }
 
 int AboxRoMessage(wxWindow *parent, const wxString &title, const wxString &text,
-		  const wxArrayString &buttons, std::function<bool(const wxArrayString &)> on_drop)
+		  const wxArrayString &buttons, std::function<bool(const wxArrayString &)> on_drop, const char *sprite)
 {
 	wxDialog dlg(parent, wxID_ANY, title, wxDefaultPosition, wxDefaultSize, AboxRoStyle());
 	int p = Scale();
 	wxBoxSizer *content = new wxBoxSizer(wxVERTICAL);
+	dlg.SetBackgroundColour(grey1);
+	wxBoxSizer *body = new wxBoxSizer(wxHORIZONTAL);
+	/*the desktop's icon on the left, as RISC OS error boxes have*/
+	if (sprite && sprite[0])
+		body->Add(new AboxRoLogo(&dlg, sprite, 34), 0, wxALIGN_TOP | wxRIGHT, 10 * p);
 	AboxRoLabel *label = new AboxRoLabel(&dlg, text);
 	label->SetMinSize(wxSize(60 * CharWidth(), -1));
-	content->Add(label, 1, wxEXPAND | wxBOTTOM, 12 * p);
+	body->Add(label, 1, wxEXPAND);
+	content->Add(body, 1, wxEXPAND | wxBOTTOM, 12 * p);
 	wxBoxSizer *row = new wxBoxSizer(wxHORIZONTAL);
 	row->AddStretchSpacer();
 	for (size_t c = 0; c < buttons.size(); c++)
@@ -826,4 +929,19 @@ int AboxRoMessage(wxWindow *parent, const wxString &title, const wxString &text,
 	int r = dlg.ShowModal();
 	open_messages.pop_back();
 	return r;
+}
+
+void AboxRoError(wxWindow *parent, const wxString &text)
+{
+	wxArrayString ok;
+	ok.Add("OK");
+	AboxRoMessage(parent, wxString::FromUTF8("Error from Archimedes' Box"), text, ok, nullptr, "error");
+}
+
+bool AboxRoAsk(wxWindow *parent, const wxString &text, const wxString &yes, const wxString &no)
+{
+	wxArrayString b;
+	b.Add(yes);
+	b.Add(no);
+	return AboxRoMessage(parent, wxString::FromUTF8("Archimedes' Box"), text, b, nullptr, "!help") == 0;
 }

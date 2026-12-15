@@ -24,6 +24,7 @@
 #include "wx-console.h"
 #include "wx-library.h"
 #include "wx-launch.h"
+#include "wx-riscos.h"
 
 extern "C"
 {
@@ -227,7 +228,7 @@ void Frame::OnStopEmulationEvent(wxCommandEvent &event)
 
 void Frame::OnPrintErrorEvent(wxCommandEvent &event)
 {
-	wxMessageBox(event.GetString(), wxString::FromUTF8(ABOX_NAME), wxOK | wxCENTRE | wxSTAY_ON_TOP | wxICON_ERROR, this);
+	AboxRoError(this, event.GetString());
 }
 
 void Frame::UpdateMenu()

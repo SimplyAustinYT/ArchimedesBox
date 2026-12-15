@@ -164,7 +164,7 @@ int main(void)
 	press(SDL_CONTROLLER_BUTTON_A, 0); slice();
 	CHECK(!abox_overlay.menu_open);
 
-	/*Menu: switch layout (item 1): standard <-> database, then back*/
+	/*Menu > Controls: switch layout (item 1): standard <-> database, then back*/
 	memset(&abox_layout_choice, 0, sizeof(abox_layout_choice));
 	abox_layout_choice.have[ABOX_LAYOUT_STANDARD] = abox_layout_choice.have[ABOX_LAYOUT_DATABASE] = 1;
 	abox_layout_choice.layout[ABOX_LAYOUT_STANDARD] = abox_controls;
@@ -172,6 +172,9 @@ int main(void)
 	abox_layout_choice.layout[ABOX_LAYOUT_DATABASE].mouse_speed = 8;
 	abox_layout_choice.current = ABOX_LAYOUT_STANDARD;
 	press(SDL_CONTROLLER_BUTTON_GUIDE, 1); slice(); press(SDL_CONTROLLER_BUTTON_GUIDE, 0); slice();
+	CHECK(go_to("Controls"));
+	press(SDL_CONTROLLER_BUTTON_A, 1); slice(); press(SDL_CONTROLLER_BUTTON_A, 0); slice();
+	CHECK(abox_overlay.menu_page == 1 && !strcmp(abox_menu_title(), "Controls"));
 	press(SDL_CONTROLLER_BUTTON_DPAD_DOWN, 1); slice(); press(SDL_CONTROLLER_BUTTON_DPAD_DOWN, 0); slice();
 	CHECK(abox_overlay.menu_sel == 1);
 	press(SDL_CONTROLLER_BUTTON_DPAD_LEFT, 1); slice(); press(SDL_CONTROLLER_BUTTON_DPAD_LEFT, 0); slice();
@@ -179,7 +182,13 @@ int main(void)
 	press(SDL_CONTROLLER_BUTTON_DPAD_RIGHT, 1); slice(); press(SDL_CONTROLLER_BUTTON_DPAD_RIGHT, 0); slice();
 	CHECK(abox_layout_choice.current == ABOX_LAYOUT_STANDARD && abox_controls.mouse_speed != 8);
 
-	/*Screen shape with right*/
+	/*Back to the main menu, then Picture: screen shape with right*/
+	press(SDL_CONTROLLER_BUTTON_B, 1); slice(); press(SDL_CONTROLLER_BUTTON_B, 0); slice();
+	CHECK(abox_overlay.menu_page == 0);
+	CHECK(go_to("Picture"));
+	CHECK(abox_menu_submenu(abox_overlay.menu_sel));
+	press(SDL_CONTROLLER_BUTTON_A, 1); slice(); press(SDL_CONTROLLER_BUTTON_A, 0); slice();
+	CHECK(abox_overlay.menu_page == 4 && !strcmp(abox_menu_title(), "Picture"));
 	CHECK(go_to("Screen"));
 	press(SDL_CONTROLLER_BUTTON_DPAD_RIGHT, 1); slice(); press(SDL_CONTROLLER_BUTTON_DPAD_RIGHT, 0); slice();
 	CHECK(abox_settings.screen == ABOX_SCREEN_SQUARE && video_fullscreen_scale == ABOX_SCREEN_SQUARE);
@@ -203,6 +212,9 @@ int main(void)
 	strcpy(abox_layout_choice.job_key[0], "Space");
 	strcpy(abox_layout_choice.job_name[0], "Thrust");
 	strcpy(abox_layout_choice.game_title, "Test Game");
+	press(SDL_CONTROLLER_BUTTON_B, 1); slice(); press(SDL_CONTROLLER_BUTTON_B, 0); slice();
+	CHECK(go_to("Controls"));
+	press(SDL_CONTROLLER_BUTTON_A, 1); slice(); press(SDL_CONTROLLER_BUTTON_A, 0); slice();
 	CHECK(go_to("Buttons: see and change"));
 	press(SDL_CONTROLLER_BUTTON_A, 1); slice(); press(SDL_CONTROLLER_BUTTON_A, 0); slice();
 	CHECK(abox_overlay.menu_page == 2 && !strcmp(abox_menu_title(), "Buttons: Test Game"));
@@ -254,6 +266,8 @@ int main(void)
 	abox_pad_apply_controls();
 	CHECK(go_to("< Back"));
 	press(SDL_CONTROLLER_BUTTON_A, 1); slice(); press(SDL_CONTROLLER_BUTTON_A, 0); slice();
+	CHECK(abox_overlay.menu_page == 1); /*the button guide is inside Controls*/
+	press(SDL_CONTROLLER_BUTTON_B, 1); slice(); press(SDL_CONTROLLER_BUTTON_B, 0); slice();
 	CHECK(abox_overlay.menu_page == 0);
 
 	/*Multi-disc game: swap discs from the menu*/
@@ -284,7 +298,7 @@ int main(void)
 
 	/*Controller settings page: keys -> RTFM joystick*/
 	strcpy(abox_current_game_id, "t-testgame");
-	CHECK(go_to("Controller settings"));
+	CHECK(go_to("Controls"));
 	press(SDL_CONTROLLER_BUTTON_A, 1); slice(); press(SDL_CONTROLLER_BUTTON_A, 0); slice();
 	CHECK(abox_overlay.menu_page == 1);
 	CHECK(go_to("Controller acts as"));

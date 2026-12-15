@@ -5,6 +5,7 @@
 #include <wx/filename.h>
 #include <wx/utils.h>
 #include "wx-launch.h"
+#include "wx-riscos.h"
 extern "C"
 {
 	#include "abox_gamedb.h"
@@ -20,7 +21,7 @@ extern "C"
 
 void AboxShowError(const wxString &message, wxWindow *parent)
 {
-	wxMessageBox(message, wxString::FromUTF8(ABOX_NAME), wxOK | wxCENTRE | wxSTAY_ON_TOP | wxICON_ERROR, parent);
+	AboxRoError(parent, message);
 }
 
 /*Returns true if the profile's ROM set is installed; otherwise explains
@@ -36,15 +37,15 @@ static bool CheckRoms(const abox_profile_t *profile, wxWindow *parent)
 	if (!report.empty())
 		problem = report + "\n\n";
 	wxChar sep = wxFileName::GetPathSeparator();
-	int answer = wxMessageBox(problem + wxString::Format(
+	bool answer = AboxRoAsk(parent, problem + wxString::Format(
 		"This game needs the %s ROM, which isn't installed yet.\n\n"
 		"Put the ROM file(s) - or the .zip/.7z they came in - in this folder:\n%sroms%c%s%c\n"
 		"(or use \"Add ROM...\" in the library)\n\n"
 		"%s does not include RISC OS ROMs; use ROM files you own.\n\n"
 		"Open that folder now?",
 		profile->rom_set, exname, sep, profile->rom_set, sep, wxString::FromUTF8(ABOX_NAME)),
-		wxString::FromUTF8(ABOX_NAME), wxYES_NO | wxCENTRE | wxSTAY_ON_TOP | wxICON_WARNING, parent);
-	if (answer == wxYES)
+		"Open the folder", "Not now");
+	if (answer)
 		AboxOpenRomFolder(profile);
 	return false;
 }

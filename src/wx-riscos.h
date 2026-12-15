@@ -34,6 +34,19 @@ namespace AboxRo
 
 /*Title bar: drag to move, double-click or toggle icon to maximise, back to
   minimise, close to close the window*/
+/*A RISC OS 3.11 desktop sprite (the icon bar acorn is "switcher"),
+  height in desktop pixels before scaling*/
+class AboxRoLogo : public wxWindow
+{
+public:
+	AboxRoLogo(wxWindow *parent, const char *sprite, int height);
+protected:
+	wxSize DoGetBestSize() const override;
+private:
+	const char *sprite;
+	int height;
+};
+
 class AboxRoTitleBar : public wxWindow
 {
 public:
@@ -74,6 +87,8 @@ class AboxRoButton : public wxControl
 public:
 	AboxRoButton(wxWindow *parent, wxWindowID id, const wxString &label, bool is_default = false);
 	bool AcceptsFocus() const override { return true; }
+	/*a RISC OS sprite drawn before the label ("small_dir", "!configure"...)*/
+	AboxRoButton *SetSprite(const char *name) { sprite = name; InvalidateBestSize(); Refresh(); return this; }
 private:
 	void OnPaint(wxPaintEvent &event);
 	void OnDown(wxMouseEvent &event);
@@ -82,6 +97,8 @@ private:
 	void Click();
 	wxSize DoGetBestSize() const override;
 	bool is_default, pressed = false;
+	const char *sprite = nullptr;
+	int SpriteSpace() const;
 };
 
 /*Option icon with a label*/
@@ -110,7 +127,14 @@ public:
 	void Clear() { items.Clear(); sel = -1; Refresh(); }
 	unsigned GetCount() const { return (unsigned)items.size(); }
 	void SetString(unsigned n, const wxString &s) { if (n < items.size()) { items[n] = s; InvalidateBestSize(); Refresh(); } }
-	wxString GetString(unsigned n) const { return n < items.size() ? items[n] : wxString(); }
+	/*An item may be "Group\tText": it is shown as Text, in a submenu
+	  called Group*/
+	wxString GetString(unsigned n) const
+	{
+		if (n >= items.size())
+			return wxString();
+		return items[n].Contains("\t") ? items[n].AfterFirst('\t') : items[n];
+	}
 	int GetSelection() const { return sel; }
 	void SetSelection(int n) { sel = n; Refresh(); }
 	bool AcceptsFocus() const override { return true; }
@@ -173,6 +197,11 @@ long AboxRoStyle();
   asking for files gets them dropped on the window behind it instead*/
 void AboxRoCloseMessage(int code);
 int AboxRoMessage(wxWindow *parent, const wxString &title, const wxString &text,
-		  const wxArrayString &buttons, std::function<bool(const wxArrayString &)> on_drop = nullptr);
+		  const wxArrayString &buttons, std::function<bool(const wxArrayString &)> on_drop = nullptr,
+		  const char *sprite = "!help");
+/*A RISC OS error box ("error" sprite, one OK button)*/
+void AboxRoError(wxWindow *parent, const wxString &text);
+/*A question with Yes/No (or the given words): true for the first*/
+bool AboxRoAsk(wxWindow *parent, const wxString &text, const wxString &yes = "Yes", const wxString &no = "No");
 
 #endif

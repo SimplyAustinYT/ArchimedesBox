@@ -1592,10 +1592,13 @@ int abox_boot_line_ok(const char *line, char *paths, size_t paths_size)
 			if (!ci_prefix(arg, "adfs::0.$.") || strchr(arg, ' ') || strchr(arg, '<') ||
 			    arg[strlen(arg) - 1] != '.')
 				return 0;
-			if (strlen(paths) + n - 5 + 2 < paths_size)
 			{
-				strncat(paths, " ", paths_size - strlen(paths) - 1);
-				strncat(paths, var, n - 5);
+				size_t used = strlen(paths);
+				if (used + (n - 5) + 2 > paths_size)
+					return 0; /*too many path variables to check: refuse*/
+				paths[used] = ' ';
+				memcpy(paths + used + 1, var, n - 5);
+				paths[used + 1 + (n - 5)] = 0;
 			}
 			return 1;
 		}

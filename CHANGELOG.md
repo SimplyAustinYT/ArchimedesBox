@@ -4,6 +4,10 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 `changes.txt` and the git log.
 
 ## [Unreleased] - 0.2.0-dev
+- The real RISC OS 3.11 icon bar acorn beside every window title, and a large one in the library. RISC OS 3.11 desktop icons on the main buttons (folders, ROMs, !Configure) and in messages (the error and help icons, as RISC OS boxes have).
+- The Controls and Share windows, and the remaining pop-up messages, now use the RISC OS look. Key choices are grouped in submenus (Letters, Numbers, Function keys, Mouse, Joystick...).
+- In-game menu reorganised: Resume, Disc, Keyboard, then Controls and Picture submenus (with RISC OS submenu arrows and dotted separators), Fast loading, Reset and Quit. The button guide is inside Controls.
+- Faster in-game menu drawing: letters come from a font texture (one draw each) instead of one rectangle per dot.
 - Games that wait for a click on their icon bar icon (Oddball) can start straight away: the game database can give the start-up lines the icon would run. Only safe lines are accepted (setting the game's own variables, running things on the floppy); anything else is ignored.
 
 ### A proper Archimedes CRT look, and a tidier first start

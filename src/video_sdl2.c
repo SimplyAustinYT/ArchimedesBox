@@ -18,6 +18,8 @@
 #include "video_sdl2.h"
 #include "abox_shader.h"
 #include "abox_pad.h"
+#include "abox_ro_sprites.h"
+#include <string.h>
 
 static SDL_Texture *texture = NULL;
 static SDL_Renderer *renderer = NULL;
@@ -25,6 +27,8 @@ void *sdl_main_window = NULL;
 static SDL_Rect texture_rect;
 
 int selected_video_renderer;
+
+static void ov_release(void);
 
 typedef struct sdl_render_driver_t
 {
@@ -175,6 +179,7 @@ int video_renderer_init(void *main_window)
 int video_renderer_reinit(void *main_window)
 {
 	abox_shader_release();
+	ov_release();
 	if (texture)
 	{
 		SDL_DestroyTexture(texture);
@@ -191,6 +196,7 @@ int video_renderer_reinit(void *main_window)
 void video_renderer_close()
 {
 	abox_shader_release();
+	ov_release();
 	if (texture)
 	{
 		SDL_DestroyTexture(texture);
@@ -383,40 +389,80 @@ static int ov_text_w(const char *t)
 	return (int)strlen(t) * ov_char_w();
 }
 
+/*The font as one texture, white on clear: each letter is one tinted copy,
+  not a rectangle per dot. Built once per renderer and font.*/
+static SDL_Texture *font_tex;
+static int font_tex_state; /*the sysfont_state it was built from*/
+static SDL_Texture *acorn_tex;
+
+static void ov_release(void)
+{
+	if (font_tex)
+		SDL_DestroyTexture(font_tex);
+	if (acorn_tex)
+		SDL_DestroyTexture(acorn_tex);
+	font_tex = acorn_tex = NULL;
+}
+
+/*a letter's cell in the texture: 8 x 16 for the RISC OS font (rows drawn
+  twice, as on the desktop), ABOX_FONT_W x (ABOX_FONT_H + 2) for the
+  built-in one*/
+static int font_cell_w(void) { return sysfont_state == 1 ? 8 : ABOX_FONT_W; }
+static int font_cell_h(void) { return sysfont_state == 1 ? 16 : ABOX_FONT_H + 2; }
+
+static SDL_Texture *ov_font_texture(void)
+{
+	int cw = font_cell_w(), chh = font_cell_h(), w = cw * 95, x, y, ch;
+	uint32_t *px;
+	if (font_tex && font_tex_state == sysfont_state)
+		return font_tex;
+	if (font_tex)
+		SDL_DestroyTexture(font_tex);
+	font_tex = NULL;
+	px = calloc((size_t)w * chh, 4);
+	if (!px)
+		return NULL;
+	for (ch = 0; ch < 95; ch++)
+		for (y = 0; y < chh; y++)
+			for (x = 0; x < cw; x++)
+			{
+				int on;
+				if (sysfont_state == 1)
+					on = (sysfont[ch][y / 2] & (0x80 >> x)) != 0;
+				else
+					on = y >= 1 && y <= ABOX_FONT_H && (abox_font[ch][y - 1] & (1 << (ABOX_FONT_W - 1 - x)));
+				px[y * w + ch * cw + x] = on ? 0xffffffffu : 0;
+			}
+	font_tex = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STATIC, w, chh);
+	if (font_tex)
+	{
+		SDL_UpdateTexture(font_tex, NULL, px, w * 4);
+		SDL_SetTextureBlendMode(font_tex, SDL_BLENDMODE_BLEND);
+		SDL_SetTextureScaleMode(font_tex, SDL_ScaleModeNearest);
+		font_tex_state = sysfont_state;
+	}
+	free(px);
+	return font_tex;
+}
+
 static void ov_text(int x, int y, const char *t, int r, int g, int b)
 {
-	SDL_SetRenderDrawColor(renderer, r, g, b, 255);
+	SDL_Texture *ft = ov_font_texture();
+	int cw = font_cell_w(), chh = font_cell_h();
+	if (!ft)
+		return;
+	SDL_SetTextureColorMod(ft, (Uint8)r, (Uint8)g, (Uint8)b);
 	for (; *t; t++, x += ov_char_w())
 	{
-		int ch = (unsigned char)*t, row, col;
+		int ch = (unsigned char)*t;
+		SDL_Rect src, dst;
 		if (ch < 32 || ch > 126)
 			ch = '?';
-		if (sysfont_state == 1)
-		{
-			for (row = 0; row < 8; row++)
-			{
-				int bits = sysfont[ch - 32][row];
-				for (col = 0; col < 8; col++)
-					if (bits & (0x80 >> col))
-					{
-						SDL_Rect dot = { x + col * ov_px, y + row * 2 * ov_px, ov_px, 2 * ov_px };
-						SDL_RenderFillRect(renderer, &dot);
-					}
-			}
-		}
-		else
-		{
-			for (row = 0; row < ABOX_FONT_H; row++)
-			{
-				int bits = abox_font[ch - 32][row];
-				for (col = 0; col < ABOX_FONT_W; col++)
-					if (bits & (1 << (ABOX_FONT_W - 1 - col)))
-					{
-						SDL_Rect dot = { x + col * ov_px, y + ov_px + row * ov_px, ov_px, ov_px };
-						SDL_RenderFillRect(renderer, &dot);
-					}
-			}
-		}
+		if (ch == ' ')
+			continue;
+		src.x = (ch - 32) * cw; src.y = 0; src.w = cw; src.h = chh;
+		dst.x = x; dst.y = y; dst.w = cw * ov_px; dst.h = chh * ov_px;
+		SDL_RenderCopy(renderer, ft, &src, &dst);
 	}
 }
 
@@ -447,39 +493,63 @@ static void ov_bar(const char *label, int progress, int animate)
 		ov_fill(x0, ty, w * progress / 1000, pad, RO_GREEN, 255);
 }
 
-/*A small acorn, drawn for Archimedes' Box (B stem, C cup, c cup light,
-  G nut, g highlight)*/
-static const char *const acorn_px[] = {
-	".....B.....",
-	"....B......",
-	"..CCCCCCC..",
-	".CcCcCcCcC.",
-	".CCCCCCCCC.",
-	"..GGGGGGG..",
-	".GggGGGGGG.",
-	".GgGGGGGGG.",
-	".GgGGGGGGG.",
-	".GGGGGGGGG.",
-	"..GGGGGGG..",
-	"...GGGGG...",
-	"....GGG....",
-	".....G.....",
+/*The RISC OS 3.11 icon bar acorn (abox_ro_sprites.h) as a texture, 34 x 40
+  (its mode 12 rows drawn twice)*/
+static const unsigned char wimp_rgb[16][3] = {
+	{0xff,0xff,0xff},{0xdd,0xdd,0xdd},{0xbb,0xbb,0xbb},{0x99,0x99,0x99},
+	{0x77,0x77,0x77},{0x55,0x55,0x55},{0x33,0x33,0x33},{0x00,0x00,0x00},
+	{0x00,0x44,0x99},{0xee,0xee,0x00},{0x00,0xcc,0x00},{0xdd,0x00,0x00},
+	{0xee,0xee,0xbb},{0x55,0x88,0x00},{0xff,0xbb,0x00},{0x00,0xbb,0xff},
 };
 
-static void ov_acorn(int x, int y, int p)
+static SDL_Texture *ov_acorn_texture(int *w, int *h)
 {
-	int r, c;
-	for (r = 0; r < (int)(sizeof(acorn_px) / sizeof(acorn_px[0])); r++)
-		for (c = 0; acorn_px[r][c]; c++)
-			switch (acorn_px[r][c])
+	const struct abox_ro_sprite *sp = NULL;
+	size_t k;
+	for (k = 0; k < sizeof(abox_ro_sprites) / sizeof(abox_ro_sprites[0]); k++)
+		if (!strcmp(abox_ro_sprites[k].name, "switcher"))
+			sp = &abox_ro_sprites[k];
+	if (!sp)
+		return NULL;
+	*w = sp->w * sp->xmul;
+	*h = sp->h * sp->ymul;
+	if (!acorn_tex)
+	{
+		uint32_t *px = calloc((size_t)*w * *h, 4);
+		int x, y;
+		if (!px)
+			return NULL;
+		for (y = 0; y < *h; y++)
+			for (x = 0; x < *w; x++)
 			{
-				case 'B': ov_fill(x + c * p, y + r * p, p, p, 0x66, 0x44, 0x22, 255); break;
-				case 'C': ov_fill(x + c * p, y + r * p, p, p, 0x88, 0x55, 0x22, 255); break;
-				case 'c': ov_fill(x + c * p, y + r * p, p, p, 0xbb, 0x88, 0x44, 255); break;
-				case 'G': ov_fill(x + c * p, y + r * p, p, p, 0x00, 0x99, 0x00, 255); break;
-				case 'g': ov_fill(x + c * p, y + r * p, p, p, 0x66, 0xdd, 0x66, 255); break;
-				default: break;
+				char c = sp->rows[y / sp->ymul][x / sp->xmul];
+				int v = c >= 'a' ? c - 'a' + 10 : c - '0';
+				px[y * *w + x] = c == '.' ? 0 : 0xff000000u | ((uint32_t)wimp_rgb[v][0] << 16) |
+					((uint32_t)wimp_rgb[v][1] << 8) | wimp_rgb[v][2];
 			}
+		acorn_tex = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STATIC, *w, *h);
+		if (acorn_tex)
+		{
+			SDL_UpdateTexture(acorn_tex, NULL, px, *w * 4);
+			SDL_SetTextureBlendMode(acorn_tex, SDL_BLENDMODE_BLEND);
+			SDL_SetTextureScaleMode(acorn_tex, SDL_ScaleModeLinear);
+		}
+		free(px);
+	}
+	return acorn_tex;
+}
+
+/*Draws the acorn height pixels tall at (x, y); returns its width*/
+static int ov_acorn(int x, int y, int height)
+{
+	int w, h;
+	SDL_Texture *t = ov_acorn_texture(&w, &h);
+	SDL_Rect dst;
+	if (!t)
+		return 0;
+	dst.x = x; dst.y = y; dst.h = height; dst.w = (height * w + h / 2) / h;
+	SDL_RenderCopy(renderer, t, NULL, &dst);
+	return dst.w;
 }
 
 /*A RISC OS 3 window's title bar with the input focus: back and close
@@ -514,12 +584,15 @@ static void ov_title_bar(int x, int y, int w, int h, const char *title)
 	ov_fill(x + w - tool + tool / 4 + t, y + h / 4 + t, tool / 4, h / 4, RO_BLACK, 255);
 	/*title*/
 	ov_fill(x + 2 * tool, y, w - 3 * tool, h, RO_CREAM, 255);
-	tw = ov_text_w(title) + 14 * p;
-	ax = x + 2 * tool + (w - 3 * tool - tw) / 2;
-	if (ax < x + 2 * tool + p)
-		ax = x + 2 * tool + p;
-	ov_acorn(ax, y + (h - 14 * p) / 2, p);
-	ov_text(ax + 14 * p, y + (h - ov_char_h()) / 2, title, RO_BLACK);
+	{
+		int ah = h - 4 * p, aw = (ah * 34 + 20) / 40;
+		tw = ov_text_w(title) + aw + 2 * p;
+		ax = x + 2 * tool + (w - 3 * tool - tw) / 2;
+		if (ax < x + 2 * tool + p)
+			ax = x + 2 * tool + p;
+		aw = ov_acorn(ax, y + (h - ah) / 2, ah);
+		ov_text(ax + aw + 2 * p, y + (h - ov_char_h()) / 2, title, RO_BLACK);
+	}
 	/*black lines between the parts and under the bar*/
 	ov_fill(x + tool - t / 2, y, t, h, RO_BLACK, 255);
 	ov_fill(x + 2 * tool - t / 2, y, t, h, RO_BLACK, 255);
@@ -539,8 +612,8 @@ static void ov_menu(void)
 	for (i = 0; i < n; i++)
 	{
 		abox_menu_label(i, label, sizeof(label));
-		if (ov_text_w(label) > bw)
-			bw = ov_text_w(label);
+		if (ov_text_w(label) + (abox_menu_submenu(i) ? 3 * ch : 0) > bw)
+			bw = ov_text_w(label) + (abox_menu_submenu(i) ? 3 * ch : 0);
 	}
 	if (ov_text_w(title) + 3 * (ch + 6 * ov_px) + 16 * ov_px > bw)
 		bw = ov_text_w(title) + 3 * (ch + 6 * ov_px) + 16 * ov_px;
@@ -560,6 +633,23 @@ static void ov_menu(void)
 		if (i == abox_overlay.menu_sel)
 			ov_fill(bx + 2 * ov_px, y, bw - 4 * ov_px, line_h, RO_GREEN, 255);
 		ov_text(bx + pad, y + 2 * ov_px, label, abox_menu_dim(i) ? RO_GREY5 : RO_BLACK);
+		if (abox_menu_submenu(i))
+		{
+			/*the RISC OS submenu arrow: a small right-pointing triangle*/
+			int k, ah = ch / 2, ax = bx + bw - pad - ah, ay = y + (line_h - ah) / 2;
+			for (k = 0; k < ah; k++)
+			{
+				int len = k < ah / 2 ? k + 1 : ah - k;
+				ov_fill(ax, ay + k, len, 1, RO_BLACK, 255);
+			}
+		}
+		if (abox_menu_separator(i))
+		{
+			/*dotted line between groups*/
+			int k, sy = y + line_h - ov_px / 2;
+			for (k = bx + pad / 2; k < bx + bw - pad / 2; k += 4 * ov_px)
+				ov_fill(k, sy, 2 * ov_px, ov_px, RO_GREY4, 255);
+		}
 	}
 	ov_text(bx + pad, by + bh - ch - pad, help, RO_GREY5);
 }

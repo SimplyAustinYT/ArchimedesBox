@@ -239,7 +239,7 @@ void abox_pad_init(void)
 	ready = 1;
 }
 
-enum { PAGE_MAIN, PAGE_SETTINGS, PAGE_GUIDE, PAGE_DISCS };
+enum { PAGE_MAIN, PAGE_SETTINGS, PAGE_GUIDE, PAGE_DISCS, PAGE_PICTURE };
 static void open_page(int page);
 
 /*For screenshots and testing without a pad: ABOX_SHOW=menu or keyboard
@@ -440,7 +440,7 @@ static const char *const pad_short[ABOX_PAD_COUNT] = { "A", "B", "X", "Y", "Back
   technical options, kept out of the way), and the button guide.*/
 enum { MI_RESUME, MI_LAYOUT, MI_GUIDE, MI_DISC, MI_SCREEN, MI_FULLSCREEN, MI_MONITOR, MI_SMOOTH, MI_SHADER, MI_FASTLOAD,
        MI_PADSETTINGS, MI_KEYBOARD, MI_RESET, MI_QUIT,
-       MI_BACK, MI_CONTROLLER, MI_MOUSE, MI_STICK, MI_STYLE, MI_NOTE,
+       MI_BACK, MI_CONTROLLER, MI_MOUSE, MI_STICK, MI_STYLE, MI_NOTE, MI_PICTURE,
        MI_LINE, /*guide lines: MI_LINE + n*/
        MI_DISCITEM = MI_LINE + 64 /*disc list: MI_DISCITEM + n*/ };
 
@@ -570,14 +570,24 @@ static int page_items(int *ids)
 	int n = 0, i;
 	switch (abox_overlay.menu_page)
 	{
-		case PAGE_SETTINGS:
+		case PAGE_SETTINGS: /*Controls: which layout, the buttons, the sticks*/
 		ids[n++] = MI_BACK;
+		ids[n++] = MI_LAYOUT;
+		ids[n++] = MI_GUIDE;
 		ids[n++] = MI_CONTROLLER;
 		ids[n++] = MI_STICK;
 		ids[n++] = MI_STYLE;
 		ids[n++] = MI_MOUSE;
 		if (abox_layout_choice.current != ABOX_LAYOUT_OWN)
 			ids[n++] = MI_NOTE;
+		break;
+		case PAGE_PICTURE: /*how the game looks*/
+		ids[n++] = MI_BACK;
+		ids[n++] = MI_FULLSCREEN;
+		ids[n++] = MI_SCREEN;
+		ids[n++] = MI_SHADER;
+		ids[n++] = MI_SMOOTH;
+		ids[n++] = MI_MONITOR;
 		break;
 		case PAGE_GUIDE:
 		ids[n++] = MI_BACK;
@@ -590,19 +600,14 @@ static int page_items(int *ids)
 			ids[n++] = MI_DISCITEM + i;
 		break;
 		default:
+		/*playing the game, then settings (submenus), then stopping*/
 		ids[n++] = MI_RESUME;
-		ids[n++] = MI_LAYOUT;
-		ids[n++] = MI_GUIDE;
 		if (abox_discs.count > 1) /*game discs and the save disc*/
 			ids[n++] = MI_DISC;
-		ids[n++] = MI_SCREEN;
-		ids[n++] = MI_FULLSCREEN;
-		ids[n++] = MI_MONITOR;
-		ids[n++] = MI_SMOOTH;
-		ids[n++] = MI_SHADER;
-		ids[n++] = MI_FASTLOAD;
-		ids[n++] = MI_PADSETTINGS;
 		ids[n++] = MI_KEYBOARD;
+		ids[n++] = MI_PADSETTINGS;
+		ids[n++] = MI_PICTURE;
+		ids[n++] = MI_FASTLOAD;
 		ids[n++] = MI_RESET;
 		ids[n++] = MI_QUIT;
 		break;
@@ -637,11 +642,34 @@ int abox_menu_dim(int i)
 	return item_at(i) == MI_NOTE;
 }
 
+int abox_menu_submenu(int i)
+{
+	int id = item_at(i);
+	return id == MI_PADSETTINGS || id == MI_PICTURE || id == MI_GUIDE;
+}
+
+/*a dotted line under this item, between groups (RISC OS menus have these)*/
+int abox_menu_separator(int i)
+{
+	int id = item_at(i), next = item_at(i + 1);
+	if (next < 0)
+		return 0;
+	if (id == MI_BACK)
+		return 1;
+	if (abox_overlay.menu_page == PAGE_MAIN)
+		return id == MI_KEYBOARD || id == MI_FASTLOAD;
+	if (abox_overlay.menu_page == PAGE_SETTINGS)
+		return id == MI_GUIDE || id == MI_MOUSE;
+	return 0;
+}
+
 const char *abox_menu_title(void)
 {
 	static char title[96];
 	if (abox_overlay.menu_page == PAGE_SETTINGS)
-		return "Controller settings";
+		return "Controls";
+	if (abox_overlay.menu_page == PAGE_PICTURE)
+		return "Picture";
 	if (abox_overlay.menu_page == PAGE_DISCS)
 		return "Change disc";
 	if (abox_overlay.menu_page == PAGE_GUIDE)
@@ -667,7 +695,8 @@ const char *abox_menu_help(void)
 {
 	switch (abox_overlay.menu_page)
 	{
-		case PAGE_SETTINGS: return "Left/Right change  B back";
+		case PAGE_SETTINGS:
+		case PAGE_PICTURE:  return "Left/Right change  A select  B back";
 		case PAGE_DISCS:    return "A put in the drive  B back";
 		case PAGE_GUIDE:    return "A pick a key  Left/Right other choices  B back";
 		default:            return "Left/Right change  A select  B close";
@@ -689,10 +718,11 @@ void abox_menu_label(int i, char *out, size_t size)
 	{
 		case MI_RESUME:     snprintf(out, size, "Resume"); break;
 		case MI_LAYOUT:
-		snprintf(out, size, layouts_available() > 1 ? "Controls: < %s >" : "Controls: %s",
+		snprintf(out, size, layouts_available() > 1 ? "Layout: < %s >" : "Layout: %s",
 			 layout_names[abox_layout_choice.current % ABOX_LAYOUT_COUNT]);
 		break;
 		case MI_GUIDE:      snprintf(out, size, "Buttons: see and change"); break;
+		case MI_PICTURE:    snprintf(out, size, "Picture"); break;
 		case MI_DISC:
 		{
 			char name[48];
@@ -726,7 +756,7 @@ void abox_menu_label(int i, char *out, size_t size)
 		}
 		case MI_FASTLOAD:   snprintf(out, size, "Fast loading: < %s >", abox_game_fast_mode == ABOX_FAST_OFF ? "Off"
 					 : abox_game_fast_mode == ABOX_FAST_STARTUP ? "Start-up only" : "Always"); break;
-		case MI_PADSETTINGS: snprintf(out, size, "Controller settings..."); break;
+		case MI_PADSETTINGS: snprintf(out, size, "Controls"); break;
 		case MI_KEYBOARD:   snprintf(out, size, "On-screen keyboard"); break;
 		case MI_RESET:      snprintf(out, size, "Reset the machine"); break;
 		case MI_QUIT:       snprintf(out, size, "Quit game"); break;
@@ -794,8 +824,10 @@ static void menu_change(int i, int dir)
 		if (!dir)
 		{
 			int back_to = abox_overlay.menu_page == PAGE_SETTINGS ? MI_PADSETTINGS
+				    : abox_overlay.menu_page == PAGE_PICTURE ? MI_PICTURE
 				    : abox_overlay.menu_page == PAGE_DISCS ? MI_DISC : MI_GUIDE, k, ids[64], cnt;
-			open_page(PAGE_MAIN);
+			/*the button guide is inside Controls*/
+			open_page(abox_overlay.menu_page == PAGE_GUIDE ? PAGE_SETTINGS : PAGE_MAIN);
 			cnt = page_items(ids);
 			for (k = 0; k < cnt; k++)
 				if (ids[k] == back_to)
@@ -809,6 +841,10 @@ static void menu_change(int i, int dir)
 		case MI_PADSETTINGS:
 		if (!dir)
 			open_page(PAGE_SETTINGS);
+		break;
+		case MI_PICTURE:
+		if (!dir)
+			open_page(PAGE_PICTURE);
 		break;
 		case MI_LAYOUT:
 		{

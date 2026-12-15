@@ -207,8 +207,8 @@ GameLibraryDialog::GameLibraryDialog(wxWindow *parent)
 	right->Add(labelled(this, "Machine:", profile_choice), 0, wxEXPAND | wxBOTTOM, gap);
 	{
 		wxBoxSizer *play_row = new wxBoxSizer(wxHORIZONTAL);
-		play_row->Add(new AboxRoButton(this, wxID_OK, "Play", true), 1, wxRIGHT, gap);
-		play_row->Add(new AboxRoButton(this, ID_CONTROLS, "Controls..."), 1);
+		play_row->Add((new AboxRoButton(this, wxID_OK, "Play", true))->SetSprite("small_app"), 1, wxRIGHT, gap);
+		play_row->Add((new AboxRoButton(this, ID_CONTROLS, "Controls..."))->SetSprite("palette"), 1);
 		right->Add(play_row, 0, wxEXPAND | wxBOTTOM, 3 * gap);
 	}
 
@@ -266,6 +266,10 @@ GameLibraryDialog::GameLibraryDialog(wxWindow *parent)
 				   "Each game can have its own choice in the in-game menu (Guide button).");
 	fastload_check->SetValue(abox_settings.fast_load != 0);
 	right->Add(fastload_check, 0, wxBOTTOM, gap);
+	/*the icon bar acorn, in the space under the settings*/
+	right->AddStretchSpacer(1);
+	right->Add(new AboxRoLogo(this, "switcher", 80), 0, wxALIGN_CENTER_HORIZONTAL | wxTOP | wxBOTTOM, gap);
+	right->AddStretchSpacer(1);
 	right->AddStretchSpacer();
 	columns->Add(right, 2, wxEXPAND);
 	content->Add(columns, 1, wxEXPAND | wxBOTTOM, gap);
@@ -274,13 +278,13 @@ GameLibraryDialog::GameLibraryDialog(wxWindow *parent)
 	content->Add(status, 0, wxEXPAND | wxBOTTOM, gap);
 
 	wxBoxSizer *buttons = new wxBoxSizer(wxHORIZONTAL);
-	buttons->Add(new AboxRoButton(this, ID_ADD_FOLDER, "Add folder..."), 0, wxRIGHT, gap);
+	buttons->Add((new AboxRoButton(this, ID_ADD_FOLDER, "Add folder..."))->SetSprite("small_dir"), 0, wxRIGHT, gap);
 	buttons->Add(new AboxRoButton(this, ID_REMOVE_FOLDER, "Remove folder..."), 0, wxRIGHT, gap);
 	buttons->Add(new AboxRoButton(this, wxID_REFRESH, "Refresh"), 0, wxRIGHT, gap);
-	buttons->Add(new AboxRoButton(this, ID_ADD_ROM, "Add ROM..."), 0, wxRIGHT, gap);
-	buttons->Add(new AboxRoButton(this, ID_ROM_FOLDER, "ROM folder"), 0, wxRIGHT, gap);
+	buttons->Add((new AboxRoButton(this, ID_ADD_ROM, "Add ROM..."))->SetSprite("romapps"), 0, wxRIGHT, gap);
+	buttons->Add((new AboxRoButton(this, ID_ROM_FOLDER, "ROM folder"))->SetSprite("small_dir"), 0, wxRIGHT, gap);
 	buttons->AddStretchSpacer();
-	buttons->Add(new AboxRoButton(this, ID_ADVANCED, "Advanced..."), 0, wxRIGHT, gap);
+	buttons->Add((new AboxRoButton(this, ID_ADVANCED, "Advanced..."))->SetSprite("!configure"), 0, wxRIGHT, gap);
 	buttons->Add(new AboxRoButton(this, wxID_EXIT, "Quit"), 0);
 	content->Add(buttons, 0, wxEXPAND);
 

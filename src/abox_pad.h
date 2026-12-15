@@ -56,6 +56,10 @@ int abox_menu_count(void);
 void abox_menu_label(int item, char *out, size_t size);
 int abox_menu_selectable(int item); /*0 for information lines*/
 int abox_menu_dim(int item);        /*notes, drawn in grey*/
+/*1 if the item opens a submenu (drawn with an arrow)*/
+int abox_menu_submenu(int index);
+/*1 if a dotted line separates this item from the next*/
+int abox_menu_separator(int index);
 const char *abox_menu_title(void);
 const char *abox_menu_help(void);
 const char *abox_osk_help(int wide);
