@@ -1118,11 +1118,63 @@ static int disc_pattern(const char *name, char *out, size_t size, int *number)
 	return 0;
 }
 
+static int is_disc_file(const char *name)
+{
+	return abox_is_game_file(name) || has_ext(name, "zip");
+}
+
+static int is_dir_path(const char *path)
+{
+	struct stat st;
+	return stat(path, &st) == 0 && S_ISDIR(st.st_mode);
+}
+
+/*The disc file inside a folder that holds one disc: a file named for the
+  disc if there is one, else the first disc file. Returns 0 if found.*/
+static int disc_in_folder(const char *folder, const char *pattern, char *out, size_t size)
+{
+	DIR *d = opendir(folder);
+	struct dirent *e;
+	char first[ABOX_PATH_MAX] = "", other[ABOX_PATH_MAX];
+	int num, found = 0;
+
+	if (!d)
+		return -1;
+	while ((e = readdir(d)) != NULL)
+	{
+		if (!is_disc_file(e->d_name))
+			continue;
+		if (!disc_pattern(e->d_name, other, sizeof(other), &num) && !strcmp(other, pattern))
+		{
+			found = snprintf(out, size, "%s%c%s", folder, ABOX_SEP, e->d_name) < (int)size;
+			break;
+		}
+		if (!first[0] || strcmp(e->d_name, first) < 0)
+			snprintf(first, sizeof(first), "%s", e->d_name);
+	}
+	closedir(d);
+	if (!found && first[0])
+		found = snprintf(out, size, "%s%c%s", folder, ABOX_SEP, first) < (int)size;
+	return found ? 0 : -1;
+}
+
+static void add_disc(char paths[][ABOX_PATH_MAX], int *numbers, int *n, int max, const char *path, int num)
+{
+	int i;
+	if (*n >= max)
+		return;
+	for (i = 0; i < *n; i++)
+		if (numbers[i] == num)
+			return; /*two files for the same disc: keep the first*/
+	snprintf(paths[*n], ABOX_PATH_MAX, "%s", path);
+	numbers[(*n)++] = num;
+}
+
 int abox_disc_set(const char *game_path, char paths[][ABOX_PATH_MAX], int max, int *current)
 {
-	char dir[ABOX_PATH_MAX], pattern[ABOX_PATH_MAX], other[ABOX_PATH_MAX];
-	const char *base = last_sep(game_path);
-	int numbers[ABOX_MAX_DISCS], n = 0, mine, i, j;
+	char dir[ABOX_PATH_MAX], parent[ABOX_PATH_MAX], pattern[ABOX_PATH_MAX], other[ABOX_PATH_MAX], path[ABOX_PATH_MAX];
+	const char *base = last_sep(game_path), *folder;
+	int numbers[ABOX_MAX_DISCS], n = 0, mine = 0, i, j;
 	DIR *d;
 	struct dirent *e;
 
@@ -1131,28 +1183,59 @@ int abox_disc_set(const char *game_path, char paths[][ABOX_PATH_MAX], int max, i
 	if (max < 1)
 		return 0;
 	snprintf(paths[0], ABOX_PATH_MAX, "%s", game_path);
-	if (disc_pattern(base, pattern, sizeof(pattern), &mine) || max > ABOX_MAX_DISCS)
-		return 1;
+	if (max > ABOX_MAX_DISCS)
+		max = ABOX_MAX_DISCS;
 	snprintf(dir, sizeof(dir), "%.*s", (int)(base - game_path), game_path);
-	d = opendir(dir[0] ? dir : ".");
-	if (!d)
-		return 1;
-	while ((e = readdir(d)) != NULL && n < max)
+
+	/*1. Discs side by side: "Game (Disk 1).adf", "Game (Disk 2).adf"*/
+	if (!disc_pattern(base, pattern, sizeof(pattern), &mine) && (d = opendir(dir[0] ? dir : ".")) != NULL)
 	{
 		int num;
-		if ((!abox_is_game_file(e->d_name) && !has_ext(e->d_name, "zip")) ||
-		    disc_pattern(e->d_name, other, sizeof(other), &num) ||
-		    strcmp(other, pattern))
-			continue;
-		for (i = 0; i < n && numbers[i] != num; i++)
-			;
-		if (i < n)
-			continue; /*two files for the same disc: keep the first*/
-		if (snprintf(paths[n], ABOX_PATH_MAX, "%s%s", dir, e->d_name) >= ABOX_PATH_MAX)
-			continue;
-		numbers[n++] = num;
+		while ((e = readdir(d)) != NULL)
+			if (is_disc_file(e->d_name) && !disc_pattern(e->d_name, other, sizeof(other), &num) &&
+			    !strcmp(other, pattern) &&
+			    snprintf(path, sizeof(path), "%s%s", dir, e->d_name) < (int)sizeof(path))
+				add_disc(paths, numbers, &n, max, path, num);
+		closedir(d);
 	}
-	closedir(d);
+
+	/*2. Each disc in its own folder: "Game (Disk 1)\..." and "Game (Disk 2)\..."
+	  (how TOSEC and No-Intro sets are often unpacked)*/
+	if (n < 2 && dir[0])
+	{
+		size_t len = strlen(dir);
+		int dmine;
+		snprintf(parent, sizeof(parent), "%s", dir);
+		while (len && (parent[len - 1] == '/' || parent[len - 1] == '\\'))
+			parent[--len] = 0;
+		folder = last_sep(parent);
+		folder = folder ? folder + 1 : parent;
+		if (!disc_pattern(folder, pattern, sizeof(pattern), &dmine))
+		{
+			char up[ABOX_PATH_MAX];
+			int num;
+			snprintf(up, sizeof(up), "%.*s", (int)(folder - parent), parent);
+			n = 0;
+			mine = dmine;
+			if ((d = opendir(up[0] ? up : ".")) != NULL)
+			{
+				while ((e = readdir(d)) != NULL)
+				{
+					char sub[ABOX_PATH_MAX];
+					if (e->d_name[0] == '.' || disc_pattern(e->d_name, other, sizeof(other), &num) ||
+					    strcmp(other, pattern) ||
+					    snprintf(sub, sizeof(sub), "%s%s", up, e->d_name) >= (int)sizeof(sub) || !is_dir_path(sub))
+						continue;
+					if (num == dmine)
+						add_disc(paths, numbers, &n, max, game_path, num);
+					else if (!disc_in_folder(sub, pattern, path, sizeof(path)))
+						add_disc(paths, numbers, &n, max, path, num);
+				}
+				closedir(d);
+			}
+		}
+	}
+
 	/*in disc order*/
 	for (i = 1; i < n; i++)
 		for (j = i; j > 0 && numbers[j - 1] > numbers[j]; j--)
@@ -1168,9 +1251,10 @@ int abox_disc_set(const char *game_path, char paths[][ABOX_PATH_MAX], int max, i
 	for (i = 0; i < n; i++)
 		if (numbers[i] == mine)
 			*current = i;
-	if (!n)
+	if (n < 2)
 	{
 		snprintf(paths[0], ABOX_PATH_MAX, "%s", game_path);
+		*current = 0;
 		return 1;
 	}
 	return n;

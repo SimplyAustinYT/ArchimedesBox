@@ -29,8 +29,9 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
   button with the game's own name for it, and the technical options moved
   to "Controller settings...".
 - Multi-disc games: the other discs are found by name (Disk 1 of 2, Disc 2,
-  Side B; zipped or not) and can be swapped from the menu or picked from a
-  list.
+  Side B; zipped or not), side by side or each in its own folder (as TOSEC
+  and No-Intro sets are often unpacked), and can be swapped from the menu
+  or picked from a list.
 - Database layouts are complete: buttons an entry doesn't list do nothing,
   so games never get stray keys (Star Fighter 3000's X sent Ctrl).
 

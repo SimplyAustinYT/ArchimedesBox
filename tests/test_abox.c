@@ -927,6 +927,23 @@ static void test_disc_sets(void)
 	CHECK(cur == 0 && strstr(set[1], "Side B"));
 	CHECK(abox_disc_set("test_tmp/discs/Zarch.adf", set, ABOX_MAX_DISCS, &cur) == 1 && cur == 0);
 	CHECK(!strcmp(set[0], "test_tmp/discs/Zarch.adf"));
+
+	/*Each disc in its own folder (TOSEC / No-Intro sets unpacked)*/
+	CHECK(abox_mkdir_p("test_tmp/sets/E-Type (1989)(Fourth Dimension, The)(GB)(Disk 1 of 2)") == 0);
+	CHECK(abox_mkdir_p("test_tmp/sets/E-Type (1989)(Fourth Dimension, The)(GB)(Disk 2 of 2)") == 0);
+	CHECK(abox_mkdir_p("test_tmp/sets/E-Type (United Kingdom) (Disk 1)") == 0);
+	CHECK(abox_mkdir_p("test_tmp/sets/E-Type (United Kingdom) (Disk 2)") == 0);
+	CHECK(abox_mkdir_p("test_tmp/sets/E-Type - Track Designer (1989)(Fourth Dimension)") == 0);
+	touch("test_tmp/sets/E-Type (1989)(Fourth Dimension, The)(GB)(Disk 1 of 2)/E-Type (1989)(Fourth Dimension, The)(GB)(Disk 1 of 2).adf");
+	touch("test_tmp/sets/E-Type (1989)(Fourth Dimension, The)(GB)(Disk 2 of 2)/E-Type (1989)(Fourth Dimension, The)(GB)(Disk 2 of 2).adf");
+	touch("test_tmp/sets/E-Type (United Kingdom) (Disk 1)/disk.adf");
+	touch("test_tmp/sets/E-Type (United Kingdom) (Disk 2)/readme.txt");
+	touch("test_tmp/sets/E-Type (United Kingdom) (Disk 2)/disk.zip");
+	CHECK(abox_disc_set("test_tmp/sets/E-Type (1989)(Fourth Dimension, The)(GB)(Disk 1 of 2)/E-Type (1989)(Fourth Dimension, The)(GB)(Disk 1 of 2).adf",
+			    set, ABOX_MAX_DISCS, &cur) == 2);
+	CHECK(cur == 0 && strstr(set[1], "(Disk 2 of 2)/E-Type") && strstr(set[1], ".adf"));
+	CHECK(abox_disc_set("test_tmp/sets/E-Type (United Kingdom) (Disk 2)/disk.zip", set, ABOX_MAX_DISCS, &cur) == 2);
+	CHECK(cur == 1 && strstr(set[0], "(Disk 1)/disk.adf") && strstr(set[1], "(Disk 2)/disk.zip"));
 }
 
 static void test_layout_keys(void)

@@ -150,7 +150,8 @@ were played with the keyboard, so by default the pad presses keys:
 - **Disc in drive:** for games on more than one disc. Left/Right swaps
   straight away, A shows the list of discs to pick from. Discs of a game are
   found by name (same name, another disc number: "Disk 1 of 2", "Disc 2",
-  "Side B"), zipped or not, in the same folder.
+  "Side B"), zipped or not, in the same folder or each in its own folder
+  next to the others.
 - Screen, fullscreen, monitor, smoothing, fast loading.
 - **Controller settings...:** the technical options (what the controller
   acts as, mouse speed, which stick moves the mouse). Changing them makes
