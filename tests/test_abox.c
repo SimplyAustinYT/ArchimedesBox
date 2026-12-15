@@ -702,6 +702,16 @@ static void test_gamedb(void)
 		CHECK(!strcmp(abox_gamedb_boot_run(e), "!Chess3D"));
 	}
 
+	/*Settings-only entries keep the standard layout; joystick entries pick their machine*/
+	e = abox_gamedb_find("exodus");
+	CHECK(e >= 0 && !strcmp(abox_gamedb_machine(e), "a5000"));
+	CHECK(abox_gamedb_controls(e, &c) == 0);
+	CHECK(c.mode == ABOX_CTRL_KEYS && !strcmp(c.action[ABOX_PAD_A], "Space") && !strcmp(c.action[ABOX_PAD_UP], "Up"));
+	e = abox_gamedb_find("gods");
+	CHECK(e >= 0 && !strcmp(abox_gamedb_machine(e), "a3010"));
+	CHECK(abox_gamedb_controls(e, &c) == 0 && c.mode == ABOX_CTRL_A3010 && !strcmp(c.action[ABOX_PAD_A], "Joy Fire 1"));
+	CHECK(c.action[ABOX_PAD_X][0] == 0); /*a complete layout: no stray keys*/
+
 	/*Unknown: nothing guessed*/
 	memset(img, 0x11, sizeof(img));
 	abox_disc_fingerprint_data(img, sizeof(img), "Some Other Game (1991)(Nobody).adf", &info);

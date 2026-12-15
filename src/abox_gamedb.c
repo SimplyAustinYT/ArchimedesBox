@@ -523,6 +523,13 @@ int abox_gamedb_controls(int index, abox_controls_t *c)
 		if (!strcmp(mode, abox_controls_mode_name(m)))
 			break;
 	abox_controls_defaults(c, m < ABOX_CTRL_MODE_COUNT ? m : ABOX_CTRL_KEYS);
+	/*An entry that only carries settings (machine, joystick interface) has
+	  no buttons: it keeps the standard layout for its mode*/
+	for (b = 0; b < ABOX_PAD_COUNT; b++)
+		if (cJSON_GetObjectItemCaseSensitive(pad, pad_names[b]))
+			break;
+	if (b == ABOX_PAD_COUNT)
+		return 0;
 	/*A database layout is complete: buttons it doesn't list do nothing, so
 	  the game never gets keys it wasn't designed for*/
 	for (b = 0; b < ABOX_PAD_COUNT; b++)
