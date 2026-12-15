@@ -142,7 +142,10 @@ were played with the keyboard, so by default the pad presses keys:
 **In-game menu** (Guide button), like a RISC OS window:
 
 - **Controls:** which layout the pad uses: *Made for this game* (from the
-  game database), *Standard*, or *Your own*. Archimedes' Box picks the best
+  game database), *Standard*, *Point and click* (left stick moves the
+  pointer, A/B are the left/right buttons, Y both: Cannon Fodder style),
+  *Mouse steering* (left stick steers and springs back: E-Type style), or
+  *Your own*. Archimedes' Box picks the best
   one automatically; you only need this to change your mind.
 - **Buttons: see and change:** every button and what it does in this game
   (with the game's own name for it when the database knows it, such as
@@ -155,7 +158,13 @@ were played with the keyboard, so by default the pad presses keys:
   found by name (same name, another disc number: "Disk 1 of 2", "Disc 2",
   "Side B"), zipped or not, in the same folder or each in its own folder
   next to the others.
-- Screen, fullscreen, monitor, smoothing, fast loading.
+- **Disc in drive** also lists a blank **Save disc** for every game: put it
+  in when a game asks for a save disk (let the game format it if it asks).
+  It's kept in the game's `user\saves` folder.
+- **Fast loading** for this game: *Always*, *Start-up only* (skips RISC OS
+  starting, then runs at real speed so loading music and animations play
+  normally) or *Off*. Remembered per game.
+- Screen, fullscreen, monitor, smoothing.
 - **Controller settings...:** the technical options: what the controller
   acts as, which stick moves the mouse, how it moves it (**Pointer**, or
   **Steering** for games flown or driven with the mouse: the stick's

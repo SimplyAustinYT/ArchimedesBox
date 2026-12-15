@@ -17,7 +17,70 @@
 abox_settings_t abox_settings;
 abox_controls_t abox_controls;
 char abox_current_game_id[ABOX_GAME_ID_MAX];
+static int split_line(char *line, char **name, char **value);
 abox_layout_choice_t abox_layout_choice;
+int abox_game_fast_mode = ABOX_FAST_ALWAYS;
+
+const char *abox_fast_mode_name(int mode)
+{
+	return mode == ABOX_FAST_OFF ? "off" : mode == ABOX_FAST_STARTUP ? "startup" : "always";
+}
+
+int abox_fast_mode_from_name(const char *name)
+{
+	if (!name)
+		return ABOX_FAST_DEFAULT;
+	if (!strcmp(name, "off"))
+		return ABOX_FAST_OFF;
+	if (!strcmp(name, "startup"))
+		return ABOX_FAST_STARTUP;
+	if (!strcmp(name, "always"))
+		return ABOX_FAST_ALWAYS;
+	return ABOX_FAST_DEFAULT;
+}
+
+static void game_cfg_path(char *path, size_t size, const char *key)
+{
+	char rel[ABOX_GAME_ID_MAX + 32];
+	snprintf(rel, sizeof(rel), "games/%s.cfg", key);
+	abox_user_path(path, size, rel);
+}
+
+int abox_game_fast_load_get(const char *key)
+{
+	char path[ABOX_PATH_MAX], line[256], *name, *value;
+	int mode = ABOX_FAST_DEFAULT;
+	FILE *f;
+	if (!key || !*key)
+		return ABOX_FAST_DEFAULT;
+	game_cfg_path(path, sizeof(path), key);
+	f = fopen(path, "rt");
+	if (!f)
+		return ABOX_FAST_DEFAULT;
+	while (fgets(line, sizeof(line), f))
+		if (split_line(line, &name, &value) && !strcmp(name, "fast_load"))
+			mode = abox_fast_mode_from_name(value);
+	fclose(f);
+	return mode;
+}
+
+int abox_game_fast_load_set(const char *key, int mode)
+{
+	char path[ABOX_PATH_MAX];
+	FILE *f;
+	if (!key || !*key)
+		return -1;
+	abox_user_path(path, sizeof(path), "games");
+	abox_mkdir_p(path);
+	game_cfg_path(path, sizeof(path), key);
+	f = fopen(path, "wt");
+	if (!f)
+		return -1;
+	fprintf(f, "# %s settings for this game\n", ABOX_NAME);
+	fprintf(f, "# fast_load: always, startup (start-up only) or off\n");
+	fprintf(f, "fast_load = %s\n", abox_fast_mode_name(mode));
+	return fclose(f) ? -1 : 0;
+}
 abox_disc_set_t abox_discs;
 void (*abox_insert_disc_hook)(const char *path);
 
@@ -255,6 +318,47 @@ void abox_controls_defaults(abox_controls_t *c, int mode)
 	set_action(c, ABOX_PAD_RT, "Mouse Select");
 	set_action(c, ABOX_PAD_LT, "Mouse Adjust");
 	set_action(c, ABOX_PAD_R3, "Mouse Menu");
+}
+
+void abox_controls_preset(abox_controls_t *c, int layout)
+{
+	int b;
+	abox_controls_defaults(c, ABOX_CTRL_KEYS);
+	if (layout != ABOX_LAYOUT_POINTCLICK && layout != ABOX_LAYOUT_STEERING)
+		return;
+	for (b = 0; b < ABOX_PAD_COUNT; b++)
+		c->action[b][0] = 0;
+	c->mouse_stick = ABOX_MOUSE_STICK_LEFT;
+	set_action(c, ABOX_PAD_UP, "Up");
+	set_action(c, ABOX_PAD_DOWN, "Down");
+	set_action(c, ABOX_PAD_LEFT, "Left");
+	set_action(c, ABOX_PAD_RIGHT, "Right");
+	if (layout == ABOX_LAYOUT_POINTCLICK)
+	{
+		/*left stick points, A and B are the left and right buttons*/
+		c->mouse_style = ABOX_MOUSE_STYLE_POINTER;
+		set_action(c, ABOX_PAD_A, "Mouse Select");
+		set_action(c, ABOX_PAD_B, "Mouse Adjust");
+		set_action(c, ABOX_PAD_X, "Mouse Menu");
+		set_action(c, ABOX_PAD_Y, "Mouse Select+Adjust");
+		set_action(c, ABOX_PAD_RT, "Mouse Select");
+		set_action(c, ABOX_PAD_LT, "Mouse Adjust");
+		set_action(c, ABOX_PAD_RB, "Mouse Select+Adjust");
+		set_action(c, ABOX_PAD_LB, "Space");
+		set_action(c, ABOX_PAD_START, "Escape");
+	}
+	else
+	{
+		/*left stick steers (springs back); triggers and A/B are the buttons*/
+		c->mouse_style = ABOX_MOUSE_STYLE_STEER;
+		set_action(c, ABOX_PAD_RT, "Mouse Select");
+		set_action(c, ABOX_PAD_LT, "Mouse Adjust");
+		set_action(c, ABOX_PAD_A, "Mouse Select");
+		set_action(c, ABOX_PAD_B, "Mouse Adjust");
+		set_action(c, ABOX_PAD_X, "Mouse Menu");
+		set_action(c, ABOX_PAD_RB, "Mouse Menu");
+		set_action(c, ABOX_PAD_START, "Return");
+	}
 }
 
 static void controls_path(char *path, size_t size, const char *game_id)

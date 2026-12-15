@@ -360,6 +360,8 @@ const char *abox_gamedb_title(int i) { return (i >= 0 && i < entry_count) ? str(
 const char *abox_gamedb_notes(int i) { return (i >= 0 && i < entry_count) ? str(entries[i], "notes") : ""; }
 const char *abox_gamedb_status(int i) { return (i >= 0 && i < entry_count) ? str(entries[i], "status") : ""; }
 
+const char *abox_gamedb_fast_load(int i) { return (i >= 0 && i < entry_count) ? str(entries[i], "fast_load") : ""; }
+
 const char *abox_gamedb_boot_run(int i)
 {
 	const cJSON *boot;

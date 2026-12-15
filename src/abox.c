@@ -1260,6 +1260,32 @@ int abox_disc_set(const char *game_path, char paths[][ABOX_PATH_MAX], int max, i
 	return n;
 }
 
+/* --------------------------------------------------------------- save discs */
+
+/*A blank, unformatted 800K floppy (the standard Archimedes double-density
+  layout: 80 tracks, 2 sides, 5 x 1K sectors). Games that save to a disc of
+  their own format it first; the emulator writes their format to it. (An HFE
+  image would also hold non-standard formats, but Arculator doesn't yet
+  write formatted tracks back to HFE files.)*/
+int abox_make_blank_disc(const char *path)
+{
+	static const uint8_t zero[1024];
+	FILE *f = fopen(path, "wb");
+	int c;
+	if (!f)
+		return -1;
+	for (c = 0; c < 800; c++)
+		fwrite(zero, 1, sizeof(zero), f);
+	return fclose(f) ? -1 : 0;
+}
+
+int abox_is_save_disc(const char *path)
+{
+	const char *base = last_sep(path);
+	base = base ? base + 1 : path;
+	return !strcmp(base, ABOX_SAVE_DISC_NAME);
+}
+
 /*Builds the auto-boot commands (Obey lines) for a disc image file.*/
 char abox_boot_run_override[96];
 

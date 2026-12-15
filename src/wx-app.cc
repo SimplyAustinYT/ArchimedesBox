@@ -135,7 +135,7 @@ Frame::~Frame()
 void Frame::RunEmulator()
 {
 	/*Fast-forward past the RISC OS start-up when the game auto-boots*/
-	abox_turbo_ms = abox_autoboot_active ? abox_boot_ff_ms : 0;
+	abox_turbo_ms = abox_autoboot_active && abox_game_fast_mode != ABOX_FAST_OFF ? abox_boot_ff_ms : 0;
 	abox_overlay.menu_open = abox_overlay.kb_open = 0;
 	abox_overlay.kb_shift = abox_overlay.kb_ctrl = 0;
 	if (abox_launch_mode != ABOX_LAUNCH_NONE)

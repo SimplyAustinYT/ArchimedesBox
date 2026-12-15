@@ -41,6 +41,17 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
   New "steering" style for games flown or driven with the mouse (Zarch,
   Lander, E-Type): the stick's position is the mouse's position and it
   springs back to the middle, like the original mouse held still.
+- Save disc: every game has a blank disc (in its user/saves folder) to put
+  in the drive from the menu when a game asks for a save disk; the game
+  formats it if it needs to (Cannon Fodder).
+- Fast loading per game, in the in-game menu: Always, Start-up only (past
+  RISC OS starting, then real speed, so loading music and animations play
+  as written) or Off. The library tick box is the default.
+- Ready-made layouts in the Controls menu item: Point and click (left stick
+  points, A/B left/right button, Y both) and Mouse steering. New action
+  "Mouse Select+Adjust" (both buttons).
+- Game database: Cannon Fodder (point and click, start-up-only fast
+  loading); templates for both kinds of game.
 - Game database: Xenon 2: Megablast, Lemmings, Wolfenstein 3D; E-Type gear
   keys; steering for Zarch, Lander and E-Type.
 - Database layouts are complete: buttons an entry doesn't list do nothing,

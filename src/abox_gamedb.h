@@ -60,6 +60,7 @@ const char *abox_gamedb_title(int index);
 const char *abox_gamedb_notes(int index);   /*"" if none*/
 const char *abox_gamedb_status(int index);
 const char *abox_gamedb_boot_run(int index); /*"" if none*/
+const char *abox_gamedb_fast_load(int index); /*suggested: "always", "startup", "off" or ""*/
 int abox_gamedb_find(const char *id);       /*index or -1*/
 
 /*Which game this is: the player's choice first, then the disc image's

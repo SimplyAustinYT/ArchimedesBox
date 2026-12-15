@@ -179,6 +179,7 @@ static void resolve_layout(void)
 		else if (!strcmp(a, "Mouse Select"))  r.type = ACT_MOUSE, r.value = 1;
 		else if (!strcmp(a, "Mouse Adjust"))  r.type = ACT_MOUSE, r.value = 2;
 		else if (!strcmp(a, "Mouse Menu"))    r.type = ACT_MOUSE, r.value = 4;
+		else if (!strcmp(a, "Mouse Select+Adjust")) r.type = ACT_MOUSE, r.value = 1 | 2; /*both buttons*/
 		else if (!strcmp(a, "Joy Up"))        r.type = ACT_JOY_DIR, r.value = 0;
 		else if (!strcmp(a, "Joy Down"))      r.type = ACT_JOY_DIR, r.value = 1;
 		else if (!strcmp(a, "Joy Left"))      r.type = ACT_JOY_DIR, r.value = 2;
@@ -428,7 +429,8 @@ int abox_pad_mouse_buttons(void)
 static const char *const screen_short[ABOX_SCREEN_COUNT] = { "Stretch", "4:3", "Square pixels", "Sharp (integer)" };
 static const char *const mode_short[ABOX_CTRL_MODE_COUNT] = { "Keyboard keys", "Joystick: RTFM", "Joystick: Serial Port",
 							       "Joystick: A3010", "Joystick: GamesPad" };
-static const char *const layout_names[ABOX_LAYOUT_COUNT] = { "Your own", "Made for this game", "Standard" };
+static const char *const layout_names[ABOX_LAYOUT_COUNT] = { "Your own", "Made for this game", "Standard",
+							      "Point and click", "Mouse steering" };
 /*Short button names for the guide, in ABOX_PAD_* order*/
 static const char *const pad_short[ABOX_PAD_COUNT] = { "A", "B", "X", "Y", "Back", "Guide", "Start", "L3", "R3",
 						       "LB", "RB", "Up", "Down", "Left", "Right", "LT", "RT" };
@@ -484,7 +486,7 @@ static void build_guide(void)
 /*Choices offered with Left/Right on a button (any key: A, then pick it)*/
 static const char *const quick_choices[] = {
 	"", "Space", "Return", "Escape", "Ctrl", "Shift", "Alt", "Up", "Down", "Left", "Right", "Z", "X", "Tab",
-	"Mouse Select", "Mouse Menu", "Mouse Adjust",
+	"Mouse Select", "Mouse Menu", "Mouse Adjust", "Mouse Select+Adjust",
 	"Joy Up", "Joy Down", "Joy Left", "Joy Right", "Joy Fire 1", "Joy Fire 2", "Joy Fire 3", "Joy Fire 4",
 };
 
@@ -533,6 +535,34 @@ static void key_name_for(int scancode, char *out, size_t size)
 }
 
 
+/*Discs of the game (the save disc, if any, is listed last)*/
+static int game_discs(void)
+{
+	int n = abox_discs.count;
+	if (n > 0 && abox_is_save_disc(abox_discs.path[n - 1]))
+		n--;
+	return n;
+}
+
+static void disc_name(int k, char *out, size_t size)
+{
+	if (k >= game_discs())
+		snprintf(out, size, "Save disc");
+	else if (game_discs() == 1)
+		snprintf(out, size, "Game disc");
+	else
+		snprintf(out, size, "Disc %d of %d", k + 1, game_discs());
+}
+
+static void disc_inserted(void)
+{
+	char name[48], msg[160];
+	disc_name(abox_discs.current, name, sizeof(name));
+	snprintf(msg, sizeof(msg), "%s is in the drive%s", name,
+		 abox_discs.current >= game_discs() ? " (blank: let the game format it if it asks)" : "");
+	abox_toast(msg);
+}
+
 /*The items on the current page*/
 static int page_items(int *ids)
 {
@@ -555,14 +585,14 @@ static int page_items(int *ids)
 		break;
 		case PAGE_DISCS:
 		ids[n++] = MI_BACK;
-		for (i = 0; i < abox_discs.count && i < ABOX_MAX_DISCS; i++)
+		for (i = 0; i < abox_discs.count && i <= ABOX_MAX_DISCS; i++)
 			ids[n++] = MI_DISCITEM + i;
 		break;
 		default:
 		ids[n++] = MI_RESUME;
 		ids[n++] = MI_LAYOUT;
 		ids[n++] = MI_GUIDE;
-		if (abox_discs.count > 1)
+		if (abox_discs.count > 1) /*game discs and the save disc*/
 			ids[n++] = MI_DISC;
 		ids[n++] = MI_SCREEN;
 		ids[n++] = MI_FULLSCREEN;
@@ -661,7 +691,13 @@ void abox_menu_label(int i, char *out, size_t size)
 			 layout_names[abox_layout_choice.current % ABOX_LAYOUT_COUNT]);
 		break;
 		case MI_GUIDE:      snprintf(out, size, "Buttons: see and change"); break;
-		case MI_DISC:       snprintf(out, size, "Disc in drive: < %d of %d >  (A: list)", abox_discs.current + 1, abox_discs.count); break;
+		case MI_DISC:
+		{
+			char name[48];
+			disc_name(abox_discs.current, name, sizeof(name));
+			snprintf(out, size, "Disc in drive: < %s >  (A: list)", name);
+			break;
+		}
 		case MI_SCREEN:     snprintf(out, size, "Screen: < %s >", screen_short[abox_settings.screen % ABOX_SCREEN_COUNT]); break;
 		case MI_FULLSCREEN: snprintf(out, size, "Fullscreen: < %s >", fullscreen ? "On" : "Off"); break;
 		case MI_MONITOR:
@@ -677,7 +713,8 @@ void abox_menu_label(int i, char *out, size_t size)
 			break;
 		}
 		case MI_SMOOTH:     snprintf(out, size, "Smoothing: < %s >", abox_settings.smoothing ? "On" : "Off"); break;
-		case MI_FASTLOAD:   snprintf(out, size, "Fast loading: < %s >", abox_fast_load ? "On" : "Off"); break;
+		case MI_FASTLOAD:   snprintf(out, size, "Fast loading: < %s >", abox_game_fast_mode == ABOX_FAST_OFF ? "Off"
+					 : abox_game_fast_mode == ABOX_FAST_STARTUP ? "Start-up only" : "Always"); break;
 		case MI_PADSETTINGS: snprintf(out, size, "Controller settings..."); break;
 		case MI_KEYBOARD:   snprintf(out, size, "On-screen keyboard"); break;
 		case MI_RESET:      snprintf(out, size, "Reset the machine"); break;
@@ -697,7 +734,10 @@ void abox_menu_label(int i, char *out, size_t size)
 			const char *path = abox_discs.path[k], *base = path + strlen(path);
 			while (base > path && base[-1] != '/' && base[-1] != '\\')
 				base--;
-			snprintf(out, size, "%s Disc %d: %.48s", k == abox_discs.current ? ">" : " ", k + 1, base);
+			if (k >= game_discs())
+				snprintf(out, size, "%s Save disc (blank, for games that save to disc)", k == abox_discs.current ? ">" : " ");
+			else
+				snprintf(out, size, "%s Disc %d: %.48s", k == abox_discs.current ? ">" : " ", k + 1, base);
 		}
 		else if (item >= MI_LINE && item - MI_LINE < guide_lines)
 			snprintf(out, size, "%s", guide[item - MI_LINE]);
@@ -763,7 +803,8 @@ static void menu_change(int i, int dir)
 		{
 			/*Switch between the layouts this game has; the one picked is
 			  used for the game from now on*/
-			static const char *const names[ABOX_LAYOUT_COUNT] = { "your own", "the layout made for this game", "the standard" };
+			static const char *const names[ABOX_LAYOUT_COUNT] = { "your own", "the layout made for this game", "the standard",
+									      "the point and click", "the mouse steering" };
 			int k, next = abox_layout_choice.current;
 			if (!dir)
 				dir = 1;
@@ -783,7 +824,7 @@ static void menu_change(int i, int dir)
 				/*Remember the choice: the automatic order (own, database,
 				  standard) gives the database's when there's no own file;
 				  standard over the database's needs saving as the game's*/
-				if (next == ABOX_LAYOUT_OWN ||
+				if (next == ABOX_LAYOUT_OWN || next >= ABOX_LAYOUT_POINTCLICK ||
 				    (next == ABOX_LAYOUT_STANDARD && abox_layout_choice.have[ABOX_LAYOUT_DATABASE]))
 					abox_controls_save(&abox_controls, abox_current_game_id);
 				else
@@ -809,8 +850,8 @@ static void menu_change(int i, int dir)
 			abox_discs.current = (abox_discs.current + (dir < 0 ? abox_discs.count - 1 : 1)) % abox_discs.count;
 			if (abox_insert_disc_hook)
 				abox_insert_disc_hook(abox_discs.path[abox_discs.current]);
-			snprintf(msg, sizeof(msg), "Disc %d of %d is in the drive", abox_discs.current + 1, abox_discs.count);
-			abox_toast(msg);
+			(void)msg;
+			disc_inserted();
 		}
 		break;
 		case MI_SCREEN:
@@ -870,9 +911,12 @@ static void menu_change(int i, int dir)
 		save_game_controls();
 		break;
 		case MI_FASTLOAD:
-		abox_fast_load = !abox_fast_load;
-		abox_settings.fast_load = abox_fast_load;
-		abox_settings_save(&abox_settings);
+		/*Always -> Start-up only -> Off, remembered for this game*/
+		abox_game_fast_mode = (abox_game_fast_mode + (dir < 0 ? 1 : 2)) % 3;
+		abox_fast_load = abox_game_fast_mode == ABOX_FAST_ALWAYS;
+		if (abox_game_fast_mode == ABOX_FAST_OFF)
+			abox_turbo_ms = 0;
+		abox_game_fast_load_set(abox_current_game_id, abox_game_fast_mode);
 		break;
 		case MI_KEYBOARD:
 		if (!dir)
@@ -917,8 +961,8 @@ static void menu_change(int i, int dir)
 			abox_discs.current = item - MI_DISCITEM;
 			if (abox_insert_disc_hook)
 				abox_insert_disc_hook(abox_discs.path[abox_discs.current]);
-			snprintf(msg, sizeof(msg), "Disc %d of %d is in the drive", abox_discs.current + 1, abox_discs.count);
-			abox_toast(msg);
+			(void)msg;
+			disc_inserted();
 			abox_overlay.menu_open = 0; /*back to the game*/
 		}
 		break;

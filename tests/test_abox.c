@@ -947,6 +947,40 @@ static void test_disc_sets(void)
 	CHECK(strstr(set[1], "(Disk 2)") && strstr(set[1], "disk.zip"));
 }
 
+static void test_presets_and_game_settings(void)
+{
+	abox_controls_t c;
+	FILE *f;
+	long size = 0;
+
+	abox_controls_preset(&c, ABOX_LAYOUT_POINTCLICK);
+	CHECK(c.mouse_stick == ABOX_MOUSE_STICK_LEFT && c.mouse_style == ABOX_MOUSE_STYLE_POINTER);
+	CHECK(!strcmp(c.action[ABOX_PAD_A], "Mouse Select") && !strcmp(c.action[ABOX_PAD_B], "Mouse Adjust"));
+	CHECK(!strcmp(c.action[ABOX_PAD_Y], "Mouse Select+Adjust"));
+	abox_controls_preset(&c, ABOX_LAYOUT_STEERING);
+	CHECK(c.mouse_stick == ABOX_MOUSE_STICK_LEFT && c.mouse_style == ABOX_MOUSE_STYLE_STEER);
+	/*the steering style survives saving and loading*/
+	CHECK(abox_controls_save(&c, "t-steer") == 0);
+	abox_controls_defaults(&c, ABOX_CTRL_KEYS);
+	CHECK(abox_controls_load(&c, "t-steer") == 1 && c.mouse_style == ABOX_MOUSE_STYLE_STEER);
+	abox_controls_delete("t-steer");
+
+	/*Fast loading per game*/
+	CHECK(abox_game_fast_load_get("t-cannonfodder") == ABOX_FAST_DEFAULT);
+	CHECK(abox_game_fast_load_set("t-cannonfodder", ABOX_FAST_STARTUP) == 0);
+	CHECK(abox_game_fast_load_get("t-cannonfodder") == ABOX_FAST_STARTUP);
+	CHECK(abox_game_fast_load_set("t-cannonfodder", ABOX_FAST_OFF) == 0);
+	CHECK(abox_game_fast_load_get("t-cannonfodder") == ABOX_FAST_OFF);
+	CHECK(abox_fast_mode_from_name("always") == ABOX_FAST_ALWAYS && abox_fast_mode_from_name("") == ABOX_FAST_DEFAULT);
+
+	/*A blank save disc: 800K, unformatted*/
+	CHECK(abox_make_blank_disc("test_tmp/" ABOX_SAVE_DISC_NAME) == 0);
+	f = fopen("test_tmp/" ABOX_SAVE_DISC_NAME, "rb");
+	if (f) { fseek(f, 0, SEEK_END); size = ftell(f); fclose(f); }
+	CHECK(size == 819200);
+	CHECK(abox_is_save_disc("x/y/" ABOX_SAVE_DISC_NAME) && !abox_is_save_disc("x/y/Game.adf"));
+}
+
 static void test_layout_keys(void)
 {
 	char a[ABOX_GAME_ID_MAX], b[ABOX_GAME_ID_MAX];
@@ -992,6 +1026,7 @@ int main(void)
 	test_library_overlap();
 	test_layout_keys();
 	test_disc_sets();
+	test_presets_and_game_settings();
 	test_write_config();
 	if (failures)
 	{

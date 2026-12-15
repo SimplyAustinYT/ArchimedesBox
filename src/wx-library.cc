@@ -179,6 +179,8 @@ GameLibraryDialog::GameLibraryDialog(wxWindow *parent)
 				   "Works on RISC OS 3 machines (A3000, A3010, A5000).");
 	options->Add(autoboot_check, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 16);
 	fastload_check = new wxCheckBox(this, wxID_ANY, "Fast loading");
+	fastload_check->SetToolTip("Ticked: games load at full speed. Unticked: only the start-up is sped up. "
+				   "Each game can have its own choice in the in-game menu (Guide button).");
 	fastload_check->SetValue(abox_settings.fast_load != 0);
 	fastload_check->SetToolTip("Speeds the emulator up while the floppy drive is loading, "
 				   "so games load in seconds instead of at real floppy speed.");

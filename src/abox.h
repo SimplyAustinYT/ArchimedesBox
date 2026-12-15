@@ -159,6 +159,19 @@ void abox_turbo_tick(void);
 extern int abox_fast_load;
 void abox_disc_motor_changed(int on); /*called by disc.c*/
 
+/*Fast loading per game: Always (start-up and every disc load), Start-up
+  only (past RISC OS starting, then real speed, so loading music and
+  animations play as written), or Off. Chosen in the in-game menu and kept
+  in user/games/<layout key>.cfg; the game database can suggest one; the
+  library's "Fast loading" box is the default (ticked = Always, else
+  Start-up only).*/
+enum { ABOX_FAST_DEFAULT = -1, ABOX_FAST_OFF = 0, ABOX_FAST_STARTUP, ABOX_FAST_ALWAYS };
+extern int abox_game_fast_mode; /*for the running game*/
+int abox_game_fast_load_get(const char *key);           /*ABOX_FAST_DEFAULT if not set*/
+int abox_game_fast_load_set(const char *key, int mode);
+const char *abox_fast_mode_name(int mode);              /*"always", "startup", "off"*/
+int abox_fast_mode_from_name(const char *name);         /*ABOX_FAST_DEFAULT if unknown*/
+
 typedef enum abox_turbo_state_t
 {
 	ABOX_TURBO_OFF = 0,
@@ -266,7 +279,12 @@ int abox_controls_delete(const char *game_id);
 int abox_controls_load_game(abox_controls_t *c, const char *layout_key, const char *file_id);
 
 /*The layouts a running game can switch between from the in-game menu*/
-enum { ABOX_LAYOUT_OWN, ABOX_LAYOUT_DATABASE, ABOX_LAYOUT_STANDARD, ABOX_LAYOUT_COUNT };
+enum { ABOX_LAYOUT_OWN, ABOX_LAYOUT_DATABASE, ABOX_LAYOUT_STANDARD, ABOX_LAYOUT_POINTCLICK, ABOX_LAYOUT_STEERING,
+       ABOX_LAYOUT_COUNT };
+/*Ready-made layouts for kinds of game (also the game database's templates):
+  point and click (Cannon Fodder, Lemmings) and mouse steering (E-Type,
+  Zarch).*/
+void abox_controls_preset(abox_controls_t *c, int layout);
 #define ABOX_MAX_JOBS 24
 typedef struct abox_layout_choice_t
 {
@@ -371,11 +389,17 @@ int abox_prepare_save_disc(const char *game_path, char *out, size_t out_size,
   (1 for a single disc).*/
 int abox_disc_set(const char *game_path, char paths[][ABOX_PATH_MAX], int max, int *current);
 
+/*Every game also gets a blank save disc in its user/saves folder, for games
+  that save to a disc of their own (they usually format it first).*/
+#define ABOX_SAVE_DISC_NAME "Save disc.adf"
+int abox_make_blank_disc(const char *path);
+int abox_is_save_disc(const char *path);
+
 /*The running game's disc set (protected copies in user/saves)*/
 typedef struct abox_disc_set_t
 {
 	int count, current;
-	char path[ABOX_MAX_DISCS][ABOX_PATH_MAX];
+	char path[ABOX_MAX_DISCS + 1][ABOX_PATH_MAX]; /*the last one is the save disc*/
 } abox_disc_set_t;
 extern abox_disc_set_t abox_discs;
 /*Set by the main program: puts a disc in drive 0 (as if swapped by hand)*/

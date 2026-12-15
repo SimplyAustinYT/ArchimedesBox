@@ -66,7 +66,7 @@ static wxArrayString ActionChoices()
 		"F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12",
 		"Joy Up", "Joy Down", "Joy Left", "Joy Right", "Joy Fire 1", "Joy Fire 2", "Joy Fire 3",
 		"Joy Fire 4", "Joy Fire 5", "Joy Fire 6", "Joy Fire 7", "Joy Fire 8",
-		"Mouse Select", "Mouse Menu", "Mouse Adjust", NULL
+		"Mouse Select", "Mouse Menu", "Mouse Adjust", "Mouse Select+Adjust", NULL
 	};
 	wxArrayString a;
 	for (int c = 0; fixed[c]; c++)

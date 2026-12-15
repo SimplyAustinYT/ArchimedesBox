@@ -125,6 +125,11 @@ void AboxOpenRomFolder(const abox_profile_t *profile)
 static void insert_disc(const char *path)
 {
 	static char name[ABOX_PATH_MAX];
+	if (abox_is_save_disc(path) && !abox_file_exists(path) && abox_make_blank_disc(path))
+	{
+		abox_toast("Couldn't make the save disc: check the user folder isn't read-only");
+		return;
+	}
 	snprintf(name, sizeof(name), "%s", path);
 	arc_disc_change(0, name);
 }
@@ -176,6 +181,13 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 			abox_discs.current = 0;
 			snprintf(abox_discs.path[0], ABOX_PATH_MAX, "%s", save_path);
 		}
+		/*...and a blank save disc, made the first time it's put in*/
+		{
+			char dir[ABOX_PATH_MAX];
+			const char *sep = strrchr(save_path, ABOX_SEP);
+			snprintf(dir, sizeof(dir), "%.*s", sep ? (int)(sep - save_path) : 0, save_path);
+			snprintf(abox_discs.path[abox_discs.count++], ABOX_PATH_MAX, "%s%c%s", dir, ABOX_SEP, ABOX_SAVE_DISC_NAME);
+		}
 		abox_insert_disc_hook = insert_disc;
 	}
 
@@ -202,6 +214,9 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 		ch->have[ABOX_LAYOUT_OWN] = abox_controls_load_game(&ch->layout[ABOX_LAYOUT_OWN], abox_current_game_id, file_id);
 		abox_controls_load(&ch->layout[ABOX_LAYOUT_STANDARD], NULL);
 		ch->have[ABOX_LAYOUT_STANDARD] = 1;
+		abox_controls_preset(&ch->layout[ABOX_LAYOUT_POINTCLICK], ABOX_LAYOUT_POINTCLICK);
+		abox_controls_preset(&ch->layout[ABOX_LAYOUT_STEERING], ABOX_LAYOUT_STEERING);
+		ch->have[ABOX_LAYOUT_POINTCLICK] = ch->have[ABOX_LAYOUT_STEERING] = 1;
 		if (entry >= 0)
 		{
 			ch->layout[ABOX_LAYOUT_DATABASE] = ch->layout[ABOX_LAYOUT_STANDARD];
@@ -211,6 +226,17 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 			    : ch->have[ABOX_LAYOUT_DATABASE] ? ABOX_LAYOUT_DATABASE : ABOX_LAYOUT_STANDARD;
 		abox_controls = ch->layout[ch->current];
 
+		/*Fast loading: this game's own choice, else the database's
+		  suggestion, else the library default*/
+		{
+			int fm = abox_game_fast_load_get(abox_current_game_id);
+			if (fm == ABOX_FAST_DEFAULT && entry >= 0)
+				fm = abox_fast_mode_from_name(abox_gamedb_fast_load(entry));
+			if (fm == ABOX_FAST_DEFAULT)
+				fm = abox_settings.fast_load ? ABOX_FAST_ALWAYS : ABOX_FAST_STARTUP;
+			abox_game_fast_mode = fm;
+			abox_fast_load = fm == ABOX_FAST_ALWAYS;
+		}
 		if (entry >= 0 && abox_gamedb_boot_run(entry)[0])
 			snprintf(abox_boot_run_override, sizeof(abox_boot_run_override), "%s", abox_gamedb_boot_run(entry));
 		if (ch->current == ABOX_LAYOUT_OWN)
