@@ -4,6 +4,8 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 `changes.txt` and the git log.
 
 ## [Unreleased] - 0.2.0-dev
+- Programs that check for a !System folder ("System resources not found") now find a stand-in one: RISC OS 3.11 has what it held in ROM.
+- A game's database entry can reserve system sprite area too ("No memory in system sprite area", Deeva).
 - The library also treats "Chess 3D" and "Chess 3D v1.33" as one game: a version number at the end of a name no longer makes a separate entry.
 - JASPP .jfd discs (copy-protected originals) are now accepted as standard. Arculator's JFD support is still incomplete, so some may not run; other disc types are unaffected. --no-jfd turns it off.
 - Expansion cards: each game can have one of Arculator's expansion cards fitted (Card in the library, Expansion card in the in-game menu). The game database can choose one; Aleph One PC Software gets the Aleph One PC card. Cards that need their own ROM say so.

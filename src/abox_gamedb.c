@@ -388,6 +388,14 @@ int abox_gamedb_install(int i)
 }
 
 const char *abox_gamedb_machine(int i) { return (i >= 0 && i < entry_count) ? str(entries[i], "machine") : ""; }
+int abox_gamedb_sprite_kb(int i)
+{
+	const cJSON *v;
+	if (i < 0 || i >= entry_count)
+		return 0;
+	v = cJSON_GetObjectItemCaseSensitive(entries[i], "sprite_kb");
+	return (cJSON_IsNumber(v) && v->valueint > 0 && v->valueint <= 4096) ? v->valueint : 0;
+}
 const char *abox_gamedb_card(int i) { return (i >= 0 && i < entry_count) ? str(entries[i], "card") : ""; }
 int abox_gamedb_rma_kb(int i)
 {

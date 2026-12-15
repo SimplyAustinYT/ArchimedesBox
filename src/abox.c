@@ -1102,6 +1102,8 @@ int abox_cmos_physical(int logical)
 #define CMOS_CHECKSUM     0xef
 #define CMOS_BOOT_FLAG    0x10
 #define CMOS_RMA_SIZE     0x92 /*module area to reserve at start-up, in pages*/
+#define CMOS_SPRITE_SIZE  0x93 /*system sprite area, in pages*/
+int abox_sprite_kb = 0; /*game database: system sprite area to reserve, in KB*/
 
 /*Module area (RMA) to reserve before the game starts, from the game
   database. Programs that run outside the desktop own all free memory, so
@@ -1619,6 +1621,13 @@ static void write_scratch_lines(FILE *f)
 	fprintf(f, "If \"<Wimp$ScrapDir>\" = \"\" Then Set Wimp$ScrapDir HostFS:$.Scrap\n");
 	fprintf(f, "If \"<WimpScrap$Dir>\" = \"\" Then Set WimpScrap$Dir HostFS:$.Scrap\n");
 	fprintf(f, "If \"<CFSTemp>\" = \"\" Then Set CFSTemp HostFS:$.Scrap\n");
+	/*Programs check for the !System folder every machine had; RISC OS 3.11
+	  has what it held in ROM, so an empty one satisfies them. A disc's own
+	  !System, booted afterwards, takes over.*/
+	abox_user_path(dir, sizeof(dir), "hostfs/!System/Modules");
+	abox_mkdir_p(dir);
+	fprintf(f, "If \"<System$Path>\" = \"\" Then Set System$Path HostFS:$.!System.\n");
+	fprintf(f, "If \"<System$Dir>\" = \"\" Then Set System$Dir HostFS:$.!System\n");
 }
 
 /*A small BASIC program (RISC OS 3's BASIC reads it as text) that starts
@@ -2063,15 +2072,22 @@ int abox_prepare_autoboot(const abox_profile_t *profile, const char *program_dir
 		}
 	}
 	abox_cmos_enable_hostfs_boot(cmos);
-	if (abox_rma_kb > 0 && profile->mem_size_kb > 0)
 	{
-		int page_kb = profile->mem_size_kb / 128 < 4 ? 4 : profile->mem_size_kb / 128;
-		int pages = (abox_rma_kb + page_kb - 1) / page_kb;
-		uint8_t *b = &cmos[abox_cmos_physical(CMOS_RMA_SIZE)];
-		if (pages > 127)
-			pages = 127;
-		if ((*b & 127) < pages)
-			*b = (uint8_t)((*b & 128) | pages);
+		/*Module area and sprite area some games need reserved (in pages)*/
+		const int want[2] = { abox_rma_kb, abox_sprite_kb };
+		const int where[2] = { CMOS_RMA_SIZE, CMOS_SPRITE_SIZE };
+		int k;
+		for (k = 0; k < 2; k++)
+			if (want[k] > 0 && profile->mem_size_kb > 0)
+			{
+				int page_kb = profile->mem_size_kb / 128 < 4 ? 4 : profile->mem_size_kb / 128;
+				int pages = (want[k] + page_kb - 1) / page_kb;
+				uint8_t *b = &cmos[abox_cmos_physical(where[k])];
+				if (pages > 127)
+					pages = 127;
+				if ((*b & 127) < pages)
+					*b = (uint8_t)((*b & 128) | pages);
+			}
 		cmos[abox_cmos_physical(CMOS_CHECKSUM)] = abox_cmos_checksum(cmos);
 	}
 

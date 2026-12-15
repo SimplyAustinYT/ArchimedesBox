@@ -305,6 +305,7 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 			abox_gamedb_boot_commands(entry, abox_boot_commands, sizeof(abox_boot_commands));
 		abox_no_icon_click = entry >= 0 && !abox_gamedb_click_icon(entry);
 		abox_rma_kb = entry >= 0 ? abox_gamedb_rma_kb(entry) : 0;
+		abox_sprite_kb = entry >= 0 ? abox_gamedb_sprite_kb(entry) : 0;
 		{
 			char card_choice[32] = "";
 			abox_game_setting_get(abox_current_game_id, "card", card_choice, sizeof(card_choice));

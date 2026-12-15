@@ -3875,7 +3875,7 @@
     "disc_apps": [],
     "dumps": []
    },
-   "notes": "A tank game where each track is driven separately. The right stick aims the gun like the mouse and RT fires; the mouse also buys and sells tanks and sends them across the map. On the main menu, Start (F9) chooses the control set-up, including the computer as driver or gunner (the easiest way to play with one controller). The driving keys aren't known yet: the game shows them, and they can't be changed. Reviews call the keys awkward.",
+   "notes": "A tank game where each track is driven separately. The right stick aims the gun like the mouse and RT fires; the mouse also buys and sells tanks and sends them across the map. On the main menu, Start (F9) chooses the control set-up, including the computer as driver or gunner (the easiest way to play with one controller). The driving keys aren't known yet: the game shows them, and they can't be changed. Reviews call the keys awkward. Runs best on the A5000. The game starts from its own menu: pick a mode (arcade, attrition or strategy) there; reviews say the mouse is poor for driving, so use the keys shown on its screen.",
    "sources": [
     {
      "what": "Atari ST instructions (same game, ported from the Archimedes): F9 chooses the controls and an automatic gunner or driver, F10 keyboard only, the mouse aims the gun, left button buys and sells",
@@ -3888,9 +3888,14 @@
     {
      "what": "Acorn User review: the keys are awkward and can't be changed",
      "url": "https://www.everygamegoing.com/larticle/conqueror-000/52213"
+    },
+    {
+     "what": "Player report: runs better on the A5000",
+     "url": ""
     }
    ],
-   "status": "from-reference"
+   "status": "from-reference",
+   "machine": "a5000"
   },
   {
    "id": "cornish-riviera",
@@ -4299,6 +4304,61 @@
    "status": "from-manual"
   },
   {
+   "id": "cycloids",
+   "title": "Cycloids",
+   "year": 1993,
+   "publisher": "Software 42 (Tom Cooper)",
+   "input": {
+    "keyboard": true,
+    "mouse": false,
+    "joystick": []
+   },
+   "controls": [
+    {
+     "action": "Left / right",
+     "key": "Z / X"
+    },
+    {
+     "action": "Jump",
+     "key": "'"
+    },
+    {
+     "action": "Choose music or sound effects while it loads",
+     "key": "(shown on screen)"
+    }
+   ],
+   "pad": {
+    "mode": "keys",
+    "mouse_stick": "right",
+    "dpleft": "Z",
+    "dpright": "X",
+    "dpup": "'",
+    "a": "'",
+    "b": "Return",
+    "start": "Space",
+    "x": "Y",
+    "y": "N"
+   },
+   "match": {
+    "disc_apps": [
+     "!Cycloids"
+    ],
+    "dumps": []
+   },
+   "notes": "A unicycling clown platform game. The d-pad moves, A or d-pad up jumps. While loading it asks whether you want music or sound effects: if the screen stays black, press Back for the on-screen keyboard and answer it. The keys can be changed with !CycKeys on the disc. The 1993 original is copy-protected; the freeware re-release (2004) works on every RISC OS version.",
+   "sources": [
+    {
+     "what": "RISCWorld: Cycloids freeware re-release, default keys Z, X and ' (jump)",
+     "url": "https://discmaster.textfiles.com/file/16380/RISCWORLD_VOL5.iso/HTML/ISSUE1/GAMES/INDEX.HTM?html=true"
+    },
+    {
+     "what": "Player report: black screen on the A3010 and A5000",
+     "url": ""
+    }
+   ],
+   "status": "from-reference"
+  },
+  {
    "id": "darts",
    "title": "Darts",
    "year": 1990,
@@ -4514,6 +4574,30 @@
     }
    ],
    "status": "unverified"
+  },
+  {
+   "id": "deeva",
+   "title": "Deeva",
+   "input": {
+    "keyboard": true,
+    "mouse": false,
+    "joystick": []
+   },
+   "controls": [],
+   "pad": {},
+   "match": {
+    "disc_apps": [],
+    "dumps": []
+   },
+   "sources": [
+    {
+     "what": "Player report: 'No memory in system sprite area' on the A3000 and A5000",
+     "url": ""
+    }
+   ],
+   "status": "unverified",
+   "sprite_kb": 256,
+   "notes": "Reserves 256K of system sprite area at start, which fixes 'No memory in system sprite area'."
   },
   {
    "id": "depotmaster-old-oak-common",
@@ -14385,33 +14469,34 @@
    },
    "controls": [
     {
-     "action": "Move",
-     "joystick": "Stick"
-    },
-    {
-     "action": "Fire",
-     "joystick": "Fire"
+     "action": "Point and click",
+     "mouse": "Move"
     }
    ],
-   "machine": "a3010",
    "pad": {
-    "mode": "a3010",
-    "mouse_stick": "right",
-    "dpup": "Joy Up",
-    "dpdown": "Joy Down",
-    "dpleft": "Joy Left",
-    "dpright": "Joy Right",
-    "a": "Joy Fire 1",
-    "righttrigger": "Joy Fire 1",
-    "b": "Joy Fire 2",
-    "lefttrigger": "Mouse Select",
-    "rightshoulder": "Mouse Adjust"
+    "mode": "keys",
+    "mouse_stick": "left",
+    "mouse_style": "pointer",
+    "dpup": "Up",
+    "dpdown": "Down",
+    "dpleft": "Left",
+    "dpright": "Right",
+    "a": "Mouse Select",
+    "b": "Mouse Adjust",
+    "x": "Mouse Menu",
+    "y": "Mouse Select+Adjust",
+    "righttrigger": "Mouse Select",
+    "lefttrigger": "Mouse Adjust",
+    "rightshoulder": "Mouse Menu",
+    "leftshoulder": "Return",
+    "start": "Space",
+    "rightstick": "Escape"
    },
    "match": {
     "disc_apps": [],
     "dumps": []
    },
-   "notes": "Played with the A3010's joystick port (the d-pad or left stick moves, A or RT fires, B is a second fire button). Not checked yet.",
+   "notes": "Sherston's desktop game of the TV show, played with the mouse. The left stick moves the pointer, A or RT clicks, B or LT is the right button, X or RB the middle one. The d-pad is the cursor keys, LB is Return, Start is Space and R3 is Escape. It stopped with 'System resources not found' before Archimedes' Box provided a stand-in !System folder.",
    "sources": [
     {
      "what": "The Archimedes Archive (title, year, publisher, kind of game)",
@@ -14420,9 +14505,13 @@
     {
      "what": "JASPP: Joystick Support (the interfaces each game reads)",
      "url": "https://forums.jaspp.org.uk/forum/viewtopic.php?t=399"
+    },
+    {
+     "what": "Player report: 'System resources not found'; LaunchBox/MobyGames: Sherston desktop software (1993)",
+     "url": "https://gamesdb.launchbox-app.com/games/details/80443-the-crystal-maze"
     }
    ],
-   "status": "unverified"
+   "status": "from-reference"
   },
   {
    "id": "the-hacker-3-05",
