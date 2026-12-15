@@ -4,6 +4,8 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 `changes.txt` and the git log.
 
 ## [Unreleased] - 0.2.0-dev
+- Games on new-format discs whose names use accented letters (such as Elite's "!élite") now start instead of giving "File not found".
+- Game files named "Last Ninja, The" style are now recognised the same as "The Last Ninja".
 - Library pictures: instead of one fixed moment, frames are checked every 3 seconds from 10 s to 2 minutes in and the most interesting one is kept; black loading screens and the plain desktop are skipped.
 - Fixed: games copied from their discs to the hard disc (Alone in the Dark demo) failed because the blank save disc was treated as one of the game's discs, and the drag-to-install view opened instead. A failed copy now runs the game from its disc.
 - Fixed: an installed game could be started as RISC OS's own !System or !Scrap folder; only folders with a !Run file count, and the game database's program comes first.

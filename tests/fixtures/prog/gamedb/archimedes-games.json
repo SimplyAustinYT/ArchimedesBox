@@ -8905,6 +8905,32 @@
    "status": "from-reference"
   },
   {
+   "id": "nirvana",
+   "title": "Nirvana",
+   "year": 1992,
+   "publisher": "Bytepool Produxions",
+   "input": {
+    "keyboard": false,
+    "mouse": false,
+    "joystick": []
+   },
+   "controls": [],
+   "pad": {},
+   "fast_load": "off",
+   "match": {
+    "disc_apps": [],
+    "dumps": []
+   },
+   "notes": "A music demo: nothing to control. Fast loading is off so the music and effects play at the right speed.",
+   "sources": [
+    {
+     "what": "Player report: a music demo, needs no fast loading",
+     "url": ""
+    }
+   ],
+   "status": "tested"
+  },
+  {
    "id": "noughts",
    "title": "Noughts",
    "year": 2003,
@@ -13836,6 +13862,177 @@
     }
    ],
    "status": "unverified"
+  },
+  {
+   "id": "time-zone",
+   "title": "Time Zone",
+   "year": 1992,
+   "publisher": "Quantum (Paul Wheatley)",
+   "machine": "a5000",
+   "input": {
+    "keyboard": true,
+    "mouse": true,
+    "joystick": [
+     "a3010"
+    ]
+   },
+   "controls": [
+    {
+     "action": "Fly (mouse mode): move the mouse to steer",
+     "mouse": "Move"
+    },
+    {
+     "action": "Cannon (mouse mode)",
+     "mouse": "Select"
+    },
+    {
+     "action": "Fire selected missile (mouse mode)",
+     "mouse": "Menu"
+    },
+    {
+     "action": "Mouse / cursor keys / joystick control",
+     "key": "Ctrl+M / Ctrl+K / Ctrl+J"
+    },
+    {
+     "action": "Cursor key mode: steer, Delete fires cannon, Space fires missile",
+     "key": "Cursor keys, Delete, Space"
+    },
+    {
+     "action": "Throttle up / down",
+     "key": "+ / -"
+    },
+    {
+     "action": "Full throttle / idle",
+     "key": "Shift and + / Shift and -"
+    },
+    {
+     "action": "Landing gear",
+     "key": "L"
+    },
+    {
+     "action": "Wheel brakes",
+     "key": "W"
+    },
+    {
+     "action": "Air brakes",
+     "key": "B"
+    },
+    {
+     "action": "Rudder",
+     "key": "< and >"
+    },
+    {
+     "action": "Drop flares",
+     "key": "F"
+    },
+    {
+     "action": "Drop chaff",
+     "key": "C"
+    },
+    {
+     "action": "Autostabiliser",
+     "key": "A"
+    },
+    {
+     "action": "Radar range",
+     "key": "/"
+    },
+    {
+     "action": "Select VOR (enemy target), then turn until the green pointer is at the top",
+     "key": ";"
+    },
+    {
+     "action": "Views",
+     "key": "Keypad 0-9"
+    },
+    {
+     "action": "Outside view",
+     "key": "V"
+    },
+    {
+     "action": "Tower view",
+     "key": "O"
+    },
+    {
+     "action": "Missile view",
+     "key": "M"
+    },
+    {
+     "action": "Pause",
+     "key": "P"
+    },
+    {
+     "action": "Fast time",
+     "key": "X"
+    },
+    {
+     "action": "Eject (then Ctrl+A to restart once on the ground)",
+     "key": "Ctrl+E"
+    },
+    {
+     "action": "Sound on/off (when music isn't playing)",
+     "key": "Q"
+    },
+    {
+     "action": "Engine noise on/off",
+     "key": "N"
+    },
+    {
+     "action": "Quit",
+     "key": "Escape"
+    }
+   ],
+   "pad": {
+    "mode": "keys",
+    "mouse_stick": "left",
+    "mouse_style": "steer",
+    "righttrigger": "Mouse Select",
+    "lefttrigger": "Mouse Menu",
+    "rightshoulder": "=",
+    "leftshoulder": "-",
+    "a": "W",
+    "b": "V",
+    "x": "B",
+    "y": "L",
+    "dpleft": "C",
+    "dpright": "F",
+    "dpup": ";",
+    "dpdown": "/",
+    "start": "P",
+    "leftstick": "A",
+    "rightstick": "O"
+   },
+   "match": {
+    "disc_apps": [
+     "!TimeZone"
+    ],
+    "dumps": [
+     {
+      "name": "Time Zone (19xx)(-).adf",
+      "format": "adf",
+      "size": 819200,
+      "crc32": "a21f92e4",
+      "sha1": "371b30787a782cb1fe6cb6ad2217a832a06e1e96",
+      "source": "The Archimedes Archive"
+     },
+     {
+      "name": "TimeZone.adf",
+      "format": "adf",
+      "size": 819200,
+      "crc32": "6b044e0a",
+      "sha1": "36e2c0d4fe91536d4423992d29dbe0af2f65ba0e",
+      "source": "The Archimedes Archive"
+     }
+    ]
+   },
+   "notes": "A flight sim (built with Simis FST) with four planes across five time zones. Fly with the left stick, which works as the mouse. RT fires the cannon, LT the selected missile. RB and LB open and close the throttle. A releases the wheel brakes (W), Y is the landing gear, X the air brakes, B the outside view. D-pad left and right drop chaff and flares, up picks an enemy target (VOR), down changes radar range. L3 is the autostabiliser, R3 the tower view, Start pauses. If the plane ignores the stick, the game is in key or joystick control: press Back for the on-screen keyboard and press Ctrl+M. It needs 2 MB or more, so it runs on the A5000. Keys come from the game's own instruction pages; the pad layout hasn't been tried yet.",
+   "sources": [
+    {
+     "what": "The game's own instruction pages (!TimeZone.text.4-6) and ZoneHelp on the disc",
+     "url": "https://arcarc.nl/archive/Games/T/Time%20Zone/"
+    }
+   ],
+   "status": "from-manual"
   },
   {
    "id": "top-banana",

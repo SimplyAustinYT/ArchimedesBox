@@ -178,8 +178,10 @@ static int read_dir(const adfs_t *fs, size_t base, adfs_entry_t *out, int max)
 			break;
 		for (c = 0; c < 10; c++)
 		{
-			uint8_t ch = e[c] & 0x7f;
-			if (ch < 0x21)
+			/*old directories keep attributes in the top bits of the name;
+			  new ones use full 8-bit (Latin-1) names, such as "!élite"*/
+			uint8_t ch = old ? (e[c] & 0x7f) : e[c];
+			if (ch < 0x21 || ch == 0x7f)
 				break;
 			out[n].name[c] = (char)ch;
 		}

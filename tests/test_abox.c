@@ -730,6 +730,10 @@ static void test_gamedb(void)
 	CHECK(!strcmp(key, "starfighter3000"));
 	abox_title_key("C:\\Games\\E-Type_(1989)(4th Dimension)(Disk 1 of 2)[cr].zip", key, sizeof(key));
 	CHECK(!strcmp(key, "etype"));
+	abox_title_key("Last Ninja, The (demo-playable) (1992)(Superior Software)(GB).adf", key, sizeof(key));
+	CHECK(!strcmp(key, "thelastninja"));
+	abox_title_key("The Last Ninja", key, sizeof(key));
+	CHECK(!strcmp(key, "thelastninja"));
 	abox_title_key("Zarch Disc 1.adf", key, sizeof(key));
 	CHECK(!strcmp(key, "zarch"));
 	abox_title_key("Lemmings 2 - The Tribes [!].adf", key, sizeof(key));
@@ -795,6 +799,23 @@ static void test_gamedb(void)
 		CHECK(f != NULL);
 		if (f)
 			fclose(f);
+
+		/*New-format discs have 8-bit names ("!élite"): kept, not cut to 7 bits*/
+		{
+			char names[16][11];
+			int k, cnt, found = 0;
+			n = read_fixture("discs/e_chess.adf", disc, sizeof(disc));
+			for (k = 0x800; k < 0x800 + 2048 - 8; k++)
+				if (!memcmp(disc + k, "!Chess3D", 8))
+				{
+					disc[k + 1] = 0xc9; /*É*/
+					break;
+				}
+			cnt = abox_adf_root_names(disc, n, names, 16);
+			for (k = 0; k < cnt; k++)
+				found = found || !strcmp(names[k], "!\xc9hess3D");
+			CHECK(found);
+		}
 
 		/*A game copied from its discs: the blank save disc (listed last,
 		  not made yet) is not one of them*/

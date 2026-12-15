@@ -98,7 +98,7 @@ bin_PROGRAMS = archimedesbox$(EXEEXT)
 @OS_WINDOWS_FALSE@am__append_4 = ../archimedesbox
 @OS_WINDOWS_TRUE@am__append_5 = hostfs-win.c input_sdl2.c podules-win.c video_sdl2.c wx-win32.c
 # Program icon and version info for Windows Explorer
-@OS_WINDOWS_TRUE@am__append_6 = archimedesbox-res.o
+@OS_WINDOWS_TRUE@am__append_6 = -lwinhttp archimedesbox-res.o
 @OS_WINDOWS_FALSE@@UI_WX_TRUE@am__append_7 = input_wx.c video_wx.c wx-mainwindow.cc
 @OS_WINDOWS_FALSE@@UI_WX_FALSE@am__append_8 = input_sdl2.c video_sdl2.c wx-sdl2.c
 @OS_WINDOWS_FALSE@am__append_9 = hostfs-unix.c podules-unix.c
@@ -115,21 +115,27 @@ CONFIG_CLEAN_VPATH_FILES =
 am__installdirs = "$(DESTDIR)$(bindir)"
 PROGRAMS = $(bin_PROGRAMS)
 am__archimedesbox_SOURCES_DIST = 82c711.c 82c711_fdc.c abox.c \
-	abox_zip.c arm.c bmu.c cmos.c colourcard.c config.c cp15.c \
-	ddnoise.c debugger.c debugger_swis.c disc.c disc_adf.c \
-	disc_apd.c disc_fdi.c disc_hfe.c disc_jfd.c disc_mfm_common.c \
-	disc_scp.c ds2401.c eterna.c fdi2raw.c fpa.c g16.c g332.c \
-	hostfs.c ide.c ide_a3in.c ide_config.c ide_hccs_a3k.c \
-	ide_idea.c ide_riscdev.c ide_zidefs.c ide_zidefs_a3k.c ioc.c \
-	ioeb.c joystick.c keyboard.c lc.c main.c mem.c memc.c \
-	podules.c printer.c riscdev_hdfc.c romload.c sound.c \
-	sound_sdl2.c st506.c st506_akd52.c timer.c vidc.c wd1770.c \
-	wx-app.cc wx-config.cc wx-config_sel.cc wx-hd_conf.cc \
-	wx-console.cc wx-hd_new.cc wx-joystick-config.cc wx-launch.cc \
-	wx-library.cc wx-main.cc wx-podule-config.cc wx-resources.cc \
+	abox_adfs.c abox_gamedb.c abox_net.c abox_update.c \
+	thirdparty/monocypher/monocypher.c \
+	thirdparty/monocypher/monocypher-ed25519.c abox_pad.c \
+	abox_rom.c abox_settings.c abox_shader.c abox_zip.c \
+	thirdparty/cjson/cJSON.c arm.c bmu.c cmos.c colourcard.c \
+	config.c cp15.c ddnoise.c debugger.c debugger_swis.c disc.c \
+	disc_adf.c disc_apd.c disc_fdi.c disc_hfe.c disc_jfd.c \
+	disc_mfm_common.c disc_scp.c ds2401.c eterna.c fdi2raw.c fpa.c \
+	g16.c g332.c hostfs.c ide.c ide_a3in.c ide_config.c \
+	ide_hccs_a3k.c ide_idea.c ide_riscdev.c ide_zidefs.c \
+	ide_zidefs_a3k.c ioc.c ioeb.c joystick.c keyboard.c lc.c \
+	main.c mem.c memc.c podules.c printer.c riscdev_hdfc.c \
+	romload.c sound.c sound_sdl2.c st506.c st506_akd52.c timer.c \
+	vidc.c wd1770.c wx-app.cc wx-config.cc wx-controls.cc \
+	wx-config_sel.cc wx-hd_conf.cc wx-console.cc wx-hd_new.cc \
+	wx-joystick-config.cc wx-launch.cc wx-library.cc wx-main.cc \
+	wx-riscos.cc wx-podule-config.cc wx-resources.cc \
 	wx-sdl2-joystick.c hostfs-win.c input_sdl2.c podules-win.c \
 	video_sdl2.c wx-win32.c input_wx.c video_wx.c wx-mainwindow.cc \
 	wx-sdl2.c hostfs-unix.c podules-unix.c
+am__dirstamp = $(am__leading_dot)dirstamp
 @OS_WINDOWS_TRUE@am__objects_1 = archimedesbox-hostfs-win.$(OBJEXT) \
 @OS_WINDOWS_TRUE@	archimedesbox-input_sdl2.$(OBJEXT) \
 @OS_WINDOWS_TRUE@	archimedesbox-podules-win.$(OBJEXT) \
@@ -145,7 +151,18 @@ am__archimedesbox_SOURCES_DIST = 82c711.c 82c711_fdc.c abox.c \
 @OS_WINDOWS_FALSE@	archimedesbox-podules-unix.$(OBJEXT)
 am_archimedesbox_OBJECTS = archimedesbox-82c711.$(OBJEXT) \
 	archimedesbox-82c711_fdc.$(OBJEXT) \
-	archimedesbox-abox.$(OBJEXT) archimedesbox-abox_zip.$(OBJEXT) \
+	archimedesbox-abox.$(OBJEXT) archimedesbox-abox_adfs.$(OBJEXT) \
+	archimedesbox-abox_gamedb.$(OBJEXT) \
+	archimedesbox-abox_net.$(OBJEXT) \
+	archimedesbox-abox_update.$(OBJEXT) \
+	thirdparty/monocypher/archimedesbox-monocypher.$(OBJEXT) \
+	thirdparty/monocypher/archimedesbox-monocypher-ed25519.$(OBJEXT) \
+	archimedesbox-abox_pad.$(OBJEXT) \
+	archimedesbox-abox_rom.$(OBJEXT) \
+	archimedesbox-abox_settings.$(OBJEXT) \
+	archimedesbox-abox_shader.$(OBJEXT) \
+	archimedesbox-abox_zip.$(OBJEXT) \
+	thirdparty/cjson/archimedesbox-cJSON.$(OBJEXT) \
 	archimedesbox-arm.$(OBJEXT) archimedesbox-bmu.$(OBJEXT) \
 	archimedesbox-cmos.$(OBJEXT) \
 	archimedesbox-colourcard.$(OBJEXT) \
@@ -185,6 +202,7 @@ am_archimedesbox_OBJECTS = archimedesbox-82c711.$(OBJEXT) \
 	archimedesbox-timer.$(OBJEXT) archimedesbox-vidc.$(OBJEXT) \
 	archimedesbox-wd1770.$(OBJEXT) archimedesbox-wx-app.$(OBJEXT) \
 	archimedesbox-wx-config.$(OBJEXT) \
+	archimedesbox-wx-controls.$(OBJEXT) \
 	archimedesbox-wx-config_sel.$(OBJEXT) \
 	archimedesbox-wx-hd_conf.$(OBJEXT) \
 	archimedesbox-wx-console.$(OBJEXT) \
@@ -193,13 +211,16 @@ am_archimedesbox_OBJECTS = archimedesbox-82c711.$(OBJEXT) \
 	archimedesbox-wx-launch.$(OBJEXT) \
 	archimedesbox-wx-library.$(OBJEXT) \
 	archimedesbox-wx-main.$(OBJEXT) \
+	archimedesbox-wx-riscos.$(OBJEXT) \
 	archimedesbox-wx-podule-config.$(OBJEXT) \
 	archimedesbox-wx-resources.$(OBJEXT) \
 	archimedesbox-wx-sdl2-joystick.$(OBJEXT) $(am__objects_1) \
 	$(am__objects_2) $(am__objects_3) $(am__objects_4)
 archimedesbox_OBJECTS = $(am_archimedesbox_OBJECTS)
-am__DEPENDENCIES_1 =
-archimedesbox_DEPENDENCIES = $(am__append_6) $(am__DEPENDENCIES_1)
+@OS_WINDOWS_TRUE@am__DEPENDENCIES_1 = archimedesbox-res.o
+am__DEPENDENCIES_2 =
+archimedesbox_DEPENDENCIES = $(am__DEPENDENCIES_1) \
+	$(am__DEPENDENCIES_2)
 AM_V_lt = $(am__v_lt_@AM_V@)
 am__v_lt_ = $(am__v_lt_@AM_DEFAULT_V@)
 am__v_lt_0 = --silent
@@ -227,6 +248,14 @@ am__maybe_remake_depfiles = depfiles
 am__depfiles_remade = ./$(DEPDIR)/archimedesbox-82c711.Po \
 	./$(DEPDIR)/archimedesbox-82c711_fdc.Po \
 	./$(DEPDIR)/archimedesbox-abox.Po \
+	./$(DEPDIR)/archimedesbox-abox_adfs.Po \
+	./$(DEPDIR)/archimedesbox-abox_gamedb.Po \
+	./$(DEPDIR)/archimedesbox-abox_net.Po \
+	./$(DEPDIR)/archimedesbox-abox_pad.Po \
+	./$(DEPDIR)/archimedesbox-abox_rom.Po \
+	./$(DEPDIR)/archimedesbox-abox_settings.Po \
+	./$(DEPDIR)/archimedesbox-abox_shader.Po \
+	./$(DEPDIR)/archimedesbox-abox_update.Po \
 	./$(DEPDIR)/archimedesbox-abox_zip.Po \
 	./$(DEPDIR)/archimedesbox-arm.Po \
 	./$(DEPDIR)/archimedesbox-bmu.Po \
@@ -291,6 +320,7 @@ am__depfiles_remade = ./$(DEPDIR)/archimedesbox-82c711.Po \
 	./$(DEPDIR)/archimedesbox-wx-config.Po \
 	./$(DEPDIR)/archimedesbox-wx-config_sel.Po \
 	./$(DEPDIR)/archimedesbox-wx-console.Po \
+	./$(DEPDIR)/archimedesbox-wx-controls.Po \
 	./$(DEPDIR)/archimedesbox-wx-hd_conf.Po \
 	./$(DEPDIR)/archimedesbox-wx-hd_new.Po \
 	./$(DEPDIR)/archimedesbox-wx-joystick-config.Po \
@@ -300,9 +330,13 @@ am__depfiles_remade = ./$(DEPDIR)/archimedesbox-82c711.Po \
 	./$(DEPDIR)/archimedesbox-wx-mainwindow.Po \
 	./$(DEPDIR)/archimedesbox-wx-podule-config.Po \
 	./$(DEPDIR)/archimedesbox-wx-resources.Po \
+	./$(DEPDIR)/archimedesbox-wx-riscos.Po \
 	./$(DEPDIR)/archimedesbox-wx-sdl2-joystick.Po \
 	./$(DEPDIR)/archimedesbox-wx-sdl2.Po \
-	./$(DEPDIR)/archimedesbox-wx-win32.Po
+	./$(DEPDIR)/archimedesbox-wx-win32.Po \
+	thirdparty/cjson/$(DEPDIR)/archimedesbox-cJSON.Po \
+	thirdparty/monocypher/$(DEPDIR)/archimedesbox-monocypher-ed25519.Po \
+	thirdparty/monocypher/$(DEPDIR)/archimedesbox-monocypher.Po
 am__mv = mv -f
 COMPILE = $(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) \
 	$(CPPFLAGS) $(AM_CFLAGS) $(CFLAGS)
@@ -523,19 +557,24 @@ CLEANFILES = $(am__append_1) $(am__append_3)
 EXTRA_DIST = archimedesbox.rc archimedesbox.ico
 
 # Arculator
-archimedesbox_SOURCES = 82c711.c 82c711_fdc.c abox.c abox_zip.c arm.c \
-	bmu.c cmos.c colourcard.c config.c cp15.c ddnoise.c debugger.c \
-	debugger_swis.c disc.c disc_adf.c disc_apd.c disc_fdi.c \
-	disc_hfe.c disc_jfd.c disc_mfm_common.c disc_scp.c ds2401.c \
-	eterna.c fdi2raw.c fpa.c g16.c g332.c hostfs.c ide.c \
-	ide_a3in.c ide_config.c ide_hccs_a3k.c ide_idea.c \
-	ide_riscdev.c ide_zidefs.c ide_zidefs_a3k.c ioc.c ioeb.c \
-	joystick.c keyboard.c lc.c main.c mem.c memc.c podules.c \
-	printer.c riscdev_hdfc.c romload.c sound.c sound_sdl2.c \
-	st506.c st506_akd52.c timer.c vidc.c wd1770.c wx-app.cc \
-	wx-config.cc wx-config_sel.cc wx-hd_conf.cc wx-console.cc \
-	wx-hd_new.cc wx-joystick-config.cc wx-launch.cc wx-library.cc \
-	wx-main.cc wx-podule-config.cc wx-resources.cc \
+archimedesbox_SOURCES = 82c711.c 82c711_fdc.c abox.c abox_adfs.c \
+	abox_gamedb.c abox_net.c abox_update.c \
+	thirdparty/monocypher/monocypher.c \
+	thirdparty/monocypher/monocypher-ed25519.c abox_pad.c \
+	abox_rom.c abox_settings.c abox_shader.c abox_zip.c \
+	thirdparty/cjson/cJSON.c arm.c bmu.c cmos.c colourcard.c \
+	config.c cp15.c ddnoise.c debugger.c debugger_swis.c disc.c \
+	disc_adf.c disc_apd.c disc_fdi.c disc_hfe.c disc_jfd.c \
+	disc_mfm_common.c disc_scp.c ds2401.c eterna.c fdi2raw.c fpa.c \
+	g16.c g332.c hostfs.c ide.c ide_a3in.c ide_config.c \
+	ide_hccs_a3k.c ide_idea.c ide_riscdev.c ide_zidefs.c \
+	ide_zidefs_a3k.c ioc.c ioeb.c joystick.c keyboard.c lc.c \
+	main.c mem.c memc.c podules.c printer.c riscdev_hdfc.c \
+	romload.c sound.c sound_sdl2.c st506.c st506_akd52.c timer.c \
+	vidc.c wd1770.c wx-app.cc wx-config.cc wx-controls.cc \
+	wx-config_sel.cc wx-hd_conf.cc wx-console.cc wx-hd_new.cc \
+	wx-joystick-config.cc wx-launch.cc wx-library.cc wx-main.cc \
+	wx-riscos.cc wx-podule-config.cc wx-resources.cc \
 	wx-sdl2-joystick.c $(am__append_5) $(am__append_7) \
 	$(am__append_8) $(am__append_9)
 archimedesbox_CFLAGS = $(WX_CFLAGS) $(SDL_CFLAGS) $(X_CFLAGS) -O0 -g3
@@ -623,6 +662,27 @@ clean-binPROGRAMS:
 	list=`for p in $$list; do echo "$$p"; done | sed 's/$(EXEEXT)$$//'`; \
 	echo " rm -f" $$list; \
 	rm -f $$list
+thirdparty/monocypher/$(am__dirstamp):
+	@$(MKDIR_P) thirdparty/monocypher
+	@: > thirdparty/monocypher/$(am__dirstamp)
+thirdparty/monocypher/$(DEPDIR)/$(am__dirstamp):
+	@$(MKDIR_P) thirdparty/monocypher/$(DEPDIR)
+	@: > thirdparty/monocypher/$(DEPDIR)/$(am__dirstamp)
+thirdparty/monocypher/archimedesbox-monocypher.$(OBJEXT):  \
+	thirdparty/monocypher/$(am__dirstamp) \
+	thirdparty/monocypher/$(DEPDIR)/$(am__dirstamp)
+thirdparty/monocypher/archimedesbox-monocypher-ed25519.$(OBJEXT):  \
+	thirdparty/monocypher/$(am__dirstamp) \
+	thirdparty/monocypher/$(DEPDIR)/$(am__dirstamp)
+thirdparty/cjson/$(am__dirstamp):
+	@$(MKDIR_P) thirdparty/cjson
+	@: > thirdparty/cjson/$(am__dirstamp)
+thirdparty/cjson/$(DEPDIR)/$(am__dirstamp):
+	@$(MKDIR_P) thirdparty/cjson/$(DEPDIR)
+	@: > thirdparty/cjson/$(DEPDIR)/$(am__dirstamp)
+thirdparty/cjson/archimedesbox-cJSON.$(OBJEXT):  \
+	thirdparty/cjson/$(am__dirstamp) \
+	thirdparty/cjson/$(DEPDIR)/$(am__dirstamp)
 
 archimedesbox$(EXEEXT): $(archimedesbox_OBJECTS) $(archimedesbox_DEPENDENCIES) $(EXTRA_archimedesbox_DEPENDENCIES) 
 	@rm -f archimedesbox$(EXEEXT)
@@ -630,6 +690,8 @@ archimedesbox$(EXEEXT): $(archimedesbox_OBJECTS) $(archimedesbox_DEPENDENCIES) $
 
 mostlyclean-compile:
 	-rm -f *.$(OBJEXT)
+	-rm -f thirdparty/cjson/*.$(OBJEXT)
+	-rm -f thirdparty/monocypher/*.$(OBJEXT)
 
 distclean-compile:
 	-rm -f *.tab.c
@@ -637,6 +699,14 @@ distclean-compile:
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/archimedesbox-82c711.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/archimedesbox-82c711_fdc.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/archimedesbox-abox.Po@am__quote@ # am--include-marker
+@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/archimedesbox-abox_adfs.Po@am__quote@ # am--include-marker
+@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/archimedesbox-abox_gamedb.Po@am__quote@ # am--include-marker
+@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/archimedesbox-abox_net.Po@am__quote@ # am--include-marker
+@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/archimedesbox-abox_pad.Po@am__quote@ # am--include-marker
+@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/archimedesbox-abox_rom.Po@am__quote@ # am--include-marker
+@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/archimedesbox-abox_settings.Po@am__quote@ # am--include-marker
+@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/archimedesbox-abox_shader.Po@am__quote@ # am--include-marker
+@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/archimedesbox-abox_update.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/archimedesbox-abox_zip.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/archimedesbox-arm.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/archimedesbox-bmu.Po@am__quote@ # am--include-marker
@@ -701,6 +771,7 @@ distclean-compile:
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/archimedesbox-wx-config.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/archimedesbox-wx-config_sel.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/archimedesbox-wx-console.Po@am__quote@ # am--include-marker
+@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/archimedesbox-wx-controls.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/archimedesbox-wx-hd_conf.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/archimedesbox-wx-hd_new.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/archimedesbox-wx-joystick-config.Po@am__quote@ # am--include-marker
@@ -710,9 +781,13 @@ distclean-compile:
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/archimedesbox-wx-mainwindow.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/archimedesbox-wx-podule-config.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/archimedesbox-wx-resources.Po@am__quote@ # am--include-marker
+@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/archimedesbox-wx-riscos.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/archimedesbox-wx-sdl2-joystick.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/archimedesbox-wx-sdl2.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/archimedesbox-wx-win32.Po@am__quote@ # am--include-marker
+@AMDEP_TRUE@@am__include@ @am__quote@thirdparty/cjson/$(DEPDIR)/archimedesbox-cJSON.Po@am__quote@ # am--include-marker
+@AMDEP_TRUE@@am__include@ @am__quote@thirdparty/monocypher/$(DEPDIR)/archimedesbox-monocypher-ed25519.Po@am__quote@ # am--include-marker
+@AMDEP_TRUE@@am__include@ @am__quote@thirdparty/monocypher/$(DEPDIR)/archimedesbox-monocypher.Po@am__quote@ # am--include-marker
 
 $(am__depfiles_remade):
 	@$(MKDIR_P) $(@D)
@@ -786,6 +861,146 @@ archimedesbox-abox.obj: abox.c
 @AMDEP_TRUE@@am__fastdepCC_FALSE@	DEPDIR=$(DEPDIR) $(CCDEPMODE) $(depcomp) @AMDEPBACKSLASH@
 @am__fastdepCC_FALSE@	$(AM_V_CC@am__nodep@)$(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(archimedesbox_CFLAGS) $(CFLAGS) -c -o archimedesbox-abox.obj `if test -f 'abox.c'; then $(CYGPATH_W) 'abox.c'; else $(CYGPATH_W) '$(srcdir)/abox.c'; fi`
 
+archimedesbox-abox_adfs.o: abox_adfs.c
+@am__fastdepCC_TRUE@	$(AM_V_CC)$(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(archimedesbox_CFLAGS) $(CFLAGS) -MT archimedesbox-abox_adfs.o -MD -MP -MF $(DEPDIR)/archimedesbox-abox_adfs.Tpo -c -o archimedesbox-abox_adfs.o `test -f 'abox_adfs.c' || echo '$(srcdir)/'`abox_adfs.c
+@am__fastdepCC_TRUE@	$(AM_V_at)$(am__mv) $(DEPDIR)/archimedesbox-abox_adfs.Tpo $(DEPDIR)/archimedesbox-abox_adfs.Po
+@AMDEP_TRUE@@am__fastdepCC_FALSE@	$(AM_V_CC)source='abox_adfs.c' object='archimedesbox-abox_adfs.o' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCC_FALSE@	DEPDIR=$(DEPDIR) $(CCDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCC_FALSE@	$(AM_V_CC@am__nodep@)$(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(archimedesbox_CFLAGS) $(CFLAGS) -c -o archimedesbox-abox_adfs.o `test -f 'abox_adfs.c' || echo '$(srcdir)/'`abox_adfs.c
+
+archimedesbox-abox_adfs.obj: abox_adfs.c
+@am__fastdepCC_TRUE@	$(AM_V_CC)$(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(archimedesbox_CFLAGS) $(CFLAGS) -MT archimedesbox-abox_adfs.obj -MD -MP -MF $(DEPDIR)/archimedesbox-abox_adfs.Tpo -c -o archimedesbox-abox_adfs.obj `if test -f 'abox_adfs.c'; then $(CYGPATH_W) 'abox_adfs.c'; else $(CYGPATH_W) '$(srcdir)/abox_adfs.c'; fi`
+@am__fastdepCC_TRUE@	$(AM_V_at)$(am__mv) $(DEPDIR)/archimedesbox-abox_adfs.Tpo $(DEPDIR)/archimedesbox-abox_adfs.Po
+@AMDEP_TRUE@@am__fastdepCC_FALSE@	$(AM_V_CC)source='abox_adfs.c' object='archimedesbox-abox_adfs.obj' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCC_FALSE@	DEPDIR=$(DEPDIR) $(CCDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCC_FALSE@	$(AM_V_CC@am__nodep@)$(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(archimedesbox_CFLAGS) $(CFLAGS) -c -o archimedesbox-abox_adfs.obj `if test -f 'abox_adfs.c'; then $(CYGPATH_W) 'abox_adfs.c'; else $(CYGPATH_W) '$(srcdir)/abox_adfs.c'; fi`
+
+archimedesbox-abox_gamedb.o: abox_gamedb.c
+@am__fastdepCC_TRUE@	$(AM_V_CC)$(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(archimedesbox_CFLAGS) $(CFLAGS) -MT archimedesbox-abox_gamedb.o -MD -MP -MF $(DEPDIR)/archimedesbox-abox_gamedb.Tpo -c -o archimedesbox-abox_gamedb.o `test -f 'abox_gamedb.c' || echo '$(srcdir)/'`abox_gamedb.c
+@am__fastdepCC_TRUE@	$(AM_V_at)$(am__mv) $(DEPDIR)/archimedesbox-abox_gamedb.Tpo $(DEPDIR)/archimedesbox-abox_gamedb.Po
+@AMDEP_TRUE@@am__fastdepCC_FALSE@	$(AM_V_CC)source='abox_gamedb.c' object='archimedesbox-abox_gamedb.o' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCC_FALSE@	DEPDIR=$(DEPDIR) $(CCDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCC_FALSE@	$(AM_V_CC@am__nodep@)$(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(archimedesbox_CFLAGS) $(CFLAGS) -c -o archimedesbox-abox_gamedb.o `test -f 'abox_gamedb.c' || echo '$(srcdir)/'`abox_gamedb.c
+
+archimedesbox-abox_gamedb.obj: abox_gamedb.c
+@am__fastdepCC_TRUE@	$(AM_V_CC)$(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(archimedesbox_CFLAGS) $(CFLAGS) -MT archimedesbox-abox_gamedb.obj -MD -MP -MF $(DEPDIR)/archimedesbox-abox_gamedb.Tpo -c -o archimedesbox-abox_gamedb.obj `if test -f 'abox_gamedb.c'; then $(CYGPATH_W) 'abox_gamedb.c'; else $(CYGPATH_W) '$(srcdir)/abox_gamedb.c'; fi`
+@am__fastdepCC_TRUE@	$(AM_V_at)$(am__mv) $(DEPDIR)/archimedesbox-abox_gamedb.Tpo $(DEPDIR)/archimedesbox-abox_gamedb.Po
+@AMDEP_TRUE@@am__fastdepCC_FALSE@	$(AM_V_CC)source='abox_gamedb.c' object='archimedesbox-abox_gamedb.obj' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCC_FALSE@	DEPDIR=$(DEPDIR) $(CCDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCC_FALSE@	$(AM_V_CC@am__nodep@)$(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(archimedesbox_CFLAGS) $(CFLAGS) -c -o archimedesbox-abox_gamedb.obj `if test -f 'abox_gamedb.c'; then $(CYGPATH_W) 'abox_gamedb.c'; else $(CYGPATH_W) '$(srcdir)/abox_gamedb.c'; fi`
+
+archimedesbox-abox_net.o: abox_net.c
+@am__fastdepCC_TRUE@	$(AM_V_CC)$(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(archimedesbox_CFLAGS) $(CFLAGS) -MT archimedesbox-abox_net.o -MD -MP -MF $(DEPDIR)/archimedesbox-abox_net.Tpo -c -o archimedesbox-abox_net.o `test -f 'abox_net.c' || echo '$(srcdir)/'`abox_net.c
+@am__fastdepCC_TRUE@	$(AM_V_at)$(am__mv) $(DEPDIR)/archimedesbox-abox_net.Tpo $(DEPDIR)/archimedesbox-abox_net.Po
+@AMDEP_TRUE@@am__fastdepCC_FALSE@	$(AM_V_CC)source='abox_net.c' object='archimedesbox-abox_net.o' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCC_FALSE@	DEPDIR=$(DEPDIR) $(CCDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCC_FALSE@	$(AM_V_CC@am__nodep@)$(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(archimedesbox_CFLAGS) $(CFLAGS) -c -o archimedesbox-abox_net.o `test -f 'abox_net.c' || echo '$(srcdir)/'`abox_net.c
+
+archimedesbox-abox_net.obj: abox_net.c
+@am__fastdepCC_TRUE@	$(AM_V_CC)$(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(archimedesbox_CFLAGS) $(CFLAGS) -MT archimedesbox-abox_net.obj -MD -MP -MF $(DEPDIR)/archimedesbox-abox_net.Tpo -c -o archimedesbox-abox_net.obj `if test -f 'abox_net.c'; then $(CYGPATH_W) 'abox_net.c'; else $(CYGPATH_W) '$(srcdir)/abox_net.c'; fi`
+@am__fastdepCC_TRUE@	$(AM_V_at)$(am__mv) $(DEPDIR)/archimedesbox-abox_net.Tpo $(DEPDIR)/archimedesbox-abox_net.Po
+@AMDEP_TRUE@@am__fastdepCC_FALSE@	$(AM_V_CC)source='abox_net.c' object='archimedesbox-abox_net.obj' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCC_FALSE@	DEPDIR=$(DEPDIR) $(CCDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCC_FALSE@	$(AM_V_CC@am__nodep@)$(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(archimedesbox_CFLAGS) $(CFLAGS) -c -o archimedesbox-abox_net.obj `if test -f 'abox_net.c'; then $(CYGPATH_W) 'abox_net.c'; else $(CYGPATH_W) '$(srcdir)/abox_net.c'; fi`
+
+archimedesbox-abox_update.o: abox_update.c
+@am__fastdepCC_TRUE@	$(AM_V_CC)$(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(archimedesbox_CFLAGS) $(CFLAGS) -MT archimedesbox-abox_update.o -MD -MP -MF $(DEPDIR)/archimedesbox-abox_update.Tpo -c -o archimedesbox-abox_update.o `test -f 'abox_update.c' || echo '$(srcdir)/'`abox_update.c
+@am__fastdepCC_TRUE@	$(AM_V_at)$(am__mv) $(DEPDIR)/archimedesbox-abox_update.Tpo $(DEPDIR)/archimedesbox-abox_update.Po
+@AMDEP_TRUE@@am__fastdepCC_FALSE@	$(AM_V_CC)source='abox_update.c' object='archimedesbox-abox_update.o' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCC_FALSE@	DEPDIR=$(DEPDIR) $(CCDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCC_FALSE@	$(AM_V_CC@am__nodep@)$(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(archimedesbox_CFLAGS) $(CFLAGS) -c -o archimedesbox-abox_update.o `test -f 'abox_update.c' || echo '$(srcdir)/'`abox_update.c
+
+archimedesbox-abox_update.obj: abox_update.c
+@am__fastdepCC_TRUE@	$(AM_V_CC)$(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(archimedesbox_CFLAGS) $(CFLAGS) -MT archimedesbox-abox_update.obj -MD -MP -MF $(DEPDIR)/archimedesbox-abox_update.Tpo -c -o archimedesbox-abox_update.obj `if test -f 'abox_update.c'; then $(CYGPATH_W) 'abox_update.c'; else $(CYGPATH_W) '$(srcdir)/abox_update.c'; fi`
+@am__fastdepCC_TRUE@	$(AM_V_at)$(am__mv) $(DEPDIR)/archimedesbox-abox_update.Tpo $(DEPDIR)/archimedesbox-abox_update.Po
+@AMDEP_TRUE@@am__fastdepCC_FALSE@	$(AM_V_CC)source='abox_update.c' object='archimedesbox-abox_update.obj' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCC_FALSE@	DEPDIR=$(DEPDIR) $(CCDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCC_FALSE@	$(AM_V_CC@am__nodep@)$(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(archimedesbox_CFLAGS) $(CFLAGS) -c -o archimedesbox-abox_update.obj `if test -f 'abox_update.c'; then $(CYGPATH_W) 'abox_update.c'; else $(CYGPATH_W) '$(srcdir)/abox_update.c'; fi`
+
+thirdparty/monocypher/archimedesbox-monocypher.o: thirdparty/monocypher/monocypher.c
+@am__fastdepCC_TRUE@	$(AM_V_CC)$(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(archimedesbox_CFLAGS) $(CFLAGS) -MT thirdparty/monocypher/archimedesbox-monocypher.o -MD -MP -MF thirdparty/monocypher/$(DEPDIR)/archimedesbox-monocypher.Tpo -c -o thirdparty/monocypher/archimedesbox-monocypher.o `test -f 'thirdparty/monocypher/monocypher.c' || echo '$(srcdir)/'`thirdparty/monocypher/monocypher.c
+@am__fastdepCC_TRUE@	$(AM_V_at)$(am__mv) thirdparty/monocypher/$(DEPDIR)/archimedesbox-monocypher.Tpo thirdparty/monocypher/$(DEPDIR)/archimedesbox-monocypher.Po
+@AMDEP_TRUE@@am__fastdepCC_FALSE@	$(AM_V_CC)source='thirdparty/monocypher/monocypher.c' object='thirdparty/monocypher/archimedesbox-monocypher.o' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCC_FALSE@	DEPDIR=$(DEPDIR) $(CCDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCC_FALSE@	$(AM_V_CC@am__nodep@)$(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(archimedesbox_CFLAGS) $(CFLAGS) -c -o thirdparty/monocypher/archimedesbox-monocypher.o `test -f 'thirdparty/monocypher/monocypher.c' || echo '$(srcdir)/'`thirdparty/monocypher/monocypher.c
+
+thirdparty/monocypher/archimedesbox-monocypher.obj: thirdparty/monocypher/monocypher.c
+@am__fastdepCC_TRUE@	$(AM_V_CC)$(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(archimedesbox_CFLAGS) $(CFLAGS) -MT thirdparty/monocypher/archimedesbox-monocypher.obj -MD -MP -MF thirdparty/monocypher/$(DEPDIR)/archimedesbox-monocypher.Tpo -c -o thirdparty/monocypher/archimedesbox-monocypher.obj `if test -f 'thirdparty/monocypher/monocypher.c'; then $(CYGPATH_W) 'thirdparty/monocypher/monocypher.c'; else $(CYGPATH_W) '$(srcdir)/thirdparty/monocypher/monocypher.c'; fi`
+@am__fastdepCC_TRUE@	$(AM_V_at)$(am__mv) thirdparty/monocypher/$(DEPDIR)/archimedesbox-monocypher.Tpo thirdparty/monocypher/$(DEPDIR)/archimedesbox-monocypher.Po
+@AMDEP_TRUE@@am__fastdepCC_FALSE@	$(AM_V_CC)source='thirdparty/monocypher/monocypher.c' object='thirdparty/monocypher/archimedesbox-monocypher.obj' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCC_FALSE@	DEPDIR=$(DEPDIR) $(CCDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCC_FALSE@	$(AM_V_CC@am__nodep@)$(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(archimedesbox_CFLAGS) $(CFLAGS) -c -o thirdparty/monocypher/archimedesbox-monocypher.obj `if test -f 'thirdparty/monocypher/monocypher.c'; then $(CYGPATH_W) 'thirdparty/monocypher/monocypher.c'; else $(CYGPATH_W) '$(srcdir)/thirdparty/monocypher/monocypher.c'; fi`
+
+thirdparty/monocypher/archimedesbox-monocypher-ed25519.o: thirdparty/monocypher/monocypher-ed25519.c
+@am__fastdepCC_TRUE@	$(AM_V_CC)$(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(archimedesbox_CFLAGS) $(CFLAGS) -MT thirdparty/monocypher/archimedesbox-monocypher-ed25519.o -MD -MP -MF thirdparty/monocypher/$(DEPDIR)/archimedesbox-monocypher-ed25519.Tpo -c -o thirdparty/monocypher/archimedesbox-monocypher-ed25519.o `test -f 'thirdparty/monocypher/monocypher-ed25519.c' || echo '$(srcdir)/'`thirdparty/monocypher/monocypher-ed25519.c
+@am__fastdepCC_TRUE@	$(AM_V_at)$(am__mv) thirdparty/monocypher/$(DEPDIR)/archimedesbox-monocypher-ed25519.Tpo thirdparty/monocypher/$(DEPDIR)/archimedesbox-monocypher-ed25519.Po
+@AMDEP_TRUE@@am__fastdepCC_FALSE@	$(AM_V_CC)source='thirdparty/monocypher/monocypher-ed25519.c' object='thirdparty/monocypher/archimedesbox-monocypher-ed25519.o' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCC_FALSE@	DEPDIR=$(DEPDIR) $(CCDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCC_FALSE@	$(AM_V_CC@am__nodep@)$(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(archimedesbox_CFLAGS) $(CFLAGS) -c -o thirdparty/monocypher/archimedesbox-monocypher-ed25519.o `test -f 'thirdparty/monocypher/monocypher-ed25519.c' || echo '$(srcdir)/'`thirdparty/monocypher/monocypher-ed25519.c
+
+thirdparty/monocypher/archimedesbox-monocypher-ed25519.obj: thirdparty/monocypher/monocypher-ed25519.c
+@am__fastdepCC_TRUE@	$(AM_V_CC)$(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(archimedesbox_CFLAGS) $(CFLAGS) -MT thirdparty/monocypher/archimedesbox-monocypher-ed25519.obj -MD -MP -MF thirdparty/monocypher/$(DEPDIR)/archimedesbox-monocypher-ed25519.Tpo -c -o thirdparty/monocypher/archimedesbox-monocypher-ed25519.obj `if test -f 'thirdparty/monocypher/monocypher-ed25519.c'; then $(CYGPATH_W) 'thirdparty/monocypher/monocypher-ed25519.c'; else $(CYGPATH_W) '$(srcdir)/thirdparty/monocypher/monocypher-ed25519.c'; fi`
+@am__fastdepCC_TRUE@	$(AM_V_at)$(am__mv) thirdparty/monocypher/$(DEPDIR)/archimedesbox-monocypher-ed25519.Tpo thirdparty/monocypher/$(DEPDIR)/archimedesbox-monocypher-ed25519.Po
+@AMDEP_TRUE@@am__fastdepCC_FALSE@	$(AM_V_CC)source='thirdparty/monocypher/monocypher-ed25519.c' object='thirdparty/monocypher/archimedesbox-monocypher-ed25519.obj' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCC_FALSE@	DEPDIR=$(DEPDIR) $(CCDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCC_FALSE@	$(AM_V_CC@am__nodep@)$(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(archimedesbox_CFLAGS) $(CFLAGS) -c -o thirdparty/monocypher/archimedesbox-monocypher-ed25519.obj `if test -f 'thirdparty/monocypher/monocypher-ed25519.c'; then $(CYGPATH_W) 'thirdparty/monocypher/monocypher-ed25519.c'; else $(CYGPATH_W) '$(srcdir)/thirdparty/monocypher/monocypher-ed25519.c'; fi`
+
+archimedesbox-abox_pad.o: abox_pad.c
+@am__fastdepCC_TRUE@	$(AM_V_CC)$(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(archimedesbox_CFLAGS) $(CFLAGS) -MT archimedesbox-abox_pad.o -MD -MP -MF $(DEPDIR)/archimedesbox-abox_pad.Tpo -c -o archimedesbox-abox_pad.o `test -f 'abox_pad.c' || echo '$(srcdir)/'`abox_pad.c
+@am__fastdepCC_TRUE@	$(AM_V_at)$(am__mv) $(DEPDIR)/archimedesbox-abox_pad.Tpo $(DEPDIR)/archimedesbox-abox_pad.Po
+@AMDEP_TRUE@@am__fastdepCC_FALSE@	$(AM_V_CC)source='abox_pad.c' object='archimedesbox-abox_pad.o' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCC_FALSE@	DEPDIR=$(DEPDIR) $(CCDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCC_FALSE@	$(AM_V_CC@am__nodep@)$(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(archimedesbox_CFLAGS) $(CFLAGS) -c -o archimedesbox-abox_pad.o `test -f 'abox_pad.c' || echo '$(srcdir)/'`abox_pad.c
+
+archimedesbox-abox_pad.obj: abox_pad.c
+@am__fastdepCC_TRUE@	$(AM_V_CC)$(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(archimedesbox_CFLAGS) $(CFLAGS) -MT archimedesbox-abox_pad.obj -MD -MP -MF $(DEPDIR)/archimedesbox-abox_pad.Tpo -c -o archimedesbox-abox_pad.obj `if test -f 'abox_pad.c'; then $(CYGPATH_W) 'abox_pad.c'; else $(CYGPATH_W) '$(srcdir)/abox_pad.c'; fi`
+@am__fastdepCC_TRUE@	$(AM_V_at)$(am__mv) $(DEPDIR)/archimedesbox-abox_pad.Tpo $(DEPDIR)/archimedesbox-abox_pad.Po
+@AMDEP_TRUE@@am__fastdepCC_FALSE@	$(AM_V_CC)source='abox_pad.c' object='archimedesbox-abox_pad.obj' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCC_FALSE@	DEPDIR=$(DEPDIR) $(CCDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCC_FALSE@	$(AM_V_CC@am__nodep@)$(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(archimedesbox_CFLAGS) $(CFLAGS) -c -o archimedesbox-abox_pad.obj `if test -f 'abox_pad.c'; then $(CYGPATH_W) 'abox_pad.c'; else $(CYGPATH_W) '$(srcdir)/abox_pad.c'; fi`
+
+archimedesbox-abox_rom.o: abox_rom.c
+@am__fastdepCC_TRUE@	$(AM_V_CC)$(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(archimedesbox_CFLAGS) $(CFLAGS) -MT archimedesbox-abox_rom.o -MD -MP -MF $(DEPDIR)/archimedesbox-abox_rom.Tpo -c -o archimedesbox-abox_rom.o `test -f 'abox_rom.c' || echo '$(srcdir)/'`abox_rom.c
+@am__fastdepCC_TRUE@	$(AM_V_at)$(am__mv) $(DEPDIR)/archimedesbox-abox_rom.Tpo $(DEPDIR)/archimedesbox-abox_rom.Po
+@AMDEP_TRUE@@am__fastdepCC_FALSE@	$(AM_V_CC)source='abox_rom.c' object='archimedesbox-abox_rom.o' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCC_FALSE@	DEPDIR=$(DEPDIR) $(CCDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCC_FALSE@	$(AM_V_CC@am__nodep@)$(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(archimedesbox_CFLAGS) $(CFLAGS) -c -o archimedesbox-abox_rom.o `test -f 'abox_rom.c' || echo '$(srcdir)/'`abox_rom.c
+
+archimedesbox-abox_rom.obj: abox_rom.c
+@am__fastdepCC_TRUE@	$(AM_V_CC)$(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(archimedesbox_CFLAGS) $(CFLAGS) -MT archimedesbox-abox_rom.obj -MD -MP -MF $(DEPDIR)/archimedesbox-abox_rom.Tpo -c -o archimedesbox-abox_rom.obj `if test -f 'abox_rom.c'; then $(CYGPATH_W) 'abox_rom.c'; else $(CYGPATH_W) '$(srcdir)/abox_rom.c'; fi`
+@am__fastdepCC_TRUE@	$(AM_V_at)$(am__mv) $(DEPDIR)/archimedesbox-abox_rom.Tpo $(DEPDIR)/archimedesbox-abox_rom.Po
+@AMDEP_TRUE@@am__fastdepCC_FALSE@	$(AM_V_CC)source='abox_rom.c' object='archimedesbox-abox_rom.obj' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCC_FALSE@	DEPDIR=$(DEPDIR) $(CCDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCC_FALSE@	$(AM_V_CC@am__nodep@)$(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(archimedesbox_CFLAGS) $(CFLAGS) -c -o archimedesbox-abox_rom.obj `if test -f 'abox_rom.c'; then $(CYGPATH_W) 'abox_rom.c'; else $(CYGPATH_W) '$(srcdir)/abox_rom.c'; fi`
+
+archimedesbox-abox_settings.o: abox_settings.c
+@am__fastdepCC_TRUE@	$(AM_V_CC)$(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(archimedesbox_CFLAGS) $(CFLAGS) -MT archimedesbox-abox_settings.o -MD -MP -MF $(DEPDIR)/archimedesbox-abox_settings.Tpo -c -o archimedesbox-abox_settings.o `test -f 'abox_settings.c' || echo '$(srcdir)/'`abox_settings.c
+@am__fastdepCC_TRUE@	$(AM_V_at)$(am__mv) $(DEPDIR)/archimedesbox-abox_settings.Tpo $(DEPDIR)/archimedesbox-abox_settings.Po
+@AMDEP_TRUE@@am__fastdepCC_FALSE@	$(AM_V_CC)source='abox_settings.c' object='archimedesbox-abox_settings.o' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCC_FALSE@	DEPDIR=$(DEPDIR) $(CCDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCC_FALSE@	$(AM_V_CC@am__nodep@)$(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(archimedesbox_CFLAGS) $(CFLAGS) -c -o archimedesbox-abox_settings.o `test -f 'abox_settings.c' || echo '$(srcdir)/'`abox_settings.c
+
+archimedesbox-abox_settings.obj: abox_settings.c
+@am__fastdepCC_TRUE@	$(AM_V_CC)$(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(archimedesbox_CFLAGS) $(CFLAGS) -MT archimedesbox-abox_settings.obj -MD -MP -MF $(DEPDIR)/archimedesbox-abox_settings.Tpo -c -o archimedesbox-abox_settings.obj `if test -f 'abox_settings.c'; then $(CYGPATH_W) 'abox_settings.c'; else $(CYGPATH_W) '$(srcdir)/abox_settings.c'; fi`
+@am__fastdepCC_TRUE@	$(AM_V_at)$(am__mv) $(DEPDIR)/archimedesbox-abox_settings.Tpo $(DEPDIR)/archimedesbox-abox_settings.Po
+@AMDEP_TRUE@@am__fastdepCC_FALSE@	$(AM_V_CC)source='abox_settings.c' object='archimedesbox-abox_settings.obj' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCC_FALSE@	DEPDIR=$(DEPDIR) $(CCDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCC_FALSE@	$(AM_V_CC@am__nodep@)$(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(archimedesbox_CFLAGS) $(CFLAGS) -c -o archimedesbox-abox_settings.obj `if test -f 'abox_settings.c'; then $(CYGPATH_W) 'abox_settings.c'; else $(CYGPATH_W) '$(srcdir)/abox_settings.c'; fi`
+
+archimedesbox-abox_shader.o: abox_shader.c
+@am__fastdepCC_TRUE@	$(AM_V_CC)$(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(archimedesbox_CFLAGS) $(CFLAGS) -MT archimedesbox-abox_shader.o -MD -MP -MF $(DEPDIR)/archimedesbox-abox_shader.Tpo -c -o archimedesbox-abox_shader.o `test -f 'abox_shader.c' || echo '$(srcdir)/'`abox_shader.c
+@am__fastdepCC_TRUE@	$(AM_V_at)$(am__mv) $(DEPDIR)/archimedesbox-abox_shader.Tpo $(DEPDIR)/archimedesbox-abox_shader.Po
+@AMDEP_TRUE@@am__fastdepCC_FALSE@	$(AM_V_CC)source='abox_shader.c' object='archimedesbox-abox_shader.o' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCC_FALSE@	DEPDIR=$(DEPDIR) $(CCDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCC_FALSE@	$(AM_V_CC@am__nodep@)$(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(archimedesbox_CFLAGS) $(CFLAGS) -c -o archimedesbox-abox_shader.o `test -f 'abox_shader.c' || echo '$(srcdir)/'`abox_shader.c
+
+archimedesbox-abox_shader.obj: abox_shader.c
+@am__fastdepCC_TRUE@	$(AM_V_CC)$(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(archimedesbox_CFLAGS) $(CFLAGS) -MT archimedesbox-abox_shader.obj -MD -MP -MF $(DEPDIR)/archimedesbox-abox_shader.Tpo -c -o archimedesbox-abox_shader.obj `if test -f 'abox_shader.c'; then $(CYGPATH_W) 'abox_shader.c'; else $(CYGPATH_W) '$(srcdir)/abox_shader.c'; fi`
+@am__fastdepCC_TRUE@	$(AM_V_at)$(am__mv) $(DEPDIR)/archimedesbox-abox_shader.Tpo $(DEPDIR)/archimedesbox-abox_shader.Po
+@AMDEP_TRUE@@am__fastdepCC_FALSE@	$(AM_V_CC)source='abox_shader.c' object='archimedesbox-abox_shader.obj' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCC_FALSE@	DEPDIR=$(DEPDIR) $(CCDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCC_FALSE@	$(AM_V_CC@am__nodep@)$(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(archimedesbox_CFLAGS) $(CFLAGS) -c -o archimedesbox-abox_shader.obj `if test -f 'abox_shader.c'; then $(CYGPATH_W) 'abox_shader.c'; else $(CYGPATH_W) '$(srcdir)/abox_shader.c'; fi`
+
 archimedesbox-abox_zip.o: abox_zip.c
 @am__fastdepCC_TRUE@	$(AM_V_CC)$(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(archimedesbox_CFLAGS) $(CFLAGS) -MT archimedesbox-abox_zip.o -MD -MP -MF $(DEPDIR)/archimedesbox-abox_zip.Tpo -c -o archimedesbox-abox_zip.o `test -f 'abox_zip.c' || echo '$(srcdir)/'`abox_zip.c
 @am__fastdepCC_TRUE@	$(AM_V_at)$(am__mv) $(DEPDIR)/archimedesbox-abox_zip.Tpo $(DEPDIR)/archimedesbox-abox_zip.Po
@@ -799,6 +1014,20 @@ archimedesbox-abox_zip.obj: abox_zip.c
 @AMDEP_TRUE@@am__fastdepCC_FALSE@	$(AM_V_CC)source='abox_zip.c' object='archimedesbox-abox_zip.obj' libtool=no @AMDEPBACKSLASH@
 @AMDEP_TRUE@@am__fastdepCC_FALSE@	DEPDIR=$(DEPDIR) $(CCDEPMODE) $(depcomp) @AMDEPBACKSLASH@
 @am__fastdepCC_FALSE@	$(AM_V_CC@am__nodep@)$(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(archimedesbox_CFLAGS) $(CFLAGS) -c -o archimedesbox-abox_zip.obj `if test -f 'abox_zip.c'; then $(CYGPATH_W) 'abox_zip.c'; else $(CYGPATH_W) '$(srcdir)/abox_zip.c'; fi`
+
+thirdparty/cjson/archimedesbox-cJSON.o: thirdparty/cjson/cJSON.c
+@am__fastdepCC_TRUE@	$(AM_V_CC)$(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(archimedesbox_CFLAGS) $(CFLAGS) -MT thirdparty/cjson/archimedesbox-cJSON.o -MD -MP -MF thirdparty/cjson/$(DEPDIR)/archimedesbox-cJSON.Tpo -c -o thirdparty/cjson/archimedesbox-cJSON.o `test -f 'thirdparty/cjson/cJSON.c' || echo '$(srcdir)/'`thirdparty/cjson/cJSON.c
+@am__fastdepCC_TRUE@	$(AM_V_at)$(am__mv) thirdparty/cjson/$(DEPDIR)/archimedesbox-cJSON.Tpo thirdparty/cjson/$(DEPDIR)/archimedesbox-cJSON.Po
+@AMDEP_TRUE@@am__fastdepCC_FALSE@	$(AM_V_CC)source='thirdparty/cjson/cJSON.c' object='thirdparty/cjson/archimedesbox-cJSON.o' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCC_FALSE@	DEPDIR=$(DEPDIR) $(CCDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCC_FALSE@	$(AM_V_CC@am__nodep@)$(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(archimedesbox_CFLAGS) $(CFLAGS) -c -o thirdparty/cjson/archimedesbox-cJSON.o `test -f 'thirdparty/cjson/cJSON.c' || echo '$(srcdir)/'`thirdparty/cjson/cJSON.c
+
+thirdparty/cjson/archimedesbox-cJSON.obj: thirdparty/cjson/cJSON.c
+@am__fastdepCC_TRUE@	$(AM_V_CC)$(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(archimedesbox_CFLAGS) $(CFLAGS) -MT thirdparty/cjson/archimedesbox-cJSON.obj -MD -MP -MF thirdparty/cjson/$(DEPDIR)/archimedesbox-cJSON.Tpo -c -o thirdparty/cjson/archimedesbox-cJSON.obj `if test -f 'thirdparty/cjson/cJSON.c'; then $(CYGPATH_W) 'thirdparty/cjson/cJSON.c'; else $(CYGPATH_W) '$(srcdir)/thirdparty/cjson/cJSON.c'; fi`
+@am__fastdepCC_TRUE@	$(AM_V_at)$(am__mv) thirdparty/cjson/$(DEPDIR)/archimedesbox-cJSON.Tpo thirdparty/cjson/$(DEPDIR)/archimedesbox-cJSON.Po
+@AMDEP_TRUE@@am__fastdepCC_FALSE@	$(AM_V_CC)source='thirdparty/cjson/cJSON.c' object='thirdparty/cjson/archimedesbox-cJSON.obj' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCC_FALSE@	DEPDIR=$(DEPDIR) $(CCDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCC_FALSE@	$(AM_V_CC@am__nodep@)$(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(archimedesbox_CFLAGS) $(CFLAGS) -c -o thirdparty/cjson/archimedesbox-cJSON.obj `if test -f 'thirdparty/cjson/cJSON.c'; then $(CYGPATH_W) 'thirdparty/cjson/cJSON.c'; else $(CYGPATH_W) '$(srcdir)/thirdparty/cjson/cJSON.c'; fi`
 
 archimedesbox-arm.o: arm.c
 @am__fastdepCC_TRUE@	$(AM_V_CC)$(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(archimedesbox_CFLAGS) $(CFLAGS) -MT archimedesbox-arm.o -MD -MP -MF $(DEPDIR)/archimedesbox-arm.Tpo -c -o archimedesbox-arm.o `test -f 'arm.c' || echo '$(srcdir)/'`arm.c
@@ -1720,6 +1949,20 @@ archimedesbox-wx-config.obj: wx-config.cc
 @AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
 @am__fastdepCXX_FALSE@	$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(archimedesbox_CXXFLAGS) $(CXXFLAGS) -c -o archimedesbox-wx-config.obj `if test -f 'wx-config.cc'; then $(CYGPATH_W) 'wx-config.cc'; else $(CYGPATH_W) '$(srcdir)/wx-config.cc'; fi`
 
+archimedesbox-wx-controls.o: wx-controls.cc
+@am__fastdepCXX_TRUE@	$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(archimedesbox_CXXFLAGS) $(CXXFLAGS) -MT archimedesbox-wx-controls.o -MD -MP -MF $(DEPDIR)/archimedesbox-wx-controls.Tpo -c -o archimedesbox-wx-controls.o `test -f 'wx-controls.cc' || echo '$(srcdir)/'`wx-controls.cc
+@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) $(DEPDIR)/archimedesbox-wx-controls.Tpo $(DEPDIR)/archimedesbox-wx-controls.Po
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_V_CXX)source='wx-controls.cc' object='archimedesbox-wx-controls.o' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCXX_FALSE@	$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(archimedesbox_CXXFLAGS) $(CXXFLAGS) -c -o archimedesbox-wx-controls.o `test -f 'wx-controls.cc' || echo '$(srcdir)/'`wx-controls.cc
+
+archimedesbox-wx-controls.obj: wx-controls.cc
+@am__fastdepCXX_TRUE@	$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(archimedesbox_CXXFLAGS) $(CXXFLAGS) -MT archimedesbox-wx-controls.obj -MD -MP -MF $(DEPDIR)/archimedesbox-wx-controls.Tpo -c -o archimedesbox-wx-controls.obj `if test -f 'wx-controls.cc'; then $(CYGPATH_W) 'wx-controls.cc'; else $(CYGPATH_W) '$(srcdir)/wx-controls.cc'; fi`
+@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) $(DEPDIR)/archimedesbox-wx-controls.Tpo $(DEPDIR)/archimedesbox-wx-controls.Po
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_V_CXX)source='wx-controls.cc' object='archimedesbox-wx-controls.obj' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCXX_FALSE@	$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(archimedesbox_CXXFLAGS) $(CXXFLAGS) -c -o archimedesbox-wx-controls.obj `if test -f 'wx-controls.cc'; then $(CYGPATH_W) 'wx-controls.cc'; else $(CYGPATH_W) '$(srcdir)/wx-controls.cc'; fi`
+
 archimedesbox-wx-config_sel.o: wx-config_sel.cc
 @am__fastdepCXX_TRUE@	$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(archimedesbox_CXXFLAGS) $(CXXFLAGS) -MT archimedesbox-wx-config_sel.o -MD -MP -MF $(DEPDIR)/archimedesbox-wx-config_sel.Tpo -c -o archimedesbox-wx-config_sel.o `test -f 'wx-config_sel.cc' || echo '$(srcdir)/'`wx-config_sel.cc
 @am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) $(DEPDIR)/archimedesbox-wx-config_sel.Tpo $(DEPDIR)/archimedesbox-wx-config_sel.Po
@@ -1831,6 +2074,20 @@ archimedesbox-wx-main.obj: wx-main.cc
 @AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_V_CXX)source='wx-main.cc' object='archimedesbox-wx-main.obj' libtool=no @AMDEPBACKSLASH@
 @AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
 @am__fastdepCXX_FALSE@	$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(archimedesbox_CXXFLAGS) $(CXXFLAGS) -c -o archimedesbox-wx-main.obj `if test -f 'wx-main.cc'; then $(CYGPATH_W) 'wx-main.cc'; else $(CYGPATH_W) '$(srcdir)/wx-main.cc'; fi`
+
+archimedesbox-wx-riscos.o: wx-riscos.cc
+@am__fastdepCXX_TRUE@	$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(archimedesbox_CXXFLAGS) $(CXXFLAGS) -MT archimedesbox-wx-riscos.o -MD -MP -MF $(DEPDIR)/archimedesbox-wx-riscos.Tpo -c -o archimedesbox-wx-riscos.o `test -f 'wx-riscos.cc' || echo '$(srcdir)/'`wx-riscos.cc
+@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) $(DEPDIR)/archimedesbox-wx-riscos.Tpo $(DEPDIR)/archimedesbox-wx-riscos.Po
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_V_CXX)source='wx-riscos.cc' object='archimedesbox-wx-riscos.o' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCXX_FALSE@	$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(archimedesbox_CXXFLAGS) $(CXXFLAGS) -c -o archimedesbox-wx-riscos.o `test -f 'wx-riscos.cc' || echo '$(srcdir)/'`wx-riscos.cc
+
+archimedesbox-wx-riscos.obj: wx-riscos.cc
+@am__fastdepCXX_TRUE@	$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(archimedesbox_CXXFLAGS) $(CXXFLAGS) -MT archimedesbox-wx-riscos.obj -MD -MP -MF $(DEPDIR)/archimedesbox-wx-riscos.Tpo -c -o archimedesbox-wx-riscos.obj `if test -f 'wx-riscos.cc'; then $(CYGPATH_W) 'wx-riscos.cc'; else $(CYGPATH_W) '$(srcdir)/wx-riscos.cc'; fi`
+@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) $(DEPDIR)/archimedesbox-wx-riscos.Tpo $(DEPDIR)/archimedesbox-wx-riscos.Po
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_V_CXX)source='wx-riscos.cc' object='archimedesbox-wx-riscos.obj' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCXX_FALSE@	$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(archimedesbox_CXXFLAGS) $(CXXFLAGS) -c -o archimedesbox-wx-riscos.obj `if test -f 'wx-riscos.cc'; then $(CYGPATH_W) 'wx-riscos.cc'; else $(CYGPATH_W) '$(srcdir)/wx-riscos.cc'; fi`
 
 archimedesbox-wx-podule-config.o: wx-podule-config.cc
 @am__fastdepCXX_TRUE@	$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(archimedesbox_CXXFLAGS) $(CXXFLAGS) -MT archimedesbox-wx-podule-config.o -MD -MP -MF $(DEPDIR)/archimedesbox-wx-podule-config.Tpo -c -o archimedesbox-wx-podule-config.o `test -f 'wx-podule-config.cc' || echo '$(srcdir)/'`wx-podule-config.cc
@@ -1998,6 +2255,10 @@ clean-generic:
 distclean-generic:
 	-test -z "$(CONFIG_CLEAN_FILES)" || rm -f $(CONFIG_CLEAN_FILES)
 	-test . = "$(srcdir)" || test -z "$(CONFIG_CLEAN_VPATH_FILES)" || rm -f $(CONFIG_CLEAN_VPATH_FILES)
+	-rm -f thirdparty/cjson/$(DEPDIR)/$(am__dirstamp)
+	-rm -f thirdparty/cjson/$(am__dirstamp)
+	-rm -f thirdparty/monocypher/$(DEPDIR)/$(am__dirstamp)
+	-rm -f thirdparty/monocypher/$(am__dirstamp)
 
 maintainer-clean-generic:
 	@echo "This command is intended for maintainers to use"
@@ -2010,6 +2271,14 @@ distclean: distclean-am
 		-rm -f ./$(DEPDIR)/archimedesbox-82c711.Po
 	-rm -f ./$(DEPDIR)/archimedesbox-82c711_fdc.Po
 	-rm -f ./$(DEPDIR)/archimedesbox-abox.Po
+	-rm -f ./$(DEPDIR)/archimedesbox-abox_adfs.Po
+	-rm -f ./$(DEPDIR)/archimedesbox-abox_gamedb.Po
+	-rm -f ./$(DEPDIR)/archimedesbox-abox_net.Po
+	-rm -f ./$(DEPDIR)/archimedesbox-abox_pad.Po
+	-rm -f ./$(DEPDIR)/archimedesbox-abox_rom.Po
+	-rm -f ./$(DEPDIR)/archimedesbox-abox_settings.Po
+	-rm -f ./$(DEPDIR)/archimedesbox-abox_shader.Po
+	-rm -f ./$(DEPDIR)/archimedesbox-abox_update.Po
 	-rm -f ./$(DEPDIR)/archimedesbox-abox_zip.Po
 	-rm -f ./$(DEPDIR)/archimedesbox-arm.Po
 	-rm -f ./$(DEPDIR)/archimedesbox-bmu.Po
@@ -2074,6 +2343,7 @@ distclean: distclean-am
 	-rm -f ./$(DEPDIR)/archimedesbox-wx-config.Po
 	-rm -f ./$(DEPDIR)/archimedesbox-wx-config_sel.Po
 	-rm -f ./$(DEPDIR)/archimedesbox-wx-console.Po
+	-rm -f ./$(DEPDIR)/archimedesbox-wx-controls.Po
 	-rm -f ./$(DEPDIR)/archimedesbox-wx-hd_conf.Po
 	-rm -f ./$(DEPDIR)/archimedesbox-wx-hd_new.Po
 	-rm -f ./$(DEPDIR)/archimedesbox-wx-joystick-config.Po
@@ -2083,9 +2353,13 @@ distclean: distclean-am
 	-rm -f ./$(DEPDIR)/archimedesbox-wx-mainwindow.Po
 	-rm -f ./$(DEPDIR)/archimedesbox-wx-podule-config.Po
 	-rm -f ./$(DEPDIR)/archimedesbox-wx-resources.Po
+	-rm -f ./$(DEPDIR)/archimedesbox-wx-riscos.Po
 	-rm -f ./$(DEPDIR)/archimedesbox-wx-sdl2-joystick.Po
 	-rm -f ./$(DEPDIR)/archimedesbox-wx-sdl2.Po
 	-rm -f ./$(DEPDIR)/archimedesbox-wx-win32.Po
+	-rm -f thirdparty/cjson/$(DEPDIR)/archimedesbox-cJSON.Po
+	-rm -f thirdparty/monocypher/$(DEPDIR)/archimedesbox-monocypher-ed25519.Po
+	-rm -f thirdparty/monocypher/$(DEPDIR)/archimedesbox-monocypher.Po
 	-rm -f Makefile
 distclean-am: clean-am distclean-compile distclean-generic \
 	distclean-tags
@@ -2134,6 +2408,14 @@ maintainer-clean: maintainer-clean-am
 		-rm -f ./$(DEPDIR)/archimedesbox-82c711.Po
 	-rm -f ./$(DEPDIR)/archimedesbox-82c711_fdc.Po
 	-rm -f ./$(DEPDIR)/archimedesbox-abox.Po
+	-rm -f ./$(DEPDIR)/archimedesbox-abox_adfs.Po
+	-rm -f ./$(DEPDIR)/archimedesbox-abox_gamedb.Po
+	-rm -f ./$(DEPDIR)/archimedesbox-abox_net.Po
+	-rm -f ./$(DEPDIR)/archimedesbox-abox_pad.Po
+	-rm -f ./$(DEPDIR)/archimedesbox-abox_rom.Po
+	-rm -f ./$(DEPDIR)/archimedesbox-abox_settings.Po
+	-rm -f ./$(DEPDIR)/archimedesbox-abox_shader.Po
+	-rm -f ./$(DEPDIR)/archimedesbox-abox_update.Po
 	-rm -f ./$(DEPDIR)/archimedesbox-abox_zip.Po
 	-rm -f ./$(DEPDIR)/archimedesbox-arm.Po
 	-rm -f ./$(DEPDIR)/archimedesbox-bmu.Po
@@ -2198,6 +2480,7 @@ maintainer-clean: maintainer-clean-am
 	-rm -f ./$(DEPDIR)/archimedesbox-wx-config.Po
 	-rm -f ./$(DEPDIR)/archimedesbox-wx-config_sel.Po
 	-rm -f ./$(DEPDIR)/archimedesbox-wx-console.Po
+	-rm -f ./$(DEPDIR)/archimedesbox-wx-controls.Po
 	-rm -f ./$(DEPDIR)/archimedesbox-wx-hd_conf.Po
 	-rm -f ./$(DEPDIR)/archimedesbox-wx-hd_new.Po
 	-rm -f ./$(DEPDIR)/archimedesbox-wx-joystick-config.Po
@@ -2207,9 +2490,13 @@ maintainer-clean: maintainer-clean-am
 	-rm -f ./$(DEPDIR)/archimedesbox-wx-mainwindow.Po
 	-rm -f ./$(DEPDIR)/archimedesbox-wx-podule-config.Po
 	-rm -f ./$(DEPDIR)/archimedesbox-wx-resources.Po
+	-rm -f ./$(DEPDIR)/archimedesbox-wx-riscos.Po
 	-rm -f ./$(DEPDIR)/archimedesbox-wx-sdl2-joystick.Po
 	-rm -f ./$(DEPDIR)/archimedesbox-wx-sdl2.Po
 	-rm -f ./$(DEPDIR)/archimedesbox-wx-win32.Po
+	-rm -f thirdparty/cjson/$(DEPDIR)/archimedesbox-cJSON.Po
+	-rm -f thirdparty/monocypher/$(DEPDIR)/archimedesbox-monocypher-ed25519.Po
+	-rm -f thirdparty/monocypher/$(DEPDIR)/archimedesbox-monocypher.Po
 	-rm -f Makefile
 maintainer-clean-am: distclean-am maintainer-clean-generic
 

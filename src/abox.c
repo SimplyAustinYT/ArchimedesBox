@@ -1701,6 +1701,31 @@ static int desktop_commands(char *cmd, size_t size)
 
 void abox_autoboot_command(const char *disc_path, char *cmd, size_t size)
 {
+	/*Developer testing only: ABOX_DEBUG_START names a desktop start file to
+	  use as it is*/
+	{
+		const char *dbg = getenv("ABOX_DEBUG_START");
+		if (dbg && dbg[0])
+		{
+			char start[ABOX_PATH_MAX];
+			FILE *in = fopen(dbg, "rb"), *o;
+			abox_user_path(start, sizeof(start), "hostfs/AboxStart,feb");
+			o = fopen(start, "wb");
+			if (in && o)
+			{
+				int ch;
+				while ((ch = fgetc(in)) != EOF)
+					fputc(ch, o);
+			}
+			if (in)
+				fclose(in);
+			if (o)
+				fclose(o);
+			snprintf(cmd, size, "desktop -file HostFS:$.AboxStart");
+			return;
+		}
+	}
+
 	static uint8_t disc[2 * 1024 * 1024];
 	abox_boot_plan_t plan;
 	size_t got = 0;

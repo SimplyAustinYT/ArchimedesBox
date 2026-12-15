@@ -91,10 +91,12 @@ PRE_UNINSTALL = :
 POST_UNINSTALL = :
 build_triplet = x86_64-pc-linux-gnu
 host_triplet = x86_64-pc-linux-gnu
-am__append_1 = $(noinst_SCRIPTS)
-am__append_2 = ../designit_e200.so
+##am__append_1 = $(noinst_SCRIPTS)
+##am__append_2 = ../designit_e200$(SO_EXT)
 #am__append_3 = $(noinst_SCRIPTS)
-#am__append_4 = ../designit_e200.dylib
+#am__append_4 = ../designit_e200$(SO_EXT)
+##am__append_5 = ../../common/net/net_pcap.c
+##am__append_6 = -lwsock32 -liphlpapi -lkernel32
 subdir = podules/designit_e200/src
 ACLOCAL_M4 = $(top_srcdir)/aclocal.m4
 am__aclocal_m4_deps = $(top_srcdir)/configure.ac
@@ -133,7 +135,9 @@ am__uninstall_files_from_dir = { \
   }
 am__installdirs = "$(DESTDIR)$(libdir)"
 LTLIBRARIES = $(lib_LTLIBRARIES)
-libdesignit_e200_la_DEPENDENCIES =
+am__DEPENDENCIES_1 =
+#libdesignit_e200_la_DEPENDENCIES =  \
+#	$(am__DEPENDENCIES_1)
 am__libdesignit_e200_la_SOURCES_DIST = designit_e200.c \
 	../../common/net/ne2000.c ../../common/net/net.c \
 	../../common/net/net_slirp.c ../../common/net/slirp/bootp.c \
@@ -148,32 +152,35 @@ am__libdesignit_e200_la_SOURCES_DIST = designit_e200.c \
 	../../common/net/slirp/tcp_output.c \
 	../../common/net/slirp/tcp_subr.c \
 	../../common/net/slirp/tcp_timer.c \
-	../../common/net/slirp/tftp.c ../../common/net/slirp/udp.c
+	../../common/net/slirp/tftp.c ../../common/net/slirp/udp.c \
+	../../common/net/net_pcap.c
 am__dirstamp = $(am__leading_dot)dirstamp
-am_libdesignit_e200_la_OBJECTS =  \
-	libdesignit_e200_la-designit_e200.lo \
-	../../common/net/libdesignit_e200_la-ne2000.lo \
-	../../common/net/libdesignit_e200_la-net.lo \
-	../../common/net/libdesignit_e200_la-net_slirp.lo \
-	../../common/net/slirp/libdesignit_e200_la-bootp.lo \
-	../../common/net/slirp/libdesignit_e200_la-cksum.lo \
-	../../common/net/slirp/libdesignit_e200_la-debug.lo \
-	../../common/net/slirp/libdesignit_e200_la-if.lo \
-	../../common/net/slirp/libdesignit_e200_la-ip_icmp.lo \
-	../../common/net/slirp/libdesignit_e200_la-ip_input.lo \
-	../../common/net/slirp/libdesignit_e200_la-ip_output.lo \
-	../../common/net/slirp/libdesignit_e200_la-mbuf.lo \
-	../../common/net/slirp/libdesignit_e200_la-misc.lo \
-	../../common/net/slirp/libdesignit_e200_la-queue.lo \
-	../../common/net/slirp/libdesignit_e200_la-sbuf.lo \
-	../../common/net/slirp/libdesignit_e200_la-slirp.lo \
-	../../common/net/slirp/libdesignit_e200_la-socket.lo \
-	../../common/net/slirp/libdesignit_e200_la-tcp_input.lo \
-	../../common/net/slirp/libdesignit_e200_la-tcp_output.lo \
-	../../common/net/slirp/libdesignit_e200_la-tcp_subr.lo \
-	../../common/net/slirp/libdesignit_e200_la-tcp_timer.lo \
-	../../common/net/slirp/libdesignit_e200_la-tftp.lo \
-	../../common/net/slirp/libdesignit_e200_la-udp.lo
+##am__objects_1 = ../../common/net/libdesignit_e200_la-net_pcap.lo
+#am_libdesignit_e200_la_OBJECTS =  \
+#	libdesignit_e200_la-designit_e200.lo \
+#	../../common/net/libdesignit_e200_la-ne2000.lo \
+#	../../common/net/libdesignit_e200_la-net.lo \
+#	../../common/net/libdesignit_e200_la-net_slirp.lo \
+#	../../common/net/slirp/libdesignit_e200_la-bootp.lo \
+#	../../common/net/slirp/libdesignit_e200_la-cksum.lo \
+#	../../common/net/slirp/libdesignit_e200_la-debug.lo \
+#	../../common/net/slirp/libdesignit_e200_la-if.lo \
+#	../../common/net/slirp/libdesignit_e200_la-ip_icmp.lo \
+#	../../common/net/slirp/libdesignit_e200_la-ip_input.lo \
+#	../../common/net/slirp/libdesignit_e200_la-ip_output.lo \
+#	../../common/net/slirp/libdesignit_e200_la-mbuf.lo \
+#	../../common/net/slirp/libdesignit_e200_la-misc.lo \
+#	../../common/net/slirp/libdesignit_e200_la-queue.lo \
+#	../../common/net/slirp/libdesignit_e200_la-sbuf.lo \
+#	../../common/net/slirp/libdesignit_e200_la-slirp.lo \
+#	../../common/net/slirp/libdesignit_e200_la-socket.lo \
+#	../../common/net/slirp/libdesignit_e200_la-tcp_input.lo \
+#	../../common/net/slirp/libdesignit_e200_la-tcp_output.lo \
+#	../../common/net/slirp/libdesignit_e200_la-tcp_subr.lo \
+#	../../common/net/slirp/libdesignit_e200_la-tcp_timer.lo \
+#	../../common/net/slirp/libdesignit_e200_la-tftp.lo \
+#	../../common/net/slirp/libdesignit_e200_la-udp.lo \
+#	$(am__objects_1)
 libdesignit_e200_la_OBJECTS = $(am_libdesignit_e200_la_OBJECTS)
 AM_V_lt = $(am__v_lt_$(V))
 am__v_lt_ = $(am__v_lt_$(AM_DEFAULT_VERBOSITY))
@@ -181,9 +188,9 @@ am__v_lt_0 = --silent
 am__v_lt_1 = 
 libdesignit_e200_la_LINK = $(LIBTOOL) $(AM_V_lt) --tag=CC \
 	$(AM_LIBTOOLFLAGS) $(LIBTOOLFLAGS) --mode=link $(CCLD) \
-	$(libdesignit_e200_la_CFLAGS) $(CFLAGS) $(AM_LDFLAGS) \
-	$(LDFLAGS) -o $@
-am_libdesignit_e200_la_rpath = -rpath $(libdir)
+	$(libdesignit_e200_la_CFLAGS) $(CFLAGS) \
+	$(libdesignit_e200_la_LDFLAGS) $(LDFLAGS) -o $@
+#am_libdesignit_e200_la_rpath = -rpath $(libdir)
 SCRIPTS = $(noinst_SCRIPTS)
 AM_V_P = $(am__v_P_$(V))
 am__v_P_ = $(am__v_P_$(AM_DEFAULT_VERBOSITY))
@@ -203,6 +210,7 @@ am__maybe_remake_depfiles = depfiles
 am__depfiles_remade =  \
 	../../common/net/$(DEPDIR)/libdesignit_e200_la-ne2000.Plo \
 	../../common/net/$(DEPDIR)/libdesignit_e200_la-net.Plo \
+	../../common/net/$(DEPDIR)/libdesignit_e200_la-net_pcap.Plo \
 	../../common/net/$(DEPDIR)/libdesignit_e200_la-net_slirp.Plo \
 	../../common/net/slirp/$(DEPDIR)/libdesignit_e200_la-bootp.Plo \
 	../../common/net/slirp/$(DEPDIR)/libdesignit_e200_la-cksum.Plo \
@@ -269,26 +277,27 @@ am__define_uniq_tagged_files = \
   done | $(am__uniquify_input)`
 am__DIST_COMMON = $(srcdir)/Makefile.in $(top_srcdir)/depcomp
 DISTFILES = $(DIST_COMMON) $(DIST_SOURCES) $(TEXINFOS) $(EXTRA_DIST)
-ACLOCAL = ${SHELL} '/home/sarah/dev/arculator/v2.2_dev/missing' aclocal-1.16
+ACLOCAL = ${SHELL} '/home/claude/arcplay/missing' aclocal-1.16
 AMTAR = $${TAR-tar}
 AM_DEFAULT_VERBOSITY = 1
 AR = ar
-AUTOCONF = ${SHELL} '/home/sarah/dev/arculator/v2.2_dev/missing' autoconf
-AUTOHEADER = ${SHELL} '/home/sarah/dev/arculator/v2.2_dev/missing' autoheader
-AUTOMAKE = ${SHELL} '/home/sarah/dev/arculator/v2.2_dev/missing' automake-1.16
-AWK = gawk
+AUTOCONF = ${SHELL} '/home/claude/arcplay/missing' autoconf
+AUTOHEADER = ${SHELL} '/home/claude/arcplay/missing' autoheader
+AUTOMAKE = ${SHELL} '/home/claude/arcplay/missing' automake-1.16
+AWK = mawk
 CC = gcc
 CCDEPMODE = depmode=gcc3
-CFLAGS = -Wall -O0 -g -D_DEBUG -DDEBUG_LOG
+CFLAGS = -O3   -g -O2
+CPP = gcc -E
 CPPFLAGS = 
 CSCOPE = cscope
 CTAGS = ctags
 CXX = g++
 CXXCPP = g++ -E
 CXXDEPMODE = depmode=gcc3
-CXXFLAGS = -Wall -O0 -g -D_DEBUG -DDEBUG_LOG
+CXXFLAGS = -O3   -g -O2
 CYGPATH_W = echo
-DEFS = -DPACKAGE_NAME=\"Arculator\" -DPACKAGE_TARNAME=\"arculator\" -DPACKAGE_VERSION=\"v2.0\" -DPACKAGE_STRING=\"Arculator\ v2.0\" -DPACKAGE_BUGREPORT=\"Sarah\ Walker\ \<b-em@bbcmicro.com\>\" -DPACKAGE_URL=\"\" -DPACKAGE=\"arculator\" -DVERSION=\"v2.0\" -DHAVE_STDIO_H=1 -DHAVE_STDLIB_H=1 -DHAVE_STRING_H=1 -DHAVE_INTTYPES_H=1 -DHAVE_STDINT_H=1 -DHAVE_STRINGS_H=1 -DHAVE_SYS_STAT_H=1 -DHAVE_SYS_TYPES_H=1 -DHAVE_UNISTD_H=1 -DSTDC_HEADERS=1 -DHAVE_DLFCN_H=1 -DLT_OBJDIR=\".libs/\" -DHAVE_LIBZ=1 -DHAVE_LIBPTHREAD=1 -DHAVE_LIBOPENAL=1 -DHAVE_LIBASOUND=1
+DEFS = -DPACKAGE_NAME=\"Arculator\" -DPACKAGE_TARNAME=\"arculator\" -DPACKAGE_VERSION=\"v2.2\" -DPACKAGE_STRING=\"Arculator\ v2.2\" -DPACKAGE_BUGREPORT=\"Sarah\ Walker\ \<b-em@bbcmicro.com\>\" -DPACKAGE_URL=\"\" -DPACKAGE=\"arculator\" -DVERSION=\"v2.2\" -DHAVE_STDIO_H=1 -DHAVE_STDLIB_H=1 -DHAVE_STRING_H=1 -DHAVE_INTTYPES_H=1 -DHAVE_STDINT_H=1 -DHAVE_STRINGS_H=1 -DHAVE_SYS_STAT_H=1 -DHAVE_SYS_TYPES_H=1 -DHAVE_UNISTD_H=1 -DSTDC_HEADERS=1 -DHAVE_DLFCN_H=1 -DLT_OBJDIR=\".libs/\" -DSO_EXT=\".so\" -DHAVE_LIBARCHIVE=1 -DHAVE_LIBCURL=1 -DHAVE_LIBZ=1 -DHAVE_LIBPTHREAD=1 -DHAVE_LIBASOUND=1
 DEPDIR = .deps
 DLLTOOL = false
 DSYMUTIL = 
@@ -300,6 +309,7 @@ EGREP = /usr/bin/grep -E
 ETAGS = etags
 EXEEXT = 
 FGREP = /usr/bin/grep -F
+FILECMD = file
 GREP = /usr/bin/grep
 INSTALL = /usr/bin/install -c
 INSTALL_DATA = ${INSTALL} -m 644
@@ -309,13 +319,13 @@ INSTALL_STRIP_PROGRAM = $(install_sh) -c -s
 LD = /usr/bin/ld -m elf_x86_64
 LDFLAGS = 
 LIBOBJS = 
-LIBS = -lasound -lopenal -lpthread -lz  -L/usr/lib/x86_64-linux-gnu -pthread   -lwx_gtk3u_xrc-3.0 -lwx_gtk3u_html-3.0 -lwx_gtk3u_qa-3.0 -lwx_gtk3u_adv-3.0 -lwx_gtk3u_core-3.0 -lwx_baseu_xml-3.0 -lwx_baseu_net-3.0 -lwx_baseu-3.0  -lSDL2
+LIBS = -lasound -lpthread -lz -larchive  -lcurl -L/usr/lib/x86_64-linux-gnu -pthread   -lwx_gtk3u_xrc-3.2 -lwx_gtk3u_html-3.2 -lwx_gtk3u_qa-3.2 -lwx_gtk3u_core-3.2 -lwx_baseu_xml-3.2 -lwx_baseu_net-3.2 -lwx_baseu-3.2  -lSDL2  
 LIBTOOL = $(SHELL) $(top_builddir)/libtool
 LIPO = 
 LN_S = ln -s
 LTLIBOBJS = 
 LT_SYS_LIBRARY_PATH = 
-MAKEINFO = ${SHELL} '/home/sarah/dev/arculator/v2.2_dev/missing' makeinfo
+MAKEINFO = ${SHELL} '/home/claude/arcplay/missing' makeinfo
 MANIFEST_TOOL = :
 MKDIR_P = /usr/bin/mkdir -p
 NM = /usr/bin/nm -B
@@ -327,41 +337,47 @@ OTOOL64 =
 PACKAGE = arculator
 PACKAGE_BUGREPORT = Sarah Walker <b-em@bbcmicro.com>
 PACKAGE_NAME = Arculator
-PACKAGE_STRING = Arculator v2.0
+PACKAGE_STRING = Arculator v2.2
 PACKAGE_TARNAME = arculator
 PACKAGE_URL = 
-PACKAGE_VERSION = v2.0
+PACKAGE_VERSION = v2.2
 PATH_SEPARATOR = :
 PKG_CONFIG = /usr/bin/pkg-config
 PKG_CONFIG_LIBDIR = 
 PKG_CONFIG_PATH = 
 RANLIB = ranlib
-SDL2_CONFIG = pkg-config sdl2
+SDL2_CONFIG = /usr/bin/pkg-config sdl2
 SDL2_FRAMEWORK = 
-SDL_CFLAGS = -D_REENTRANT -I/usr/include/SDL2
-SDL_LIBS = -lSDL2
+SDL_CFLAGS = -I/usr/include/SDL2 -D_REENTRANT 
+SDL_LIBS = -lSDL2 
 SED = /usr/bin/sed
 SET_MAKE = 
 SHELL = /bin/bash
+SO_EXT = .so
 STRIP = strip
-VERSION = v2.0
-WX_CFLAGS = -I/usr/lib/x86_64-linux-gnu/wx/include/gtk3-unicode-3.0 -I/usr/include/wx-3.0 -D_FILE_OFFSET_BITS=64 -DWXUSINGDLL -D__WXGTK__ -pthread
+VERSION = v2.2
+WX_CFLAGS = -I/usr/lib/x86_64-linux-gnu/wx/include/gtk3-unicode-3.2 -I/usr/include/wx-3.2 -D_FILE_OFFSET_BITS=64 -DWXUSINGDLL -D__WXGTK__ -pthread
 WX_CFLAGS_ONLY = -pthread
 WX_CONFIG_PATH = /usr/bin/wx-config
-WX_CPPFLAGS = -I/usr/lib/x86_64-linux-gnu/wx/include/gtk3-unicode-3.0 -I/usr/include/wx-3.0 -D_FILE_OFFSET_BITS=64 -DWXUSINGDLL -D__WXGTK__
-WX_CXXFLAGS = -I/usr/lib/x86_64-linux-gnu/wx/include/gtk3-unicode-3.0 -I/usr/include/wx-3.0 -D_FILE_OFFSET_BITS=64 -DWXUSINGDLL -D__WXGTK__ -pthread
+WX_CPPFLAGS = -I/usr/lib/x86_64-linux-gnu/wx/include/gtk3-unicode-3.2 -I/usr/include/wx-3.2 -D_FILE_OFFSET_BITS=64 -DWXUSINGDLL -D__WXGTK__
+WX_CXXFLAGS = -I/usr/lib/x86_64-linux-gnu/wx/include/gtk3-unicode-3.2 -I/usr/include/wx-3.2 -D_FILE_OFFSET_BITS=64 -DWXUSINGDLL -D__WXGTK__ -pthread
 WX_CXXFLAGS_ONLY = 
-WX_LIBS = -L/usr/lib/x86_64-linux-gnu -pthread   -lwx_gtk3u_xrc-3.0 -lwx_gtk3u_html-3.0 -lwx_gtk3u_qa-3.0 -lwx_gtk3u_adv-3.0 -lwx_gtk3u_core-3.0 -lwx_baseu_xml-3.0 -lwx_baseu_net-3.0 -lwx_baseu-3.0 
+WX_LIBS = -L/usr/lib/x86_64-linux-gnu -pthread   -lwx_gtk3u_xrc-3.2 -lwx_gtk3u_html-3.2 -lwx_gtk3u_qa-3.2 -lwx_gtk3u_core-3.2 -lwx_baseu_xml-3.2 -lwx_baseu_net-3.2 -lwx_baseu-3.2 
 WX_LIBS_STATIC = 
 WX_RESCOMP = 
-WX_VERSION = 3.0.5
+WX_VERSION = 3.2.4
 WX_VERSION_MAJOR = 3
-WX_VERSION_MICRO = 5
-WX_VERSION_MINOR = 0
-abs_builddir = /home/sarah/dev/arculator/v2.2_dev/podules/designit_e200/src
-abs_srcdir = /home/sarah/dev/arculator/v2.2_dev/podules/designit_e200/src
-abs_top_builddir = /home/sarah/dev/arculator/v2.2_dev
-abs_top_srcdir = /home/sarah/dev/arculator/v2.2_dev
+WX_VERSION_MICRO = 4
+WX_VERSION_MINOR = 2
+XMKMF = 
+X_CFLAGS = 
+X_EXTRA_LIBS = 
+X_LIBS = 
+X_PRE_LIBS =  -lSM -lICE
+abs_builddir = /home/claude/arcplay/podules/designit_e200/src
+abs_srcdir = /home/claude/arcplay/podules/designit_e200/src
+abs_top_builddir = /home/claude/arcplay
+abs_top_srcdir = /home/claude/arcplay
 ac_ct_AR = ar
 ac_ct_CC = gcc
 ac_ct_CXX = g++
@@ -391,7 +407,7 @@ host_vendor = pc
 htmldir = ${docdir}
 includedir = ${prefix}/include
 infodir = ${datarootdir}/info
-install_sh = ${SHELL} /home/sarah/dev/arculator/v2.2_dev/install-sh
+install_sh = ${SHELL} /home/claude/arcplay/install-sh
 libdir = ${exec_prefix}/lib
 libexecdir = ${exec_prefix}/libexec
 localedir = ${datarootdir}/locale
@@ -413,34 +429,37 @@ top_build_prefix = ../../../
 top_builddir = ../../..
 top_srcdir = ../../..
 AUTOMAKE_OPTIONS = subdir-objects
-lib_LTLIBRARIES = libdesignit_e200.la
-noinst_SCRIPTS = $(am__append_2) $(am__append_4)
-CLEANFILES = $(am__append_1) $(am__append_3)
-libdesignit_e200_la_SOURCES = designit_e200.c \
-	../../common/net/ne2000.c \
-	../../common/net/net.c \
-	../../common/net/net_slirp.c \
-	../../common/net/slirp/bootp.c \
-	../../common/net/slirp/cksum.c \
-	../../common/net/slirp/debug.c \
-	../../common/net/slirp/if.c \
-	../../common/net/slirp/ip_icmp.c \
-	../../common/net/slirp/ip_input.c \
-	../../common/net/slirp/ip_output.c \
-	../../common/net/slirp/mbuf.c \
-	../../common/net/slirp/misc.c \
-	../../common/net/slirp/queue.c \
-	../../common/net/slirp/sbuf.c \
-	../../common/net/slirp/slirp.c \
-	../../common/net/slirp/socket.c \
-	../../common/net/slirp/tcp_input.c \
-	../../common/net/slirp/tcp_output.c \
-	../../common/net/slirp/tcp_subr.c \
-	../../common/net/slirp/tcp_timer.c \
-	../../common/net/slirp/tftp.c \
-	../../common/net/slirp/udp.c
-libdesignit_e200_la_CFLAGS = -I../../../src -I../../common/net -I../../common/net/slirp
-libdesignit_e200_la_LIBADD = -lasound -lopenal -lpthread -lz  -L/usr/lib/x86_64-linux-gnu -pthread   -lwx_gtk3u_xrc-3.0 -lwx_gtk3u_html-3.0 -lwx_gtk3u_qa-3.0 -lwx_gtk3u_adv-3.0 -lwx_gtk3u_core-3.0 -lwx_baseu_xml-3.0 -lwx_baseu_net-3.0 -lwx_baseu-3.0  -lSDL2
+#lib_LTLIBRARIES = libdesignit_e200.la
+#noinst_SCRIPTS = $(am__append_2) $(am__append_4)
+#CLEANFILES = $(am__append_1) $(am__append_3)
+##libdesignit_e200_la_LDFLAGS = -no-undefined
+#libdesignit_e200_la_SOURCES = designit_e200.c \
+#	../../common/net/ne2000.c \
+#	../../common/net/net.c \
+#	../../common/net/net_slirp.c \
+#	../../common/net/slirp/bootp.c \
+#	../../common/net/slirp/cksum.c \
+#	../../common/net/slirp/debug.c \
+#	../../common/net/slirp/if.c \
+#	../../common/net/slirp/ip_icmp.c \
+#	../../common/net/slirp/ip_input.c \
+#	../../common/net/slirp/ip_output.c \
+#	../../common/net/slirp/mbuf.c \
+#	../../common/net/slirp/misc.c \
+#	../../common/net/slirp/queue.c \
+#	../../common/net/slirp/sbuf.c \
+#	../../common/net/slirp/slirp.c \
+#	../../common/net/slirp/socket.c \
+#	../../common/net/slirp/tcp_input.c \
+#	../../common/net/slirp/tcp_output.c \
+#	../../common/net/slirp/tcp_subr.c \
+#	../../common/net/slirp/tcp_timer.c \
+#	../../common/net/slirp/tftp.c \
+#	../../common/net/slirp/udp.c \
+#	$(am__append_5)
+#libdesignit_e200_la_CFLAGS = -I../../../src -I../../common/net -I../../common/net/slirp
+#libdesignit_e200_la_LIBADD = -lasound -lpthread -lz -larchive  -lcurl -L/usr/lib/x86_64-linux-gnu -pthread   -lwx_gtk3u_xrc-3.2 -lwx_gtk3u_html-3.2 -lwx_gtk3u_qa-3.2 -lwx_gtk3u_core-3.2 -lwx_baseu_xml-3.2 -lwx_baseu_net-3.2 -lwx_baseu-3.2  -lSDL2   \
+#	$(am__append_6)
 all: all-am
 
 .SUFFIXES:
@@ -587,6 +606,9 @@ clean-libLTLIBRARIES:
 ../../common/net/slirp/libdesignit_e200_la-udp.lo:  \
 	../../common/net/slirp/$(am__dirstamp) \
 	../../common/net/slirp/$(DEPDIR)/$(am__dirstamp)
+../../common/net/libdesignit_e200_la-net_pcap.lo:  \
+	../../common/net/$(am__dirstamp) \
+	../../common/net/$(DEPDIR)/$(am__dirstamp)
 
 libdesignit_e200.la: $(libdesignit_e200_la_OBJECTS) $(libdesignit_e200_la_DEPENDENCIES) $(EXTRA_libdesignit_e200_la_DEPENDENCIES) 
 	$(AM_V_CCLD)$(libdesignit_e200_la_LINK) $(am_libdesignit_e200_la_rpath) $(libdesignit_e200_la_OBJECTS) $(libdesignit_e200_la_LIBADD) $(LIBS)
@@ -603,6 +625,7 @@ distclean-compile:
 
 include ../../common/net/$(DEPDIR)/libdesignit_e200_la-ne2000.Plo # am--include-marker
 include ../../common/net/$(DEPDIR)/libdesignit_e200_la-net.Plo # am--include-marker
+include ../../common/net/$(DEPDIR)/libdesignit_e200_la-net_pcap.Plo # am--include-marker
 include ../../common/net/$(DEPDIR)/libdesignit_e200_la-net_slirp.Plo # am--include-marker
 include ../../common/net/slirp/$(DEPDIR)/libdesignit_e200_la-bootp.Plo # am--include-marker
 include ../../common/net/slirp/$(DEPDIR)/libdesignit_e200_la-cksum.Plo # am--include-marker
@@ -816,6 +839,13 @@ libdesignit_e200_la-designit_e200.lo: designit_e200.c
 #	DEPDIR=$(DEPDIR) $(CCDEPMODE) $(depcomp) \
 #	$(AM_V_CC_no)$(LIBTOOL) $(AM_V_lt) --tag=CC $(AM_LIBTOOLFLAGS) $(LIBTOOLFLAGS) --mode=compile $(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(libdesignit_e200_la_CFLAGS) $(CFLAGS) -c -o ../../common/net/slirp/libdesignit_e200_la-udp.lo `test -f '../../common/net/slirp/udp.c' || echo '$(srcdir)/'`../../common/net/slirp/udp.c
 
+../../common/net/libdesignit_e200_la-net_pcap.lo: ../../common/net/net_pcap.c
+	$(AM_V_CC)$(LIBTOOL) $(AM_V_lt) --tag=CC $(AM_LIBTOOLFLAGS) $(LIBTOOLFLAGS) --mode=compile $(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(libdesignit_e200_la_CFLAGS) $(CFLAGS) -MT ../../common/net/libdesignit_e200_la-net_pcap.lo -MD -MP -MF ../../common/net/$(DEPDIR)/libdesignit_e200_la-net_pcap.Tpo -c -o ../../common/net/libdesignit_e200_la-net_pcap.lo `test -f '../../common/net/net_pcap.c' || echo '$(srcdir)/'`../../common/net/net_pcap.c
+	$(AM_V_at)$(am__mv) ../../common/net/$(DEPDIR)/libdesignit_e200_la-net_pcap.Tpo ../../common/net/$(DEPDIR)/libdesignit_e200_la-net_pcap.Plo
+#	$(AM_V_CC)source='../../common/net/net_pcap.c' object='../../common/net/libdesignit_e200_la-net_pcap.lo' libtool=yes \
+#	DEPDIR=$(DEPDIR) $(CCDEPMODE) $(depcomp) \
+#	$(AM_V_CC_no)$(LIBTOOL) $(AM_V_lt) --tag=CC $(AM_LIBTOOLFLAGS) $(LIBTOOLFLAGS) --mode=compile $(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(libdesignit_e200_la_CFLAGS) $(CFLAGS) -c -o ../../common/net/libdesignit_e200_la-net_pcap.lo `test -f '../../common/net/net_pcap.c' || echo '$(srcdir)/'`../../common/net/net_pcap.c
+
 mostlyclean-libtool:
 	-rm -f *.lo
 
@@ -958,6 +988,7 @@ clean-am: clean-generic clean-libLTLIBRARIES clean-libtool \
 distclean: distclean-am
 		-rm -f ../../common/net/$(DEPDIR)/libdesignit_e200_la-ne2000.Plo
 	-rm -f ../../common/net/$(DEPDIR)/libdesignit_e200_la-net.Plo
+	-rm -f ../../common/net/$(DEPDIR)/libdesignit_e200_la-net_pcap.Plo
 	-rm -f ../../common/net/$(DEPDIR)/libdesignit_e200_la-net_slirp.Plo
 	-rm -f ../../common/net/slirp/$(DEPDIR)/libdesignit_e200_la-bootp.Plo
 	-rm -f ../../common/net/slirp/$(DEPDIR)/libdesignit_e200_la-cksum.Plo
@@ -1026,6 +1057,7 @@ installcheck-am:
 maintainer-clean: maintainer-clean-am
 		-rm -f ../../common/net/$(DEPDIR)/libdesignit_e200_la-ne2000.Plo
 	-rm -f ../../common/net/$(DEPDIR)/libdesignit_e200_la-net.Plo
+	-rm -f ../../common/net/$(DEPDIR)/libdesignit_e200_la-net_pcap.Plo
 	-rm -f ../../common/net/$(DEPDIR)/libdesignit_e200_la-net_slirp.Plo
 	-rm -f ../../common/net/slirp/$(DEPDIR)/libdesignit_e200_la-bootp.Plo
 	-rm -f ../../common/net/slirp/$(DEPDIR)/libdesignit_e200_la-cksum.Plo
@@ -1083,12 +1115,12 @@ uninstall-am: uninstall-libLTLIBRARIES
 
 .PRECIOUS: Makefile
 
-../designit_e200.so: libdesignit_e200.la
-	cp .libs/libdesignit_e200.so ../designit_e200.so
-#../designit_e200.dylib: libdesignit_e200.la
-#	cp .libs/libdesignit_e200.dylib ../designit_e200.dylib
+##../designit_e200$(SO_EXT): libdesignit_e200.la
+##	cp .libs/libdesignit_e200-0$(SO_EXT) ../designit_e200$(SO_EXT)
+#../designit_e200$(SO_EXT): libdesignit_e200.la
+#	cp .libs/libdesignit_e200$(SO_EXT) ../designit_e200$(SO_EXT)
 
-amrefresh:	
+#amrefresh:	
 
 # Tell versions [3.59,3.63) of GNU make to not export all variables.
 # Otherwise a system limit (for SysV at least) may be exceeded.

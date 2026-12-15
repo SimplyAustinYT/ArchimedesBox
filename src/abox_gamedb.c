@@ -21,6 +21,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include "abox_gamedb.h"
 #include "abox_update.h"
 #include <zlib.h>
@@ -109,6 +110,24 @@ void abox_title_key(const char *name, char *out, size_t size)
 	dot = strrchr(tmp, '.');
 	if (dot && strlen(dot) <= 5)
 		tmp[dot - tmp] = 0;
+	/*Archive-style names: "Last Ninja, The (1992)..." is "The Last Ninja"*/
+	{
+		static const char *const articles[] = { ", The", ", A", ", An" };
+		size_t k, end = strcspn(tmp, "([{");
+		while (end > 0 && tmp[end - 1] == ' ')
+			end--;
+		for (k = 0; k < sizeof(articles) / sizeof(articles[0]); k++)
+		{
+			size_t al = strlen(articles[k]);
+			if (end > al && !strncasecmp(tmp + end - al, articles[k], al))
+			{
+				char moved[256];
+				snprintf(moved, sizeof(moved), "%s %.*s%s", articles[k] + 2, (int)(end - al), tmp, tmp + end);
+				snprintf(tmp, sizeof(tmp), "%s", moved);
+				break;
+			}
+		}
+	}
 	/*Drop (year)(publisher)[cr] style tags and anything after them*/
 	for (i = 0; tmp[i] && o + 1 < size; i++)
 	{
