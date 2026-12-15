@@ -3024,14 +3024,19 @@
     "disc_apps": [],
     "dumps": []
    },
-   "notes": "Flies like a plane: the left stick (or d-pad) rolls left and right, push forward to dive and pull back to climb. RT fires. RB is more power and LB less power. The right stick looks forward, back, left and right; click it (R3) to switch between the cockpit and the outside view, and L3 zooms the outside view. Y cycles the tracking camera, X the plane views, B resets the view to your plane. A skips ahead between action, LT shows the map, Start pauses. Use the on-screen keyboard (Back) for F4 (lock camera on a plane) and 1-5 (graphics detail).",
+   "notes": "Flies like a plane: the left stick (or d-pad) rolls left and right, push forward to dive and pull back to climb. RT fires. RB is more power and LB less power. The right stick looks forward, back, left and right; click it (R3) to switch between the cockpit and the outside view, and L3 zooms the outside view. Y cycles the tracking camera, X the plane views, B resets the view to your plane. A skips ahead between action, LT shows the map, Start pauses. Use the on-screen keyboard (Back) for F4 (lock camera on a plane) and 1-5 (graphics detail). Reserves 256K of module area at start, which fixes 'Not enough memory in module area'.",
    "sources": [
     {
      "what": "The game's own Control Keys screen (player screenshot)",
      "url": ""
+    },
+    {
+     "what": "Player report: 'Not enough memory in module area' on the A3000, A3010 and A5000",
+     "url": ""
     }
    ],
-   "status": "from-manual"
+   "status": "from-manual",
+   "rma_kb": 256
   },
   {
    "id": "chocks-away",
@@ -3121,7 +3126,7 @@
     "disc_apps": [],
     "dumps": []
    },
-   "notes": "Flown like a joystick: d-pad or left stick up dives and down climbs, left and right roll. A or RT fires. RB opens the throttle (start the engine before take-off), LB closes it. X shows the gun sight, Y the map, Start pauses. The game also has mouse control, which its hints say responds quicker.",
+   "notes": "Flown like a joystick: d-pad or left stick up dives and down climbs, left and right roll. A or RT fires. RB opens the throttle (start the engine before take-off), LB closes it. X shows the gun sight, Y the map, Start pauses. The game also has mouse control, which its hints say responds quicker. Reserves 256K of module area at start, which fixes 'Not enough memory in module area'.",
    "sources": [
     {
      "what": "Christopher Bazley's annotated Chocks Away source: single-player default key table",
@@ -3130,9 +3135,14 @@
     {
      "what": "!A3000KEYS and !Hint on disc 1 (The Archimedes Archive)",
      "url": "https://arcarc.nl/archive/Games/C/Chocks%20Away/"
+    },
+    {
+     "what": "Player report: 'Not enough memory in module area' on the A3000, A3010 and A5000",
+     "url": ""
     }
    ],
-   "status": "from-reference"
+   "status": "from-reference",
+   "rma_kb": 256
   },
   {
    "id": "chopper-force",

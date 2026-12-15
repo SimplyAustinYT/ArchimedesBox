@@ -257,6 +257,16 @@ static void test_autoboot(void)
 	CHECK(cmos[abox_cmos_physical(10)] == def[abox_cmos_physical(10)]);
 	CHECK(abox_cmos_checksum(cmos) == cmos[63]);
 
+	/*A game that needs module area reserved: 256K on a 2MB machine is
+	  16 pages of 16K; a smaller existing setting is raised, a larger kept*/
+	abox_rma_kb = 256;
+	CHECK(abox_prepare_autoboot(a3000, "../", NULL, err, sizeof(err)) == 0);
+	abox_rma_kb = 0;
+	abox_user_path(path, sizeof(path), "cmos/a3000-autoboot.riscos3_old.cmos.bin");
+	CHECK(read_bytes(path, cmos, 256) == 0);
+	CHECK((cmos[abox_cmos_physical(0x92)] & 127) >= 16);
+	CHECK(abox_cmos_checksum(cmos) == cmos[63]);
+
 	/*Unsupported OS and missing defaults fail cleanly*/
 	CHECK(abox_prepare_autoboot(abox_profile_find("a310-arthur"), "../", NULL, err, sizeof(err)) == -1);
 	CHECK(abox_prepare_autoboot(a5000, "no_such_dir/", NULL, err, sizeof(err)) == -1);

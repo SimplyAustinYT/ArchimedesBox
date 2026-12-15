@@ -4,6 +4,7 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 `changes.txt` and the git log.
 
 ## [Unreleased] - 0.2.0-dev
+- A game's database entry can reserve module memory before it starts, fixing "Not enough memory in module area" (Chocks Away).
 - The right stick can now have its own four keys (for a camera or views) in games that don't use it as the mouse.
 - The library treats titles that differ only in punctuation ("Chocks Away - Extra Missions" and "Chocks Away Extra Missions") as one game with two versions.
 - New machine: an A5000 with 8MB, for games that need more memory than 4MB leaves free (such as Chequered Past).
