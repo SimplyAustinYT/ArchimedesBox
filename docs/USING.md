@@ -161,27 +161,47 @@ were played with the keyboard, so by default the pad presses keys:
 | Select + X | Fullscreen on/off |
 | Hold Select + Start for 1 second | Quit the game |
 
-**In-game menu** (Guide button), like a RISC OS window:
+**In-game menu** (Guide button), like a RISC OS menu: what you need while
+playing first, then the settings in two submenus (marked with an arrow),
+then reset and quit.
 
-- **Controls:** which layout the pad uses: *Made for this game* (from the
-  game database), *Standard*, *Point and click* (left stick moves the
-  pointer, A/B are the left/right buttons, Y both: Cannon Fodder style),
-  *Mouse steering* (left stick steers and springs back: E-Type style), or
-  *Your own*. Archimedes' Box picks the best
-  one automatically; you only need this to change your mind.
-- **Buttons: see and change:** every button and what it does in this game
-  (with the game's own name for it when the database knows it, such as
-  "Thrust (Space)"). Choose a button, then Left/Right for common choices
-  (Space, Return, Escape, Ctrl, the mouse buttons, joystick...) or A to pick
-  any key from the on-screen keyboard. Changes become your own layout for
-  that game.
+- **Resume.**
 - **Disc in drive:** for games on more than one disc. Left/Right swaps
   straight away, A shows the list of discs to pick from. Discs of a game are
   found by name (same name, another disc number: "Disk 1 of 2", "Disc 2",
   "Side B"), zipped or not, in the same folder or each in its own folder
-  next to the others.
-- **Machine for this game** (library): leave it on **Automatic** unless a
-  game misbehaves. Automatic picks the A3010 for joystick-port games such as
+  next to the others. The list also has a blank **Save disc** for every
+  game: put it in when a game asks for a save disk (let the game format it
+  if it asks). It's kept in the game's `user\saves` folder.
+- **On-screen keyboard.**
+- **Controls >**
+  - **Layout:** which layout the pad uses: *Made for this game* (from the
+    game database), *Standard*, *Point and click* (left stick moves the
+    pointer, A/B are the left/right buttons, Y both: Cannon Fodder style),
+    *Mouse steering* (left stick steers and springs back: E-Type style), or
+    *Your own*. Archimedes' Box picks the best one automatically; you only
+    need this to change your mind.
+  - **Buttons: see and change:** every button and what it does in this game
+    (with the game's own name for it when the database knows it, such as
+    "Thrust (Space)"). Choose a button, then Left/Right for common choices
+    (Space, Return, Escape, Ctrl, the mouse buttons, joystick...) or A to
+    pick any key from the on-screen keyboard. Changes become your own layout
+    for that game.
+  - **Controller acts as**, **Stick that moves the mouse**, **Stick works
+    as** (**Pointer**, or **Steering** for games flown or driven with the
+    mouse: the stick's position is the mouse's, and it springs back to the
+    middle) and **Mouse speed** (for steering, how far the stick reaches).
+    Changing them makes your own layout for this game.
+- **Picture >** fullscreen, screen shape, shader, smoothing, monitor.
+- **Fast loading** for this game: *Always*, *Start-up only* (skips RISC OS
+  starting, then runs at real speed so loading music and animations play
+  normally) or *Off*. Remembered per game.
+- **Reset the machine**, **Quit game.**
+
+In the library:
+
+- **Machine for this game:** leave it on **Automatic** unless a game
+  misbehaves. Automatic picks the A3010 for joystick-port games such as
   SWIV (only the A3010 has joystick ports), the game database's choice when
   it has one, and the A3000 otherwise. A choice you make is remembered for
   that game only.
@@ -189,20 +209,6 @@ were played with the keyboard, so by default the pad presses keys:
   the installer and the game's own hard disc folder open side by side: drag
   the game's icon into the folder once. From then on the game starts from
   the hard disc. Installed games live in `user\hostfs\Games`.
-- **Disc in drive** also lists a blank **Save disc** for every game: put it
-  in when a game asks for a save disk (let the game format it if it asks).
-  It's kept in the game's `user\saves` folder.
-- **Fast loading** for this game: *Always*, *Start-up only* (skips RISC OS
-  starting, then runs at real speed so loading music and animations play
-  normally) or *Off*. Remembered per game.
-- Screen, fullscreen, monitor, smoothing.
-- **Controller settings...:** the technical options: what the controller
-  acts as, which stick moves the mouse, how it moves it (**Pointer**, or
-  **Steering** for games flown or driven with the mouse: the stick's
-  position is the mouse's, and it springs back to the middle), and mouse
-  speed (for steering, how far the stick reaches). Changing them makes
-  your own layout for this game.
-- On-screen keyboard, reset, quit.
 
 Up/Down chooses, Left/Right changes, A selects, B goes back or closes.
 
@@ -213,7 +219,7 @@ right stick still moves the mouse.
 
 **Games with joystick support:** a few games read a joystick directly. On the
 real machines that needed an add-on interface, so pick the one the game
-supports under **Controller settings... > Controller acts as** in the in-game menu (or **Controls...** in the
+supports under **Controls > Controller acts as** in the in-game menu (or **Controls...** in the
 library): RTFM, The Serial Port / Vertical Twist, the A3010's own ports
 (A3010 machine only), or GamesPad. The pad then works as that joystick, and
 a second pad is joystick 2.
