@@ -225,7 +225,8 @@ int abox_settings_load(abox_settings_t *s)
 		else if (!strcmp(name, "smoothing"))
 			s->smoothing = atoi(value) != 0;
 		else if (!strcmp(name, "shader") && strlen(value) < sizeof(s->shader) && !strpbrk(value, "/\\:"))
-			snprintf(s->shader, sizeof(s->shader), "%s", value);
+			/*"PS2 CRT" was renamed "CRT Beam"*/
+			snprintf(s->shader, sizeof(s->shader), "%s", !strcmp(value, "PS2 CRT.slangp") ? "CRT Beam.slangp" : value);
 		else if (!strcmp(name, "update_gamedb"))
 			s->update_gamedb = atoi(value) != 0;
 		else if (!strcmp(name, "share_auto"))

@@ -11,6 +11,8 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 - The RISC OS-style windows use RISC OS's own system font (from RISC OS Open's Apache-licensed sources) until a ROM is added, so the first windows no longer look different.
 - Dropping a ROM or a games folder on the library while a first-start guide is open closes the guide and moves on; drops on the guide's text work too.
 - Shaders now work on Windows: the game window is made OpenGL-capable before SDL takes it over (before, SDL fell back to Direct3D and said "Shaders need the OpenGL renderer").
+- Games are started the way the desktop Filer starts them: the application is "booted" first (its !Boot runs, setting up paths such as Flashback:), then run. Flashback and its demo said "Filing system or path Flashback: not present" because !Boot never ran.
+- Brighter "Archimedes CRT" presets; "PS2 CRT" is now called "CRT Beam" (a saved choice carries over).
 - Games split over several discs that join up on a hard disc ("install": "discs", such as the Alone in the Dark demo) are copied there automatically the first time, then run from the hard disc.
 - New games: Blitz!, Moon Quake, Aliped, Blue Thunder, 2067 BC; researched from manuals: Aggressor, Saloon Cars Deluxe, Birds of War, Tron, ShPlouc.
 

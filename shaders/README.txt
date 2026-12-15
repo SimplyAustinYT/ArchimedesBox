@@ -25,7 +25,7 @@ corners.
 Simple CRT (fast).slangp - crt-geom with scanlines and a light mask, for
 slower PCs or built-in graphics.
 
-PS2 CRT.slangp - CRT look: crt-guest-advanced-hd with glow, bloom, afterglow
+CRT Beam.slangp - CRT look: crt-guest-advanced-hd with glow, bloom, afterglow
 and colour LUTs, then the CRT beam simulator. The beam simulator is made for
 120Hz or faster screens; on a 60Hz screen the picture still works but the
 flicker reduction it's designed for doesn't apply.

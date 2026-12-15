@@ -84,8 +84,11 @@ it holds several discs, the one whose name sorts first ("Disc 1") is used.
 
 - **Double-click** a game (or select it and press **Return**, or click **Play**).
 - **Shader** (library, or the in-game menu): screen effects in RetroArch's
-  slang format. **PS2 CRT** gives a CRT look (crt-guest-advanced-hd with the
-  CRT beam simulator, made for 120Hz or faster screens). Shaders need OpenGL
+  slang format. **Archimedes CRT** looks like an Acorn colour monitor of the
+  time (scanlines and a light shadow mask; best fullscreen), **Archimedes CRT
+  (curved)** adds a curved screen, **Simple CRT (fast)** suits slower PCs, and
+  **CRT Beam** adds glow and the CRT beam simulator (made for 120Hz or faster
+  screens). Shaders need OpenGL
   3.3 graphics; more presets can go in the `shaders` folder (see the
   `README.txt` there).
 - **Machine:** the A3000 suits most games. If one doesn't work, try the A5000

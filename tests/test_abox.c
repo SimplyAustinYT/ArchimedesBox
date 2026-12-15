@@ -523,7 +523,14 @@ static void test_boot_choice(void)
 	CHECK(abox_adf_boot_plan(img, n, &plan) == ABOX_BOOT_APP && !strcmp(plan.path, "!Speedball"));
 	CHECK(abox_adf_choose_boot(img, n, name, sizeof(name)) == 1 && !strcmp(name, "!Speedball"));
 	abox_autoboot_command("discs/e_readme.adf", cmd, sizeof(cmd));
-	CHECK(!strcmp(cmd, "ADFS\nDir :0.$\ndesktop filer_run adfs::0.$.!Speedball"));
+	CHECK(!strcmp(cmd, "ADFS\nDir :0.$\ndesktop -file HostFS:$.AboxStart"));
+	{
+		/*booted first, as the Filer does when it shows the folder (the
+		  !Boot sets paths such as Flashback:), then run*/
+		char start[ABOX_PATH_MAX];
+		abox_user_path(start, sizeof(start), "hostfs/AboxStart,feb");
+		CHECK(file_contains(start, "Filer_Boot adfs::0.$.!Speedball\nFiler_Run adfs::0.$.!Speedball"));
+	}
 
 	/*D format, an Arthur-era program and no applications: command line*/
 	n = read_fixture("discs/d_program.adf", img, sizeof(img));
@@ -545,10 +552,10 @@ static void test_boot_choice(void)
 	/*The database's choice is only used if it's on the disc*/
 	snprintf(abox_boot_run_override, sizeof(abox_boot_run_override), "!Demo.Game.!Game");
 	abox_autoboot_command("discs/e_launcher.adf", cmd, sizeof(cmd));
-	CHECK(!strcmp(cmd, "desktop filer_run adfs::0.$.!Demo.Game.!Game"));
+	CHECK(!strcmp(cmd, "desktop -file HostFS:$.AboxStart"));
 	snprintf(abox_boot_run_override, sizeof(abox_boot_run_override), "!NotHere");
 	abox_autoboot_command("discs/e_launcher.adf", cmd, sizeof(cmd));
-	CHECK(!strcmp(cmd, "ADFS\nDir :0.$\ndesktop filer_run adfs::0.$.!Demo.Game.!Game"));
+	CHECK(!strcmp(cmd, "ADFS\nDir :0.$\ndesktop -file HostFS:$.AboxStart"));
 	abox_boot_run_override[0] = 0;
 
 	/*A game installed to the hard disc: install folder opens beside the
@@ -568,7 +575,9 @@ static void test_boot_choice(void)
 		CHECK(abox_mkdir_p(path) == 0);
 		CHECK(abox_installed_app(app, sizeof(app)) == 1 && !strcmp(app, "!Wolf"));
 		abox_autoboot_command("discs/e_readme.adf", cmd, sizeof(cmd));
-		CHECK(!strcmp(cmd, "desktop filer_run HostFS:$.Games.Wolfenstei.!Wolf"));
+		CHECK(!strcmp(cmd, "desktop -file HostFS:$.AboxStart"));
+		abox_user_path(path, sizeof(path), "hostfs/AboxStart,feb");
+		CHECK(file_contains(path, "Filer_Boot HostFS:$.Games.Wolfenstei.!Wolf"));
 		abox_install_wanted = 0;
 		abox_install_name[0] = 0;
 	}

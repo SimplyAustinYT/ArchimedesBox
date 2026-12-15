@@ -1489,6 +1489,26 @@ int abox_install_from_discs(void)
 	return total;
 }
 
+/*Starts an application from the desktop the way a real Archimedes does
+  when its folder is shown: the Filer "boots" it first (runs its !Boot,
+  which often sets the path variables the game needs, such as Flashback:),
+  then runs it. A start-up file on HostFS holds the two commands.*/
+static int desktop_boot_and_run(const char *app, char *cmd, size_t size)
+{
+	char start[ABOX_PATH_MAX];
+	FILE *f;
+	abox_user_path(start, sizeof(start), "hostfs/AboxStart,feb");
+	f = fopen(start, "wb");
+	if (!f)
+		return -1;
+	fprintf(f, "| %s: start the game as the desktop Filer would\n", ABOX_NAME);
+	fprintf(f, "Filer_Boot %s\nFiler_Run %s\n", app, app);
+	if (fclose(f))
+		return -1;
+	snprintf(cmd, size, "desktop -file HostFS:$.AboxStart");
+	return 0;
+}
+
 /*Builds the auto-boot commands (Obey lines) for a disc image file.*/
 char abox_boot_run_override[96];
 
@@ -1515,7 +1535,10 @@ void abox_autoboot_command(const char *disc_path, char *cmd, size_t size)
 		char app[16], dir[ABOX_PATH_MAX];
 		if (abox_installed_app(app, sizeof(app)))
 		{
-			snprintf(cmd, size, "desktop filer_run HostFS:$.Games.%s.%s", abox_install_name, app);
+			char path[160];
+			snprintf(path, sizeof(path), "HostFS:$.Games.%s.%s", abox_install_name, app);
+			if (desktop_boot_and_run(path, cmd, size))
+				snprintf(cmd, size, "desktop filer_run %s", path);
 			return;
 		}
 		/*Needs installing: open the game's hard disc folder beside the
@@ -1552,7 +1575,10 @@ void abox_autoboot_command(const char *disc_path, char *cmd, size_t size)
 	if (abox_boot_run_override[0] &&
 	    (kind == ABOX_BOOT_UNKNOWN || abox_adf_path_exists(disc, got, abox_boot_run_override) > 0))
 	{
-		snprintf(cmd, size, "desktop filer_run adfs::0.$.%s", abox_boot_run_override);
+		char app[160];
+		snprintf(app, sizeof(app), "adfs::0.$.%s", abox_boot_run_override);
+		if (desktop_boot_and_run(app, cmd, size))
+			snprintf(cmd, size, "desktop filer_run %s", app);
 		return;
 	}
 
@@ -1565,7 +1591,19 @@ void abox_autoboot_command(const char *disc_path, char *cmd, size_t size)
 			 plan.boot_option == 3 ? "Exec" : plan.boot_option == 1 ? "Load" : "Run");
 		break;
 		case ABOX_BOOT_APP:
-		snprintf(cmd, size, "ADFS\nDir :0.$\ndesktop filer_run adfs::0.$.%s", plan.path);
+		{
+			char app[160];
+			snprintf(app, sizeof(app), "adfs::0.$.%s", plan.path);
+			if (desktop_boot_and_run(app, cmd, size))
+				snprintf(cmd, size, "desktop filer_run %s", app);
+			else
+			{
+				/*keep the floppy as the current directory, as before*/
+				char tail[160];
+				snprintf(tail, sizeof(tail), "%s", cmd);
+				snprintf(cmd, size, "ADFS\nDir :0.$\n%s", tail);
+			}
+		}
 		break;
 		case ABOX_BOOT_PROGRAM:
 		snprintf(cmd, size, "ADFS\nDir :0.$\nRun :0.$.%s", plan.path);

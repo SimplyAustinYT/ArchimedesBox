@@ -1289,6 +1289,74 @@
    "status": "from-reference"
   },
   {
+   "id": "big-bang",
+   "title": "Big Bang",
+   "input": {
+    "keyboard": true,
+    "mouse": false,
+    "joystick": []
+   },
+   "controls": [
+    {
+     "action": "Left",
+     "key": "Z"
+    },
+    {
+     "action": "Right",
+     "key": "X"
+    },
+    {
+     "action": "Jump (up in the bonus stage)",
+     "key": "'"
+    },
+    {
+     "action": "Down in the bonus stage",
+     "key": "/"
+    },
+    {
+     "action": "Throw a teddy; continue",
+     "key": "Return"
+    },
+    {
+     "action": "Pause and unpause",
+     "key": "P"
+    },
+    {
+     "action": "Mini mode on/off",
+     "key": "M"
+    },
+    {
+     "action": "Exit the game",
+     "key": "Escape"
+    }
+   ],
+   "pad": {
+    "mode": "keys",
+    "mouse_stick": "none",
+    "dpleft": "Z",
+    "dpright": "X",
+    "dpup": "'",
+    "dpdown": "/",
+    "a": "'",
+    "b": "Return",
+    "righttrigger": "Return",
+    "start": "P",
+    "y": "M"
+   },
+   "match": {
+    "disc_apps": [],
+    "dumps": []
+   },
+   "notes": "The d-pad or left stick moves left and right; up or A jumps (up in the bonus stage), down goes down in the bonus stage. B or RT throws a teddy and continues past screens, Start pauses, Y switches mini mode. Escape (exit) is left off the pad.",
+   "sources": [
+    {
+     "what": "The game's own key control screen",
+     "url": ""
+    }
+   ],
+   "status": "from-manual"
+  },
+  {
    "id": "billion",
    "title": "Billion",
    "year": 1990,
@@ -2106,6 +2174,18 @@
     {
      "action": "Fire",
      "joystick": "Fire"
+    },
+    {
+     "action": "Insert a coin",
+     "key": "Insert"
+    },
+    {
+     "action": "Change player 1's controls",
+     "key": "F7"
+    },
+    {
+     "action": "Change player 2's controls",
+     "key": "F8"
     }
    ],
    "pad": {
@@ -2119,13 +2199,15 @@
     "righttrigger": "Joy Fire 1",
     "b": "Joy Fire 2",
     "lefttrigger": "Mouse Select",
-    "rightshoulder": "Mouse Adjust"
+    "rightshoulder": "Mouse Adjust",
+    "start": "Insert",
+    "y": "F7"
    },
    "match": {
     "disc_apps": [],
     "dumps": []
    },
-   "notes": "Played with the RTFM joystick interface (the d-pad or left stick moves, A or RT fires, B is a second fire button). Not checked yet.",
+   "notes": "Played with the RTFM joystick interface: the d-pad or left stick moves, A or RT fires. Start puts a coin in (Insert). Y (F7) changes player 1's controls, F8 player 2's; keys that clash between the two players are ignored.",
    "sources": [
     {
      "what": "The Archimedes Archive (title, year, publisher, kind of game)",
@@ -2138,9 +2220,13 @@
     {
      "what": "JASPP: Joystick Support (the interfaces each game reads)",
      "url": "https://forums.jaspp.org.uk/forum/viewtopic.php?t=399"
+    },
+    {
+     "what": "MAME Archimedes software list usage note: Insert key inserts coins, F7 and F8 remap player 1 and 2 controls",
+     "url": "https://github.com/mamedev/mame/blob/master/hash/archimedes.xml"
     }
    ],
-   "status": "unverified"
+   "status": "from-reference"
   },
   {
    "id": "burn-out",
@@ -3028,6 +3114,73 @@
     }
    ],
    "status": "unverified"
+  },
+  {
+   "id": "conqueror",
+   "title": "Conqueror",
+   "year": 1988,
+   "publisher": "Superior Software",
+   "input": {
+    "keyboard": true,
+    "mouse": true,
+    "joystick": []
+   },
+   "controls": [
+    {
+     "action": "Aim the gun (gunner)",
+     "mouse": "Move"
+    },
+    {
+     "action": "Fire",
+     "mouse": "Select"
+    },
+    {
+     "action": "Choose who drives and who aims, or the computer as gunner or driver (main menu)",
+     "key": "F9"
+    },
+    {
+     "action": "Keyboard only (main menu)",
+     "key": "F10"
+    },
+    {
+     "action": "Tank descriptions",
+     "key": "F1"
+    },
+    {
+     "action": "Buy and sell; send a tank on the map",
+     "mouse": "Select"
+    }
+   ],
+   "pad": {
+    "mode": "keys",
+    "mouse_stick": "right",
+    "righttrigger": "Mouse Select",
+    "lefttrigger": "Mouse Adjust",
+    "rightstick": "Mouse Menu",
+    "a": "Mouse Select",
+    "b": "Mouse Adjust",
+    "start": "F9"
+   },
+   "match": {
+    "disc_apps": [],
+    "dumps": []
+   },
+   "notes": "A tank game where each track is driven separately. The right stick aims the gun like the mouse and RT fires; the mouse also buys and sells tanks and sends them across the map. On the main menu, Start (F9) chooses the control set-up, including the computer as driver or gunner (the easiest way to play with one controller). The driving keys aren't known yet: the game shows them, and they can't be changed. Reviews call the keys awkward.",
+   "sources": [
+    {
+     "what": "Atari ST instructions (same game, ported from the Archimedes): F9 chooses the controls and an automatic gunner or driver, F10 keyboard only, the mouse aims the gun, left button buys and sells",
+     "url": "https://www.atarimania.com/game-atari-st-conqueror_31131.html"
+    },
+    {
+     "what": "Wikipedia: one player can let the computer drive or aim; the map is used to move tanks",
+     "url": "https://en.wikipedia.org/wiki/Conqueror_(video_game)"
+    },
+    {
+     "what": "Acorn User review: the keys are awkward and can't be changed",
+     "url": "https://www.everygamegoing.com/larticle/conqueror-000/52213"
+    }
+   ],
+   "status": "from-reference"
   },
   {
    "id": "cornish-riviera",
@@ -5754,6 +5907,30 @@
    "status": "unverified"
   },
   {
+   "id": "horizon",
+   "title": "Horizon",
+   "input": {
+    "keyboard": false,
+    "mouse": false,
+    "joystick": []
+   },
+   "controls": [],
+   "machine": "a5000",
+   "pad": {},
+   "match": {
+    "disc_apps": [],
+    "dumps": []
+   },
+   "notes": "A music demo: it plays by itself with no controls. Runs on the A5000.",
+   "sources": [
+    {
+     "what": "Player report: a music demo with no controls, runs on the A5000",
+     "url": ""
+    }
+   ],
+   "status": "tested"
+  },
+  {
    "id": "iconmatch",
    "title": "IconMatch",
    "year": 1990,
@@ -5977,37 +6154,59 @@
     "mouse": true,
     "joystick": []
    },
-   "controls": [],
+   "controls": [
+    {
+     "action": "Move the pointer and the knight, talk to people, choose options",
+     "mouse": "Move"
+    },
+    {
+     "action": "Select; archery: hold, then let go at the right moment",
+     "mouse": "Select"
+    },
+    {
+     "action": "Right button",
+     "mouse": "Adjust"
+    },
+    {
+     "action": "Menu button",
+     "mouse": "Menu"
+    }
+   ],
    "pad": {
     "mode": "keys",
-    "mouse_stick": "left",
-    "mouse_style": "pointer",
+    "mouse_stick": "right",
+    "righttrigger": "Mouse Select",
+    "a": "Mouse Select",
+    "lefttrigger": "Mouse Adjust",
+    "b": "Mouse Adjust",
+    "rightstick": "Mouse Menu",
+    "x": "Mouse Menu",
+    "start": "Return",
     "dpup": "Up",
     "dpdown": "Down",
     "dpleft": "Left",
-    "dpright": "Right",
-    "a": "Mouse Select",
-    "b": "Mouse Adjust",
-    "x": "Mouse Menu",
-    "y": "Mouse Select+Adjust",
-    "righttrigger": "Mouse Select",
-    "lefttrigger": "Mouse Adjust",
-    "rightshoulder": "Mouse Select+Adjust",
-    "leftshoulder": "Space",
-    "start": "Return"
+    "dpright": "Right"
    },
    "match": {
     "disc_apps": [],
     "dumps": []
    },
-   "notes": "Played with the mouse: the left stick moves the pointer, A and B are the left and right buttons. The layout is guessed from the kind of game. Not checked yet.",
+   "notes": "Played with the mouse: the right stick moves the pointer (and the knight around towns), RT or A is the left button, LT or B the right, X or clicking the right stick the middle button. In the archery contest, hold RT and let go at the right moment. The d-pad gives the cursor keys. Comes on 2 discs.",
    "sources": [
     {
-     "what": "The Archimedes Archive (title, year, publisher, kind of game)",
-     "url": "https://arcarc.nl/games.html"
+     "what": "Player report: right stick mouse",
+     "url": ""
+    },
+    {
+     "what": "Review (Amiga version, same design): the mouse moves the knight in towns, does the archery and conversations; archery is hold and release",
+     "url": "https://discmaster.textfiles.com/view/800/HACKER2.BIN/1796.IRONLORD.REV"
+    },
+    {
+     "what": "Centre for Computing History: Archimedes version by James Byrne, Ubisoft, 1990",
+     "url": "https://www.computinghistory.org.uk/det/21467/Iron%20Lord"
     }
    ],
-   "status": "unverified"
+   "status": "from-reference"
   },
   {
    "id": "jahangir-khan-world-championship-squash",
@@ -7035,11 +7234,16 @@
    "controls": [
     {
      "action": "Move",
+     "key": "Cursor keys",
      "joystick": "Stick"
     },
     {
      "action": "Fire",
      "joystick": "Fire"
+    },
+    {
+     "action": "Switch the joystick on (in a level)",
+     "key": "Ctrl+D, then M"
     }
    ],
    "pad": {
@@ -7059,7 +7263,7 @@
     "disc_apps": [],
     "dumps": []
    },
-   "notes": "Played with the RTFM joystick interface (the d-pad or left stick moves, A or RT fires, B is a second fire button). To switch the joystick on in the game: in a level press CTRL-D, then M. This game reads the Krisalis JoyMod/RTFM module, which works with the RTFM interface (confirmed with James Pond). Not checked yet.",
+   "notes": "Played with the RTFM joystick interface (the d-pad or left stick moves, A or RT fires, B is a second fire button). To switch the joystick on in the game: in a level press CTRL-D, then M. This game reads the Krisalis JoyMod/RTFM module, which works with the RTFM interface (confirmed with James Pond). Without the joystick switched on, the game uses the cursor keys. Not checked yet.",
    "sources": [
     {
      "what": "The Archimedes Archive (title, year, publisher, kind of game)",
@@ -7072,9 +7276,13 @@
     {
      "what": "JASPP: Joystick Support (the interfaces each game reads)",
      "url": "https://forums.jaspp.org.uk/forum/viewtopic.php?t=399"
+    },
+    {
+     "what": "MAME Archimedes software list usage note: uses cursor keys as input",
+     "url": "https://github.com/mamedev/mame/blob/master/hash/archimedes.xml"
     }
    ],
-   "status": "unverified"
+   "status": "from-reference"
   },
   {
    "id": "magic-and-mayhem",
@@ -13848,6 +14056,10 @@
      "mouse": "Select"
     },
     {
+     "action": "Smart bomb",
+     "mouse": "Menu"
+    },
+    {
      "action": "Fire",
      "mouse": "Adjust"
     }
@@ -13865,18 +14077,22 @@
     "disc_apps": [],
     "dumps": []
    },
-   "notes": "Handles like Lander (left button thrust). The fire button is assumed to match Lander's; check against the Zarch manual. Very sensitive: small stick movements. The stick works like the original mouse: the ship tilts as far as the stick is pushed and levels out when it's let go.",
+   "notes": "Flown with the mouse, like Lander: the left stick tilts the ship and springs back to the middle. RT thrusts, A or LT fires, RB drops a smart bomb (where Lander has hover). Very sensitive: small stick movements.",
    "sources": [
     {
-     "what": "Acorn User / Micro User review: thrust is the left mouse button",
+     "what": "Everygamegoing review: handles like Lander, same fire and thrust buttons, hover replaced by a smart bomb",
+     "url": "https://www.everygamegoing.com/larticle/zarch-000/52205"
+    },
+    {
+     "what": "Everygamegoing review: the thrust button is the left mouse button",
      "url": "https://everygamegoing.com/larticle/Zarch-000/42314"
     },
     {
-     "what": "Review: Zarch handles exactly like Lander",
-     "url": "https://www.everygamegoing.com/larticle/zarch-000/52205"
+     "what": "Lander user guide (Archimedes): Select thrusts",
+     "url": "https://lander.bbcelite.com/pdfs/Archimedes_User_Guide_Lander.pdf"
     }
    ],
-   "status": "unverified"
+   "status": "from-reference"
   },
   {
    "id": "zool",
