@@ -88,6 +88,13 @@ static wxArrayString ActionChoices()
 	return a;
 }
 
+static wxArrayString ok_only()
+{
+	wxArrayString a;
+	a.Add("OK");
+	return a;
+}
+
 /*Selects the item with this text, adding it if a layout names a key the
   list doesn't have*/
 static void choose_text(AboxRoChoice *c, const wxString &text)
@@ -463,7 +470,7 @@ void ShareDialog::OnShare(wxCommandEvent &event)
 		if (status >= 200 && status < 300)
 		{
 			AboxRoMessage(this, wxString::FromUTF8(ABOX_NAME), "Thanks! The layout has been sent for review. Once "
-				      "it's approved, everyone gets it with the next database update.", wxArrayString(1, "OK"));
+				      "it's approved, everyone gets it with the next database update.", ok_only());
 			EndModal(wxID_OK);
 			return;
 		}
@@ -498,7 +505,7 @@ void ShareDialog::OnSave(wxCommandEvent &event)
 		AboxShowError("Couldn't write the file. Check the user folder isn't read-only.", this);
 	else
 		AboxRoMessage(this, wxString::FromUTF8(ABOX_NAME), wxString::Format("Saved to:\n%s\n\nIt contains only "
-			      "the game's name and its controls.", wxString(path)), wxArrayString(1, "OK"));
+			      "the game's name and its controls.", wxString(path)), ok_only());
 }
 
 void ControlsDialog::ShareTitleAndId(wxString &title, std::string &id)
