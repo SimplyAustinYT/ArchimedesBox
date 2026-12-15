@@ -2,10 +2,14 @@
 CC ?= gcc
 CFLAGS ?= -Wall -Wextra -Werror -O1 -g
 
+ifeq ($(OS),Windows_NT)
+NET_LIBS = -lwinhttp
+endif
+
 ABOX_SRC = ../src/abox.c ../src/abox_gamedb.c ../src/abox_update.c ../src/abox_net.c ../src/thirdparty/monocypher/monocypher.c ../src/thirdparty/monocypher/monocypher-ed25519.c ../src/abox_rom.c ../src/abox_settings.c ../src/abox_zip.c ../src/thirdparty/cjson/cJSON.c
 
 test_abox: test_abox.c $(ABOX_SRC) ../src/abox.h ../src/abox_gamedb.h ../src/abox_update.h
-	$(CC) $(CFLAGS) -I../src -o $@ test_abox.c $(ABOX_SRC) -larchive -lz
+	$(CC) $(CFLAGS) -I../src -o $@ test_abox.c $(ABOX_SRC) -larchive -lz $(NET_LIBS)
 
 # Controller test (needs SDL2 >= 2.24): make pad
 test_pad: test_pad.c ../src/abox_pad.c ../src/abox.c ../src/abox_settings.c ../src/abox_zip.c ../src/abox_pad.h

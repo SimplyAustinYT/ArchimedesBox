@@ -657,7 +657,7 @@ static void test_gamedb(void)
 
 	/*The real database file*/
 	CHECK(abox_init_user_dir("test_tmp/dbprog/") == 0);
-	CHECK(abox_gamedb_load_all("../") >= 5);
+	CHECK(abox_gamedb_load_all("fixtures/prog/") >= 5);
 	CHECK(abox_gamedb_find("star-fighter-3000") >= 0);
 
 	/*Recognised by title (any naming style)*/
