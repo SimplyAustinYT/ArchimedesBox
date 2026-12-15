@@ -60,6 +60,8 @@ const char *abox_gamedb_title(int index);
 const char *abox_gamedb_notes(int index);   /*"" if none*/
 const char *abox_gamedb_status(int index);
 const char *abox_gamedb_boot_run(int index); /*"" if none*/
+/*The entry's second-player buttons ("pad2"), keys only: 0 if it has them*/
+int abox_gamedb_player2(int index, abox_player2_t *p2);
 /*The entry's boot.commands joined with newlines into out ("" if none or
   too long)*/
 void abox_gamedb_boot_commands(int index, char *out, size_t size);

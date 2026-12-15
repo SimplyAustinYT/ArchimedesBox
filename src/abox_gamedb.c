@@ -541,6 +541,33 @@ static const char *const pad_names[ABOX_PAD_COUNT] = {
 	"lefttrigger", "righttrigger"
 };
 
+int abox_gamedb_player2(int index, abox_player2_t *p2)
+{
+	const cJSON *pad, *item;
+	int b;
+
+	memset(p2, 0, sizeof(*p2));
+	if (index < 0 || index >= entry_count)
+		return -1;
+	pad = cJSON_GetObjectItemCaseSensitive(entries[index], "pad2");
+	if (!cJSON_IsObject(pad))
+		return -1;
+	for (b = 0; b < ABOX_PAD_COUNT; b++)
+	{
+		if (abox_pad_button_reserved(b))
+			continue;
+		item = cJSON_GetObjectItemCaseSensitive(pad, pad_names[b]);
+		if (!cJSON_IsString(item) || ieq(item->valuestring, "none") || !item->valuestring[0])
+			continue;
+		/*keyboard keys only: the mouse and joysticks belong to player 1's layout*/
+		if (!strncmp(item->valuestring, "Mouse", 5) || !strncmp(item->valuestring, "Joy ", 4))
+			continue;
+		snprintf(p2->action[b], sizeof(p2->action[b]), "%s", item->valuestring);
+		p2->count++;
+	}
+	return p2->count ? 0 : -1;
+}
+
 int abox_gamedb_controls(int index, abox_controls_t *c)
 {
 	const cJSON *pad, *item;

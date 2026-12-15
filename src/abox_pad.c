@@ -53,6 +53,8 @@ static int ready = 0;
 typedef enum { ACT_NONE, ACT_KEY, ACT_MOUSE, ACT_JOY_DIR, ACT_JOY_FIRE } act_type_t;
 typedef struct { act_type_t type; int value; } act_t;
 static act_t acts[ABOX_PAD_COUNT];
+static act_t acts2[ABOX_PAD_COUNT]; /*player 2's keys (abox_player2)*/
+abox_player2_t abox_player2;
 
 static int prev[ABOX_PAD_COUNT];     /*merged state last poll*/
 static int select_combo, guide_combo;
@@ -166,13 +168,24 @@ void abox_toast(const char *text)
 
 /* ------------------------------------------------------------------- layout */
 
+static act_t resolve_action(int b, const char *a);
+
 static void resolve_layout(void)
 {
 	int b;
 
 	for (b = 0; b < ABOX_PAD_COUNT; b++)
 	{
-		const char *a = abox_controls.action[b];
+		acts[b] = resolve_action(b, abox_controls.action[b]);
+		acts2[b] = resolve_action(b, abox_player2.action[b]);
+		if (acts2[b].type != ACT_KEY)
+			acts2[b].type = ACT_NONE;
+	}
+}
+
+static act_t resolve_action(int b, const char *a)
+{
+	{
 		act_t r = { ACT_NONE, 0 };
 
 		if (!a[0] || abox_pad_button_reserved(b))
@@ -204,7 +217,7 @@ static void resolve_layout(void)
 		}
 		if (r.type == ACT_JOY_FIRE && (r.value < 0 || r.value > 7))
 			r.type = ACT_NONE;
-		acts[b] = r;
+		return r;
 	}
 }
 
@@ -1097,9 +1110,24 @@ void abox_pad_poll(void)
 	memset(joy_dir, 0, sizeof(joy_dir));
 	memset(joy_fire, 0, sizeof(joy_fire));
 	mouse_buttons_pad = 0;
+	/*Two players on a keyboard game: the second controller is player 2*/
+	int two_player = abox_player2.count && abox_controls.mode == ABOX_CTRL_KEYS && pads[1];
+	int s2[ABOX_PAD_COUNT], rx2 = 0, ry2 = 0;
+	memset(s2, 0, sizeof(s2));
 	for (c = 0; c < MAX_PADS; c++)
 		if (pads[c])
-			read_pad(pads[c], s, &rx, &ry);
+		{
+			if (two_player && c == 1)
+				read_pad(pads[c], s2, &rx2, &ry2);
+			else
+				read_pad(pads[c], s, &rx, &ry);
+		}
+	if (two_player && (s2[ABOX_PAD_GUIDE] || s2[ABOX_PAD_SELECT]))
+	{
+		/*player 2 can open the menu and keyboard too*/
+		s[ABOX_PAD_GUIDE] |= s2[ABOX_PAD_GUIDE];
+		s[ABOX_PAD_SELECT] |= s2[ABOX_PAD_SELECT];
+	}
 
 	/* ---- hotkeys ---- */
 	for (c = 0; c < ABOX_PAD_COUNT; c++)
@@ -1271,6 +1299,10 @@ void abox_pad_poll(void)
 			break;
 		}
 	}
+	if (two_player && !s2[ABOX_PAD_SELECT] && !s2[ABOX_PAD_GUIDE])
+		for (c = 0; c < ABOX_PAD_COUNT; c++)
+			if (s2[c] && acts2[c].type == ACT_KEY && acts2[c].value > 0 && acts2[c].value < 512)
+				key[acts2[c].value] = 1;
 	stick_to_mouse(rx, ry);
 
 	/*Emulated joystick interface: player 1 from all pads' layout above;

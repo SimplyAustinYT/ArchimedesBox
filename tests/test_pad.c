@@ -378,6 +378,46 @@ int main(void)
 	abox_controls_defaults(&abox_controls, ABOX_CTRL_KEYS);
 	abox_pad_apply_controls();
 
+	/*Two players on a keyboard game: a second pad plays player 2's keys*/
+	{
+		SDL_VirtualJoystickDesc d2 = desc;
+		int dev2;
+		SDL_Joystick *v2;
+		d2.name = "Test Pad 2";
+		dev2 = SDL_JoystickAttachVirtualEx(&d2);
+		CHECK(dev2 >= 0);
+		v2 = SDL_JoystickOpen(dev2);
+		SDL_JoystickSetVirtualAxis(v2, SDL_CONTROLLER_AXIS_TRIGGERLEFT, -32768);
+		SDL_JoystickSetVirtualAxis(v2, SDL_CONTROLLER_AXIS_TRIGGERRIGHT, -32768);
+		slices(60);
+		CHECK(abox_overlay.pads == 2);
+		/*no player 2 layout: both pads are player 1*/
+		SDL_JoystickSetVirtualButton(v2, SDL_CONTROLLER_BUTTON_A, 1); slice();
+		CHECK(key[SDL_SCANCODE_SPACE]);
+		SDL_JoystickSetVirtualButton(v2, SDL_CONTROLLER_BUTTON_A, 0); slice();
+		/*with one: pad 2 presses player 2's keys, pad 1 stays player 1*/
+		memset(&abox_player2, 0, sizeof(abox_player2));
+		snprintf(abox_player2.action[ABOX_PAD_A], 32, "Return");
+		snprintf(abox_player2.action[ABOX_PAD_LEFT], 32, "Keypad 1");
+		abox_player2.count = 2;
+		abox_pad_apply_controls();
+		SDL_JoystickSetVirtualButton(v2, SDL_CONTROLLER_BUTTON_A, 1); slice();
+		CHECK(key[SDL_SCANCODE_RETURN] && !key[SDL_SCANCODE_SPACE]);
+		SDL_JoystickSetVirtualButton(v2, SDL_CONTROLLER_BUTTON_A, 0);
+		SDL_JoystickSetVirtualButton(v2, SDL_CONTROLLER_BUTTON_DPAD_LEFT, 1); slice();
+		CHECK(key[SDL_SCANCODE_KP_1] && !key[SDL_SCANCODE_LEFT]);
+		SDL_JoystickSetVirtualButton(v2, SDL_CONTROLLER_BUTTON_DPAD_LEFT, 0); slice();
+		press(SDL_CONTROLLER_BUTTON_A, 1); slice();
+		CHECK(key[SDL_SCANCODE_SPACE] && !key[SDL_SCANCODE_RETURN]);
+		press(SDL_CONTROLLER_BUTTON_A, 0); slice();
+		memset(&abox_player2, 0, sizeof(abox_player2));
+		abox_pad_apply_controls();
+		SDL_JoystickClose(v2);
+		SDL_JoystickDetachVirtual(dev2);
+		slices(60);
+		CHECK(abox_overlay.pads == 1);
+	}
+
 	/*Switch the pad off: noticed, and nothing stays pressed*/
 	SDL_JoystickClose(vjoy);
 	SDL_JoystickDetachVirtual(dev);

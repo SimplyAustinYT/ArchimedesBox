@@ -81,6 +81,10 @@ static wxArrayString ActionChoices()
 		a.Add(wxString("Symbols\t") + punct[c]);
 	for (int c = 0; special[c]; c++)
 		a.Add(wxString("Other keys\t") + special[c]);
+	for (int n = 0; n <= 9; n++)
+		a.Add(wxString::Format("Keypad\tKeypad %d", n));
+	for (const char *k : { "Keypad +", "Keypad -", "Keypad *", "Keypad /", "Keypad .", "Keypad Enter" })
+		a.Add(wxString("Keypad\t") + k);
 	for (int c = 0; mouse[c]; c++)
 		a.Add(wxString("Mouse\t") + mouse[c]);
 	for (int c = 0; joy[c]; c++)

@@ -632,7 +632,7 @@
     "disc_apps": [],
     "dumps": []
    },
-   "notes": "Flown or driven with the mouse: the left stick steers and springs back to the middle. Runs on the faster A5000 for a smoother picture. The layout is guessed from the kind of game. Not checked yet.",
+   "notes": "Flown or driven with the mouse: the left stick steers and springs back to the middle. Runs on the faster A5000 for a smoother picture. Checked by a player with this layout.",
    "sources": [
     {
      "what": "The Archimedes Archive (title, year, publisher, kind of game)",
@@ -641,9 +641,13 @@
     {
      "what": "JASPP game pages (memory, processor and RISC OS needed)",
      "url": "https://forums.jaspp.org.uk/forum/viewforum.php?f=25"
+    },
+    {
+     "what": "Player report: works with this layout",
+     "url": ""
     }
    ],
-   "status": "unverified"
+   "status": "tested"
   },
   {
    "id": "arc-a3000-christmas-box-pon-in-winterland",
@@ -881,19 +885,23 @@
    "publisher": "Digital Psychosis",
    "input": {
     "keyboard": true,
-    "mouse": false,
+    "mouse": true,
     "joystick": [
      "a3010"
     ]
    },
    "controls": [
     {
-     "action": "Move",
-     "joystick": "Stick"
+     "action": "Move and fire",
+     "joystick": "Stick / Fire"
     },
     {
-     "action": "Fire",
-     "joystick": "Fire"
+     "action": "Jump (choose a mouse button for it in Define Controls - Keyboard)",
+     "mouse": "Select"
+    },
+    {
+     "action": "Options and the icon bar",
+     "mouse": "Pointer"
     }
    ],
    "machine": "a3010",
@@ -905,27 +913,22 @@
     "dpleft": "Joy Left",
     "dpright": "Joy Right",
     "a": "Joy Fire 1",
-    "righttrigger": "Joy Fire 1",
-    "b": "Joy Fire 2",
-    "lefttrigger": "Mouse Select",
-    "rightshoulder": "Mouse Adjust"
+    "b": "Mouse Select",
+    "righttrigger": "Mouse Select",
+    "lefttrigger": "Mouse Adjust"
    },
    "match": {
     "disc_apps": [],
     "dumps": []
    },
-   "notes": "Played with the A3010's joystick port (the d-pad or left stick moves, A or RT fires, B is a second fire button). Not checked yet.",
+   "notes": "Uses the Acorn joystick, so it runs on the A3010. The d-pad moves and A fires. To jump with the controller, pick a mouse button as the jump key in Define Controls - Keyboard (B is the left mouse button). The right stick moves the pointer for the options and the icon bar; RT clicks.",
    "sources": [
     {
-     "what": "The Archimedes Archive (title, year, publisher, kind of game)",
-     "url": "https://arcarc.nl/games.html"
-    },
-    {
-     "what": "JASPP: Joystick Support (the interfaces each game reads)",
-     "url": "https://forums.jaspp.org.uk/forum/viewtopic.php?t=399"
+     "what": "The game's instructions on disc 1 (The Archimedes Archive): Acorn standard joysticks, mouse button as jump",
+     "url": "https://arcarc.nl/archive/Games/A/Asylum/"
     }
    ],
-   "status": "unverified"
+   "status": "from-manual"
   },
   {
    "id": "axis",
@@ -1803,14 +1806,22 @@
     "disc_apps": [],
     "dumps": []
    },
-   "notes": "Player 1 on the controller: the d-pad or left stick moves, A or RT fires, B jumps, Start pauses. Escape (quit) is left off the pad. Player 2 uses the keyboard for now: Return fires, 1 and 2 move left and right, - and + (the = key) up and down.",
+   "notes": "Player 1 on the first controller: the d-pad or left stick moves, A or RT fires, B jumps, Start pauses. Player 2 on the second controller: d-pad moves (1, 2, - and =), A or RT fires (Return). Escape (quit) is left off the pad.",
    "sources": [
     {
      "what": "The game's own title screen (Clay Mill Productions / Arxe Systems, 1991)",
      "url": ""
     }
    ],
-   "status": "from-manual"
+   "status": "from-manual",
+   "pad2": {
+    "dpleft": "1",
+    "dpright": "2",
+    "dpup": "-",
+    "dpdown": "=",
+    "a": "Return",
+    "righttrigger": "Return"
+   }
   },
   {
    "id": "blowpipe",
@@ -1826,43 +1837,38 @@
    },
    "controls": [
     {
-     "action": "Move",
-     "joystick": "Stick"
-    },
-    {
-     "action": "Fire",
-     "joystick": "Fire"
+     "action": "Move and fire",
+     "joystick": "Stick / Fire"
     }
    ],
    "pad": {
     "mode": "serial_port",
-    "mouse_stick": "right",
+    "mouse_stick": "none",
+    "a": "Joy Fire 1",
+    "righttrigger": "Joy Fire 1",
     "dpup": "Joy Up",
     "dpdown": "Joy Down",
     "dpleft": "Joy Left",
-    "dpright": "Joy Right",
-    "a": "Joy Fire 1",
-    "righttrigger": "Joy Fire 1",
-    "b": "Joy Fire 2",
-    "lefttrigger": "Mouse Select",
-    "rightshoulder": "Mouse Adjust"
+    "dpright": "Joy Right"
    },
    "match": {
     "disc_apps": [],
     "dumps": []
    },
-   "notes": "Played with the Serial Port joystick interface (the d-pad or left stick moves, A or RT fires, B is a second fire button). Not checked yet.",
+   "notes": "Played with the Serial Port joystick: Archimedes' Box loads the joystick module from disc 1 first (as the readme says to), then starts the game. The d-pad or left stick moves, A or RT fires. The game doesn't return to the desktop.",
    "sources": [
     {
-     "what": "The Archimedes Archive (title, year, publisher, kind of game)",
-     "url": "https://arcarc.nl/games.html"
-    },
-    {
-     "what": "JASPP: Joystick Support (the interfaces each game reads)",
-     "url": "https://forums.jaspp.org.uk/forum/viewtopic.php?t=399"
+     "what": "The game's !ReadMe and !run on disc 1 (The Archimedes Archive): Serial Port joystick, module on the disc",
+     "url": "https://arcarc.nl/archive/Games/B/Blowpipe/"
     }
    ],
-   "status": "unverified"
+   "status": "from-manual",
+   "boot": {
+    "commands": [
+     "Filer_Run adfs::0.$.JoyStick",
+     "Filer_Run adfs::0.$.!Blowpipe"
+    ]
+   }
   },
   {
    "id": "blue-thunder",
@@ -2596,40 +2602,96 @@
     "mouse": true,
     "joystick": []
    },
-   "controls": [],
+   "controls": [
+    {
+     "action": "Dive (push forward)",
+     "key": "'"
+    },
+    {
+     "action": "Climb (pull back)",
+     "key": "/"
+    },
+    {
+     "action": "Roll / steer left",
+     "key": "Z"
+    },
+    {
+     "action": "Roll / steer right",
+     "key": "X"
+    },
+    {
+     "action": "Fire guns",
+     "key": "Return"
+    },
+    {
+     "action": "Open throttle (start the engine)",
+     "key": "Left Ctrl"
+    },
+    {
+     "action": "Close throttle",
+     "key": "Left Shift"
+    },
+    {
+     "action": "Gun sight",
+     "key": "C"
+    },
+    {
+     "action": "Map",
+     "key": "M"
+    },
+    {
+     "action": "Views",
+     "key": "Keypad"
+    },
+    {
+     "action": "Pause",
+     "key": "P"
+    },
+    {
+     "action": "Volume / sound",
+     "key": "F1 / F2 / F3"
+    },
+    {
+     "action": "Detail level",
+     "key": "1-5"
+    },
+    {
+     "action": "Alternative 2-player keys (A3000)",
+     "key": "F5 + K"
+    }
+   ],
    "machine": "a5000",
    "pad": {
     "mode": "keys",
-    "mouse_stick": "left",
-    "mouse_style": "steer",
-    "dpup": "Up",
-    "dpdown": "Down",
-    "dpleft": "Left",
-    "dpright": "Right",
-    "righttrigger": "Mouse Select",
-    "lefttrigger": "Mouse Adjust",
-    "a": "Mouse Select",
-    "b": "Mouse Adjust",
-    "x": "Mouse Menu",
-    "rightshoulder": "Mouse Menu",
-    "start": "Return"
+    "mouse_stick": "none",
+    "dpup": "'",
+    "dpdown": "/",
+    "dpleft": "Z",
+    "dpright": "X",
+    "a": "Return",
+    "righttrigger": "Return",
+    "rightshoulder": "Ctrl",
+    "leftshoulder": "Shift",
+    "x": "C",
+    "y": "M",
+    "start": "P"
    },
    "match": {
     "disc_apps": [],
     "dumps": []
    },
-   "notes": "Flown or driven with the mouse: the left stick steers and springs back to the middle. Runs on the faster A5000 for a smoother picture. The layout is guessed from the kind of game. Not checked yet.",
+   "notes": "Flown like a joystick: d-pad or left stick up dives and down climbs, left and right roll. A or RT fires. RB opens the throttle (start the engine before take-off), LB closes it. X shows the gun sight, Y the map, Start pauses. The game also has mouse control, which its hints say responds quicker.",
    "sources": [
     {
-     "what": "The Archimedes Archive (title, year, publisher, kind of game)",
-     "url": "https://arcarc.nl/games.html"
+     "what": "Christopher Bazley's annotated Chocks Away source: single-player default key table",
+     "url": "http://www.starfighter.acornarcade.com/mysite/games.htm"
     },
     {
-     "what": "JASPP game pages (memory, processor and RISC OS needed)",
-     "url": "https://forums.jaspp.org.uk/forum/viewforum.php?f=25"
+     "what": "!A3000KEYS and !Hint on disc 1 (The Archimedes Archive)",
+     "url": "https://arcarc.nl/archive/Games/C/Chocks%20Away/"
     }
    ],
-   "status": "unverified"
+   "status": "from-reference"
   },
   {
    "id": "chopper-force",
@@ -5721,56 +5783,69 @@
    "publisher": "Krisalis",
    "input": {
     "keyboard": true,
-    "mouse": false,
+    "mouse": true,
     "joystick": [
-     "a3010",
-     "rtfm",
-     "serial_port"
+     "a3010"
     ]
    },
    "controls": [
     {
-     "action": "Move",
-     "joystick": "Stick"
+     "action": "Move left / right",
+     "key": "Z / X"
     },
     {
-     "action": "Fire",
-     "joystick": "Fire"
+     "action": "Move up / down",
+     "key": "P / L"
+    },
+    {
+     "action": "Fire (attribute section only)",
+     "key": "Space"
+    },
+    {
+     "action": "Map, inventory and combat screens",
+     "mouse": "Select / Adjust"
+    },
+    {
+     "action": "Pause",
+     "key": "F10"
+    },
+    {
+     "action": "Sound volume down / up",
+     "key": "F11 / F12"
+    },
+    {
+     "action": "Quit (title or map screen only)",
+     "key": "Q"
+    },
+    {
+     "action": "Quit to desktop",
+     "key": "Title menu option 4"
     }
    ],
    "pad": {
-    "mode": "rtfm",
+    "mode": "keys",
     "mouse_stick": "right",
-    "dpup": "Joy Up",
-    "dpdown": "Joy Down",
-    "dpleft": "Joy Left",
-    "dpright": "Joy Right",
-    "a": "Joy Fire 1",
-    "righttrigger": "Joy Fire 1",
-    "b": "Joy Fire 2",
-    "lefttrigger": "Mouse Select",
-    "rightshoulder": "Mouse Adjust"
+    "dpleft": "Z",
+    "dpright": "X",
+    "dpup": "P",
+    "dpdown": "L",
+    "a": "Space",
+    "righttrigger": "Mouse Select",
+    "lefttrigger": "Mouse Adjust",
+    "start": "F10"
    },
    "match": {
     "disc_apps": [],
     "dumps": []
    },
-   "notes": "Played with the RTFM joystick interface (the d-pad or left stick moves, A or RT fires, B is a second fire button). This game reads the Krisalis JoyMod/RTFM module, which works with the RTFM interface (confirmed with James Pond). Not checked yet.",
+   "notes": "Move with the d-pad or left stick (Z, X, P and L); A is Space (fire, in the attribute section). The map, inventory and combat screens use the mouse: the right stick moves the pointer, RT and LT are the buttons. Start pauses (F10). An A3010 joystick also works.",
    "sources": [
     {
-     "what": "The Archimedes Archive (title, year, publisher, kind of game)",
-     "url": "https://arcarc.nl/games.html"
-    },
-    {
-     "what": "JASPP game pages (memory, processor and RISC OS needed)",
-     "url": "https://forums.jaspp.org.uk/forum/viewforum.php?f=25"
-    },
-    {
-     "what": "JASPP: Joystick Support (the interfaces each game reads)",
-     "url": "https://forums.jaspp.org.uk/forum/viewtopic.php?t=399"
+     "what": "Archimedes instructions card text on disc 0 (The Archimedes Archive)",
+     "url": "https://arcarc.nl/archive/Games/H/Heimdall/"
     }
    ],
-   "status": "unverified"
+   "status": "from-manual"
   },
   {
    "id": "hero-quest",
@@ -6113,7 +6188,20 @@
     "mouse": true,
     "joystick": []
    },
-   "controls": [],
+   "controls": [
+    {
+     "action": "Fly",
+     "mouse": "Move"
+    },
+    {
+     "action": "Joystick control (Voltmace Delta-Cat)",
+     "key": "Ctrl+J"
+    },
+    {
+     "action": "Show the score (on a runway)",
+     "key": "Tab"
+    }
+   ],
    "machine": "a5000",
    "pad": {
     "mode": "keys",
@@ -6135,14 +6223,14 @@
     "disc_apps": [],
     "dumps": []
    },
-   "notes": "Flown or driven with the mouse: the left stick steers and springs back to the middle. Runs on the faster A5000 for a smoother picture. The layout is guessed from the kind of game. Not checked yet.",
+   "notes": "Flown with the mouse: the left stick steers and springs back to the middle. Tab shows the score while on a runway. The game's analogue Voltmace joystick isn't emulated, so stay with the mouse.",
    "sources": [
     {
-     "what": "The Archimedes Archive (title, year, publisher, kind of game)",
-     "url": "https://arcarc.nl/games.html"
+     "what": "The game's ReadMe on the disc (The Archimedes Archive): mouse or Voltmace Delta-Cat, Tab for the score",
+     "url": "https://arcarc.nl/archive/Games/I/Interdictor/"
     }
    ],
-   "status": "unverified"
+   "status": "from-reference"
   },
   {
    "id": "iron-lord",
@@ -8699,15 +8787,13 @@
     "keyboard": true,
     "mouse": false,
     "joystick": [
-     "a3010",
-     "rtfm",
-     "serial_port"
+     "rtfm"
     ]
    },
    "controls": [
     {
-     "action": "Move",
-     "joystick": "Stick"
+     "action": "Walk left / right, up enters doors and lifts",
+     "joystick": "Left / Right / Up"
     },
     {
      "action": "Fire",
@@ -8716,37 +8802,30 @@
    ],
    "pad": {
     "mode": "rtfm",
-    "mouse_stick": "right",
+    "mouse_stick": "none",
     "dpup": "Joy Up",
     "dpdown": "Joy Down",
     "dpleft": "Joy Left",
     "dpright": "Joy Right",
     "a": "Joy Fire 1",
-    "righttrigger": "Joy Fire 1",
-    "b": "Joy Fire 2",
-    "lefttrigger": "Mouse Select",
-    "rightshoulder": "Mouse Adjust"
+    "righttrigger": "Joy Fire 1"
    },
    "match": {
     "disc_apps": [],
     "dumps": []
    },
-   "notes": "Played with the RTFM joystick interface (the d-pad or left stick moves, A or RT fires, B is a second fire button). This game reads the Krisalis JoyMod/RTFM module, which works with the RTFM interface (confirmed with James Pond). Not checked yet.",
+   "notes": "Played with the RTFM joystick: Nebulus loads its own RTFM joystick driver when it starts. The d-pad or left stick moves Pogo, A or RT fires.",
    "sources": [
     {
-     "what": "The Archimedes Archive (title, year, publisher, kind of game)",
-     "url": "https://arcarc.nl/games.html"
+     "what": "The game's !Run on the disc loads the RTFM joystick module (The Archimedes Archive)",
+     "url": "https://arcarc.nl/archive/Games/N/Nebulus/"
     },
     {
-     "what": "JASPP game pages (memory, processor and RISC OS needed)",
+     "what": "JASPP: Nebulus listed as joystick compatible",
      "url": "https://forums.jaspp.org.uk/forum/viewforum.php?f=25"
-    },
-    {
-     "what": "JASPP: Joystick Support (the interfaces each game reads)",
-     "url": "https://forums.jaspp.org.uk/forum/viewtopic.php?t=399"
     }
    ],
-   "status": "unverified"
+   "status": "from-reference"
   },
   {
    "id": "nevryon",
@@ -8755,54 +8834,75 @@
    "publisher": "The Fourth Dimension",
    "input": {
     "keyboard": true,
-    "mouse": false,
-    "joystick": [
-     "rtfm"
-    ]
+    "mouse": true,
+    "joystick": []
    },
    "controls": [
     {
-     "action": "Move",
-     "joystick": "Stick"
+     "action": "Left / right",
+     "key": "Z / X"
     },
     {
-     "action": "Fire",
-     "joystick": "Fire"
+     "action": "Up / down",
+     "key": "' / /"
+    },
+    {
+     "action": "Fire (primary)",
+     "key": "Return"
+    },
+    {
+     "action": "Fire / recall shields",
+     "key": "Left Shift"
+    },
+    {
+     "action": "Fire secondary weapon",
+     "key": "Left Alt"
+    },
+    {
+     "action": "Select secondary weapon",
+     "key": "Left Ctrl"
+    },
+    {
+     "action": "Recall gun droids",
+     "key": "Space"
+    },
+    {
+     "action": "Pause",
+     "key": "P"
+    },
+    {
+     "action": "Title options (start, redefine keys)",
+     "mouse": "Select"
     }
    ],
    "pad": {
-    "mode": "rtfm",
+    "mode": "keys",
     "mouse_stick": "right",
-    "dpup": "Joy Up",
-    "dpdown": "Joy Down",
-    "dpleft": "Joy Left",
-    "dpright": "Joy Right",
-    "a": "Joy Fire 1",
-    "righttrigger": "Joy Fire 1",
-    "b": "Joy Fire 2",
-    "lefttrigger": "Mouse Select",
-    "rightshoulder": "Mouse Adjust"
+    "dpleft": "Z",
+    "dpright": "X",
+    "dpup": "'",
+    "dpdown": "/",
+    "a": "Return",
+    "righttrigger": "Return",
+    "b": "Alt",
+    "x": "Ctrl",
+    "y": "Shift",
+    "rightshoulder": "Space",
+    "start": "P",
+    "lefttrigger": "Mouse Select"
    },
    "match": {
     "disc_apps": [],
     "dumps": []
    },
-   "notes": "Played with the RTFM joystick interface (the d-pad or left stick moves, A or RT fires, B is a second fire button). To switch the joystick on in the game: joystick centred while loading, press Fire to start. Not checked yet.",
+   "notes": "Move with the d-pad or left stick (Z, X, ' and /). A or RT fires, B fires the secondary weapon and X picks which one, Y fires or recalls the shields, RB recalls the gun droids, Start pauses. The title options use the mouse: right stick and LT. When it asks whether to redefine the keys, answer No.",
    "sources": [
     {
-     "what": "The Archimedes Archive (title, year, publisher, kind of game)",
-     "url": "https://arcarc.nl/games.html"
-    },
-    {
-     "what": "JASPP game pages (memory, processor and RISC OS needed)",
-     "url": "https://forums.jaspp.org.uk/forum/viewforum.php?f=25"
-    },
-    {
-     "what": "JASPP: Joystick Support (the interfaces each game reads)",
-     "url": "https://forums.jaspp.org.uk/forum/viewtopic.php?t=399"
+     "what": "The game's default key file (!Nevryon.PermKey) and key program (NevKey) on disc 1 (The Archimedes Archive)",
+     "url": "https://arcarc.nl/archive/Games/N/Nevryon/"
     }
    ],
-   "status": "unverified"
+   "status": "from-reference"
   },
   {
    "id": "noughts",
@@ -10647,53 +10747,57 @@
     "mouse": false,
     "joystick": [
      "a3010",
-     "rtfm",
-     "serial_port"
+     "serial_port",
+     "rtfm"
     ]
    },
    "controls": [
     {
-     "action": "Move",
-     "joystick": "Stick"
+     "action": "Move and fire",
+     "joystick": "Stick / Fire"
     },
     {
-     "action": "Fire",
-     "joystick": "Fire"
+     "action": "Choose control method",
+     "key": "F1"
+    },
+    {
+     "action": "Redefine keys",
+     "key": "F2"
+    },
+    {
+     "action": "Sound on / off",
+     "key": "F3 / F4"
+    },
+    {
+     "action": "Quit game",
+     "key": "Escape"
     }
    ],
    "pad": {
-    "mode": "rtfm",
-    "mouse_stick": "right",
+    "mode": "a3010",
+    "mouse_stick": "none",
+    "a": "Joy Fire 1",
+    "righttrigger": "Joy Fire 1",
+    "x": "F1",
+    "y": "F2",
     "dpup": "Joy Up",
     "dpdown": "Joy Down",
     "dpleft": "Joy Left",
-    "dpright": "Joy Right",
-    "a": "Joy Fire 1",
-    "righttrigger": "Joy Fire 1",
-    "b": "Joy Fire 2",
-    "lefttrigger": "Mouse Select",
-    "rightshoulder": "Mouse Adjust"
+    "dpright": "Joy Right"
    },
    "match": {
     "disc_apps": [],
     "dumps": []
    },
-   "notes": "Played with the RTFM joystick interface (the d-pad or left stick moves, A or RT fires, B is a second fire button). To switch the joystick on in the game: F1 on title screen to choose control method, F1 again for Joystick. This game reads the Krisalis JoyMod/RTFM module, which works with the RTFM interface (confirmed with James Pond). Not checked yet.",
+   "notes": "Runs on the A3010 with its joystick port (the game loads Krisalis's A3010 joystick driver itself). Press X (F1) on the title screen to choose the joystick if it isn't already, then the d-pad moves and A fires. Y redefines keys.",
    "sources": [
     {
-     "what": "The Archimedes Archive (title, year, publisher, kind of game)",
-     "url": "https://arcarc.nl/games.html"
-    },
-    {
-     "what": "JASPP game pages (memory, processor and RISC OS needed)",
-     "url": "https://forums.jaspp.org.uk/forum/viewforum.php?f=25"
-    },
-    {
-     "what": "JASPP: Joystick Support (the interfaces each game reads)",
-     "url": "https://forums.jaspp.org.uk/forum/viewtopic.php?t=399"
+     "what": "The game's !Read_Me and !Run on the disc (The Archimedes Archive): F1-F4, Esc; A3010, Serial and RTFM joysticks",
+     "url": "https://arcarc.nl/archive/Games/R/Revelation/"
     }
    ],
-   "status": "unverified"
+   "status": "from-manual",
+   "machine": "a3010"
   },
   {
    "id": "reversi-alex-hopkins",
@@ -12992,7 +13096,7 @@
     "disc_apps": [],
     "dumps": []
    },
-   "notes": "Played with the A3010's joystick port, so it runs on the A3010 machine. The d-pad or left stick moves, A or RT fires (hold for rapid fire), Start opens the game's controls menu (F1). Fire on the title screen starts the game. The disc also has an RTFM joystick option.",
+   "notes": "Played with the A3010's joystick port, so it runs on the A3010 machine. The d-pad or left stick moves, A or RT fires (hold for rapid fire), Start opens the game's controls menu (F1). Fire on the title screen starts the game. The disc also has an RTFM joystick option. Fast loading is used only while the game starts up.",
    "sources": [
     {
      "what": "FRGCB: the Archimedes version is a straight port; its controls menu is on F1",
@@ -13005,9 +13109,14 @@
     {
      "what": "Player report: the game wants the A3010 joystick port",
      "url": ""
+    },
+    {
+     "what": "Player report: needs fast load at start-up only",
+     "url": ""
     }
    ],
-   "status": "from-reference"
+   "status": "from-reference",
+   "fast_load": "startup"
   },
   {
    "id": "syndicate",
@@ -13459,57 +13568,54 @@
    },
    "controls": [
     {
-     "action": "Move (first direction)",
-     "key": "A"
+     "action": "Walk diagonally: up-left / down-right",
+     "key": "A / Z"
     },
     {
-     "action": "Move (second direction)",
-     "key": "Z"
+     "action": "Walk diagonally: up-right / down-left",
+     "key": "' / /"
     },
     {
-     "action": "Move (third direction)",
-     "key": "'"
-    },
-    {
-     "action": "Move (fourth direction)",
-     "key": "/"
-    },
-    {
-     "action": "Fire / fight",
+     "action": "Fight",
      "key": "Return"
-    },
-    {
-     "action": "Pick up",
-     "key": "P"
     },
     {
      "action": "Jump",
      "key": "Right Alt"
+    },
+    {
+     "action": "Pause",
+     "key": "P"
+    },
+    {
+     "action": "Mouse control can be chosen on the title screen",
+     "mouse": "Move"
     }
    ],
    "pad": {
     "mode": "keys",
     "mouse_stick": "none",
-    "dpleft": "A",
-    "dpright": "Z",
-    "dpup": "'",
-    "dpdown": "/",
+    "dpup": "A",
+    "dpdown": "Z",
+    "dpright": "'",
+    "dpleft": "/",
     "a": "Return",
+    "righttrigger": "Return",
     "b": "Right Alt",
-    "x": "P"
+    "start": "P"
    },
    "match": {
     "disc_apps": [],
     "dumps": []
    },
-   "notes": "A fights, B jumps, X picks up. The Archimedes version moves with A, Z, ' and / (the \" and ? keys); which key is which direction hasn't been checked yet: if a direction feels wrong, swap it under Buttons: see and change.",
+   "notes": "The ninja walks on the diagonals, as the screen is drawn at an angle: d-pad up and down are the up-left/down-right keys (A and Z), right and left the up-right/down-left keys (' and /). A or RT fights, B jumps (Right Alt), Start pauses. The keys can be redefined on the title screen, which also offers mouse control.",
    "sources": [
     {
-     "what": "FRGCB comparison: on Archimedes the directional keys are A, Z, \" and ?, Return fires, P picks up, Right Alt jumps",
-     "url": "http://frgcb.blogspot.com/2016/04/the-last-ninja-system-3-1987.html"
+     "what": "The game's BASIC on the disc (The Archimedes Archive): default keys and its key-definition screen",
+     "url": "https://arcarc.nl/archive/Games/L/Last%20Ninja%2C%20The/"
     }
    ],
-   "status": "unverified"
+   "status": "from-reference"
   },
   {
    "id": "the-legend-of-the-lost-temple",
@@ -13869,14 +13975,20 @@
     "disc_apps": [],
     "dumps": []
    },
-   "notes": "A light-cycle game for one or two. Player 1 steers with the d-pad (Z, X, F, C). Player 2 uses the keypad (1, 2, 6, 3). This is the version by Alex Macfarlane Smith and B Longdon; Guido Steiner's Tron is a different game.",
+   "notes": "A light-cycle game for one or two. Player 1 steers with the first controller's d-pad (Z, X, F, C), player 2 with the second controller's (keypad 1, 2, 6, 3). This is the version by Alex Macfarlane Smith and B Longdon; Guido Steiner's Tron is a different game.",
    "sources": [
     {
      "what": "The Archimedes Archive's description: Player 1 Z, X, F, C; Player 2 keypad 1, 2, 6, 3",
      "url": "https://arcarc.nl/archive/Games/T/Tron%20(FR)%20-%20Alex%20Macfarlane%20Smith%20%26%20B%20Longdon/desc.txt"
     }
    ],
-   "status": "from-reference"
+   "status": "from-reference",
+   "pad2": {
+    "dpleft": "Keypad 1",
+    "dpright": "Keypad 2",
+    "dpup": "Keypad 6",
+    "dpdown": "Keypad 3"
+   }
   },
   {
    "id": "twinworld",
@@ -13886,49 +13998,73 @@
    "input": {
     "keyboard": true,
     "mouse": false,
-    "joystick": [
-     "rtfm"
-    ]
+    "joystick": []
    },
    "controls": [
     {
-     "action": "Move",
-     "joystick": "Stick"
+     "action": "Left / right",
+     "key": "Z / X"
+    },
+    {
+     "action": "Up (jump) / down",
+     "key": "' / /"
     },
     {
      "action": "Fire",
-     "joystick": "Fire"
+     "key": "Return"
+    },
+    {
+     "action": "Choose bubble (spell)",
+     "key": "Space"
+    },
+    {
+     "action": "Call the merchant (needs the flute)",
+     "key": "H"
+    },
+    {
+     "action": "Pause",
+     "key": "P"
+    },
+    {
+     "action": "Save game",
+     "key": "S"
+    },
+    {
+     "action": "Lose a life (when stuck)",
+     "key": "Escape"
+    },
+    {
+     "action": "End game",
+     "key": "Tab"
     }
    ],
    "pad": {
-    "mode": "rtfm",
-    "mouse_stick": "right",
-    "dpup": "Joy Up",
-    "dpdown": "Joy Down",
-    "dpleft": "Joy Left",
-    "dpright": "Joy Right",
-    "a": "Joy Fire 1",
-    "righttrigger": "Joy Fire 1",
-    "b": "Joy Fire 2",
-    "lefttrigger": "Mouse Select",
-    "rightshoulder": "Mouse Adjust"
+    "mode": "keys",
+    "mouse_stick": "none",
+    "dpleft": "Z",
+    "dpright": "X",
+    "dpup": "'",
+    "dpdown": "/",
+    "a": "'",
+    "b": "Return",
+    "righttrigger": "Return",
+    "x": "Space",
+    "y": "H",
+    "start": "P",
+    "leftshoulder": "S"
    },
    "match": {
     "disc_apps": [],
     "dumps": []
    },
-   "notes": "Played with the RTFM joystick interface (the d-pad or left stick moves, A or RT fires, B is a second fire button). Not checked yet.",
+   "notes": "Move with the d-pad or left stick (Z, X, ' and /); A jumps, B or RT fires, X chooses the bubble type, Y calls the merchant (once you have the flute), LB saves, Start pauses.",
    "sources": [
     {
-     "what": "The Archimedes Archive (title, year, publisher, kind of game)",
-     "url": "https://arcarc.nl/games.html"
-    },
-    {
-     "what": "JASPP: Joystick Support (the interfaces each game reads)",
-     "url": "https://forums.jaspp.org.uk/forum/viewtopic.php?t=399"
+     "what": "The game's key file (!TwinWorld.Keys) and Twin World Extras program on the disc (The Archimedes Archive)",
+     "url": "https://arcarc.nl/archive/Games/T/Twinworld/"
     }
    ],
-   "status": "unverified"
+   "status": "from-reference"
   },
   {
    "id": "uim",
@@ -14672,47 +14808,75 @@
    },
    "controls": [
     {
-     "action": "Move",
-     "joystick": "Stick"
+     "action": "Left",
+     "key": "Z"
+    },
+    {
+     "action": "Right",
+     "key": "X"
+    },
+    {
+     "action": "Up / jump",
+     "key": "'"
+    },
+    {
+     "action": "Down",
+     "key": "/"
     },
     {
      "action": "Fire",
-     "joystick": "Fire"
+     "key": "Return"
+    },
+    {
+     "action": "Pause",
+     "key": "P"
+    },
+    {
+     "action": "Quit (when paused)",
+     "key": "Q"
+    },
+    {
+     "action": "Volume down / up",
+     "key": "F1 / F2"
+    },
+    {
+     "action": "Internal speaker on/off",
+     "key": "F3"
+    },
+    {
+     "action": "Sound: none / music / effects",
+     "key": "F4"
+    },
+    {
+     "action": "Quit to the desktop",
+     "key": "F12"
     }
    ],
    "pad": {
-    "mode": "rtfm",
-    "mouse_stick": "right",
-    "dpup": "Joy Up",
-    "dpdown": "Joy Down",
-    "dpleft": "Joy Left",
-    "dpright": "Joy Right",
-    "a": "Joy Fire 1",
-    "righttrigger": "Joy Fire 1",
-    "b": "Joy Fire 2",
-    "lefttrigger": "Mouse Select",
-    "rightshoulder": "Mouse Adjust"
+    "mode": "keys",
+    "mouse_stick": "none",
+    "dpleft": "Z",
+    "dpright": "X",
+    "dpup": "'",
+    "dpdown": "/",
+    "a": "'",
+    "b": "Return",
+    "righttrigger": "Return",
+    "start": "P",
+    "x": "F4"
    },
    "match": {
     "disc_apps": [],
     "dumps": []
    },
-   "notes": "Played with the RTFM joystick interface (the d-pad or left stick moves, A or RT fires, B is a second fire button). Not checked yet.",
+   "notes": "Move with the d-pad or left stick (Z, X, ' and /). A jumps (up), B or RT fires, Start pauses, X switches the sound between none, music and effects. The game also reads an A3010 or RTFM joystick.",
    "sources": [
     {
-     "what": "The Archimedes Archive (title, year, publisher, kind of game)",
-     "url": "https://arcarc.nl/games.html"
-    },
-    {
-     "what": "JASPP game pages (memory, processor and RISC OS needed)",
-     "url": "https://forums.jaspp.org.uk/forum/viewforum.php?f=25"
-    },
-    {
-     "what": "JASPP: Joystick Support (the interfaces each game reads)",
-     "url": "https://forums.jaspp.org.uk/forum/viewtopic.php?t=399"
+     "what": "The game's readme on disc 1 (The Archimedes Archive): keys and joystick support",
+     "url": "https://arcarc.nl/archive/Games/Z/Zool/"
     }
    ],
-   "status": "unverified"
+   "status": "from-manual"
   }
  ]
 }

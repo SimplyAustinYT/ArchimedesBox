@@ -760,6 +760,15 @@ static void test_gamedb(void)
 	CHECK(abox_gamedb_controls(e, &c) == 0 && c.mode == ABOX_CTRL_A3010 && !strcmp(c.action[ABOX_PAD_A], "Joy Fire 1"));
 	CHECK(c.action[ABOX_PAD_X][0] == 0); /*a complete layout: no stray keys*/
 
+	/*Second player's keys (pad2): keys only; games without one have none*/
+	{
+		abox_player2_t p2;
+		e = abox_gamedb_find("tron-macfarlane-smith");
+		CHECK(e >= 0 && abox_gamedb_player2(e, &p2) == 0 && p2.count == 4);
+		CHECK(!strcmp(p2.action[ABOX_PAD_LEFT], "Keypad 1") && !strcmp(p2.action[ABOX_PAD_DOWN], "Keypad 3"));
+		CHECK(abox_gamedb_player2(abox_gamedb_find("gods"), &p2) != 0 && p2.count == 0);
+	}
+
 	/*Copying a disc's files out (split games join up on the hard disc)*/
 	{
 		static uint8_t disc[1024 * 1024];

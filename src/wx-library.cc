@@ -16,6 +16,8 @@
 #include <wx/filedlg.h>
 #include <wx/stopwatch.h>
 #include <wx/utils.h>
+#include <wx/filefn.h>
+#include <wx/log.h>
 #include <SDL.h>
 #include <vector>
 #include <map>
@@ -23,6 +25,8 @@
 #include <algorithm>
 #include <cstring>
 #include <cstdlib>
+#include <ctime>
+#include <cstdio>
 #include "wx-library.h"
 #include "wx-launch.h"
 #include "wx-controls.h"
@@ -44,7 +48,113 @@ struct GameGroup
 	wxString title;
 	std::vector<int> versions; /*indexes into games*/
 	wxArrayString labels;      /*one per version*/
+	bool all_bad = false;      /*every copy is a bad dump*/
 };
+
+/*TOSEC marks bad dumps "[b]", "[b1]", "[b2]"...: they usually don't load*/
+static bool is_bad_dump(const char *name)
+{
+	for (const char *p = strstr(name, "[b"); p; p = strstr(p + 1, "[b"))
+	{
+		const char *q = p + 2;
+		while (*q >= '0' && *q <= '9')
+			q++;
+		if (*q == ']')
+			return true;
+	}
+	return false;
+}
+
+/*Favourites and play history, by game title (lower case), in
+  user/library-history.txt: "favourite<TAB>last played<TAB>seconds<TAB>title"*/
+struct GameHistory
+{
+	bool favourite = false;
+	long long last_played = 0; /*time_t*/
+	long long seconds = 0;
+};
+static std::map<wxString, GameHistory> history;
+static bool history_loaded = false;
+static wxString playing_title; /*the game started from the library, for its play time*/
+static time_t playing_since;
+
+static wxString history_file()
+{
+	char path[ABOX_PATH_MAX];
+	abox_user_path(path, sizeof(path), "library-history.txt");
+	return wxString(path);
+}
+
+static void history_load()
+{
+	if (history_loaded)
+		return;
+	history_loaded = true;
+	FILE *f = fopen(history_file().mb_str(), "rb");
+	if (!f)
+		return;
+	char line[512];
+	while (fgets(line, sizeof(line), f))
+	{
+		int fav = 0;
+		long long last = 0, secs = 0;
+		char *t = line;
+		if (sscanf(line, "%d\t%lld\t%lld\t", &fav, &last, &secs) != 3)
+			continue;
+		for (int tabs = 0; *t && tabs < 3; t++)
+			if (*t == '\t')
+				tabs++;
+		wxString title = wxString::FromUTF8(t).Trim();
+		if (title.empty())
+			continue;
+		GameHistory &h = history[title.Lower()];
+		h.favourite = fav != 0;
+		h.last_played = last;
+		h.seconds = secs < 0 ? 0 : secs;
+	}
+	fclose(f);
+}
+
+static void history_save()
+{
+	wxString path = history_file(), tmp = path + ".new";
+	FILE *f = fopen(tmp.mb_str(), "wb");
+	if (!f)
+		return;
+	for (auto &e : history)
+		if (e.second.favourite || e.second.last_played || e.second.seconds)
+			fprintf(f, "%d\t%lld\t%lld\t%s\n", e.second.favourite ? 1 : 0, e.second.last_played,
+				e.second.seconds, (const char *)e.first.utf8_str());
+	if (fclose(f) == 0)
+	{
+		wxLogNull quiet; /*no error boxes for a history file*/
+		if (!wxRenameFile(tmp, path, true))
+			wxRemoveFile(tmp);
+	}
+}
+
+/*Called when the library opens: adds the time spent in the game just played*/
+static void history_finish_playing()
+{
+	if (playing_title.empty())
+		return;
+	long long secs = (long long)(time(NULL) - playing_since);
+	if (secs > 0 && secs < 7 * 24 * 3600)
+		history[playing_title.Lower()].seconds += secs;
+	playing_title.clear();
+	history_save();
+}
+
+static wxString played_text(const GameHistory &h)
+{
+	if (!h.last_played)
+		return "Not played yet";
+	long long m = h.seconds / 60;
+	wxString spent = m >= 60 ? wxString::Format("%lldh %02lldm", m / 60, m % 60) : wxString::Format("%lld min", m);
+	long long days = ((long long)time(NULL) - h.last_played) / 86400;
+	wxString when = days <= 0 ? wxString("today") : days == 1 ? wxString("yesterday") : wxString::Format("%lld days ago", days);
+	return "Played " + spent + ", last " + when;
+}
 
 class GameLibraryDialog : public wxDialog
 {
@@ -99,6 +209,9 @@ private:
 	wxString rom_message; /*ROMs just installed, or problems found*/
 
 	wxTextCtrl *search;
+	AboxRoChoice *show_choice; /*All, Favourites, Recently played*/
+	AboxRoCheck *favourite_check;
+	AboxRoLabel *played_label;
 	AboxRoList *list;
 	AboxRoLabel *status;
 	AboxRoLabel *game_title;
@@ -181,9 +294,24 @@ GameLibraryDialog::GameLibraryDialog(wxWindow *parent)
 	search = new wxTextCtrl(this, wxID_ANY, "", wxDefaultPosition, wxDefaultSize, wxBORDER_SIMPLE);
 	search->SetBackgroundColour(AboxRo::white);
 	search->SetHint("Type part of a game's name");
-	left->Add(labelled(this, "Find:", search, 6), 0, wxEXPAND | wxBOTTOM, gap);
+	{
+		wxBoxSizer *find_row = labelled(this, "Find:", search, 6);
+		show_choice = new AboxRoChoice(this, 16);
+		show_choice->Append("All games");
+		show_choice->Append("Favourites");
+		show_choice->Append("Recently played");
+		show_choice->SetSelection(0);
+		show_choice->SetToolTip("Show every game, only your favourites, or the games you've played, latest first.");
+		find_row->Add(show_choice, 0, wxALIGN_CENTER_VERTICAL | wxLEFT, gap);
+		left->Add(find_row, 0, wxEXPAND | wxBOTTOM, gap);
+	}
 	list = new AboxRoList(this, [this](size_t row) -> wxString {
-		return row < shown.size() ? groups[shown[row]].title : wxString();
+		if (row >= shown.size())
+			return wxString();
+		const GameGroup &g = groups[shown[row]];
+		auto h = history.find(g.title.Lower());
+		bool fav = h != history.end() && h->second.favourite;
+		return (fav ? "* " : "  ") + g.title + (g.all_bad ? " (bad dump)" : "");
 	});
 	left->Add(list, 1, wxEXPAND);
 	columns->Add(left, 3, wxEXPAND | wxRIGHT, 2 * gap);
@@ -191,7 +319,16 @@ GameLibraryDialog::GameLibraryDialog(wxWindow *parent)
 	/*Right: the chosen game, then the settings*/
 	wxBoxSizer *right = new wxBoxSizer(wxVERTICAL);
 	game_title = new AboxRoLabel(this, "");
-	right->Add(game_title, 0, wxEXPAND | wxBOTTOM, gap);
+	right->Add(game_title, 0, wxEXPAND | wxBOTTOM, gap / 2);
+	{
+		wxBoxSizer *fav_row = new wxBoxSizer(wxHORIZONTAL);
+		played_label = new AboxRoLabel(this, "");
+		fav_row->Add(played_label, 1, wxALIGN_CENTER_VERTICAL | wxRIGHT, gap);
+		favourite_check = new AboxRoCheck(this, "Favourite");
+		favourite_check->SetToolTip("Favourites are marked * in the list, and can be shown on their own.");
+		fav_row->Add(favourite_check, 0, wxALIGN_CENTER_VERTICAL);
+		right->Add(fav_row, 0, wxEXPAND | wxBOTTOM, gap);
+	}
 	version_choice = new AboxRoChoice(this, 20);
 	version_choice->SetToolTip("This game has more than one copy or version: pick the one to play. Remembered while the program runs.");
 	wxBoxSizer *version_row = labelled(this, "Version:", version_choice);
@@ -318,6 +455,18 @@ GameLibraryDialog::GameLibraryDialog(wxWindow *parent)
 	list->Bind(wxEVT_LISTBOX, &GameLibraryDialog::OnGameSelected, this);
 	list->Bind(wxEVT_LISTBOX_DCLICK, &GameLibraryDialog::OnActivate, this);
 	search->Bind(wxEVT_TEXT, &GameLibraryDialog::OnSearch, this);
+	show_choice->Bind(wxEVT_CHOICE, [this](wxCommandEvent &) { ShowGames(); });
+	favourite_check->Bind(wxEVT_CHECKBOX, [this](wxCommandEvent &) {
+		int g = SelectedGroup();
+		if (g < 0)
+			return;
+		history[groups[g].title.Lower()].favourite = favourite_check->GetValue();
+		history_save();
+		if (show_choice->GetSelection() == 1)
+			ShowGames();
+		else
+			list->Refresh();
+	});
 	search->Bind(wxEVT_KEY_DOWN, [this](wxKeyEvent &e) {
 		/*Down from the search box goes to the list; Return plays*/
 		if (e.GetKeyCode() == WXK_DOWN) list->SetFocus();
@@ -331,6 +480,8 @@ GameLibraryDialog::GameLibraryDialog(wxWindow *parent)
 		else e.Skip();
 	});
 
+	history_load();
+	history_finish_playing();
 	LoadLibrary(false); /*scans only the first time in this run*/
 	ShowGames();
 	CentreOnScreen();
@@ -469,6 +620,28 @@ void GameLibraryDialog::BuildGroups()
 		g.versions.push_back(c);
 		g.labels.Add(wxString::FromUTF8(version));
 	}
+	/*Bad dumps: marked, and good copies first (the first is the default)*/
+	for (GameGroup &g : groups)
+	{
+		std::vector<size_t> order(g.versions.size());
+		for (size_t c = 0; c < order.size(); c++)
+			order[c] = c;
+		std::stable_sort(order.begin(), order.end(), [&](size_t a, size_t b) {
+			return !is_bad_dump(games.games[g.versions[a]].name) && is_bad_dump(games.games[g.versions[b]].name);
+		});
+		std::vector<int> v;
+		wxArrayString l;
+		g.all_bad = true;
+		for (size_t c : order)
+		{
+			bool bad = is_bad_dump(games.games[g.versions[c]].name);
+			v.push_back(g.versions[c]);
+			l.Add(g.labels[c] + (bad ? " (bad dump)" : ""));
+			g.all_bad = g.all_bad && bad;
+		}
+		g.versions = v;
+		g.labels = l;
+	}
 	/*Versions with the same label: tell them apart by their folder*/
 	for (GameGroup &g : groups)
 		for (size_t a = 0; a < g.labels.size(); a++)
@@ -493,15 +666,34 @@ void GameLibraryDialog::ShowGames()
 	wxString filter = search->GetValue().Lower();
 	int select = -1;
 
+	int mode = show_choice->GetSelection();
 	shown.clear();
 	for (size_t c = 0; c < groups.size(); c++)
 	{
 		if (!filter.empty() && !groups[c].title.Lower().Contains(filter))
 			continue;
+		if (mode > 0)
+		{
+			auto h = history.find(groups[c].title.Lower());
+			if (h == history.end() || (mode == 1 && !h->second.favourite) || (mode == 2 && !h->second.last_played))
+				continue;
+		}
 		for (int v : groups[c].versions)
 			if (select < 0 && wxString(games.games[v].path) == last_game)
 				select = (int)shown.size();
 		shown.push_back((int)c);
+	}
+	if (mode == 2)
+	{
+		/*latest first*/
+		int sel_group = select >= 0 ? shown[select] : -1;
+		std::stable_sort(shown.begin(), shown.end(), [this](int a, int b) {
+			return history[groups[a].title.Lower()].last_played > history[groups[b].title.Lower()].last_played;
+		});
+		select = -1;
+		for (size_t c = 0; c < shown.size(); c++)
+			if (shown[c] == sel_group)
+				select = (int)c;
 	}
 	int previous = list->GetSelection();
 	list->SetRows(shown.size());
@@ -576,6 +768,8 @@ void GameLibraryDialog::ShowGameDetails()
 	if (g < 0)
 	{
 		game_title->SetLabel(games.count ? "" : "No games yet");
+		played_label->SetLabel("");
+		favourite_check->Show(false);
 		version_choice->Show(false);
 		version_label->Show(false);
 		LoadGameMachine();
@@ -583,6 +777,14 @@ void GameLibraryDialog::ShowGameDetails()
 		return;
 	}
 	game_title->SetLabel(groups[g].title);
+	{
+		auto h = history.find(groups[g].title.Lower());
+		GameHistory none;
+		const GameHistory &gh = h != history.end() ? h->second : none;
+		played_label->SetLabel(played_text(gh));
+		favourite_check->Show(true);
+		favourite_check->SetValue(gh.favourite);
+	}
 	int game = SelectedGame();
 	for (size_t c = 0; c < groups[g].labels.size(); c++)
 	{
@@ -614,10 +816,25 @@ void GameLibraryDialog::PlaySelected()
 		wxBell();
 		return;
 	}
+	if (is_bad_dump(games.games[index].name) &&
+	    !AboxRoAsk(this, "This copy is marked as a bad dump ([b] in its name): it was damaged when it was copied, "
+		       "so it may not load or may crash part-way through. If you have another copy, pick it under Version.",
+		       "Play anyway", "Cancel"))
+		return;
 	SaveOptions();
 	abox_autoboot = abox_settings.autoboot;
 	abox_fast_load = abox_settings.fast_load;
 	last_game = wxString(games.games[index].path);
+	{
+		int g = SelectedGroup();
+		if (g >= 0)
+		{
+			playing_title = groups[g].title;
+			playing_since = time(NULL);
+			history[playing_title.Lower()].last_played = (long long)playing_since;
+			history_save();
+		}
+	}
 	if (AboxPrepareLaunch(last_game, NULL, ABOX_LAUNCH_LIBRARY, this))
 	{
 		abox_start_fullscreen = abox_settings.fullscreen;

@@ -340,6 +340,15 @@ typedef struct abox_layout_choice_t
 	char game_title[64];
 } abox_layout_choice_t;
 extern abox_layout_choice_t abox_layout_choice;
+/*Player 2 on a keyboard game (from the game database's "pad2"): the second
+  controller presses these keys and the others stay player 1. count is 0
+  when the game has no second-player layout (every pad is then player 1).*/
+typedef struct abox_player2_t
+{
+	int count;
+	char action[ABOX_PAD_COUNT][32];
+} abox_player2_t;
+extern abox_player2_t abox_player2;
 
 /*A game's id, "<Title>-<CRC32>": names its save folder and its controller
   layout. Returns 0 on success.*/

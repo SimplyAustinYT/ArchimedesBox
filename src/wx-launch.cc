@@ -250,6 +250,8 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 			ch->layout[ABOX_LAYOUT_DATABASE] = ch->layout[ABOX_LAYOUT_STANDARD];
 			ch->have[ABOX_LAYOUT_DATABASE] = abox_gamedb_controls(entry, &ch->layout[ABOX_LAYOUT_DATABASE]) == 0;
 		}
+		if (entry < 0 || abox_gamedb_player2(entry, &abox_player2))
+			memset(&abox_player2, 0, sizeof(abox_player2));
 		ch->current = ch->have[ABOX_LAYOUT_OWN] ? ABOX_LAYOUT_OWN
 			    : ch->have[ABOX_LAYOUT_DATABASE] ? ABOX_LAYOUT_DATABASE : ABOX_LAYOUT_STANDARD;
 		abox_controls = ch->layout[ch->current];
