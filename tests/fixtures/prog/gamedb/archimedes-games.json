@@ -2918,6 +2918,122 @@
    "status": "unverified"
   },
   {
+   "id": "chocks-away-extra-missions",
+   "title": "Chocks Away Extra Missions",
+   "year": 1991,
+   "publisher": "Fourth Dimension",
+   "input": {
+    "keyboard": true,
+    "mouse": false,
+    "joystick": []
+   },
+   "controls": [
+    {
+     "action": "Roll left / right",
+     "key": "Z / X"
+    },
+    {
+     "action": "Climb",
+     "key": "/"
+    },
+    {
+     "action": "Dive",
+     "key": "'"
+    },
+    {
+     "action": "Power up / down",
+     "key": "Ctrl / Shift"
+    },
+    {
+     "action": "Fire",
+     "key": "Return"
+    },
+    {
+     "action": "Cycle tracking camera / target views",
+     "key": "F5"
+    },
+    {
+     "action": "Cycle plane views",
+     "key": "F6"
+    },
+    {
+     "action": "Reset view to own plane",
+     "key": "F7"
+    },
+    {
+     "action": "Tracking camera lock on plane",
+     "key": "F4"
+    },
+    {
+     "action": "Volume down / up, speaker on/off",
+     "key": "F1 / F2 / F3"
+    },
+    {
+     "action": "Fast forward between action",
+     "key": "Space"
+    },
+    {
+     "action": "Forward / right / rear / left view",
+     "key": "Keypad 8 / 6 / 2 / 4"
+    },
+    {
+     "action": "Zoom on external views",
+     "key": "Keypad 5"
+    },
+    {
+     "action": "Internal / external view",
+     "key": "Keypad Enter"
+    },
+    {
+     "action": "Graphics detail: fast / medium / maximum / ARM3 / outliner",
+     "key": "1 / 2 / 3 / 4 / 5"
+    },
+    {
+     "action": "Pause",
+     "key": "P"
+    },
+    {
+     "action": "Map on/off",
+     "key": "M"
+    }
+   ],
+   "pad": {
+    "mode": "keys",
+    "mouse_stick": "none",
+    "dpleft": "Z",
+    "dpright": "X",
+    "dpup": "'",
+    "dpdown": "/",
+    "righttrigger": "Return",
+    "rightshoulder": "Ctrl",
+    "leftshoulder": "Shift",
+    "rightstickup": "Keypad 8",
+    "rightstickdown": "Keypad 2",
+    "rightstickleft": "Keypad 4",
+    "rightstickright": "Keypad 6",
+    "rightstick": "Keypad Enter",
+    "leftstick": "Keypad 5",
+    "a": "Space",
+    "x": "F6",
+    "y": "F5",
+    "b": "F7",
+    "lefttrigger": "M",
+    "start": "P"
+   },
+   "match": {
+    "disc_apps": [],
+    "dumps": []
+   },
+   "notes": "Flies like a plane: the left stick (or d-pad) rolls left and right, push forward to dive and pull back to climb. RT fires. RB is more power and LB less power. The right stick looks forward, back, left and right; click it (R3) to switch between the cockpit and the outside view, and L3 zooms the outside view. Y cycles the tracking camera, X the plane views, B resets the view to your plane. A skips ahead between action, LT shows the map, Start pauses. Use the on-screen keyboard (Back) for F4 (lock camera on a plane) and 1-5 (graphics detail).",
+   "sources": [
+    {
+     "what": "The game's own Control Keys screen (player screenshot)",
+     "url": ""
+    }
+   ],
+   "status": "from-manual"
+  },
+  {
    "id": "chocks-away",
    "title": "Chocks Away",
    "year": 1990,

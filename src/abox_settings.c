@@ -279,14 +279,16 @@ int abox_settings_save(const abox_settings_t *s)
 
 static const char *const button_names[ABOX_PAD_COUNT] = {
 	"a", "b", "x", "y", "select", "guide", "start", "l3", "r3", "lb", "rb",
-	"up", "down", "left", "right", "lt", "rt"
+	"up", "down", "left", "right", "lt", "rt",
+	"rs_up", "rs_down", "rs_left", "rs_right"
 };
 static const char *const button_labels[ABOX_PAD_COUNT] = {
 	"A / Cross", "B / Circle", "X / Square", "Y / Triangle", "Select / Back / Share",
 	"Guide / PS / Home", "Start / Options", "Left stick click (L3)", "Right stick click (R3)",
 	"Left bumper (LB / L1)", "Right bumper (RB / R1)",
 	"Up (d-pad and left stick)", "Down (d-pad and left stick)", "Left (d-pad and left stick)",
-	"Right (d-pad and left stick)", "Left trigger (LT / L2)", "Right trigger (RT / R2)"
+	"Right (d-pad and left stick)", "Left trigger (LT / L2)", "Right trigger (RT / R2)",
+	"Right stick up", "Right stick down", "Right stick left", "Right stick right"
 };
 static const char *const mode_names[ABOX_CTRL_MODE_COUNT] = { "keys", "rtfm", "serial_port", "a3010", "gamespad" };
 static const char *const mode_labels[ABOX_CTRL_MODE_COUNT] = {

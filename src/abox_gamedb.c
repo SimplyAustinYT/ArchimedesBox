@@ -568,7 +568,8 @@ const char *abox_match_label(abox_match_t how)
 static const char *const pad_names[ABOX_PAD_COUNT] = {
 	"a", "b", "x", "y", "back", "guide", "start", "leftstick", "rightstick",
 	"leftshoulder", "rightshoulder", "dpup", "dpdown", "dpleft", "dpright",
-	"lefttrigger", "righttrigger"
+	"lefttrigger", "righttrigger",
+	"rightstickup", "rightstickdown", "rightstickleft", "rightstickright"
 };
 
 int abox_gamedb_player2(int index, abox_player2_t *p2)

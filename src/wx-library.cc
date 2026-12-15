@@ -549,7 +549,14 @@ void GameLibraryDialog::BuildGroups()
 		wxString t = wxString::FromUTF8(title);
 		if (t.empty())
 			t = wxString(title);
-		wxString k = t.Lower();
+		/*Group by letters and digits only, so "Chocks Away - Extra Missions"
+		  and "Chocks Away Extra Missions" are one game*/
+		wxString k;
+		for (wxUniChar ch : t.Lower())
+			if (wxIsalnum(ch))
+				k += ch;
+		if (k.empty())
+			k = t.Lower();
 		if (!by_title.count(k))
 		{
 			by_title[k] = groups.size();

@@ -267,6 +267,8 @@ enum
 	ABOX_PAD_L3, ABOX_PAD_R3, ABOX_PAD_LB, ABOX_PAD_RB,
 	ABOX_PAD_UP, ABOX_PAD_DOWN, ABOX_PAD_LEFT, ABOX_PAD_RIGHT,
 	ABOX_PAD_LT, ABOX_PAD_RT,
+	/*right stick pushed up/down/left/right, when it isn't moving the mouse*/
+	ABOX_PAD_RS_UP, ABOX_PAD_RS_DOWN, ABOX_PAD_RS_LEFT, ABOX_PAD_RS_RIGHT,
 	ABOX_PAD_COUNT
 };
 

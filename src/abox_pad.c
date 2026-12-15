@@ -340,6 +340,20 @@ static void read_pad(SDL_GameController *p, int *s, int *rx, int *ry)
 		lx = SDL_GameControllerGetAxis(p, SDL_CONTROLLER_AXIS_LEFTX);
 		ly = SDL_GameControllerGetAxis(p, SDL_CONTROLLER_AXIS_LEFTY);
 	}
+	/*A layout that gives the right stick its own keys (a camera, say) gets
+	  them instead of a second d-pad*/
+	if (abox_controls.mouse_stick != ABOX_MOUSE_STICK_RIGHT &&
+	    (acts[ABOX_PAD_RS_UP].type || acts[ABOX_PAD_RS_DOWN].type || acts[ABOX_PAD_RS_LEFT].type || acts[ABOX_PAD_RS_RIGHT].type))
+	{
+		Sint16 rx2 = SDL_GameControllerGetAxis(p, SDL_CONTROLLER_AXIS_RIGHTX);
+		Sint16 ry2 = SDL_GameControllerGetAxis(p, SDL_CONTROLLER_AXIS_RIGHTY);
+		if (rx2 < -AXIS_PRESS) s[ABOX_PAD_RS_LEFT] = 1;
+		if (rx2 > AXIS_PRESS)  s[ABOX_PAD_RS_RIGHT] = 1;
+		if (ry2 < -AXIS_PRESS) s[ABOX_PAD_RS_UP] = 1;
+		if (ry2 > AXIS_PRESS)  s[ABOX_PAD_RS_DOWN] = 1;
+		if (abox_controls.mouse_stick == ABOX_MOUSE_STICK_LEFT)
+			lx = ly = 0; /*the right stick was the second d-pad*/
+	}
 	if (lx < -AXIS_PRESS) s[ABOX_PAD_LEFT] = 1;
 	if (lx > AXIS_PRESS)  s[ABOX_PAD_RIGHT] = 1;
 	if (ly < -AXIS_PRESS) s[ABOX_PAD_UP] = 1;
@@ -449,7 +463,8 @@ static const char *const layout_names[ABOX_LAYOUT_COUNT] = { "Your own", "Made f
 							      "Point and click", "Mouse steering" };
 /*Short button names for the guide, in ABOX_PAD_* order*/
 static const char *const pad_short[ABOX_PAD_COUNT] = { "A", "B", "X", "Y", "Back", "Guide", "Start", "L3", "R3",
-						       "LB", "RB", "Up", "Down", "Left", "Right", "LT", "RT" };
+						       "LB", "RB", "Up", "Down", "Left", "Right", "LT", "RT",
+						       "R.Up", "R.Down", "R.Left", "R.Right" };
 
 /*The menu has three pages: the main one, controller settings (the
   technical options, kept out of the way), and the button guide.*/
