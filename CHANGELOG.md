@@ -4,6 +4,8 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 `changes.txt` and the git log.
 
 ## [Unreleased] - 0.2.0-dev
+- The standard machine is now the A3010 (ARM250, RISC OS 3.11, joystick ports): games the database has no machine for use it. A machine chosen for a game, or the database's, still comes first.
+- The game database can open a folder on the disc at start-up, for games started by hand from their folder.
 - The Windows key no longer acts as the RISC OS Menu button on Windows (it opened the Pinboard menu whenever a screenshot was taken with Win+Shift+S).
 - Icon-bar games: the automatic click now waits up to five minutes for slow floppy loads and no longer slows the loading.
 - Steering games (E-Type and others played with a steering left stick): the right stick now moves the pointer the ordinary way.

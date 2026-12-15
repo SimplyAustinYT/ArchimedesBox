@@ -8378,9 +8378,13 @@
     {
      "what": "MAME Archimedes software list usage note: uses cursor keys as input",
      "url": "https://github.com/mamedev/mame/blob/master/hash/archimedes.xml"
+    },
+    {
+     "what": "Player report: controls work",
+     "url": ""
     }
    ],
-   "status": "from-reference"
+   "status": "tested"
   },
   {
    "id": "maddash-2",
@@ -8613,14 +8617,23 @@
     "disc_apps": [],
     "dumps": []
    },
-   "notes": "Played with the RTFM joystick interface (the d-pad or left stick moves, A or RT fires, B is a second fire button). Not checked yet.",
+   "notes": "Played with the RTFM joystick interface (the d-pad or left stick moves, A or RT fires, B is a second fire button). Not checked yet. Opens the disc's folder so you can start the game yourself: on its own the launcher picked the instructions document.",
    "sources": [
     {
      "what": "JASPP: Joystick Support (the interfaces each game reads)",
      "url": "https://forums.jaspp.org.uk/forum/viewtopic.php?t=399"
+    },
+    {
+     "what": "Player report: opens the document instead of the game; start it from the disc folder",
+     "url": ""
     }
    ],
-   "status": "unverified"
+   "status": "unverified",
+   "boot": {
+    "commands": [
+     "Filer_OpenDir adfs::0.$"
+    ]
+   }
   },
   {
    "id": "mahjong-evan-r-lewis",
@@ -14717,9 +14730,13 @@
     {
      "what": "The game's BASIC on the disc (The Archimedes Archive): default keys and its key-definition screen",
      "url": "https://arcarc.nl/archive/Games/L/Last%20Ninja%2C%20The/"
+    },
+    {
+     "what": "Player report: works",
+     "url": ""
     }
    ],
-   "status": "from-reference"
+   "status": "tested"
   },
   {
    "id": "the-legend-of-the-lost-temple",

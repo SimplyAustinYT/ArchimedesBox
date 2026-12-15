@@ -146,9 +146,12 @@ const abox_profile_t *abox_profile_find(const char *id)
 	return NULL;
 }
 
+/*The standard machine: the A3010 (ARM250, RISC OS 3.11, joystick ports),
+  the middle ground most games run best on*/
 const abox_profile_t *abox_profile_default(void)
 {
-	return &profiles[0];
+	const abox_profile_t *p = abox_profile_find("a3010");
+	return p ? p : &profiles[0];
 }
 
 const abox_profile_t *abox_game_profile(const char *player_choice, const char *db_machine, int uses_a3010_port, int *why)
@@ -1849,6 +1852,13 @@ int abox_boot_line_ok(const char *line, char *paths, size_t paths_size)
 			if (!isalnum((unsigned char)*arg) && *arg != '_')
 				return 0;
 		return 1;
+	}
+	/*opening a folder on the floppy, for games the player starts from it*/
+	if (ci_prefix(line, "Filer_OpenDir "))
+	{
+		arg = line + 14;
+		return ci_prefix(arg, "adfs::0.$") && !strchr(arg, ' ') && !strchr(arg, '<') &&
+		       (arg[9] == 0 || arg[9] == '.');
 	}
 	if (ci_prefix(line, "Filer_Run "))
 		arg = line + 10;

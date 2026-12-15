@@ -342,8 +342,8 @@ GameLibraryDialog::GameLibraryDialog(wxWindow *parent)
 	for (int c = 0; c < abox_profile_count(); c++)
 		profile_choice->Append(wxString::FromUTF8(abox_profile_get(c)->label));
 	profile_choice->SetSelection(0);
-	profile_choice->SetToolTip("Saved for each game. Automatic uses the game database's choice, or the A3010 "
-				   "for games played with its joystick port, else the A3000.");
+	profile_choice->SetToolTip("Saved for each game. Automatic uses the game database's choice, else the A3010 "
+				   "(the standard machine, with joystick ports).");
 	right->Add(labelled(this, "Machine:", profile_choice, 9), 0, wxEXPAND | wxBOTTOM, gap);
 	card_choice = new AboxRoChoice(this, 20);
 	card_choice->Append("Automatic (none)");

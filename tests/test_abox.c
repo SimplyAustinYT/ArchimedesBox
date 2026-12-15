@@ -104,7 +104,7 @@ static void test_profiles(void)
 	int c;
 
 	CHECK(abox_profile_count() >= 1);
-	CHECK(abox_profile_default() == abox_profile_get(0));
+	CHECK(abox_profile_default() == abox_profile_find("a3010")); /*the standard machine*/
 	CHECK(abox_profile_find("a5000") != NULL);
 	CHECK(abox_profile_find("nope") == NULL);
 	CHECK(abox_profile_get(-1) == NULL);
@@ -589,6 +589,10 @@ static void test_boot_choice(void)
 		CHECK(abox_boot_line_ok("SetEval OddBallSound 1", paths, sizeof(paths)));
 		CHECK(abox_boot_line_ok("Run OddBall:Code.Start", paths, sizeof(paths)));
 		CHECK(abox_boot_line_ok("Filer_Run adfs::0.$.!Game", paths, sizeof(paths)));
+		CHECK(abox_boot_line_ok("Filer_OpenDir adfs::0.$", paths, sizeof(paths)));
+		CHECK(abox_boot_line_ok("Filer_OpenDir adfs::0.$.Games", paths, sizeof(paths)));
+		CHECK(!abox_boot_line_ok("Filer_OpenDir HostFS:$", paths, sizeof(paths)));
+		CHECK(!abox_boot_line_ok("Filer_OpenDir adfs::0.$X", paths, sizeof(paths)));
 		CHECK(!abox_boot_line_ok("Run Other:Code.Start", paths, sizeof(paths)));
 		CHECK(!abox_boot_line_ok("Run HostFS:$.Thing", paths, sizeof(paths)));
 		CHECK(!abox_boot_line_ok("Run OddBall:Code.NoError Delete HostFS:$.Games", paths, sizeof(paths)));
