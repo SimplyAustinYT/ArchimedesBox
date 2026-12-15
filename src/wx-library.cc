@@ -179,6 +179,7 @@ private:
 	void OnRefresh(wxCommandEvent &event) { LoadLibrary(); ShowGames(); }
 	void OnSearch(wxCommandEvent &event) { ShowGames(); }
 	void OnAdvanced(wxCommandEvent &event) { SaveOptions(); EndModal(LIBRARY_ADVANCED); }
+	void OnOptions(wxCommandEvent &event);
 	void OnRomFolder(wxCommandEvent &event) { AboxOpenRomFolder(ChosenProfile()); ShowGames(); }
 	void OnGameSelected(wxCommandEvent &event) { ShowGameDetails(); }
 	void OnVersion(wxCommandEvent &event);
@@ -218,14 +219,7 @@ private:
 	AboxRoLabel *game_title;
 	AboxRoLabel *version_label;
 	AboxRoChoice *version_choice;
-	AboxRoCheck *fastload_check;
-	AboxRoChoice *screen_choice;
-	AboxRoChoice *shader_choice;
-	wxArrayString shader_files;
-	AboxRoChoice *monitor_choice;
 	AboxRoChoice *profile_choice;
-	AboxRoCheck *fullscreen_check;
-	AboxRoCheck *autoboot_check;
 };
 
 enum
@@ -235,7 +229,8 @@ enum
 	ID_ADVANCED,
 	ID_ROM_FOLDER,
 	ID_ADD_ROM,
-	ID_CONTROLS
+	ID_CONTROLS,
+	ID_OPTIONS
 };
 
 /*Dropping files on the library: ROM files/archives are installed, folders
@@ -317,8 +312,13 @@ GameLibraryDialog::GameLibraryDialog(wxWindow *parent)
 	left->Add(list, 1, wxEXPAND);
 	columns->Add(left, 3, wxEXPAND | wxRIGHT, 2 * gap);
 
-	/*Right: the chosen game, then the settings*/
+	/*Right: everything about the chosen game, and only that. Settings for
+	  every game are in Options.*/
 	wxBoxSizer *right = new wxBoxSizer(wxVERTICAL);
+	picture = new AboxRoPicture(this);
+	picture->SetToolTip("A picture of the game, taken 20 seconds in the first time you play it. "
+			    "To use another screen, choose Picture > Take library picture in the in-game menu.");
+	right->Add(picture, 0, wxEXPAND | wxBOTTOM, 2 * gap);
 	game_title = new AboxRoLabel(this, "");
 	right->Add(game_title, 0, wxEXPAND | wxBOTTOM, gap / 2);
 	{
@@ -328,11 +328,11 @@ GameLibraryDialog::GameLibraryDialog(wxWindow *parent)
 		favourite_check = new AboxRoCheck(this, "Favourite");
 		favourite_check->SetToolTip("Favourites are marked * in the list, and can be shown on their own.");
 		fav_row->Add(favourite_check, 0, wxALIGN_CENTER_VERTICAL);
-		right->Add(fav_row, 0, wxEXPAND | wxBOTTOM, gap);
+		right->Add(fav_row, 0, wxEXPAND | wxBOTTOM, 2 * gap);
 	}
 	version_choice = new AboxRoChoice(this, 20);
 	version_choice->SetToolTip("This game has more than one copy or version: pick the one to play. Remembered while the program runs.");
-	wxBoxSizer *version_row = labelled(this, "Version:", version_choice);
+	wxBoxSizer *version_row = labelled(this, "Version:", version_choice, 9);
 	version_label = (AboxRoLabel *)version_row->GetItem((size_t)0)->GetWindow();
 	right->Add(version_row, 0, wxEXPAND | wxBOTTOM, gap);
 	profile_choice = new AboxRoChoice(this, 20);
@@ -342,89 +342,28 @@ GameLibraryDialog::GameLibraryDialog(wxWindow *parent)
 	profile_choice->SetSelection(0);
 	profile_choice->SetToolTip("Saved for each game. Automatic uses the game database's choice, or the A3010 "
 				   "for games played with its joystick port, else the A3000.");
-	right->Add(labelled(this, "Machine:", profile_choice), 0, wxEXPAND | wxBOTTOM, gap);
+	right->Add(labelled(this, "Machine:", profile_choice, 9), 0, wxEXPAND | wxBOTTOM, 2 * gap);
+	right->AddStretchSpacer(1);
 	{
 		wxBoxSizer *play_row = new wxBoxSizer(wxHORIZONTAL);
-		play_row->Add((new AboxRoButton(this, wxID_OK, "Play", true))->SetSprite("small_app"), 1, wxRIGHT, gap);
-		play_row->Add((new AboxRoButton(this, ID_CONTROLS, "Controls..."))->SetSprite("palette"), 1);
-		right->Add(play_row, 0, wxEXPAND | wxBOTTOM, 3 * gap);
+		play_row->Add(new AboxRoButton(this, wxID_OK, "Play", true), 1, wxRIGHT, gap);
+		play_row->Add(new AboxRoButton(this, ID_CONTROLS, "Controls..."), 1, wxALIGN_CENTER_VERTICAL);
+		right->Add(play_row, 0, wxEXPAND);
 	}
-
-	right->Add(heading(this, "Picture"), 0, wxEXPAND | wxBOTTOM, gap);
-	screen_choice = new AboxRoChoice(this);
-	for (int c = 0; c < ABOX_SCREEN_COUNT; c++)
-		screen_choice->Append(wxString::FromUTF8(abox_screen_mode_label(c)));
-	screen_choice->SetSelection(abox_settings.screen);
-	screen_choice->SetToolTip("Shape of the picture in fullscreen. 4:3 matches the monitors of the time.");
-	right->Add(labelled(this, "Screen:", screen_choice), 0, wxEXPAND | wxBOTTOM, gap);
-	shader_choice = new AboxRoChoice(this);
-	shader_choice->Append("None (sharp pixels)");
-	shader_files.Add("");
-	{
-		static char names[ABOX_MAX_SHADERS][ABOX_SHADER_NAME_MAX];
-		char folder[ABOX_PATH_MAX];
-		abox_shader_folder(folder, sizeof(folder));
-		int count = abox_shader_list(folder, names, ABOX_MAX_SHADERS);
-		for (int c = 0; c < count; c++)
-		{
-			wxString label = wxString::FromUTF8(names[c]);
-			shader_choice->Append(label.Left(label.length() - 7)); /*without .slangp*/
-			shader_files.Add(wxString::FromUTF8(names[c]));
-		}
-	}
-	shader_choice->SetSelection(0);
-	for (size_t c = 1; c < shader_files.size(); c++)
-		if (shader_files[c] == wxString::FromUTF8(abox_settings.shader))
-			shader_choice->SetSelection((int)c);
-	shader_choice->SetToolTip("Screen effects such as a CRT look (RetroArch slang presets in the shaders folder). "
-				  "Needs OpenGL 3.3 graphics. Can also be changed in the in-game menu.");
-	right->Add(labelled(this, "Shader:", shader_choice), 0, wxEXPAND | wxBOTTOM, gap);
-	monitor_choice = new AboxRoChoice(this);
-	monitor_choice->Append("Automatic");
-	for (int c = 0; c < SDL_GetNumVideoDisplays(); c++)
-	{
-		const char *name = SDL_GetDisplayName(c);
-		monitor_choice->Append(wxString::Format("%d: %s", c + 1, name ? wxString::FromUTF8(name) : wxString("Monitor")));
-	}
-	monitor_choice->SetSelection(abox_settings.monitor + 1 < (int)monitor_choice->GetCount() ? abox_settings.monitor + 1 : 0);
-	monitor_choice->SetToolTip("Which monitor fullscreen games use.");
-	right->Add(labelled(this, "Monitor:", monitor_choice), 0, wxEXPAND | wxBOTTOM, gap);
-	fullscreen_check = new AboxRoCheck(this, "Play fullscreen");
-	fullscreen_check->SetValue(abox_settings.fullscreen != 0);
-	right->Add(fullscreen_check, 0, wxBOTTOM, 3 * gap);
-
-	right->Add(heading(this, "Starting games"), 0, wxEXPAND | wxBOTTOM, gap);
-	autoboot_check = new AboxRoCheck(this, "Start games automatically");
-	autoboot_check->SetValue(abox_settings.autoboot != 0);
-	autoboot_check->SetToolTip("Runs the game straight away instead of stopping at the RISC OS desktop. "
-				   "Works on RISC OS 3 machines (A3000, A3010, A5000).");
-	right->Add(autoboot_check, 0, wxBOTTOM, gap);
-	fastload_check = new AboxRoCheck(this, "Fast loading");
-	fastload_check->SetToolTip("Ticked: games load at full speed. Unticked: only the start-up is sped up. "
-				   "Each game can have its own choice in the in-game menu (Guide button).");
-	fastload_check->SetValue(abox_settings.fast_load != 0);
-	right->Add(fastload_check, 0, wxBOTTOM, gap);
-	/*the game's picture (the icon bar acorn until it has one), in the
-	  space under the settings*/
-	picture = new AboxRoPicture(this);
-	picture->SetToolTip("A picture of the game, taken 20 seconds in the first time you play it. "
-			    "To use another screen, choose Picture > Take library picture in the in-game menu.");
-	right->Add(picture, 1, wxEXPAND | wxTOP, gap);
 	columns->Add(right, 2, wxEXPAND);
 	content->Add(columns, 1, wxEXPAND | wxBOTTOM, gap);
 
 	status = new AboxRoLabel(this, "");
 	content->Add(status, 0, wxEXPAND | wxBOTTOM, gap);
 
+	/*Bottom: the game folders on the left, the program on the right*/
 	wxBoxSizer *buttons = new wxBoxSizer(wxHORIZONTAL);
-	buttons->Add((new AboxRoButton(this, ID_ADD_FOLDER, "Add folder..."))->SetSprite("small_dir"), 0, wxRIGHT, gap);
-	buttons->Add(new AboxRoButton(this, ID_REMOVE_FOLDER, "Remove folder..."), 0, wxRIGHT, gap);
-	buttons->Add(new AboxRoButton(this, wxID_REFRESH, "Refresh"), 0, wxRIGHT, gap);
-	buttons->Add((new AboxRoButton(this, ID_ADD_ROM, "Add ROM..."))->SetSprite("romapps"), 0, wxRIGHT, gap);
-	buttons->Add((new AboxRoButton(this, ID_ROM_FOLDER, "ROM folder"))->SetSprite("small_dir"), 0, wxRIGHT, gap);
+	buttons->Add((new AboxRoButton(this, ID_ADD_FOLDER, "Add folder..."))->SetSprite("small_dir"), 0, wxRIGHT | wxALIGN_CENTER_VERTICAL, gap);
+	buttons->Add(new AboxRoButton(this, ID_REMOVE_FOLDER, "Remove folder..."), 0, wxRIGHT | wxALIGN_CENTER_VERTICAL, gap);
+	buttons->Add(new AboxRoButton(this, wxID_REFRESH, "Refresh"), 0, wxRIGHT | wxALIGN_CENTER_VERTICAL, gap);
 	buttons->AddStretchSpacer();
-	buttons->Add((new AboxRoButton(this, ID_ADVANCED, "Advanced..."))->SetSprite("!configure"), 0, wxRIGHT, gap);
-	buttons->Add(new AboxRoButton(this, wxID_EXIT, "Quit"), 0);
+	buttons->Add((new AboxRoButton(this, ID_OPTIONS, "Options..."))->SetSprite("!configure"), 0, wxRIGHT | wxALIGN_CENTER_VERTICAL, gap);
+	buttons->Add(new AboxRoButton(this, wxID_EXIT, "Quit"), 0, wxALIGN_CENTER_VERTICAL);
 	content->Add(buttons, 0, wxEXPAND);
 
 	SetSizer(AboxRoFrame(this, wxString::FromUTF8(ABOX_NAME " - Game Library"), content));
@@ -447,6 +386,7 @@ GameLibraryDialog::GameLibraryDialog(wxWindow *parent)
 	Bind(wxEVT_BUTTON, &GameLibraryDialog::OnRemoveFolder, this, ID_REMOVE_FOLDER);
 	Bind(wxEVT_BUTTON, &GameLibraryDialog::OnRefresh, this, wxID_REFRESH);
 	Bind(wxEVT_BUTTON, &GameLibraryDialog::OnAdvanced, this, ID_ADVANCED);
+	Bind(wxEVT_BUTTON, &GameLibraryDialog::OnOptions, this, ID_OPTIONS);
 	Bind(wxEVT_BUTTON, &GameLibraryDialog::OnRomFolder, this, ID_ROM_FOLDER);
 	Bind(wxEVT_BUTTON, &GameLibraryDialog::OnAddRom, this, ID_ADD_ROM);
 	Bind(wxEVT_BUTTON, &GameLibraryDialog::OnControls, this, ID_CONTROLS);
@@ -718,7 +658,7 @@ void GameLibraryDialog::UpdateStatus()
 	if (!rom_message.empty())
 		rom_note = rom_message + "\n";
 	if (profile && !AboxRomsInstalled(profile))
-		rom_note += wxString::Format("RISC OS ROM needed for this machine (%s): click \"Add ROM...\" and pick the ROM "
+		rom_note += wxString::Format("RISC OS ROM needed for this machine (%s): click \"Options...\", then \"Add ROM...\", and pick the ROM "
 					    "file or the .zip/.7z it came in, or drag it onto this window. Games can't start without it.\n",
 					    profile->rom_set);
 	if (!folder_count)
@@ -850,6 +790,101 @@ void GameLibraryDialog::PlaySelected()
 
 void GameLibraryDialog::SaveOptions()
 {
+	abox_settings_save(&abox_settings);
+}
+
+/*Options: settings for every game (the picture, starting games), the
+  RISC OS ROMs and Arculator's own settings. Saved when it closes.*/
+void GameLibraryDialog::OnOptions(wxCommandEvent &event)
+{
+	enum { ID_O_ADD_ROM = wxID_HIGHEST + 300, ID_O_ROM_FOLDER, ID_O_ADVANCED };
+	wxDialog dlg(this, wxID_ANY, wxString::FromUTF8(ABOX_NAME " - Options"), wxDefaultPosition, wxDefaultSize, AboxRoStyle());
+	dlg.SetBackgroundColour(AboxRo::grey1);
+	int gap = 8 * AboxRo::Scale();
+	wxBoxSizer *content = new wxBoxSizer(wxVERTICAL);
+
+	content->Add(heading(&dlg, "Picture"), 0, wxEXPAND | wxBOTTOM, gap);
+	AboxRoChoice *screen_choice = new AboxRoChoice(&dlg, 40);
+	for (int c = 0; c < ABOX_SCREEN_COUNT; c++)
+		screen_choice->Append(wxString::FromUTF8(abox_screen_mode_label(c)));
+	screen_choice->SetSelection(abox_settings.screen);
+	screen_choice->SetToolTip("Shape of the picture in fullscreen. 4:3 matches the monitors of the time.");
+	content->Add(labelled(&dlg, "Screen:", screen_choice, 10), 0, wxEXPAND | wxBOTTOM, gap);
+	AboxRoChoice *shader_choice = new AboxRoChoice(&dlg, 40);
+	wxArrayString shader_files;
+	shader_choice->Append("None (sharp pixels)");
+	shader_files.Add("");
+	{
+		static char names[ABOX_MAX_SHADERS][ABOX_SHADER_NAME_MAX];
+		char folder[ABOX_PATH_MAX];
+		abox_shader_folder(folder, sizeof(folder));
+		int count = abox_shader_list(folder, names, ABOX_MAX_SHADERS);
+		for (int c = 0; c < count; c++)
+		{
+			wxString label = wxString::FromUTF8(names[c]);
+			shader_choice->Append(label.Left(label.length() - 7)); /*without .slangp*/
+			shader_files.Add(wxString::FromUTF8(names[c]));
+		}
+	}
+	shader_choice->SetSelection(0);
+	for (size_t c = 1; c < shader_files.size(); c++)
+		if (shader_files[c] == wxString::FromUTF8(abox_settings.shader))
+			shader_choice->SetSelection((int)c);
+	shader_choice->SetToolTip("Screen effects such as a CRT look (RetroArch slang presets in the shaders folder). "
+				  "Needs OpenGL 3.3 graphics. Can also be changed in the in-game menu.");
+	content->Add(labelled(&dlg, "Shader:", shader_choice, 10), 0, wxEXPAND | wxBOTTOM, gap);
+	AboxRoChoice *monitor_choice = new AboxRoChoice(&dlg, 40);
+	monitor_choice->Append("Automatic");
+	for (int c = 0; c < SDL_GetNumVideoDisplays(); c++)
+	{
+		const char *name = SDL_GetDisplayName(c);
+		monitor_choice->Append(wxString::Format("%d: %s", c + 1, name ? wxString::FromUTF8(name) : wxString("Monitor")));
+	}
+	monitor_choice->SetSelection(abox_settings.monitor + 1 < (int)monitor_choice->GetCount() ? abox_settings.monitor + 1 : 0);
+	monitor_choice->SetToolTip("Which monitor fullscreen games use.");
+	content->Add(labelled(&dlg, "Monitor:", monitor_choice, 10), 0, wxEXPAND | wxBOTTOM, gap);
+	AboxRoCheck *fullscreen_check = new AboxRoCheck(&dlg, "Play fullscreen");
+	fullscreen_check->SetValue(abox_settings.fullscreen != 0);
+	content->Add(fullscreen_check, 0, wxBOTTOM, 3 * gap);
+
+	content->Add(heading(&dlg, "Starting games"), 0, wxEXPAND | wxBOTTOM, gap);
+	AboxRoCheck *autoboot_check = new AboxRoCheck(&dlg, "Start games automatically");
+	autoboot_check->SetValue(abox_settings.autoboot != 0);
+	autoboot_check->SetToolTip("Runs the game straight away instead of stopping at the RISC OS desktop. "
+				   "Works on RISC OS 3 machines (A3000, A3010, A5000).");
+	content->Add(autoboot_check, 0, wxBOTTOM, gap);
+	AboxRoCheck *fastload_check = new AboxRoCheck(&dlg, "Fast loading");
+	fastload_check->SetToolTip("Ticked: games load at full speed. Unticked: only the start-up is sped up. "
+				   "Each game can have its own choice in the in-game menu (Guide button).");
+	fastload_check->SetValue(abox_settings.fast_load != 0);
+	content->Add(fastload_check, 0, wxBOTTOM, 3 * gap);
+
+	content->Add(heading(&dlg, "RISC OS ROMs"), 0, wxEXPAND | wxBOTTOM, gap);
+	{
+		wxBoxSizer *row = new wxBoxSizer(wxHORIZONTAL);
+		row->Add((new AboxRoButton(&dlg, ID_O_ADD_ROM, "Add ROM..."))->SetSprite("romapps"), 0, wxRIGHT, gap);
+		row->Add((new AboxRoButton(&dlg, ID_O_ROM_FOLDER, "Open ROM folder"))->SetSprite("small_dir"), 0);
+		content->Add(row, 0, wxBOTTOM, 3 * gap);
+	}
+
+	content->Add(heading(&dlg, "Emulator"), 0, wxEXPAND | wxBOTTOM, gap);
+	content->Add(new AboxRoButton(&dlg, ID_O_ADVANCED, "Arculator settings..."), 0, wxBOTTOM, 3 * gap);
+
+	wxBoxSizer *close_row = new wxBoxSizer(wxHORIZONTAL);
+	close_row->AddStretchSpacer();
+	close_row->Add(new AboxRoButton(&dlg, wxID_OK, "Close", true), 0);
+	content->Add(close_row, 0, wxEXPAND);
+
+	bool advanced = false;
+	dlg.Bind(wxEVT_BUTTON, [this](wxCommandEvent &) { ChooseRom(); }, ID_O_ADD_ROM);
+	dlg.Bind(wxEVT_BUTTON, [this](wxCommandEvent &) { AboxOpenRomFolder(ChosenProfile()); }, ID_O_ROM_FOLDER);
+	dlg.Bind(wxEVT_BUTTON, [&](wxCommandEvent &) { advanced = true; dlg.EndModal(wxID_OK); }, ID_O_ADVANCED);
+	dlg.SetSizer(AboxRoFrame(&dlg, wxString::FromUTF8(ABOX_NAME " - Options"), content));
+	dlg.Fit();
+	dlg.CentreOnParent();
+	dlg.SetEscapeId(wxID_OK);
+	dlg.ShowModal();
+
 	abox_settings.fullscreen = fullscreen_check->GetValue() ? 1 : 0;
 	abox_settings.autoboot = autoboot_check->GetValue() ? 1 : 0;
 	abox_settings.fast_load = fastload_check->GetValue() ? 1 : 0;
@@ -859,6 +894,9 @@ void GameLibraryDialog::SaveOptions()
 			 (const char *)shader_files[shader_choice->GetSelection()].utf8_str());
 	abox_settings.monitor = monitor_choice->GetSelection() - 1;
 	abox_settings_save(&abox_settings);
+	ShowGames(); /*the ROM message may have changed*/
+	if (advanced)
+		EndModal(LIBRARY_ADVANCED);
 }
 
 /*The selected game's machine setting, shown in the Machine list*/

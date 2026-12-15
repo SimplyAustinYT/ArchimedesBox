@@ -263,19 +263,23 @@ AboxRoPicture::AboxRoPicture(wxWindow *parent)
 	: wxWindow(parent, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxFULL_REPAINT_ON_RESIZE)
 {
 	SetBackgroundColour(parent->GetBackgroundColour());
+	/*as tall as a 4:3 picture of its width (plus the frame)*/
+	Bind(wxEVT_SIZE, [this](wxSizeEvent &e) {
+		int want = (e.GetSize().x - 4 * Scale()) * 3 / 4 + 4 * Scale();
+		if (want > 0 && GetMinSize().y != want)
+		{
+			SetMinSize(wxSize(-1, want));
+			CallAfter([this]() { if (GetParent()) GetParent()->Layout(); });
+		}
+		e.Skip();
+	});
 	Bind(wxEVT_PAINT, [this](wxPaintEvent &) {
 		wxPaintDC dc(this);
 		wxSize sz = GetClientSize();
 		int p = Scale();
 		dc.SetBackground(wxBrush(GetBackgroundColour()));
 		dc.Clear();
-		if (!image.IsOk())
-		{
-			int ah = 80 * p < sz.y ? 80 * p : sz.y;
-			DrawSprite(dc, "switcher", (sz.x - SpriteWidth("switcher", ah)) / 2, (sz.y - ah) / 2, ah);
-			return;
-		}
-		/*the biggest 4:3 box that fits, in a sunken frame*/
+		/*the biggest 4:3 box that fits, in a sunken frame, at the top*/
 		int w = sz.x - 4 * p, h = w * 3 / 4;
 		if (h > sz.y - 4 * p)
 		{
@@ -284,7 +288,20 @@ AboxRoPicture::AboxRoPicture(wxWindow *parent)
 		}
 		if (w < 8 || h < 8)
 			return;
-		wxRect frame((sz.x - w) / 2 - 2 * p, (sz.y - h) / 2 - 2 * p, w + 4 * p, h + 4 * p);
+		wxRect frame((sz.x - w) / 2 - 2 * p, 0, w + 4 * p, h + 4 * p);
+		if (!image.IsOk())
+		{
+			/*no picture yet: the acorn and a line saying how to get one*/
+			DrawBevel(dc, frame, grey2, false);
+			int ah = 40 * p, lh = LineHeight();
+			int top = frame.y + (frame.height - ah - 2 * lh - 8 * p) / 2;
+			DrawSprite(dc, "switcher", frame.x + (frame.width - SpriteWidth("switcher", ah)) / 2, top, ah);
+			wxString l1 = "No picture yet", l2 = "Play the game to take one";
+			DrawText(dc, frame.x + (frame.width - TextWidth(l1)) / 2, top + ah + 8 * p, l1, grey5);
+			if (TextWidth(l2) < frame.width - 8 * p)
+				DrawText(dc, frame.x + (frame.width - TextWidth(l2)) / 2, top + ah + 8 * p + lh, l2, grey5);
+			return;
+		}
 		DrawBevel(dc, frame, black, false);
 		if (!scaled.IsOk() || scaled_for != wxSize(w, h))
 		{
@@ -511,15 +528,27 @@ AboxRoButton::AboxRoButton(wxWindow *parent, wxWindowID id, const wxString &labe
 	Bind(wxEVT_MOUSE_CAPTURE_LOST, [this](wxMouseCaptureLostEvent &) { pressed = false; Refresh(); });
 }
 
-wxSize AboxRoButton::DoGetBestSize() const
+/*Icons are drawn at whole-pixel sizes: small sprites (18 desktop pixels
+  tall) at their own size, full-size ones (34) at half*/
+static int IconHeight(const char *name)
 {
-	return wxSize(TextWidth(GetLabel()) + 28 * Scale() + SpriteSpace(), LineHeight() + 14 * Scale());
+	const abox_ro_sprite *sp = FindSprite(name);
+	if (!sp)
+		return 0;
+	int nh = sp->h * sp->ymul;
+	return (nh > 24 ? nh / 2 : nh) * Scale();
 }
 
-/*the icon is as tall as a line of text, plus a gap after it*/
+wxSize AboxRoButton::DoGetBestSize() const
+{
+	int h = sprite && IconHeight(sprite) > LineHeight() ? IconHeight(sprite) : LineHeight();
+	return wxSize(TextWidth(GetLabel()) + 28 * Scale() + SpriteSpace(), h + 14 * Scale());
+}
+
+/*the icon's width plus a gap after it*/
 int AboxRoButton::SpriteSpace() const
 {
-	return sprite ? SpriteWidth(sprite, LineHeight()) + 4 * Scale() : 0;
+	return sprite ? SpriteWidth(sprite, IconHeight(sprite)) + 6 * Scale() : 0;
 }
 
 void AboxRoButton::OnPaint(wxPaintEvent &)
@@ -541,7 +570,10 @@ void AboxRoButton::OnPaint(wxPaintEvent &)
 	int space = SpriteSpace();
 	int tx = (sz.x - TextWidth(label) - space) / 2 + (pressed ? p : 0) + space, ty = (sz.y - LineHeight()) / 2 + (pressed ? p : 0);
 	if (sprite)
-		DrawSprite(dc, sprite, tx - space, ty, LineHeight());
+	{
+		int ih = IconHeight(sprite);
+		DrawSprite(dc, sprite, tx - space, (sz.y - ih) / 2 + (pressed ? p : 0), ih);
+	}
 	DrawText(dc, tx, ty, label, IsEnabled() ? black : grey4);
 	if (HasFocus())
 	{

@@ -198,7 +198,7 @@ then reset and quit.
   normally) or *Off*. Remembered per game.
 - **Reset the machine**, **Quit game.**
 
-In the library:
+In the library (the right side is only about the chosen game: its picture, play time, Favourite, Version and Machine; settings for every game are under **Options...**: picture, starting games, RISC OS ROMs and Arculator's own settings):
 
 - **Machine for this game:** leave it on **Automatic** unless a game
   misbehaves. Automatic picks the A3010 for joystick-port games such as

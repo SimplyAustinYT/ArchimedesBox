@@ -4,6 +4,7 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 `changes.txt` and the git log.
 
 ## [Unreleased] - 0.2.0-dev
+- Library redesigned: the right side shows only the chosen game (picture at the top, then its name, play time, Favourite, Version, Machine, Play and Controls). Settings for every game moved to a new Options window (picture, starting games, RISC OS ROMs, Arculator settings). Icons drawn at whole-pixel sizes and centred; no picture yet shows a framed placeholder.
 - Library pictures: a snapshot of each game 20 seconds in the first time it's played, shown in the library. Picture > Take library picture in the in-game menu replaces it.
 - Library: favourites (marked *), play time and last played for each game, and a Show list for All games / Favourites / Recently played.
 - Library: bad dumps ([b] in the name) are marked, a good copy is picked first, and playing a bad one asks first.
