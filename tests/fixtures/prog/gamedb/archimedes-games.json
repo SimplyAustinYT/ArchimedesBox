@@ -8791,6 +8791,52 @@
    "status": "unverified"
   },
   {
+   "id": "master-break",
+   "title": "Master Break",
+   "input": {
+    "keyboard": true,
+    "mouse": true,
+    "joystick": []
+   },
+   "match": {
+    "disc_apps": [],
+    "dumps": []
+   },
+   "sources": [
+    {
+     "what": "Player report: a point-and-click game",
+     "url": ""
+    }
+   ],
+   "pad": {
+    "mode": "keys",
+    "mouse_stick": "left",
+    "mouse_style": "pointer",
+    "dpup": "Up",
+    "dpdown": "Down",
+    "dpleft": "Left",
+    "dpright": "Right",
+    "a": "Mouse Select",
+    "b": "Mouse Adjust",
+    "x": "Mouse Menu",
+    "y": "Mouse Select+Adjust",
+    "righttrigger": "Mouse Select",
+    "lefttrigger": "Mouse Adjust",
+    "rightshoulder": "Mouse Menu",
+    "leftshoulder": "Return",
+    "start": "Space",
+    "rightstick": "Escape"
+   },
+   "controls": [
+    {
+     "action": "Point and click",
+     "mouse": "Move"
+    }
+   ],
+   "notes": "Played with the mouse: the left stick moves the pointer, A or RT is Select, B or LT is Adjust, X or RB is Menu, Y presses Select and Adjust together. The d-pad is the cursor keys, LB is Return, Start is Space and R3 is Escape.",
+   "status": "from-reference"
+  },
+  {
    "id": "mastmind",
    "title": "MastMind",
    "year": 2003,

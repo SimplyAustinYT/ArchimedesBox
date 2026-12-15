@@ -22,6 +22,7 @@ extern "C"
 	#include "abox_font.h"
 #include "abox_ro_font.h"
 #include "abox_ro_sprites.h"
+#include "abox_box_sprites.h"
 }
 
 namespace AboxRo
@@ -158,6 +159,9 @@ namespace AboxRo
 	const abox_ro_sprite *FindSprite(const char *name)
 	{
 		for (const abox_ro_sprite &sp : abox_ro_sprites)
+			if (!strcmp(sp.name, name))
+				return &sp;
+		for (const abox_ro_sprite &sp : abox_box_sprites)
 			if (!strcmp(sp.name, name))
 				return &sp;
 		return nullptr;

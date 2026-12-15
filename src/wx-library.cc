@@ -173,6 +173,12 @@ private:
 	void FirstStart();
 
 	void OnPlay(wxCommandEvent &event) { PlaySelected(); }
+	/*A controller drives the library too*/
+	wxTimer pad_timer;
+	SDL_GameController *lib_pads[4] = {};
+	int pad_prev[SDL_CONTROLLER_BUTTON_MAX] = {}, pad_hold = 0, pad_axis_prev = 0;
+	bool pad_ready = false;
+	void OnPadTimer(wxTimerEvent &event);
 	void OnActivate(wxCommandEvent &event) { PlaySelected(); }
 	void OnAddFolder(wxCommandEvent &event);
 	void OnRemoveFolder(wxCommandEvent &event);
@@ -312,6 +318,18 @@ GameLibraryDialog::GameLibraryDialog(wxWindow *parent)
 		return (fav ? "* " : "  ") + g.title + (g.all_bad ? " (bad dump)" : "");
 	});
 	left->Add(list, 1, wxEXPAND);
+	/*How the controller works, with icons drawn in the RISC OS style*/
+	{
+		auto guide_row = [&](const char *sprite, const wxString &text) {
+			wxBoxSizer *row = new wxBoxSizer(wxHORIZONTAL);
+			row->Add(new AboxRoLogo(this, sprite, 34), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, gap);
+			row->Add(new AboxRoLabel(this, text), 1, wxALIGN_CENTER_VERTICAL);
+			left->Add(row, 0, wxEXPAND | wxTOP, gap / 2);
+		};
+		guide_row("pad", "Here: d-pad chooses, A plays, Y controls, X favourite, Start options. "
+				 "In a game: Guide (PS / Xbox button) opens the menu, hold Back + Start to quit.");
+		guide_row("keyboard", "In a game: Select / Back brings up the on-screen keyboard.");
+	}
 	columns->Add(left, 3, wxEXPAND | wxRIGHT, 2 * gap);
 
 	/*Right: everything about the chosen game, and only that. Settings for
@@ -412,6 +430,12 @@ GameLibraryDialog::GameLibraryDialog(wxWindow *parent)
 	list->SetDropTarget(new LibraryDropTarget(this));
 	Bind(wxEVT_CLOSE_WINDOW, &GameLibraryDialog::OnClose, this);
 	list->Bind(wxEVT_LISTBOX, &GameLibraryDialog::OnGameSelected, this);
+	SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
+	pad_ready = SDL_InitSubSystem(SDL_INIT_GAMECONTROLLER) == 0;
+	pad_timer.SetOwner(this);
+	Bind(wxEVT_TIMER, &GameLibraryDialog::OnPadTimer, this);
+	if (pad_ready)
+		pad_timer.Start(30);
 	list->Bind(wxEVT_LISTBOX_DCLICK, &GameLibraryDialog::OnActivate, this);
 	search->Bind(wxEVT_TEXT, &GameLibraryDialog::OnSearch, this);
 	show_choice->Bind(wxEVT_CHOICE, [this](wxCommandEvent &) { ShowGames(); });
@@ -451,6 +475,15 @@ GameLibraryDialog::GameLibraryDialog(wxWindow *parent)
 
 GameLibraryDialog::~GameLibraryDialog()
 {
+	pad_timer.Stop();
+	for (SDL_GameController *&c : lib_pads)
+		if (c)
+		{
+			SDL_GameControllerClose(c);
+			c = NULL;
+		}
+	if (pad_ready)
+		SDL_QuitSubSystem(SDL_INIT_GAMECONTROLLER);
 	abox_game_list_free(&games);
 }
 
@@ -1280,4 +1313,92 @@ int ShowGameLibrary(wxWindow *parent)
 {
 	GameLibraryDialog dlg(parent);
 	return dlg.ShowModal();
+}
+
+/*The library with a controller: the d-pad or left stick moves through the
+  games (held: repeats), A plays, Y opens Controls, X marks a favourite,
+  Start opens Options, LB/RB jump a page. Only while this window is the
+  active one, so dialogs on top aren't driven from under the player.*/
+void GameLibraryDialog::OnPadTimer(wxTimerEvent &)
+{
+	int now[SDL_CONTROLLER_BUTTON_MAX] = {}, axis = 0;
+	SDL_GameControllerUpdate();
+	for (int i = 0; i < SDL_NumJoysticks() && i < 4; i++)
+		if (!lib_pads[i] && SDL_IsGameController(i))
+			lib_pads[i] = SDL_GameControllerOpen(i);
+	for (SDL_GameController *&c : lib_pads)
+	{
+		if (!c)
+			continue;
+		if (!SDL_GameControllerGetAttached(c))
+		{
+			SDL_GameControllerClose(c);
+			c = NULL;
+			continue;
+		}
+		for (int b = 0; b < SDL_CONTROLLER_BUTTON_MAX; b++)
+			now[b] |= SDL_GameControllerGetButton(c, (SDL_GameControllerButton)b);
+		int y = SDL_GameControllerGetAxis(c, SDL_CONTROLLER_AXIS_LEFTY);
+		if (y < -16000) axis = -1;
+		if (y > 16000) axis = 1;
+	}
+	if (!IsActive())
+	{
+		memcpy(pad_prev, now, sizeof(pad_prev));
+		pad_axis_prev = axis;
+		return;
+	}
+	auto pressed = [&](int b) { return now[b] && !pad_prev[b]; };
+	int move = 0;
+	if (now[SDL_CONTROLLER_BUTTON_DPAD_UP]) move = -1;
+	if (now[SDL_CONTROLLER_BUTTON_DPAD_DOWN]) move = 1;
+	if (!move)
+		move = axis;
+	if (pressed(SDL_CONTROLLER_BUTTON_LEFTSHOULDER)) move = -10;
+	if (pressed(SDL_CONTROLLER_BUTTON_RIGHTSHOULDER)) move = 10;
+	/*first press moves at once; held, it repeats after a moment*/
+	bool was = pad_prev[SDL_CONTROLLER_BUTTON_DPAD_UP] || pad_prev[SDL_CONTROLLER_BUTTON_DPAD_DOWN] || pad_axis_prev;
+	if (move == 1 || move == -1)
+	{
+		if (!was)
+			pad_hold = 0;
+		else if (++pad_hold < 12 || pad_hold % 3)
+			move = 0;
+	}
+	if (move && list->GetItemCount() > 0)
+	{
+		int sel = list->GetSelection(), n = (int)list->GetItemCount();
+		sel = sel < 0 ? 0 : sel + move;
+		if (sel < 0) sel = 0;
+		if (sel >= n) sel = n - 1;
+		if (sel != list->GetSelection())
+		{
+			list->SetSelection(sel);
+			wxCommandEvent ev(wxEVT_LISTBOX, list->GetId());
+			ev.SetEventObject(list);
+			ev.SetInt(sel);
+			list->GetEventHandler()->ProcessEvent(ev);
+		}
+	}
+	memcpy(pad_prev, now, sizeof(pad_prev));
+	pad_axis_prev = axis;
+	if (pressed(SDL_CONTROLLER_BUTTON_A))
+		PlaySelected();
+	else if (pressed(SDL_CONTROLLER_BUTTON_Y))
+	{
+		wxCommandEvent ev(wxEVT_BUTTON, ID_CONTROLS);
+		ProcessEvent(ev);
+	}
+	else if (pressed(SDL_CONTROLLER_BUTTON_START))
+	{
+		wxCommandEvent ev(wxEVT_BUTTON, ID_OPTIONS);
+		ProcessEvent(ev);
+	}
+	else if (pressed(SDL_CONTROLLER_BUTTON_X) && favourite_check->IsShown())
+	{
+		favourite_check->SetValue(!favourite_check->GetValue());
+		wxCommandEvent ev(wxEVT_CHECKBOX, favourite_check->GetId());
+		ev.SetEventObject(favourite_check);
+		favourite_check->GetEventHandler()->ProcessEvent(ev);
+	}
 }
