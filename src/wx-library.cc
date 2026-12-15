@@ -812,6 +812,8 @@ void GameLibraryDialog::FirstStart()
 			ChooseRom();
 			continue;
 		}
+		if (pick == -3) /*a ROM was dropped on the library behind*/
+			continue;
 		if (pick == 1)
 			AboxOpenRomFolder(standard);
 		break;
@@ -893,6 +895,10 @@ void GameLibraryDialog::DropFiles(const wxArrayString &files)
 	if (folders_added)
 		LoadLibrary();
 	ShowGames();
+	/*Dropped on the library while a first-start guide is asking for this:
+	  the guide's job is done, so it closes and the next step follows*/
+	if (installed || folders_added)
+		AboxRoCloseMessage(-3);
 }
 
 void GameLibraryDialog::OnRemoveFolder(wxCommandEvent &event)

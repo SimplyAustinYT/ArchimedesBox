@@ -5,12 +5,14 @@
 #include <wx/dcbuffer.h>
 #include <wx/dnd.h>
 #include <cstring>
+#include <vector>
 
 extern "C"
 {
 	#include "abox.h"
 	#include "arc.h"
 	#include "abox_font.h"
+#include "abox_ro_font.h"
 }
 
 namespace AboxRo
@@ -27,13 +29,20 @@ namespace AboxRo
 		static const char *const sets[] = { "riscos311", "riscos200", "arthur120" };
 		if (font_state)
 			return;
-		font_state = -1;
+		/*No ROM yet: RISC OS's own system font (from RISC OS Open's sources),
+		  so the windows look the same before and after a ROM is added*/
+		memset(sysfont, 0, sizeof(sysfont));
+		memcpy(sysfont, abox_ro_font, sizeof(abox_ro_font));
+		font_state = 1;
 		for (const char *set : sets)
-			if (abox_rom_load_system_font(exname, set, sysfont) == 0)
+		{
+			static uint8_t rom[96][8];
+			if (abox_rom_load_system_font(exname, set, rom) == 0)
 			{
-				font_state = 1;
+				memcpy(sysfont, rom, sizeof(sysfont));
 				break;
 			}
+		}
 	}
 
 	void ReloadFont() { font_state = 0; FindFont(); }
@@ -755,6 +764,18 @@ namespace
 	};
 }
 
+/*The message windows open now, innermost last*/
+static std::vector<wxDialog *> open_messages;
+
+void AboxRoCloseMessage(int code)
+{
+	if (!open_messages.empty())
+	{
+		wxDialog *top = open_messages.back();
+		top->CallAfter([top, code]() { if (top->IsModal()) top->EndModal(code); });
+	}
+}
+
 int AboxRoMessage(wxWindow *parent, const wxString &title, const wxString &text,
 		  const wxArrayString &buttons, std::function<bool(const wxArrayString &)> on_drop)
 {
@@ -777,10 +798,14 @@ int AboxRoMessage(wxWindow *parent, const wxString &title, const wxString &text,
 	content->Add(row, 0, wxEXPAND);
 	dlg.SetSizer(AboxRoFrame(&dlg, title, content, false));
 	if (on_drop)
-		dlg.SetDropTarget(new DropAll([&dlg, on_drop](const wxArrayString &files) {
+	{
+		auto got = [&dlg, on_drop](const wxArrayString &files) {
 			if (on_drop(files))
 				dlg.CallAfter([&dlg]() { dlg.EndModal(-2); });
-		}));
+		};
+		dlg.SetDropTarget(new DropAll(got));
+		label->SetDropTarget(new DropAll(got)); /*the text fills most of the window*/
+	}
 	dlg.Bind(wxEVT_CHAR_HOOK, [&dlg](wxKeyEvent &e) {
 		if (e.GetKeyCode() == WXK_ESCAPE)
 			dlg.EndModal(-1);
@@ -797,5 +822,8 @@ int AboxRoMessage(wxWindow *parent, const wxString &title, const wxString &text,
 #ifdef _WIN32
 	dlg.SetIcon(wxICON(ICON_ACORN));
 #endif
-	return dlg.ShowModal();
+	open_messages.push_back(&dlg);
+	int r = dlg.ShowModal();
+	open_messages.pop_back();
+	return r;
 }

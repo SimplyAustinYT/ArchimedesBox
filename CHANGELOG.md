@@ -5,6 +5,13 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 
 ## [Unreleased] - 0.2.0-dev
 
+### A proper Archimedes CRT look, and a tidier first start
+
+- New shader presets: "Archimedes CRT" (an Acorn colour monitor of the time: clear scanlines and a light shadow mask, from guest.r's crt-guest-advanced), "Archimedes CRT (curved)" and "Simple CRT (fast)" (crt-geom, for slower PCs). The PS2 CRT preset stays.
+- The RISC OS-style windows use RISC OS's own system font (from RISC OS Open's Apache-licensed sources) until a ROM is added, so the first windows no longer look different.
+- Dropping a ROM or a games folder on the library while a first-start guide is open closes the guide and moves on; drops on the guide's text work too.
+- New games: Blitz!, Moon Quake, Aliped, Blue Thunder, 2067 BC; researched from manuals: Aggressor, Saloon Cars Deluxe, Birds of War, Tron, ShPlouc.
+
 ### The right machine and joystick for each game
 
 - Each game now starts on the right machine and joystick setting: 264 games in the database, 235 of them new from the Archimedes game catalogue (marked unverified: the machine and joystick come from JASPP, mouse layouts are guessed from the kind of game).

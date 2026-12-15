@@ -169,6 +169,9 @@ long AboxRoStyle();
   Returns the index of the button pressed, or -1 if closed. on_drop, if
   given, receives files dropped on the window; returning true closes it
   with result -2.*/
+/*Closes the message window that's open (with this result), as when a guide
+  asking for files gets them dropped on the window behind it instead*/
+void AboxRoCloseMessage(int code);
 int AboxRoMessage(wxWindow *parent, const wxString &title, const wxString &text,
 		  const wxArrayString &buttons, std::function<bool(const wxArrayString &)> on_drop = nullptr);
 

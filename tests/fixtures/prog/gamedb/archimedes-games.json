@@ -8,6 +8,92 @@
  "homepage": "https://github.com/SimplyAustinYT/archimedes-gamedb",
  "games": [
   {
+   "id": "2067-bc",
+   "title": "2067 BC",
+   "aliases": [
+    "2067BC"
+   ],
+   "year": 1992,
+   "publisher": "Oregan",
+   "input": {
+    "keyboard": true,
+    "mouse": true,
+    "joystick": []
+   },
+   "controls": [
+    {
+     "action": "Up",
+     "key": "'"
+    },
+    {
+     "action": "Down",
+     "key": "/"
+    },
+    {
+     "action": "Left",
+     "key": "Z"
+    },
+    {
+     "action": "Right",
+     "key": "X"
+    },
+    {
+     "action": "Return",
+     "key": "Return"
+    },
+    {
+     "action": "Space",
+     "key": "Space"
+    },
+    {
+     "action": "Ctrl",
+     "key": "Ctrl"
+    },
+    {
+     "action": "Shift",
+     "key": "Shift"
+    },
+    {
+     "action": "Pause",
+     "key": "P"
+    },
+    {
+     "action": "Mouse buttons",
+     "mouse": "Select"
+    }
+   ],
+   "pad": {
+    "mode": "keys",
+    "mouse_stick": "right",
+    "dpup": "'",
+    "dpdown": "/",
+    "dpleft": "Z",
+    "dpright": "X",
+    "a": "Return",
+    "b": "Space",
+    "x": "Ctrl",
+    "y": "Shift",
+    "start": "P",
+    "leftshoulder": "Z",
+    "rightshoulder": "X",
+    "rightstick": "Mouse Menu",
+    "lefttrigger": "Mouse Adjust",
+    "righttrigger": "Mouse Select"
+   },
+   "match": {
+    "disc_apps": [],
+    "dumps": []
+   },
+   "notes": "The player's own layout: the d-pad or left stick moves (Z, X, ' and /), A is Return, B Space, X Ctrl, Y Shift, Start P. The right stick moves the mouse, RT and LT are its left and right buttons, clicking the right stick is the middle button.",
+   "sources": [
+    {
+     "what": "Player's layout, made in Archimedes' Box",
+     "url": ""
+    }
+   ],
+   "status": "tested"
+  },
+  {
    "id": "3-d-minesweeper",
    "title": "3-D Minesweeper",
    "year": 1994,
@@ -156,6 +242,88 @@
    "status": "tested"
   },
   {
+   "id": "aggressor",
+   "title": "Aggressor",
+   "year": 1992,
+   "publisher": "Atomic Software",
+   "input": {
+    "keyboard": true,
+    "mouse": true,
+    "joystick": []
+   },
+   "controls": [
+    {
+     "action": "Turn",
+     "key": "T"
+    },
+    {
+     "action": "Up",
+     "key": "H"
+    },
+    {
+     "action": "Down",
+     "key": "B"
+    },
+    {
+     "action": "Left",
+     "key": "Z"
+    },
+    {
+     "action": "Right",
+     "key": "X"
+    },
+    {
+     "action": "Fire",
+     "key": "J"
+    },
+    {
+     "action": "Load",
+     "key": "A"
+    },
+    {
+     "action": "Nuke",
+     "key": "Q"
+    },
+    {
+     "action": "Pause (fire restarts)",
+     "key": "P"
+    },
+    {
+     "action": "Choose icons on the panel",
+     "mouse": "Select"
+    }
+   ],
+   "pad": {
+    "mode": "keys",
+    "mouse_stick": "right",
+    "dpup": "H",
+    "dpdown": "B",
+    "dpleft": "Z",
+    "dpright": "X",
+    "a": "J",
+    "righttrigger": "J",
+    "b": "T",
+    "x": "A",
+    "y": "Q",
+    "start": "P",
+    "lefttrigger": "Mouse Select"
+   },
+   "match": {
+    "disc_apps": [
+     "!Aggressor"
+    ],
+    "dumps": []
+   },
+   "notes": "Player 1 (Kosh): the d-pad or left stick moves, A or RT fires, B turns, X loads, Y fires a nuke, Start pauses. The game's panel of icons is used with the mouse: the right stick moves the pointer and LT clicks. Player 2 (Heckler) uses the keyboard: cursor keys, Page Down, keypad 6, 3, + and 0. The keys can be changed on the option screen. The first time, the disc needs preparing with its own !Copy program.",
+   "sources": [
+    {
+     "what": "Aggressor instructions (Atomic Software, 1992): Controls, Preparing the Game Disk",
+     "url": "https://arcarc.nl/archive/Games/A/Aggressor/Aggressor%20-%20Instructions%20(1992)(Atomic%20Software).pdf"
+    }
+   ],
+   "status": "from-manual"
+  },
+  {
    "id": "air-supremacy",
    "title": "Air Supremacy",
    "aliases": [],
@@ -291,6 +459,65 @@
     {
      "what": "Player report: Space starts, left, right and fire are all it needs, the mouse starts the game",
      "url": ""
+    }
+   ],
+   "status": "from-reference"
+  },
+  {
+   "id": "aliped",
+   "title": "Aliped",
+   "year": 1990,
+   "publisher": "Felix Andrew (Alien Images)",
+   "input": {
+    "keyboard": true,
+    "mouse": true,
+    "joystick": []
+   },
+   "controls": [
+    {
+     "action": "Play: point and click",
+     "mouse": "Select"
+    },
+    {
+     "action": "Right button",
+     "mouse": "Adjust"
+    }
+   ],
+   "pad": {
+    "mode": "keys",
+    "mouse_stick": "left",
+    "mouse_style": "pointer",
+    "dpup": "Up",
+    "dpdown": "Down",
+    "dpleft": "Left",
+    "dpright": "Right",
+    "a": "Mouse Select",
+    "b": "Mouse Adjust",
+    "x": "Mouse Menu",
+    "y": "Mouse Select+Adjust",
+    "righttrigger": "Mouse Select",
+    "lefttrigger": "Mouse Adjust",
+    "rightshoulder": "Mouse Select+Adjust",
+    "leftshoulder": "Space",
+    "start": "Return"
+   },
+   "match": {
+    "disc_apps": [],
+    "dumps": []
+   },
+   "notes": "Played with the mouse: the left stick moves the pointer, A and B are the left and right buttons. A side-view puzzle game by Felix Andrew, published by Alien Images.",
+   "sources": [
+    {
+     "what": "Player report: point and click",
+     "url": ""
+    },
+    {
+     "what": "Centre for Computing History: Aliped, Alien Images, Felix Andrew",
+     "url": "https://www.computinghistory.org.uk/det/41804/Aliped/"
+    },
+    {
+     "what": "MyAbandonware: puzzle game, side view",
+     "url": "https://www.myabandonware.com/game/aliped-pzi"
     }
    ],
    "status": "from-reference"
@@ -1068,6 +1295,143 @@
    "status": "unverified"
   },
   {
+   "id": "birds-of-war",
+   "title": "Birds of War",
+   "year": 1993,
+   "input": {
+    "keyboard": true,
+    "mouse": true,
+    "joystick": []
+   },
+   "controls": [
+    {
+     "action": "Fly (roll, climb, dive)",
+     "mouse": "Move"
+    },
+    {
+     "action": "Roll left",
+     "key": "Z"
+    },
+    {
+     "action": "Roll right",
+     "key": "X"
+    },
+    {
+     "action": "Climb",
+     "key": "'"
+    },
+    {
+     "action": "Dive",
+     "key": "/"
+    },
+    {
+     "action": "Increase throttle",
+     "mouse": "Select"
+    },
+    {
+     "action": "Decrease throttle",
+     "mouse": "Menu"
+    },
+    {
+     "action": "Fire selected weapon",
+     "mouse": "Adjust"
+    },
+    {
+     "action": "Undercarriage",
+     "key": "L"
+    },
+    {
+     "action": "Airbrake",
+     "key": "D"
+    },
+    {
+     "action": "Flaps",
+     "key": "F"
+    },
+    {
+     "action": "Restart engine",
+     "key": "E"
+    },
+    {
+     "action": "Wheelbrakes",
+     "key": "B"
+    },
+    {
+     "action": "Map",
+     "key": "M"
+    },
+    {
+     "action": "Next waypoint",
+     "key": "W"
+    },
+    {
+     "action": "HUD on/off",
+     "key": "H"
+    },
+    {
+     "action": "ILS",
+     "key": "I"
+    },
+    {
+     "action": "Weapon station",
+     "key": "Space"
+    },
+    {
+     "action": "Select target",
+     "key": "Return"
+    },
+    {
+     "action": "Decoy",
+     "key": "Tab"
+    },
+    {
+     "action": "Chaff",
+     "key": "Shift"
+    },
+    {
+     "action": "Flare",
+     "key": "Ctrl"
+    },
+    {
+     "action": "Ejector seat",
+     "key": "Print"
+    }
+   ],
+   "machine": "a5000",
+   "pad": {
+    "mode": "keys",
+    "mouse_stick": "left",
+    "mouse_style": "steer",
+    "dpleft": "Z",
+    "dpright": "X",
+    "dpup": "'",
+    "dpdown": "/",
+    "righttrigger": "Mouse Adjust",
+    "rightshoulder": "Mouse Select",
+    "leftshoulder": "Mouse Menu",
+    "a": "Space",
+    "b": "Return",
+    "x": "L",
+    "y": "D",
+    "lefttrigger": "Ctrl",
+    "leftstick": "Tab",
+    "rightstick": "Shift",
+    "start": "M"
+   },
+   "match": {
+    "disc_apps": [],
+    "dumps": []
+   },
+   "notes": "Flown with the mouse: the left stick steers and springs back to the middle (the d-pad does the same with the keys). RT fires, RB opens the throttle, LB closes it. A changes weapon station, B selects a target, X raises and lowers the undercarriage, Y the airbrake, Start shows the map. LT drops a flare, clicking the left stick launches a decoy and the right stick drops chaff. The ejector seat (Print) is left off the pad. A 3D flight game, so it runs on the faster A5000.",
+   "sources": [
+    {
+     "what": "Birds of War flight training manual (replacement by Stephen Scorr): Chapter 4, Control Summary",
+     "url": "https://arcarc.nl/archive/Games/B/Birds%20of%20War/Birds%20of%20War%20-%20Replacement%20Manual%20(Stephen%20Scorr).pdf"
+    }
+   ],
+   "status": "from-manual"
+  },
+  {
    "id": "black-angel",
    "title": "Black Angel",
    "year": 1992,
@@ -1249,6 +1613,102 @@
    "status": "unverified"
   },
   {
+   "id": "blitz",
+   "title": "Blitz!",
+   "aliases": [
+    "Blitz"
+   ],
+   "year": 1991,
+   "publisher": "Arxe Systems",
+   "input": {
+    "keyboard": true,
+    "mouse": false,
+    "joystick": []
+   },
+   "controls": [
+    {
+     "action": "Left",
+     "key": "Z"
+    },
+    {
+     "action": "Right",
+     "key": "X"
+    },
+    {
+     "action": "Up",
+     "key": "G"
+    },
+    {
+     "action": "Down",
+     "key": "V"
+    },
+    {
+     "action": "Fire",
+     "key": "Space"
+    },
+    {
+     "action": "Jump",
+     "key": "J"
+    },
+    {
+     "action": "Pause",
+     "key": "P"
+    },
+    {
+     "action": "Sound on/off",
+     "key": "S"
+    },
+    {
+     "action": "Quit",
+     "key": "Escape"
+    },
+    {
+     "action": "Player 2: fire",
+     "key": "Return"
+    },
+    {
+     "action": "Player 2: left",
+     "key": "1"
+    },
+    {
+     "action": "Player 2: right",
+     "key": "2"
+    },
+    {
+     "action": "Player 2: up",
+     "key": "-"
+    },
+    {
+     "action": "Player 2: down",
+     "key": "="
+    }
+   ],
+   "pad": {
+    "mode": "keys",
+    "mouse_stick": "none",
+    "dpleft": "Z",
+    "dpright": "X",
+    "dpup": "G",
+    "dpdown": "V",
+    "a": "Space",
+    "righttrigger": "Space",
+    "b": "J",
+    "start": "P"
+   },
+   "match": {
+    "disc_apps": [],
+    "dumps": []
+   },
+   "notes": "Player 1 on the controller: the d-pad or left stick moves, A or RT fires, B jumps, Start pauses. Escape (quit) is left off the pad. Player 2 uses the keyboard for now: Return fires, 1 and 2 move left and right, - and + (the = key) up and down.",
+   "sources": [
+    {
+     "what": "The game's own title screen (Clay Mill Productions / Arxe Systems, 1991)",
+     "url": ""
+    }
+   ],
+   "status": "from-manual"
+  },
+  {
    "id": "blowpipe",
    "title": "Blowpipe",
    "year": 1990,
@@ -1299,6 +1759,65 @@
     }
    ],
    "status": "unverified"
+  },
+  {
+   "id": "blue-thunder",
+   "title": "Blue Thunder",
+   "input": {
+    "keyboard": true,
+    "mouse": false,
+    "joystick": []
+   },
+   "controls": [
+    {
+     "action": "Up",
+     "key": "Q"
+    },
+    {
+     "action": "Down",
+     "key": "A"
+    },
+    {
+     "action": "Left",
+     "key": "O"
+    },
+    {
+     "action": "Right",
+     "key": "P"
+    },
+    {
+     "action": "Fire",
+     "key": "Space"
+    },
+    {
+     "action": "Return",
+     "key": "Return"
+    }
+   ],
+   "pad": {
+    "mode": "keys",
+    "mouse_stick": "none",
+    "dpup": "Q",
+    "dpdown": "A",
+    "dpleft": "O",
+    "dpright": "P",
+    "a": "Space",
+    "righttrigger": "Space",
+    "b": "Return",
+    "start": "Return"
+   },
+   "match": {
+    "disc_apps": [],
+    "dumps": []
+   },
+   "notes": "The d-pad or left stick moves, A or RT fires, B and Start are Return.",
+   "sources": [
+    {
+     "what": "Player report: Q up, A down, O left, P right, Space fire, Return on B",
+     "url": ""
+    }
+   ],
+   "status": "tested"
   },
   {
    "id": "botkiller2",
@@ -7311,6 +7830,92 @@
    "status": "unverified"
   },
   {
+   "id": "moon-quake",
+   "title": "Moon Quake",
+   "aliases": [
+    "Moonquake"
+   ],
+   "year": 1992,
+   "publisher": "Paul Taylor (Archimedes World)",
+   "input": {
+    "keyboard": true,
+    "mouse": true,
+    "joystick": []
+   },
+   "controls": [
+    {
+     "action": "Up",
+     "key": "F"
+    },
+    {
+     "action": "Down",
+     "key": "C"
+    },
+    {
+     "action": "Left",
+     "key": "Z"
+    },
+    {
+     "action": "Right",
+     "key": "X"
+    },
+    {
+     "action": "G",
+     "key": "G"
+    },
+    {
+     "action": "Return",
+     "key": "Return"
+    },
+    {
+     "action": "Space",
+     "key": "Space"
+    },
+    {
+     "action": "H",
+     "key": "H"
+    },
+    {
+     "action": "1",
+     "key": "1"
+    }
+   ],
+   "pad": {
+    "mode": "keys",
+    "mouse_stick": "right",
+    "dpup": "F",
+    "dpdown": "C",
+    "dpleft": "Z",
+    "dpright": "X",
+    "a": "G",
+    "b": "Return",
+    "x": "Space",
+    "y": "H",
+    "start": "1",
+    "leftshoulder": "Z",
+    "rightshoulder": "X",
+    "rightstick": "Mouse Menu",
+    "lefttrigger": "Mouse Adjust",
+    "righttrigger": "Mouse Select"
+   },
+   "match": {
+    "disc_apps": [],
+    "dumps": []
+   },
+   "notes": "A Bomberman-style game from the December 1992 Archimedes World cover disc: clear the moonbase's rubble with bombs. The player's own layout: the d-pad or left stick moves (F, C, Z, X), A is G, B Return, X Space, Y H, Start 1. The right stick moves the mouse, RT and LT are its buttons.",
+   "sources": [
+    {
+     "what": "Player's layout, made in Archimedes' Box",
+     "url": ""
+    },
+    {
+     "what": "Acorn Gaming: a Bomberman clone by Paul Taylor, Archimedes World cover disc, December 1992",
+     "url": "https://discmaster.textfiles.com/file/20944/AUCD4.iso/web/agamingweb/free/moonq.htm"
+    }
+   ],
+   "status": "tested"
+  },
+  {
    "id": "nebulus",
    "title": "Nebulus",
    "year": 1992,
@@ -9620,6 +10225,125 @@
    "status": "unverified"
   },
   {
+   "id": "saloon-cars-deluxe",
+   "title": "Saloon Cars Deluxe",
+   "aliases": [
+    "Saloon Car Deluxe"
+   ],
+   "year": 1992,
+   "publisher": "The Fourth Dimension",
+   "input": {
+    "keyboard": true,
+    "mouse": true,
+    "joystick": [
+     "rtfm",
+     "serial_port"
+    ]
+   },
+   "controls": [
+    {
+     "action": "Steer left",
+     "key": "Z",
+     "mouse": "Move"
+    },
+    {
+     "action": "Steer right",
+     "key": "X"
+    },
+    {
+     "action": "Accelerate",
+     "key": "PageDown",
+     "mouse": "Adjust"
+    },
+    {
+     "action": "Brake",
+     "key": "Copy",
+     "mouse": "Menu"
+    },
+    {
+     "action": "Kickdown (automatic)",
+     "key": "Delete",
+     "mouse": "Select"
+    },
+    {
+     "action": "Gear up (manual)",
+     "key": "Up"
+    },
+    {
+     "action": "Gear down (manual)",
+     "key": "Down"
+    },
+    {
+     "action": "Drive (automatic)",
+     "key": "D"
+    },
+    {
+     "action": "Starter",
+     "key": "S"
+    },
+    {
+     "action": "Handbrake",
+     "key": "H"
+    },
+    {
+     "action": "Help: back to the centre of the road (hold, Solo or Practice)",
+     "key": "Q"
+    },
+    {
+     "action": "Reset the mirror after a crash",
+     "key": "M"
+    },
+    {
+     "action": "Improved mirror",
+     "key": "F7"
+    },
+    {
+     "action": "Even better mirror",
+     "key": "F8"
+    },
+    {
+     "action": "Pause",
+     "key": "P"
+    }
+   ],
+   "machine": "a5000",
+   "pad": {
+    "mode": "keys",
+    "mouse_stick": "none",
+    "dpleft": "Z",
+    "dpright": "X",
+    "dpup": "Up",
+    "dpdown": "Down",
+    "a": "PageDown",
+    "righttrigger": "PageDown",
+    "b": "Copy",
+    "lefttrigger": "Copy",
+    "x": "H",
+    "y": "S",
+    "leftshoulder": "D",
+    "rightshoulder": "Delete",
+    "leftstick": "Q",
+    "rightstick": "M",
+    "start": "P"
+   },
+   "match": {
+    "disc_apps": [],
+    "dumps": []
+   },
+   "notes": "As Saloon Cars: set the game's control mode to Keyboard. The d-pad steers and changes gear, A or RT accelerates, B or LT brakes, Y is the starter, X the handbrake, LB Drive, RB kickdown, Start pauses. Deluxe adds: click the left stick to hold the car back on the road after a crash (Q), click the right stick to reset the mirror (M). It has features for ARM3 machines and 2MB, so it runs on the A5000.",
+   "sources": [
+    {
+     "what": "Saloon Cars Deluxe driver's manual supplement (The Fourth Dimension): Controls, Loading",
+     "url": "https://arcarc.nl/archive/Games/S/Saloon%20Cars/Saloon%20Car%20Deluxe%20-%20Driver's%20Manual%20Supplement%20()(Fourth%20Dimension).pdf"
+    },
+    {
+     "what": "Saloon Cars driver's manual (The Fourth Dimension): Controls table",
+     "url": "https://arcarc.nl/archive/Games/S/Saloon%20Cars/Saloon%20Cars%20-%20Manual%20()(Fourth%20Dimension).pdf"
+    }
+   ],
+   "status": "from-manual"
+  },
+  {
    "id": "saloon-cars",
    "title": "Saloon Cars",
    "year": 1991,
@@ -10078,6 +10802,48 @@
     }
    ],
    "status": "unverified"
+  },
+  {
+   "id": "shplouc",
+   "title": "ShPlouc",
+   "publisher": "Florent de Dinechin",
+   "input": {
+    "keyboard": true,
+    "mouse": true,
+    "joystick": []
+   },
+   "controls": [
+    {
+     "action": "Move the bat",
+     "mouse": "Move"
+    },
+    {
+     "action": "Mouse button",
+     "mouse": "Select"
+    }
+   ],
+   "pad": {
+    "mode": "keys",
+    "mouse_stick": "left",
+    "mouse_style": "pointer",
+    "mouse_speed": 7,
+    "a": "Mouse Select",
+    "righttrigger": "Mouse Select",
+    "b": "Mouse Adjust",
+    "start": "Return"
+   },
+   "match": {
+    "disc_apps": [],
+    "dumps": []
+   },
+   "notes": "Shufflepuck played with the mouse: the left stick moves the bat, A or RT clicks.",
+   "sources": [
+    {
+     "what": "The Archimedes Archive's description: mouse-controlled shufflepuck",
+     "url": "https://arcarc.nl/archive/Games/S/ShPlouc%20(FR)/desc.txt"
+    }
+   ],
+   "status": "from-reference"
   },
   {
    "id": "sim-city-2000-a5000-version",
@@ -12146,6 +12912,59 @@
     }
    ],
    "status": "unverified"
+  },
+  {
+   "id": "tron-macfarlane-smith",
+   "title": "Tron",
+   "aliases": [
+    "Tron Alex Macfarlane Smith"
+   ],
+   "publisher": "Alex Macfarlane Smith and B Longdon",
+   "input": {
+    "keyboard": true,
+    "mouse": false,
+    "joystick": []
+   },
+   "controls": [
+    {
+     "action": "Player 1: steer",
+     "key": "Z"
+    },
+    {
+     "action": "Player 1",
+     "key": "X"
+    },
+    {
+     "action": "Player 1",
+     "key": "F"
+    },
+    {
+     "action": "Player 1",
+     "key": "C"
+    }
+   ],
+   "pad": {
+    "mode": "keys",
+    "mouse_stick": "none",
+    "dpleft": "Z",
+    "dpright": "X",
+    "dpup": "F",
+    "dpdown": "C",
+    "start": "Space",
+    "a": "Return"
+   },
+   "match": {
+    "disc_apps": [],
+    "dumps": []
+   },
+   "notes": "A light-cycle game for one or two. Player 1 steers with the d-pad (Z, X, F, C). Player 2 uses the keypad (1, 2, 6, 3). This is the version by Alex Macfarlane Smith and B Longdon; Guido Steiner's Tron is a different game.",
+   "sources": [
+    {
+     "what": "The Archimedes Archive's description: Player 1 Z, X, F, C; Player 2 keypad 1, 2, 6, 3",
+     "url": "https://arcarc.nl/archive/Games/T/Tron%20(FR)%20-%20Alex%20Macfarlane%20Smith%20%26%20B%20Longdon/desc.txt"
+    }
+   ],
+   "status": "from-reference"
   },
   {
    "id": "twinworld",

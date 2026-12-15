@@ -1,0 +1,14 @@
+shaders = 1
+
+shader0 = shaders_slang/crt/shaders/crt-geom.slang
+filter_linear0 = false
+scale_type0 = viewport
+
+# Archimedes' Box: crt-geom (cgwg, libretro slang-shaders), flat, for slower
+# PCs: scanlines and a light mask without the extra passes.
+CURVATURE = "0.000000"
+scanline_weight = "0.300000"
+DOTMASK = "0.250000"
+CRTgamma = "2.400000"
+monitorgamma = "2.200000"
+interlace_detect = "0.000000"

@@ -9,6 +9,7 @@
 #endif
 
 #include <stdio.h>
+#include <stdlib.h>
 #include "arc.h"
 #include "abox.h"
 #include "plat_video.h"
@@ -674,6 +675,13 @@ static int abox_shader_present(const SDL_Rect *dest, int dblscan)
 	  interlaced, and it switches its scanlines off (crt-guest-advanced does
 	  above 375 lines). Taking every other row undoes the doubling.*/
 	(void)dblscan;
+	if (getenv("ABOX_SHADER_DEBUG"))
+	{
+		static int lw, lh, ld;
+		if (lw != texture_rect.w || lh != texture_rect.h || ld != vidc_lines_doubled)
+			fprintf(stderr, "shader input: %dx%d doubled=%d dblscan=%d\n", texture_rect.w, texture_rect.h, vidc_lines_doubled, dblscan);
+		lw = texture_rect.w; lh = texture_rect.h; ld = vidc_lines_doubled;
+	}
 	r = abox_shader_draw(renderer, texture, &texture_rect,
 			     vidc_lines_doubled ? texture_rect.h / 2 : texture_rect.h,
 			     dest, ww, wh, path);
