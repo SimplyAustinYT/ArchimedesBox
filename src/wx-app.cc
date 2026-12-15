@@ -73,6 +73,8 @@ bool App::OnInit()
 	/*Controllers keep working when the window isn't focused (front ends,
 	  overlays, a second monitor)*/
 	SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
+	/*Don't minimise a fullscreen game when another window takes focus*/
+	SDL_SetHint(SDL_HINT_VIDEO_MINIMIZE_ON_FOCUS_LOSS, "0");
 	SDL_Init(SDL_INIT_EVERYTHING);
 	joystick_init();
 	abox_pad_init();

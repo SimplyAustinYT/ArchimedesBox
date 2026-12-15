@@ -47,6 +47,19 @@ static int file_contains(const char *fn, const char *text)
 	return strstr(buf, text) != NULL;
 }
 
+static size_t read_fixture(const char *path, uint8_t *buf, size_t max)
+{
+	FILE *f = fopen(path, "rb");
+	size_t n = 0;
+	if (f)
+	{
+		n = fread(buf, 1, max, f);
+		fclose(f);
+	}
+	CHECK(n > 0);
+	return n;
+}
+
 static void test_game_file_detection(void)
 {
 	CHECK(abox_is_game_file("Zarch.adf"));
@@ -483,79 +496,66 @@ static void test_rom_import(void)
 	}
 }
 
-/*Builds a fake E-format root directory at 0x800 with the given entries.*/
-static void fake_dir(uint8_t *img, size_t base, const char *const *names, const int *dirs, const int *types, int n, int old)
-{
-	int c;
-	memcpy(img + base + 1, old ? "Hugo" : "Nick", 4);
-	for (c = 0; c < n; c++)
-	{
-		uint8_t *e = img + base + 5 + c * 26;
-		uint32_t load = types[c] >= 0 ? 0xfff00000u | ((uint32_t)types[c] << 8) : 0x8000;
-		memset(e, 0x0d, 10);
-		memcpy(e, names[c], strlen(names[c]));
-		e[10] = load & 0xff; e[11] = (load >> 8) & 0xff; e[12] = (load >> 16) & 0xff; e[13] = load >> 24;
-		if (old)
-			e[3] |= dirs[c] ? 0x80 : 0;
-		else
-			e[25] = dirs[c] ? 0x08 : 0x03;
-	}
-}
-
+/*Synthetic discs made by tools/make_test_discs.py, one per way of starting*/
 static void test_boot_choice(void)
 {
-	static uint8_t img[0x3000];
-	char name[16], cmd[64];
+	static uint8_t img[1024 * 1024];
+	abox_boot_plan_t plan;
+	char name[96], cmd[256];
+	size_t n;
+
+	/*A demo disc whose application only opens a folder: look inside it*/
+	n = read_fixture("discs/e_launcher.adf", img, sizeof(img));
+	CHECK(abox_adf_boot_plan(img, n, &plan) == ABOX_BOOT_APP);
+	CHECK(plan.disc_format == 'E' && !strcmp(plan.path, "!Demo.Game.!Game"));
+	CHECK(abox_adf_path_exists(img, n, "!Demo.Game.!Game") == 2);
+	CHECK(abox_adf_path_exists(img, n, "!demo.game.!game.!Run") == 1); /*any case*/
+	CHECK(abox_adf_path_exists(img, n, "!Demo.Nothing") == 0);
+
+	/*Boot option and !BOOT: do what Shift-Break does*/
+	n = read_fixture("discs/e_bootopt.adf", img, sizeof(img));
+	CHECK(abox_adf_boot_plan(img, n, &plan) == ABOX_BOOT_DISC && plan.boot_option == 2);
+	abox_autoboot_command("discs/e_bootopt.adf", cmd, sizeof(cmd));
+	CHECK(!strcmp(cmd, "ADFS\nDir :0.$\nRun :0.$.!Boot"));
 
 	/*The reported problem: a "!" text file sorting before the game*/
-	{
-		const char *n[] = { "!!ReadMe", "!Speedball", "!System" };
-		int d[] = { 0, 1, 1 }, t[] = { 0xfff, 0xffd, 0xffd };
-		memset(img, 0, sizeof(img));
-		fake_dir(img, 0x800, n, d, t, 3, 0);
-		CHECK(abox_adf_choose_boot(img, sizeof(img), name, sizeof(name)) == 1);
-		CHECK(!strcmp(name, "!Speedball"));
-	}
-	/*A disc !Boot wins; resource folders are never run*/
-	{
-		const char *n[] = { "!Boot", "!Game" };
-		int d[] = { 0, 1 }, t[] = { 0xfeb, 0xffd };
-		memset(img, 0, sizeof(img));
-		fake_dir(img, 0x800, n, d, t, 2, 0);
-		CHECK(abox_adf_choose_boot(img, sizeof(img), name, sizeof(name)) == 1 && !strcmp(name, "!Boot"));
-	}
-	{
-		const char *n[] = { "!Scrap", "!System", "Zarch" };
-		int d[] = { 1, 1, 0 }, t[] = { 0xffd, 0xffd, 0xff8 };
-		memset(img, 0, sizeof(img));
-		fake_dir(img, 0x400, n, d, t, 3, 0); /*D format*/
-		CHECK(abox_adf_choose_boot(img, sizeof(img), name, sizeof(name)) == 1 && !strcmp(name, "Zarch"));
-	}
-	{
-		const char *n[] = { "ReadMe", "Data" };
-		int d[] = { 0, 1 }, t[] = { 0xfff, -1 };
-		memset(img, 0, sizeof(img));
-		fake_dir(img, 0x200, n, d, t, 2, 1); /*L format: nothing runnable*/
-		CHECK(abox_adf_choose_boot(img, sizeof(img), name, sizeof(name)) == 0);
-	}
-	memset(img, 0, sizeof(img));
-	CHECK(abox_adf_choose_boot(img, sizeof(img), name, sizeof(name)) == -1);
+	n = read_fixture("discs/e_readme.adf", img, sizeof(img));
+	CHECK(abox_adf_boot_plan(img, n, &plan) == ABOX_BOOT_APP && !strcmp(plan.path, "!Speedball"));
+	CHECK(abox_adf_choose_boot(img, n, name, sizeof(name)) == 1 && !strcmp(name, "!Speedball"));
+	abox_autoboot_command("discs/e_readme.adf", cmd, sizeof(cmd));
+	CHECK(!strcmp(cmd, "ADFS\nDir :0.$\ndesktop filer_run adfs::0.$.!Speedball"));
 
-	/*Commands written to the boot file*/
-	{
-		const char *n[] = { "!ReadMe", "!Chess3D" };
-		int d[] = { 0, 1 }, t[] = { 0xfff, 0xffd };
-		FILE *f;
-		memset(img, 0, sizeof(img));
-		fake_dir(img, 0x800, n, d, t, 2, 0);
-		f = fopen("test_tmp/boot.adf", "wb");
-		CHECK(f != NULL);
-		if (f) { fwrite(img, 1, sizeof(img), f); fclose(f); }
-		abox_autoboot_command("test_tmp/boot.adf", cmd, sizeof(cmd));
-		CHECK(!strcmp(cmd, "desktop filer_run adfs::0.$.!Chess3D"));
-		abox_autoboot_command("test_tmp/boot.hfe", cmd, sizeof(cmd));
-		CHECK(!strcmp(cmd, ABOX_BOOT_COMMAND));
-	}
+	/*D format, an Arthur-era program and no applications: command line*/
+	n = read_fixture("discs/d_program.adf", img, sizeof(img));
+	CHECK(abox_adf_boot_plan(img, n, &plan) == ABOX_BOOT_PROGRAM && !strcmp(plan.path, "Zarch"));
+	CHECK(plan.disc_format == 'D');
+
+	/*L format, nothing to run: show the disc*/
+	n = read_fixture("discs/l_nothing.adf", img, sizeof(img));
+	CHECK(abox_adf_boot_plan(img, n, &plan) == ABOX_BOOT_SHOW && plan.disc_format == 'L');
+	abox_autoboot_command("discs/l_nothing.adf", cmd, sizeof(cmd));
+	CHECK(!strcmp(cmd, "desktop filer_opendir adfs::0.$"));
+
+	/*L format, boot option Exec*/
+	n = read_fixture("discs/l_bootexec.adf", img, sizeof(img));
+	CHECK(abox_adf_boot_plan(img, n, &plan) == ABOX_BOOT_DISC && plan.boot_option == 3);
+	abox_autoboot_command("discs/l_bootexec.adf", cmd, sizeof(cmd));
+	CHECK(!strcmp(cmd, "ADFS\nDir :0.$\nExec :0.$.!Boot"));
+
+	/*The database's choice is only used if it's on the disc*/
+	snprintf(abox_boot_run_override, sizeof(abox_boot_run_override), "!Demo.Game.!Game");
+	abox_autoboot_command("discs/e_launcher.adf", cmd, sizeof(cmd));
+	CHECK(!strcmp(cmd, "desktop filer_run adfs::0.$.!Demo.Game.!Game"));
+	snprintf(abox_boot_run_override, sizeof(abox_boot_run_override), "!NotHere");
+	abox_autoboot_command("discs/e_launcher.adf", cmd, sizeof(cmd));
+	CHECK(!strcmp(cmd, "ADFS\nDir :0.$\ndesktop filer_run adfs::0.$.!Demo.Game.!Game"));
+	abox_boot_run_override[0] = 0;
+
+	/*Not a disc image we can read*/
+	memset(img, 0, 0x3000);
+	CHECK(abox_adf_choose_boot(img, 0x3000, name, sizeof(name)) == -1);
+	abox_autoboot_command("test_tmp/boot.hfe", cmd, sizeof(cmd));
+	CHECK(!strcmp(cmd, ABOX_BOOT_COMMAND));
 }
 
 static void test_settings_and_controls(void)
@@ -671,10 +671,9 @@ static void test_gamedb(void)
 
 	/*Recognised from the disc's own programs, whatever the file is called*/
 	{
-		const char *n[] = { "!ReadMe", "!Chess3D", "!System" };
-		int d[] = { 0, 1, 1 }, t[] = { 0xfff, 0xffd, 0xffd };
-		fake_dir(img, 0x800, n, d, t, 3, 0);
-		abox_disc_fingerprint_data(img, sizeof(img), "my_favourite_game.adf", &info);
+		static uint8_t disc[1024 * 1024];
+		size_t n = read_fixture("discs/e_chess.adf", disc, sizeof(disc));
+		abox_disc_fingerprint_data(disc, n, "my_favourite_game.adf", &info);
 		CHECK(info.name_count == 3);
 		e = abox_gamedb_identify(&info, &how);
 		CHECK(e == abox_gamedb_find("chess-3d") && how == ABOX_MATCH_DISC);
@@ -865,6 +864,66 @@ static void test_gamedb_update(void)
 	abox_gamedb_free();
 }
 
+static void test_library_overlap(void)
+{
+	static char f[4][ABOX_PATH_MAX];
+	abox_game_list_t list;
+
+	/*A folder and folders inside it: scanned once, as the outer one*/
+	strcpy(f[0], "fixtures/games/sub");
+	strcpy(f[1], "fixtures");
+	strcpy(f[2], "fixtures/");      /*same folder again*/
+	strcpy(f[3], "fixtures-other"); /*similar name, not inside*/
+	CHECK(abox_folder_contains("fixtures", "fixtures/games/sub"));
+	CHECK(abox_folder_contains("fixtures", "fixtures\\games"));
+	CHECK(!abox_folder_contains("fixtures", "fixtures-other"));
+	CHECK(!abox_folder_contains("fixtures/games", "fixtures"));
+	CHECK(abox_library_tidy_folders(f, 4) == 2);
+	CHECK(!strcmp(f[0], "fixtures") && !strcmp(f[1], "fixtures-other"));
+
+	/*Scanning overlapping folders lists each game once*/
+	memset(&list, 0, sizeof(list));
+	strcpy(f[0], "fixtures");
+	strcpy(f[1], "fixtures/");
+	abox_scan_folders(f, 2, &list, NULL, NULL);
+	{
+		int once = list.count;
+		abox_game_list_free(&list);
+		abox_scan_folders(f, 1, &list, NULL, NULL);
+		CHECK(once == list.count && once > 0);
+		abox_scan_folders(f, 1, &list, NULL, NULL); /*added again to the same list*/
+		abox_game_list_dedupe(&list);
+		CHECK(once == list.count);
+	}
+	abox_game_list_free(&list);
+}
+
+static void test_layout_keys(void)
+{
+	char a[ABOX_GAME_ID_MAX], b[ABOX_GAME_ID_MAX];
+	abox_controls_t c;
+
+	/*Every copy and disc of a game shares one layout*/
+	abox_layout_key(-1, "Zool (1993)(Gremlin)(Disk 1 of 2)", a, sizeof(a));
+	abox_layout_key(-1, "Zool (Europe) (Disk 2)", b, sizeof(b));
+	CHECK(!strcmp(a, "t-zool") && !strcmp(a, b));
+	CHECK(abox_gamedb_load_all("fixtures/prog/") >= 5);
+	abox_layout_key(abox_gamedb_find("zarch"), "whatever", a, sizeof(a));
+	CHECK(!strcmp(a, "db-zarch"));
+
+	/*A layout saved per file by an earlier version moves to the game*/
+	abox_controls_defaults(&c, ABOX_CTRL_KEYS);
+	c.mouse_speed = 9;
+	CHECK(abox_controls_save(&c, "old-file-id") == 0);
+	c.mouse_speed = 1;
+	CHECK(abox_controls_load_game(&c, "t-zool", "old-file-id") == 1 && c.mouse_speed == 9);
+	CHECK(abox_controls_load(&c, "old-file-id") == 0); /*moved*/
+	CHECK(abox_controls_load_game(&c, "t-zool", "old-file-id") == 1 && c.mouse_speed == 9);
+	CHECK(abox_controls_load_game(&c, "t-nothing", "") == 0);
+	abox_controls_delete("t-zool");
+	abox_gamedb_free();
+}
+
 int main(void)
 {
 	CHECK(abox_mkdir_p("test_tmp") == 0);
@@ -881,6 +940,8 @@ int main(void)
 	test_settings_and_controls();
 	test_gamedb();
 	test_gamedb_update();
+	test_library_overlap();
+	test_layout_keys();
 	test_write_config();
 	if (failures)
 	{

@@ -30,6 +30,11 @@ void mouse_capture_disable()
 	mouse_capture = 0;
 }
 
+int mouse_capture_active(void)
+{
+	return mouse_capture;
+}
+
 void mouse_poll_host()
 {
 	get_mouse_deltas(&mouse[0], &mouse[1], &mouse_buttons);

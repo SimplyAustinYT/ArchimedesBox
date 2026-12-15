@@ -112,17 +112,33 @@ void abox_cmos_enable_hostfs_boot(uint8_t cmos[256]);
   normally, at the desktop).*/
 int abox_prepare_autoboot(const abox_profile_t *profile, const char *program_dir,
 			  const char *disc_path, char *err, size_t err_size);
-/*Reads an ADFS floppy image's root directory (data = the start of the
-  image) and picks what to run: the disc's !Boot, else its first application
-  (skipping !System, !Scrap...), else its first Obey/BASIC/Absolute file.
-  Returns 1 with the name, 0 if there's nothing to run, -1 if the root
-  directory wasn't found.*/
+/*How a disc is started (see abox_adfs.c), the way a real Archimedes would*/
+enum
+{
+	ABOX_BOOT_UNKNOWN = -1, /*not a readable ADFS floppy*/
+	ABOX_BOOT_SHOW = 0,     /*nothing to run: open the disc in the desktop*/
+	ABOX_BOOT_DISC,         /*Shift-Break: the disc's boot option and !Boot*/
+	ABOX_BOOT_APP,          /*run an application from the desktop*/
+	ABOX_BOOT_PROGRAM       /*run a program from the command line*/
+};
+typedef struct abox_boot_plan_t
+{
+	int kind;
+	char path[96];   /*relative to the disc's root, "." separated*/
+	int boot_option; /*the disc's *Opt 4 setting*/
+	int disc_format; /*'L', 'D', 'E' or 0*/
+} abox_boot_plan_t;
+int abox_adf_boot_plan(const uint8_t *data, size_t size, abox_boot_plan_t *plan);
+/*Does a "."-separated path exist on the disc? 0 no, 1 file, 2 directory,
+  -1 can't tell*/
+int abox_adf_path_exists(const uint8_t *data, size_t size, const char *path);
+/*Older interface: what the plan runs (1), nothing (0), unreadable (-1)*/
 int abox_adf_choose_boot(const uint8_t *data, size_t size, char *name, size_t name_size);
-/*The auto-boot command for a disc: run the chosen object, open the disc if
-  there's nothing to run, or the first "!" object for non-ADF formats.*/
+/*The auto-boot commands (Obey lines, LF separated) for a disc*/
 void abox_autoboot_command(const char *disc_path, char *cmd, size_t size);
-/*If set (from the game database), auto-boot runs this object instead.*/
-extern char abox_boot_run_override[32];
+/*If set (from the game database), auto-boot runs this application instead,
+  when it exists on the disc.*/
+extern char abox_boot_run_override[96];
 int abox_adf_root_names(const uint8_t *data, size_t size, char names[][11], int max);
 /*Removes user/hostfs/!Boot,feb if (and only if) Archimedes' Box wrote it.*/
 void abox_remove_autoboot_file(void);
@@ -223,7 +239,7 @@ typedef struct abox_controls_t
 
 #define ABOX_GAME_ID_MAX 96
 extern abox_controls_t abox_controls;            /*layout of the running game*/
-extern char abox_current_game_id[ABOX_GAME_ID_MAX]; /*"" if none*/
+extern char abox_current_game_id[ABOX_GAME_ID_MAX]; /*the running game's layout key, "" if none*/
 
 const char *abox_pad_button_name(int b);   /*file name, e.g. "lb"*/
 const char *abox_pad_button_label(int b);  /*e.g. "Left bumper (LB / L1)"*/
@@ -237,6 +253,20 @@ int abox_controls_load(abox_controls_t *c, const char *game_id);
 /*Saves for a game, or as everyone's default when game_id is NULL.*/
 int abox_controls_save(const abox_controls_t *c, const char *game_id);
 int abox_controls_delete(const char *game_id);
+/*A game's own layout by its layout key (moving one saved per file by
+  earlier versions). Returns 1 if the game has its own, else 0 with the
+  default layout in c.*/
+int abox_controls_load_game(abox_controls_t *c, const char *layout_key, const char *file_id);
+
+/*The layouts a running game can switch between from the in-game menu*/
+enum { ABOX_LAYOUT_OWN, ABOX_LAYOUT_DATABASE, ABOX_LAYOUT_STANDARD, ABOX_LAYOUT_COUNT };
+typedef struct abox_layout_choice_t
+{
+	int have[ABOX_LAYOUT_COUNT];
+	abox_controls_t layout[ABOX_LAYOUT_COUNT];
+	int current;
+} abox_layout_choice_t;
+extern abox_layout_choice_t abox_layout_choice;
 
 /*A game's id, "<Title>-<CRC32>": names its save folder and its controller
   layout. Returns 0 on success.*/
@@ -339,6 +369,13 @@ typedef struct abox_game_list_t
 /*Library folders are stored in user/library.cfg, one "folder = <path>" per line.*/
 int abox_library_load_folders(char folders[][ABOX_PATH_MAX], int max_folders);
 int abox_library_save_folders(char folders[][ABOX_PATH_MAX], int count);
+/*1 if inner is outer or a folder inside it ("\\" or "/", any case on Windows)*/
+int abox_folder_contains(const char *outer, const char *inner);
+/*Drops folders that are inside another listed folder, or listed twice
+  (they're scanned with it). Returns the new count.*/
+int abox_library_tidy_folders(char folders[][ABOX_PATH_MAX], int count);
+/*Removes entries for the same file (any separator, any case on Windows)*/
+void abox_game_list_dedupe(abox_game_list_t *list);
 
 /*Adds every supported disc image under dir (searching up to 8 folders
   deep) to list. Returns the number of games added.*/

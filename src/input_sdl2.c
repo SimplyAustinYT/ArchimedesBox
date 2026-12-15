@@ -30,6 +30,11 @@ void mouse_capture_enable()
 	mouse_capture = 1;
 }
 
+int mouse_capture_active(void)
+{
+	return mouse_capture;
+}
+
 void mouse_capture_disable()
 {
 	rpclog("Mouse released\n");

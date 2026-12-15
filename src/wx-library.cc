@@ -1,9 +1,10 @@
 /*Archimedes' Box - game library window
 
   Lists every disc image found in the user's game folders. Folders are
-  rescanned each time the library opens, so new games appear automatically;
-  zips that haven't changed come from user/library-cache.txt, so rescans are
-  quick. A progress window appears if a scan takes a while. Double-click (or
+  scanned once when the program starts (so new games appear automatically),
+  when a folder is added or removed, and when Refresh is clicked. Coming back
+  from a game reuses the list already in memory. Zips that haven't changed
+  come from user/library-cache.txt, so scans are quick. A progress window appears if a scan takes a while. Double-click (or
   Enter) plays a game.
 
   Licensed under GPL v2.0, see COPYING.*/
@@ -17,6 +18,9 @@
 #include <wx/stopwatch.h>
 #include <wx/utils.h>
 #include <SDL.h>
+#include <vector>
+#include <cstring>
+#include <cstdlib>
 #include "wx-library.h"
 #include "wx-launch.h"
 #include "wx-controls.h"
@@ -61,7 +65,7 @@ public:
 	~GameLibraryDialog();
 
 private:
-	void LoadLibrary();
+	void LoadLibrary(bool rescan = true);
 	void ShowGames();
 	void PlaySelected();
 	int SelectedGame();
@@ -236,7 +240,7 @@ GameLibraryDialog::GameLibraryDialog(wxWindow *parent)
 	search->Bind(wxEVT_TEXT, &GameLibraryDialog::OnSearch, this);
 	profile_choice->Bind(wxEVT_CHOICE, &GameLibraryDialog::OnSearch, this);
 
-	LoadLibrary();
+	LoadLibrary(false); /*scans only the first time in this run*/
 	ShowGames();
 	CentreOnScreen();
 	list->SetFocus();
@@ -279,7 +283,20 @@ static int scan_progress(void *user, int files_checked, int games_found, const c
 	return p->dlg->Pulse(msg) ? 0 : 1;
 }
 
-void GameLibraryDialog::LoadLibrary()
+/*The last scan's results, kept for the rest of this run of the program*/
+static std::vector<abox_game_t> session_games;
+static wxString session_folders;
+static bool session_valid = false;
+
+static wxString folder_signature(char folders[][ABOX_PATH_MAX], int count)
+{
+	wxString sig;
+	for (int c = 0; c < count; c++)
+		sig << wxString::FromUTF8(folders[c]) << "\n";
+	return sig;
+}
+
+void GameLibraryDialog::LoadLibrary(bool rescan)
 {
 	ScanProgress progress;
 
@@ -290,6 +307,22 @@ void GameLibraryDialog::LoadLibrary()
 	abox_game_list_free(&games);
 	shown.Clear();
 	folder_count = abox_library_load_folders(folders, ABOX_MAX_LIBRARY_FOLDERS);
+	if (!rescan && session_valid && session_folders == folder_signature(folders, folder_count))
+	{
+		/*Back from a game: the folders were scanned earlier in this run*/
+		if (!session_games.empty())
+		{
+			games.games = (abox_game_t *)malloc(session_games.size() * sizeof(abox_game_t));
+			if (games.games)
+			{
+				memcpy(games.games, session_games.data(), session_games.size() * sizeof(abox_game_t));
+				games.count = games.capacity = (int)session_games.size();
+			}
+		}
+		scan_cancelled = false;
+		abox_game_list_sort(&games);
+		return;
+	}
 	progress.parent = IsShown() ? (wxWindow *)this : NULL;
 	progress.dlg = NULL;
 	progress.last_update = 0;
@@ -299,6 +332,9 @@ void GameLibraryDialog::LoadLibrary()
 	}
 	delete progress.dlg;
 	abox_game_list_sort(&games);
+	session_games.assign(games.games, games.games + games.count);
+	session_folders = folder_signature(folders, folder_count);
+	session_valid = !scan_cancelled;
 }
 
 void GameLibraryDialog::ShowGames()
@@ -436,10 +472,24 @@ bool GameLibraryDialog::AddFolder(const wxString &path)
 	}
 	for (int c = 0; c < folder_count; c++)
 	{
-		if (path == wxString(folders[c]))
-			return false; /*already in the library*/
+		if (abox_folder_contains(folders[c], path.mb_str()))
+		{
+			wxMessageBox(wxString::Format("That folder is already in your library%s:\n%s",
+				     abox_folder_contains(path.mb_str(), folders[c]) ? "" : " (it's inside this one, which is searched with all its folders)",
+				     wxString(folders[c])), wxString::FromUTF8(ABOX_NAME), wxOK | wxICON_INFORMATION, this);
+			return false;
+		}
 	}
 	strcpy(folders[folder_count++], path.mb_str());
+	{
+		/*Folders inside the new one are now covered by it*/
+		int before = folder_count;
+		folder_count = abox_library_tidy_folders(folders, folder_count);
+		if (folder_count < before)
+			wxMessageBox(wxString::Format("%d folder(s) already in your library are inside this one, so they've "
+				     "been merged into it (every game is still listed, once).", before - folder_count),
+				     wxString::FromUTF8(ABOX_NAME), wxOK | wxICON_INFORMATION, this);
+	}
 	if (abox_library_save_folders(folders, folder_count))
 		AboxShowError("Could not save the library settings. Check that the user folder is not read-only.", this);
 	return true;

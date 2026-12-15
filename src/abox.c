@@ -459,6 +459,57 @@ int abox_prepare_save_disc(const char *game_path, char *out, size_t out_size,
 
 /* ----------------------------------------------------------------- library */
 
+/*Path comparison for the library: "\\" and "/" alike, no trailing
+  separator, and (on Windows) any case.*/
+static void norm_path(const char *in, char *out, size_t size)
+{
+	size_t o = 0;
+	for (; *in && o + 1 < size; in++)
+	{
+		char ch = *in == '\\' ? '/' : *in;
+#ifdef _WIN32
+		ch = (char)tolower((unsigned char)ch);
+#endif
+		out[o++] = ch;
+	}
+	while (o > 1 && out[o - 1] == '/')
+		o--;
+	out[o] = 0;
+}
+
+int abox_folder_contains(const char *outer, const char *inner)
+{
+	char a[ABOX_PATH_MAX], b[ABOX_PATH_MAX];
+	size_t n;
+	norm_path(outer, a, sizeof(a));
+	norm_path(inner, b, sizeof(b));
+	n = strlen(a);
+	return !strncmp(a, b, n) && (b[n] == 0 || b[n] == '/' || (n && a[n - 1] == '/'));
+}
+
+int abox_library_tidy_folders(char folders[][ABOX_PATH_MAX], int count)
+{
+	int c, k, out = 0;
+	for (c = 0; c < count; c++)
+	{
+		int inside = 0;
+		for (k = 0; k < count && !inside; k++)
+		{
+			if (k == c || !abox_folder_contains(folders[k], folders[c]))
+				continue;
+			/*c is inside k (or the same folder listed again, first one kept)*/
+			inside = !abox_folder_contains(folders[c], folders[k]) || k < c;
+		}
+		if (!inside)
+		{
+			if (out != c)
+				memmove(folders[out], folders[c], ABOX_PATH_MAX);
+			out++;
+		}
+	}
+	return out;
+}
+
 int abox_library_load_folders(char folders[][ABOX_PATH_MAX], int max_folders)
 {
 	char path[ABOX_PATH_MAX], line[ABOX_PATH_MAX + 32];
@@ -490,6 +541,7 @@ int abox_library_load_folders(char folders[][ABOX_PATH_MAX], int max_folders)
 		count++;
 	}
 	fclose(f);
+	count = abox_library_tidy_folders(folders, count);
 	return count;
 }
 
@@ -775,7 +827,16 @@ int abox_scan_folders(char folders[][ABOX_PATH_MAX], int count, abox_game_list_t
 	st.user = user;
 	cache_load(&st);
 	for (c = 0; c < count && !st.cancelled; c++)
-		scan_dir(&st, folders[c], 0);
+	{
+		int k, covered = 0;
+		/*a folder inside another one in the list is scanned with it*/
+		for (k = 0; k < count && !covered; k++)
+			covered = k != c && abox_folder_contains(folders[k], folders[c]) &&
+				  (!abox_folder_contains(folders[c], folders[k]) || k < c);
+		if (!covered)
+			scan_dir(&st, folders[c], 0);
+	}
+	abox_game_list_dedupe(list);
 	if (!st.cancelled)
 		cache_save(&st); /*a partial scan would forget zips it didn't reach*/
 	cache_free(&st);
@@ -812,6 +873,27 @@ static int compare_games(const void *a, const void *b)
 	const abox_game_t *ga = a, *gb = b;
 	int r = compare_ci(ga->name, gb->name);
 	return r ? r : strcmp(ga->path, gb->path);
+}
+
+/*The same file listed twice (a folder reached two ways): keep one*/
+static int compare_paths(const void *a, const void *b)
+{
+	char x[ABOX_PATH_MAX], y[ABOX_PATH_MAX];
+	norm_path(((const abox_game_t *)a)->path, x, sizeof(x));
+	norm_path(((const abox_game_t *)b)->path, y, sizeof(y));
+	return strcmp(x, y);
+}
+
+void abox_game_list_dedupe(abox_game_list_t *list)
+{
+	int c, out = 0;
+	if (!list || list->count < 2)
+		return;
+	qsort(list->games, (size_t)list->count, sizeof(abox_game_t), compare_paths);
+	for (c = 0; c < list->count; c++)
+		if (!out || compare_paths(&list->games[out - 1], &list->games[c]))
+			list->games[out++] = list->games[c];
+	list->count = out;
 }
 
 void abox_game_list_sort(abox_game_list_t *list)
@@ -956,56 +1038,6 @@ static int read_cmos_file(const char *path, uint8_t cmos[256])
 	return n == 256 ? 0 : -1;
 }
 
-/* Choosing what auto-boot runs. "filer_run adfs::0.$.!*" (the Archimedes
-   Live method) runs whichever "!" object sorts first, which on some discs is
-   a text file ("!ReadMe") rather than the game. Instead we read the floppy's
-   root directory ourselves and pick: the disc's !Boot; else its first
-   application (a "!" directory), skipping RISC OS resource folders like
-   !System; else the first program file. */
-
-typedef struct adf_entry_t
-{
-	char name[11];
-	int is_dir;
-	int type; /*RISC OS filetype, or -1 if untyped*/
-} adf_entry_t;
-
-static int read_adf_dir(const uint8_t *d, size_t size, size_t base, int old_format, adf_entry_t *out, int max)
-{
-	int n = 0, i;
-
-	if (base + 2048 > size)
-		return -1;
-	if (memcmp(d + base + 1, "Hugo", 4) && memcmp(d + base + 1, "Nick", 4))
-		return -1;
-	for (i = 0; i < 77 && n < max; i++)
-	{
-		const uint8_t *e = d + base + 5 + i * 26;
-		uint32_t load;
-		int c;
-
-		if (e + 26 > d + size || e[0] == 0)
-			break;
-		for (c = 0; c < 10; c++)
-		{
-			uint8_t ch = e[c] & 0x7f;
-			if (ch < 0x21)
-				break;
-			out[n].name[c] = (char)ch;
-		}
-		out[n].name[c] = 0;
-		if (!c)
-			continue;
-		load = e[10] | (e[11] << 8) | (e[12] << 16) | ((uint32_t)e[13] << 24);
-		out[n].type = (load & 0xfff00000u) == 0xfff00000u ? (int)((load >> 8) & 0xfff) : -1;
-		/*Old (L-format) directories keep the attributes in the top bits of
-		  the name; later ones in byte 25 (bit 3 = directory).*/
-		out[n].is_dir = old_format ? (e[3] & 0x80) != 0 : (e[25] & 0x08) != 0;
-		n++;
-	}
-	return n;
-}
-
 static int name_ieq(const char *a, const char *b)
 {
 	for (; *a && *b; a++, b++)
@@ -1014,103 +1046,62 @@ static int name_ieq(const char *a, const char *b)
 	return !*a && !*b;
 }
 
-/*Names in the floppy's root directory (all of them), for recognising games.
-  Returns the count, or -1 if no ADFS root directory was found.*/
-int abox_adf_root_names(const uint8_t *d, size_t size, char names[][11], int max)
-{
-	adf_entry_t e[77];
-	int n, c;
-
-	n = read_adf_dir(d, size, 0x800, 0, e, 77);
-	if (n < 0)
-		n = read_adf_dir(d, size, 0x400, 0, e, 77);
-	if (n < 0)
-		n = read_adf_dir(d, size, 0x200, 1, e, 77);
-	if (n < 0)
-		return -1;
-	for (c = 0; c < n && c < max; c++)
-	{
-		memcpy(names[c], e[c].name, 11); /*names are at most 10 characters*/
-		names[c][10] = 0;
-	}
-	return c;
-}
-
-int abox_adf_choose_boot(const uint8_t *d, size_t size, char *name, size_t name_size)
-{
-	static const char *const skip[] = { "!System", "!SysMerge", "!Scrap", "!Fonts", "!Boot", "!Help", "!Configure", NULL };
-	adf_entry_t e[77];
-	int n = -1, c, k;
-
-	/*Root directory: E/F-format floppies at 0x800, D-format at 0x400,
-	  L-format (old directories) at 0x200.*/
-	n = read_adf_dir(d, size, 0x800, 0, e, 77);
-	if (n < 0)
-		n = read_adf_dir(d, size, 0x400, 0, e, 77);
-	if (n < 0)
-		n = read_adf_dir(d, size, 0x200, 1, e, 77);
-	if (n < 0)
-		return -1;
-
-	for (c = 0; c < n; c++) /*1. the disc's own !Boot*/
-		if (name_ieq(e[c].name, "!Boot"))
-			goto found;
-	for (c = 0; c < n; c++) /*2. the first application*/
-	{
-		if (!e[c].is_dir || e[c].name[0] != '!')
-			continue;
-		for (k = 0; skip[k] && !name_ieq(e[c].name, skip[k]); k++)
-			;
-		if (!skip[k])
-			goto found;
-	}
-	for (c = 0; c < n; c++) /*3. a program: Obey, BASIC, Absolute, Utility*/
-		if (!e[c].is_dir && (e[c].type == 0xfeb || e[c].type == 0xffb || e[c].type == 0xff8 || e[c].type == 0xffc))
-			goto found;
-	return 0;
-found:
-	snprintf(name, name_size, "%s", e[c].name);
-	return 1;
-}
-
 static int has_ext(const char *path, const char *ext)
 {
 	const char *dot = strrchr(path, '.'), *slash = last_sep(path);
 	return dot && (!slash || dot > slash) && name_ieq(dot + 1, ext);
 }
 
-/*Builds the auto-boot command for a disc image file.*/
-char abox_boot_run_override[32];
+/*Builds the auto-boot commands (Obey lines) for a disc image file.*/
+char abox_boot_run_override[96];
 
 void abox_autoboot_command(const char *disc_path, char *cmd, size_t size)
 {
-	char name[16];
-	int r = -1;
-
-	if (abox_boot_run_override[0])
-	{
-		/*The game database says what to run*/
-		snprintf(cmd, size, "desktop filer_run adfs::0.$.%s", abox_boot_run_override);
-		return;
-	}
+	static uint8_t disc[2 * 1024 * 1024];
+	abox_boot_plan_t plan;
+	size_t got = 0;
+	int kind = ABOX_BOOT_UNKNOWN;
 
 	if (disc_path && (has_ext(disc_path, "adf") || has_ext(disc_path, "adl")))
 	{
 		FILE *f = fopen(disc_path, "rb");
 		if (f)
 		{
-			static uint8_t buf[0x3000];
-			size_t got = fread(buf, 1, sizeof(buf), f);
+			got = fread(disc, 1, sizeof(disc), f);
 			fclose(f);
-			r = abox_adf_choose_boot(buf, got, name, sizeof(name));
+			kind = abox_adf_boot_plan(disc, got, &plan);
 		}
 	}
-	if (r == 1)
-		snprintf(cmd, size, "desktop filer_run adfs::0.$.%s", name);
-	else if (r == 0)
-		snprintf(cmd, size, "desktop filer_opendir adfs::0.$"); /*nothing to run: show the disc*/
-	else
+
+	/*The game database can name the application, if it's really on this disc*/
+	if (abox_boot_run_override[0] &&
+	    (kind == ABOX_BOOT_UNKNOWN || abox_adf_path_exists(disc, got, abox_boot_run_override) > 0))
+	{
+		snprintf(cmd, size, "desktop filer_run adfs::0.$.%s", abox_boot_run_override);
+		return;
+	}
+
+	switch (kind)
+	{
+		case ABOX_BOOT_DISC:
+		/*What Shift-Break does: the floppy becomes the current directory
+		  and its !Boot is run (option 2) or fed to the command line (3)*/
+		snprintf(cmd, size, "ADFS\nDir :0.$\n%s :0.$.!Boot",
+			 plan.boot_option == 3 ? "Exec" : plan.boot_option == 1 ? "Load" : "Run");
+		break;
+		case ABOX_BOOT_APP:
+		snprintf(cmd, size, "ADFS\nDir :0.$\ndesktop filer_run adfs::0.$.%s", plan.path);
+		break;
+		case ABOX_BOOT_PROGRAM:
+		snprintf(cmd, size, "ADFS\nDir :0.$\nRun :0.$.%s", plan.path);
+		break;
+		case ABOX_BOOT_SHOW:
+		snprintf(cmd, size, "desktop filer_opendir adfs::0.$");
+		break;
+		default:
 		snprintf(cmd, size, "%s", ABOX_BOOT_COMMAND); /*other formats: first "!" object*/
+		break;
+	}
 }
 
 int abox_prepare_autoboot(const abox_profile_t *profile, const char *program_dir,
@@ -1172,7 +1163,7 @@ int abox_prepare_autoboot(const abox_profile_t *profile, const char *program_dir
 		return -1;
 	}
 	{
-		char cmd[64];
+		char cmd[256];
 		abox_autoboot_command(disc_path, cmd, sizeof(cmd));
 		/*RISC OS line endings are LF; "|" starts a comment in Obey files*/
 		fprintf(f, "%s\n%s\n", ABOX_BOOT_MARKER, cmd);

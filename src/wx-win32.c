@@ -129,6 +129,20 @@ static void window_create(void *wx_menu)
 }
 
 static volatile int quited = 0;
+/*Archimedes' Box: set by the window thread when focus is lost, handled by the
+  emulation thread (which owns the SDL window)*/
+static volatile int abox_release_mouse_request = 0;
+
+/*Hands the mouse back to Windows: no grab, no clipping, cursor visible.
+  Called on the emulation thread.*/
+static void abox_release_mouse(void)
+{
+	mouse_capture_disable();
+	mousecapture = 0;
+	ClipCursor(NULL);
+	SDL_ShowCursor(SDL_ENABLE);
+	updatemips = 1;
+}
 
 void mainthread(LPVOID param)
 {
@@ -193,10 +207,28 @@ void mainthread(LPVOID param)
 			}
 		}
 
+		/*Archimedes' Box: never keep the mouse when the window isn't the one
+		  in use (minimised, hidden, another window in front)*/
+		if (abox_release_mouse_request ||
+		    ((mouse_capture_active() || mousecapture) &&
+		     (GetForegroundWindow() != ghwnd || IsIconic(ghwnd) || !IsWindowVisible(ghwnd))))
+		{
+			abox_release_mouse_request = 0;
+			if (mouse_capture_active() || mousecapture)
+				abox_release_mouse();
+		}
+
 		/*Archimedes' Box: requests from the controller / in-game menu*/
 		if (abox_quit_request)
 		{
 			abox_quit_request = 0;
+			/*Give the mouse and the screen back first, then close*/
+			abox_release_mouse();
+			if (fullscreen)
+			{
+				SDL_SetWindowFullscreen(sdl_main_window, 0);
+				fullscreen = 0;
+			}
 			arc_send_close();
 		}
 		abox_leave_fullscreen = 0;
@@ -268,7 +300,14 @@ void mainthread(LPVOID param)
 		}
 	}
 
+	abox_release_mouse();
+	if (fullscreen)
+	{
+		SDL_SetWindowFullscreen(sdl_main_window, 0);
+		fullscreen = 0;
+	}
 	video_renderer_close();
+	ClipCursor(NULL);
 	AttachThreadInput(current_thread, window_thread, FALSE);
 }
 
@@ -448,15 +487,24 @@ LRESULT CALLBACK WindowProcedure(HWND hwnd, UINT message, WPARAM wParam, LPARAM 
 		break;
 		case WM_KILLFOCUS:
 		infocus=0;
-		if (mousecapture)
+		/*Archimedes' Box: free the cursor straight away, whatever captured it
+		  (a click, or fullscreen); the emulation thread finishes the release*/
+		ClipCursor(NULL);
+		abox_release_mouse_request = 1;
+		break;
+		case WM_SIZE:
+		if (wParam == SIZE_MINIMIZED)
 		{
-			ClipCursor(&oldclip);
-			mouse_capture_disable();
-			mousecapture=0;
+			ClipCursor(NULL);
+			abox_release_mouse_request = 1;
 		}
 		break;
+		case WM_CLOSE:
+		ClipCursor(NULL);
+		abox_release_mouse_request = 1;
+		break;
 		case WM_LBUTTONUP:
-		if (!mousecapture && !fullscreen && !pause_main_thread)
+		if (!mousecapture && !fullscreen && !pause_main_thread && GetForegroundWindow() == hwnd)
 		{
 			GetClipCursor(&oldclip);
 			GetWindowRect(hwnd,&arcclip);
@@ -477,6 +525,7 @@ LRESULT CALLBACK WindowProcedure(HWND hwnd, UINT message, WPARAM wParam, LPARAM 
 		break;
 
 		case WM_DESTROY:
+		ClipCursor(NULL);
 		arc_stop_emulation();
 		SetMenu(hwnd, 0);
 		PostMessage(hwnd, WM_QUIT, 0, 0);

@@ -145,35 +145,50 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 		return false;
 	}
 
-	/*The game's controller layout (user/controls/<game id>.cfg, or the
-	  default one); it also decides the emulated joystick interface*/
-	if (abox_game_id(game_path.mb_str(), abox_current_game_id, sizeof(abox_current_game_id)))
-		abox_current_game_id[0] = 0;
+	/*The game's controller layout. In order: the player's own layout for
+	  this game (shared by every copy and disc of it), the game database's,
+	  then the standard one. All available ones can be switched between in
+	  the in-game menu.*/
 	{
-		/*Which game is this? The game database supplies the controller
-		  layout (unless the player has made their own) and what to run.*/
 		abox_disc_info_t info;
 		abox_match_t how = ABOX_MATCH_NONE;
-		int entry = -1, own;
+		char file_id[ABOX_GAME_ID_MAX];
+		int entry = -1;
+		abox_layout_choice_t *ch = &abox_layout_choice;
 
+		memset(ch, 0, sizeof(*ch));
+		memset(&info, 0, sizeof(info));
+		if (abox_game_id(game_path.mb_str(), file_id, sizeof(file_id)))
+			file_id[0] = 0;
 		abox_boot_run_override[0] = 0;
 		if (abox_disc_fingerprint(game_path.mb_str(), &info) == 0)
 			entry = abox_gamedb_identify(&info, &how);
-		own = abox_controls_load(&abox_controls, abox_current_game_id) == 1;
-		if (!own && entry >= 0)
-			abox_gamedb_controls(entry, &abox_controls);
+		abox_layout_key(entry, game_file.GetName().utf8_str(), abox_current_game_id, sizeof(abox_current_game_id));
+
+		ch->have[ABOX_LAYOUT_OWN] = abox_controls_load_game(&ch->layout[ABOX_LAYOUT_OWN], abox_current_game_id, file_id);
+		abox_controls_load(&ch->layout[ABOX_LAYOUT_STANDARD], NULL);
+		ch->have[ABOX_LAYOUT_STANDARD] = 1;
+		if (entry >= 0)
+		{
+			ch->layout[ABOX_LAYOUT_DATABASE] = ch->layout[ABOX_LAYOUT_STANDARD];
+			ch->have[ABOX_LAYOUT_DATABASE] = abox_gamedb_controls(entry, &ch->layout[ABOX_LAYOUT_DATABASE]) == 0;
+		}
+		ch->current = ch->have[ABOX_LAYOUT_OWN] ? ABOX_LAYOUT_OWN
+			    : ch->have[ABOX_LAYOUT_DATABASE] ? ABOX_LAYOUT_DATABASE : ABOX_LAYOUT_STANDARD;
+		abox_controls = ch->layout[ch->current];
+
 		if (entry >= 0 && abox_gamedb_boot_run(entry)[0])
 			snprintf(abox_boot_run_override, sizeof(abox_boot_run_override), "%s", abox_gamedb_boot_run(entry));
-		if (own)
-			snprintf(abox_launch_note, sizeof(abox_launch_note), "Your own controls for %s",
+		if (ch->current == ABOX_LAYOUT_OWN)
+			snprintf(abox_launch_note, sizeof(abox_launch_note), "Controls: your layout for %s",
 				 entry >= 0 ? abox_gamedb_title(entry) : "this game");
-		else if (entry >= 0)
-			snprintf(abox_launch_note, sizeof(abox_launch_note), "%s: controls from the game database (%s)",
-				 abox_gamedb_title(entry), abox_match_label(how));
+		else if (ch->current == ABOX_LAYOUT_DATABASE)
+			snprintf(abox_launch_note, sizeof(abox_launch_note), "Controls: %s layout from the game database",
+				 abox_gamedb_title(entry));
 		else
 			snprintf(abox_launch_note, sizeof(abox_launch_note),
-				 "Not in the game database yet: standard controls (Guide button = menu)");
-		rpclog("Archimedes' Box: game database: %s (sha1 %s)\n", abox_launch_note, info.sha1);
+				 "Controls: standard layout (Guide button = menu to change it)");
+		rpclog("Archimedes' Box: %s (layout %s, sha1 %s)\n", abox_launch_note, abox_current_game_id, info.sha1);
 	}
 
 	abox_user_path(cfg_path, sizeof(cfg_path), "configs/game-launch.cfg");

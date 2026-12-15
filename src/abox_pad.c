@@ -368,7 +368,7 @@ static const char *const screen_short[ABOX_SCREEN_COUNT] = { "Stretch", "4:3", "
 static const char *const mode_short[ABOX_CTRL_MODE_COUNT] = { "Keyboard keys", "Joystick: RTFM", "Joystick: Serial Port",
 							       "Joystick: A3010", "Joystick: GamesPad" };
 
-enum { MI_RESUME, MI_SCREEN, MI_FULLSCREEN, MI_MONITOR, MI_SMOOTH, MI_CONTROLLER, MI_MOUSE, MI_STICK, MI_FASTLOAD,
+enum { MI_RESUME, MI_LAYOUT, MI_SCREEN, MI_FULLSCREEN, MI_MONITOR, MI_SMOOTH, MI_CONTROLLER, MI_MOUSE, MI_STICK, MI_FASTLOAD,
        MI_KEYBOARD, MI_RESET, MI_QUIT, MI_COUNT };
 
 int abox_menu_count(void) { return MI_COUNT; }
@@ -378,6 +378,16 @@ void abox_menu_label(int item, char *out, size_t size)
 	switch (item)
 	{
 		case MI_RESUME:     snprintf(out, size, "Resume"); break;
+		case MI_LAYOUT:
+		{
+			static const char *const names[ABOX_LAYOUT_COUNT] = { "Yours", "Game database", "Standard" };
+			int n = 0, k;
+			for (k = 0; k < ABOX_LAYOUT_COUNT; k++)
+				n += abox_layout_choice.have[k] != 0;
+			snprintf(out, size, n > 1 ? "Layout: < %s >" : "Layout: %s",
+				 names[abox_layout_choice.current % ABOX_LAYOUT_COUNT]);
+			break;
+		}
 		case MI_SCREEN:     snprintf(out, size, "Screen: < %s >", screen_short[abox_settings.screen % ABOX_SCREEN_COUNT]); break;
 		case MI_FULLSCREEN: snprintf(out, size, "Fullscreen: < %s >", fullscreen ? "On" : "Off"); break;
 		case MI_MONITOR:
@@ -405,9 +415,16 @@ void abox_menu_label(int item, char *out, size_t size)
 	}
 }
 
+/*Changes made in the menu become this game's own layout*/
 static void save_game_controls(void)
 {
 	abox_controls_save(&abox_controls, abox_current_game_id[0] ? abox_current_game_id : NULL);
+	if (abox_current_game_id[0])
+	{
+		abox_layout_choice.layout[ABOX_LAYOUT_OWN] = abox_controls;
+		abox_layout_choice.have[ABOX_LAYOUT_OWN] = 1;
+		abox_layout_choice.current = ABOX_LAYOUT_OWN;
+	}
 }
 
 /*dir: -1 left, +1 right, 0 activate*/
@@ -421,6 +438,41 @@ static void menu_change(int item, int dir)
 		if (!dir)
 			abox_overlay.menu_open = 0;
 		break;
+		case MI_LAYOUT:
+		{
+			/*Switch between the layouts this game has; the one picked is
+			  used for the game from now on*/
+			static const char *const names[ABOX_LAYOUT_COUNT] = { "your", "the game database's", "the standard" };
+			int k, next = abox_layout_choice.current;
+			for (k = 0; k < ABOX_LAYOUT_COUNT; k++)
+			{
+				next = (next + (dir < 0 ? ABOX_LAYOUT_COUNT - 1 : 1)) % ABOX_LAYOUT_COUNT;
+				if (abox_layout_choice.have[next])
+					break;
+			}
+			if (next == abox_layout_choice.current || !abox_layout_choice.have[next])
+				break;
+			abox_layout_choice.current = next;
+			abox_controls = abox_layout_choice.layout[next];
+			abox_pad_apply_controls();
+			if (abox_current_game_id[0])
+			{
+				/*Remember the choice: the automatic order (own, database,
+				  standard) gives the database's when there's no own file;
+				  standard over the database's needs saving as the game's*/
+				if (next == ABOX_LAYOUT_OWN ||
+				    (next == ABOX_LAYOUT_STANDARD && abox_layout_choice.have[ABOX_LAYOUT_DATABASE]))
+					abox_controls_save(&abox_controls, abox_current_game_id);
+				else
+					abox_controls_delete(abox_current_game_id);
+			}
+			{
+				char msg[96];
+				snprintf(msg, sizeof(msg), "Using %s layout", names[next]);
+				abox_toast(msg);
+			}
+			break;
+		}
 		case MI_SCREEN:
 		abox_settings.screen = (abox_settings.screen + (dir < 0 ? ABOX_SCREEN_COUNT - 1 : 1)) % ABOX_SCREEN_COUNT;
 		video_fullscreen_scale = abox_settings.screen;

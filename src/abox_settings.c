@@ -17,6 +17,7 @@
 abox_settings_t abox_settings;
 abox_controls_t abox_controls;
 char abox_current_game_id[ABOX_GAME_ID_MAX];
+abox_layout_choice_t abox_layout_choice;
 
 /* ------------------------------------------------------------------ helpers */
 
@@ -353,6 +354,22 @@ int abox_controls_save(const abox_controls_t *c, const char *game_id)
 		if (!abox_pad_button_reserved(b))
 			fprintf(f, "%s = %s\n", button_names[b], c->action[b][0] ? c->action[b] : "none");
 	return fclose(f) ? -1 : 0;
+}
+
+int abox_controls_load_game(abox_controls_t *c, const char *layout_key, const char *file_id)
+{
+	abox_controls_t old;
+	if (layout_key && *layout_key && abox_controls_load(c, layout_key) == 1)
+		return 1;
+	/*Layouts saved by earlier versions, per file: move them to the game*/
+	if (file_id && *file_id && abox_controls_load(&old, file_id) == 1)
+	{
+		*c = old;
+		if (layout_key && *layout_key && abox_controls_save(&old, layout_key) == 0)
+			abox_controls_delete(file_id);
+		return 1;
+	}
+	return abox_controls_load(c, NULL), 0;
 }
 
 int abox_controls_delete(const char *game_id)

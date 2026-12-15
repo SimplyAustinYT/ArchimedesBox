@@ -38,6 +38,10 @@ typedef enum abox_match_t
 void abox_sha1_hex(const uint8_t *data, size_t size, char out[41]);
 /*"Zarch (1987)(Superior)[cr]_Disc_1.adf" -> "zarch"*/
 void abox_title_key(const char *name, char *out, size_t size);
+/*The name a game's own controller layout is saved under: "db-<id>" for a
+  game in the database, else "t-<title key>", so every copy of a game (and
+  every disc of a set) shares one layout.*/
+void abox_layout_key(int entry, const char *game_path, char *out, size_t size);
 
 /*Fingerprints a game file: a disc image, or a zip holding one (unzipped
   into user/tmp for the purpose). Returns 0 on success.*/

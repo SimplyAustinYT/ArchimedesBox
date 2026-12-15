@@ -340,6 +340,20 @@ int abox_gamedb_load_all(const char *program_dir)
 	return entry_count;
 }
 
+/*Which saved layout a game uses: shared by every copy of the same game
+  (TOSEC, No-Intro, renamed, each disc of a set), not tied to one file.*/
+void abox_layout_key(int entry, const char *game_path, char *out, size_t size)
+{
+	char key[80];
+	if (entry >= 0 && abox_gamedb_id(entry)[0])
+	{
+		snprintf(out, size, "db-%.80s", abox_gamedb_id(entry));
+		return;
+	}
+	abox_title_key(game_path ? game_path : "", key, sizeof(key));
+	snprintf(out, size, "t-%s", key[0] ? key : "unknown");
+}
+
 int abox_gamedb_count(void) { return entry_count; }
 const char *abox_gamedb_id(int i)    { return (i >= 0 && i < entry_count) ? str(entries[i], "id") : ""; }
 const char *abox_gamedb_title(int i) { return (i >= 0 && i < entry_count) ? str(entries[i], "title") : ""; }

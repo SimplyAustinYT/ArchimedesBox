@@ -112,6 +112,8 @@ static int arc_main_thread(void *p)
 				switch (e.window.event)
 				{
 					case SDL_WINDOWEVENT_FOCUS_LOST:
+					case SDL_WINDOWEVENT_MINIMIZED:
+					case SDL_WINDOWEVENT_HIDDEN:
 					if (mousecapture)
 					{
 						rpclog("Focus lost -- disabling mouse capture\n");
@@ -153,6 +155,14 @@ static int arc_main_thread(void *p)
 		if (abox_quit_request)
 		{
 			abox_quit_request = 0;
+			/*Give the mouse and the screen back first, then stop*/
+			if (mousecapture)
+				sdl_disable_mouse_capture();
+			if (fullscreen)
+			{
+				SDL_SetWindowFullscreen(sdl_main_window, 0);
+				fullscreen = 0;
+			}
 			arc_stop_emulation();
 		}
 		abox_leave_fullscreen = 0;

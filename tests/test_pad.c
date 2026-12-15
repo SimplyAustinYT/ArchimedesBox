@@ -119,10 +119,24 @@ int main(void)
 	press(SDL_CONTROLLER_BUTTON_A, 0); slice();
 	CHECK(!abox_overlay.menu_open);
 
-	/*Menu: change the screen shape (item 1) with right*/
+	/*Menu: switch layout (item 1): standard <-> database, then back*/
+	memset(&abox_layout_choice, 0, sizeof(abox_layout_choice));
+	abox_layout_choice.have[ABOX_LAYOUT_STANDARD] = abox_layout_choice.have[ABOX_LAYOUT_DATABASE] = 1;
+	abox_layout_choice.layout[ABOX_LAYOUT_STANDARD] = abox_controls;
+	abox_layout_choice.layout[ABOX_LAYOUT_DATABASE] = abox_controls;
+	abox_layout_choice.layout[ABOX_LAYOUT_DATABASE].mouse_speed = 8;
+	abox_layout_choice.current = ABOX_LAYOUT_STANDARD;
 	press(SDL_CONTROLLER_BUTTON_GUIDE, 1); slice(); press(SDL_CONTROLLER_BUTTON_GUIDE, 0); slice();
 	press(SDL_CONTROLLER_BUTTON_DPAD_DOWN, 1); slice(); press(SDL_CONTROLLER_BUTTON_DPAD_DOWN, 0); slice();
 	CHECK(abox_overlay.menu_sel == 1);
+	press(SDL_CONTROLLER_BUTTON_DPAD_LEFT, 1); slice(); press(SDL_CONTROLLER_BUTTON_DPAD_LEFT, 0); slice();
+	CHECK(abox_layout_choice.current == ABOX_LAYOUT_DATABASE && abox_controls.mouse_speed == 8);
+	press(SDL_CONTROLLER_BUTTON_DPAD_RIGHT, 1); slice(); press(SDL_CONTROLLER_BUTTON_DPAD_RIGHT, 0); slice();
+	CHECK(abox_layout_choice.current == ABOX_LAYOUT_STANDARD && abox_controls.mouse_speed != 8);
+
+	/*Screen shape (item 2) with right*/
+	press(SDL_CONTROLLER_BUTTON_DPAD_DOWN, 1); slice(); press(SDL_CONTROLLER_BUTTON_DPAD_DOWN, 0); slice();
+	CHECK(abox_overlay.menu_sel == 2);
 	press(SDL_CONTROLLER_BUTTON_DPAD_RIGHT, 1); slice(); press(SDL_CONTROLLER_BUTTON_DPAD_RIGHT, 0); slice();
 	CHECK(abox_settings.screen == ABOX_SCREEN_SQUARE && video_fullscreen_scale == ABOX_SCREEN_SQUARE);
 	{
@@ -130,8 +144,8 @@ int main(void)
 		abox_user_path(path, sizeof(path), "settings.cfg");
 		CHECK(abox_file_exists(path)); /*menu changes are saved*/
 	}
-	/*Controller mode (item 5): keys -> RTFM joystick*/
-	for (int guard = 0; guard < 20 && abox_overlay.menu_sel != 5; guard++) { press(SDL_CONTROLLER_BUTTON_DPAD_DOWN, 1); slice(); press(SDL_CONTROLLER_BUTTON_DPAD_DOWN, 0); slice(); }
+	/*Controller mode (item 6): keys -> RTFM joystick*/
+	for (int guard = 0; guard < 20 && abox_overlay.menu_sel != 6; guard++) { press(SDL_CONTROLLER_BUTTON_DPAD_DOWN, 1); slice(); press(SDL_CONTROLLER_BUTTON_DPAD_DOWN, 0); slice(); }
 	press(SDL_CONTROLLER_BUTTON_DPAD_RIGHT, 1); slice(); press(SDL_CONTROLLER_BUTTON_DPAD_RIGHT, 0); slice();
 	CHECK(abox_controls.mode == ABOX_CTRL_RTFM && !strcmp(joystick_if, "rtfm"));
 	press(SDL_CONTROLLER_BUTTON_B, 1); slice(); press(SDL_CONTROLLER_BUTTON_B, 0); slice();

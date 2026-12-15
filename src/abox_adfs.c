@@ -1,0 +1,441 @@
+/*Archimedes' Box - reading ADFS floppy images, and deciding how to start them
+
+  Supports the floppy formats games came on:
+    L  640K, old map, old directories ("Hugo", 47 entries), root at 0x200
+    D  800K, old map, new directories ("Hugo", 77 entries), root at 0x400
+    E  800K, new map, new directories ("Hugo"/"Nick"), root at 0x800
+  (F and hard disc formats are read for their root only.)
+
+  How a disc is started, in order, the way a real Archimedes would:
+    1. The disc has a boot option (*Opt 4) and a !Boot: do what Shift-Break
+       does - make the floppy the current directory and Run/Exec its !Boot.
+    2. An application (a "!" directory with a !Run), searching inside folders
+       up to 4 levels deep: run it from the desktop. The shallowest wins.
+       An application whose !Run only opens a folder (a demo disc's
+       launcher) is looked into instead.
+    3. A program file at the top level (untyped, Absolute, BASIC, Obey,
+       Utility): run it from the command line.
+    4. Otherwise open the disc in the desktop.
+
+  Licensed under GPL v2.0, see COPYING.*/
+#include <ctype.h>
+#include <stdio.h>
+#include <string.h>
+#include <strings.h>
+#include "abox.h"
+
+typedef struct adfs_t
+{
+	const uint8_t *d;
+	size_t size;
+	int format;      /*'L', 'D', 'E' or 0*/
+	size_t root;     /*byte offset of the root directory*/
+	int boot_option; /**Opt 4 value, 0-3*/
+	/*new map*/
+	int log2secsize, idlen, log2bpmb, zone_spare;
+} adfs_t;
+
+typedef struct adfs_entry_t
+{
+	char name[11];
+	int is_dir;
+	int type;        /*RISC OS filetype, -1 if untyped*/
+	uint32_t load, exec, length, indirect;
+} adfs_entry_t;
+
+#define ADFS_MAX_ENTRIES 77
+
+static uint32_t rd32(const uint8_t *p) { return p[0] | (p[1] << 8) | (p[2] << 16) | ((uint32_t)p[3] << 24); }
+
+static int name_ieq(const char *a, const char *b)
+{
+	for (; *a && *b; a++, b++)
+		if (tolower((unsigned char)*a) != tolower((unsigned char)*b))
+			return 0;
+	return !*a && !*b;
+}
+
+static int dir_ok(const adfs_t *fs, size_t base, size_t dir_size)
+{
+	const uint8_t *d = fs->d;
+	if (base + dir_size > fs->size)
+		return 0;
+	if (memcmp(d + base + 1, "Hugo", 4) && memcmp(d + base + 1, "Nick", 4))
+		return 0;
+	/*the tail repeats the name*/
+	return !memcmp(d + base + dir_size - 5, "Hugo", 4) || !memcmp(d + base + dir_size - 5, "Nick", 4);
+}
+
+static size_t dir_size(const adfs_t *fs) { return fs->format == 'L' ? 1280 : 2048; }
+
+static int adfs_open(adfs_t *fs, const uint8_t *d, size_t size)
+{
+	memset(fs, 0, sizeof(*fs));
+	fs->d = d;
+	fs->size = size;
+
+	/*E: new map; disc record follows the 4-byte zone header at address 0*/
+	if (size >= 0x1000)
+	{
+		const uint8_t *dr = d + 4;
+		int log2sec = dr[0], idlen = dr[4], log2bpmb = dr[5], nzones = dr[9];
+		uint32_t root = rd32(dr + 12);
+		if (log2sec == 10 && nzones == 1 && idlen >= 8 && idlen <= 19 && log2bpmb >= 6 && log2bpmb <= 10)
+		{
+			fs->format = 'E';
+			fs->log2secsize = log2sec;
+			fs->idlen = idlen;
+			fs->log2bpmb = log2bpmb;
+			fs->zone_spare = dr[10] | (dr[11] << 8);
+			fs->boot_option = dr[7] & 3;
+			fs->root = 0x800;
+			(void)root;
+			if (dir_ok(fs, 0x800, 2048))
+				return 0;
+		}
+	}
+	memset(fs, 0, sizeof(*fs));
+	fs->d = d;
+	fs->size = size;
+	/*Old map: boot option in byte &FD of the second map sector*/
+	fs->boot_option = size > 0x1fd ? (d[0x1fd] & 3) : 0;
+	fs->format = 'D';
+	fs->root = 0x400;
+	if (dir_ok(fs, 0x400, 2048))
+		return 0;
+	fs->format = 'L';
+	fs->root = 0x200;
+	if (dir_ok(fs, 0x200, 1280))
+		return 0;
+	/*Other layouts (F, hard discs): root only, as before*/
+	fs->format = 0;
+	fs->boot_option = 0;
+	if (size >= 0x800 + 2048 && !memcmp(d + 0x801, "Hugo", 4))
+		fs->root = 0x800;
+	else if (size >= 0x800 + 2048 && !memcmp(d + 0x801, "Nick", 4))
+		fs->root = 0x800;
+	else
+		return -1;
+	return 0;
+}
+
+/*New map: the disc address of an object from its indirect address.
+  Returns (size_t)-1 if it can't be found.*/
+static size_t newmap_address(const adfs_t *fs, uint32_t indirect)
+{
+	const uint8_t *map = fs->d;
+	uint32_t id = indirect >> 8, sector = indirect & 0xff;
+	int zone_bits = (1 << fs->log2secsize) * 8 - fs->zone_spare;
+	int bit = 32 + 480; /*after the zone header and the disc record*/
+
+	while (bit + fs->idlen < zone_bits)
+	{
+		uint32_t frag = 0;
+		int start = bit, k;
+		for (k = 0; k < fs->idlen; k++, bit++)
+			if (map[bit >> 3] & (1 << (bit & 7)))
+				frag |= 1u << k;
+		/*zeros, then a set bit ends the fragment*/
+		while (bit < zone_bits && !(map[bit >> 3] & (1 << (bit & 7))))
+			bit++;
+		bit++;
+		if (frag == id)
+		{
+			size_t addr = (size_t)(start - 512) << fs->log2bpmb;
+			if (sector)
+				addr += (size_t)(sector - 1) << fs->log2secsize;
+			return addr;
+		}
+	}
+	return (size_t)-1;
+}
+
+static size_t object_address(const adfs_t *fs, uint32_t indirect)
+{
+	if (fs->format == 'E')
+		return newmap_address(fs, indirect);
+	if (fs->format == 'L' || fs->format == 'D')
+		return (size_t)indirect * 256;
+	return (size_t)-1;
+}
+
+static int read_dir(const adfs_t *fs, size_t base, adfs_entry_t *out, int max)
+{
+	const uint8_t *d = fs->d;
+	int old = fs->format == 'L';
+	int entries = old ? 47 : 77, n = 0, i;
+	size_t dsize = fs->format ? dir_size(fs) : 2048;
+
+	if (fs->format ? !dir_ok(fs, base, dsize)
+	    : (base + 2048 > fs->size || (memcmp(d + base + 1, "Hugo", 4) && memcmp(d + base + 1, "Nick", 4))))
+		return -1;
+	for (i = 0; i < entries && n < max; i++)
+	{
+		const uint8_t *e = d + base + 5 + i * 26;
+		int c;
+		if (e[0] == 0)
+			break;
+		for (c = 0; c < 10; c++)
+		{
+			uint8_t ch = e[c] & 0x7f;
+			if (ch < 0x21)
+				break;
+			out[n].name[c] = (char)ch;
+		}
+		out[n].name[c] = 0;
+		if (!c)
+			continue;
+		out[n].load = rd32(e + 10);
+		out[n].exec = rd32(e + 14);
+		out[n].length = rd32(e + 18);
+		out[n].indirect = e[22] | (e[23] << 8) | ((uint32_t)e[24] << 16);
+		out[n].type = (out[n].load & 0xfff00000u) == 0xfff00000u ? (int)((out[n].load >> 8) & 0xfff) : -1;
+		/*Old directories keep attributes in the top bits of the name
+		  (bit 7 of the 4th character = directory); new ones in byte 25.*/
+		out[n].is_dir = old ? (e[3] & 0x80) != 0 : (e[25] & 0x08) != 0;
+		n++;
+	}
+	return n;
+}
+
+static int find_entry(const adfs_entry_t *e, int n, const char *name)
+{
+	int c;
+	for (c = 0; c < n; c++)
+		if (name_ieq(e[c].name, name))
+			return c;
+	return -1;
+}
+
+/*Names in the floppy's root directory (all of them), for recognising games.*/
+int abox_adf_root_names(const uint8_t *d, size_t size, char names[][11], int max)
+{
+	adfs_t fs;
+	adfs_entry_t e[ADFS_MAX_ENTRIES];
+	int n, c;
+
+	if (adfs_open(&fs, d, size) || (n = read_dir(&fs, fs.root, e, ADFS_MAX_ENTRIES)) < 0)
+		return -1;
+	for (c = 0; c < n && c < max; c++)
+	{
+		memcpy(names[c], e[c].name, 11);
+		names[c][10] = 0;
+	}
+	return c;
+}
+
+/*Does a path like "!XenonDemo.Xenon2.!Xenon2" exist on the disc?
+  0 = no, 1 = file, 2 = directory, -1 = can't tell (unknown format).*/
+int abox_adf_path_exists(const uint8_t *d, size_t size, const char *path)
+{
+	adfs_t fs;
+	adfs_entry_t e[ADFS_MAX_ENTRIES];
+	size_t dir;
+	char part[16];
+	int n, c;
+
+	if (adfs_open(&fs, d, size))
+		return -1;
+	dir = fs.root;
+	while (*path)
+	{
+		size_t len = strcspn(path, ".");
+		if (!len || len > 10)
+			return 0;
+		memcpy(part, path, len);
+		part[len] = 0;
+		path += len;
+		if (*path == '.')
+			path++;
+		if ((n = read_dir(&fs, dir, e, ADFS_MAX_ENTRIES)) < 0)
+			return -1;
+		if ((c = find_entry(e, n, part)) < 0)
+			return 0;
+		if (!*path)
+			return e[c].is_dir ? 2 : 1;
+		if (!e[c].is_dir)
+			return 0;
+		dir = object_address(&fs, e[c].indirect);
+		if (dir == (size_t)-1)
+			return fs.format ? 0 : -1;
+	}
+	return 0;
+}
+
+/*An application whose !Run only opens folders (Filer_OpenDir) is a
+  launcher that hands you a folder, not the program itself.*/
+static int opens_folder_only(const adfs_t *fs, const adfs_entry_t *sub, int m)
+{
+	char text[1024];
+	size_t addr, len;
+	int c = find_entry(sub, m, "!Run"), commands = 0;
+	char *line, *save = NULL;
+
+	if (c < 0 || sub[c].is_dir || sub[c].length >= sizeof(text))
+		return 0;
+	addr = object_address(fs, sub[c].indirect);
+	len = sub[c].length;
+	if (addr == (size_t)-1 || addr + len > fs->size)
+		return 0;
+	memcpy(text, fs->d + addr, len);
+	text[len] = 0;
+	for (line = strtok_r(text, "\r\n", &save); line; line = strtok_r(NULL, "\r\n", &save))
+	{
+		while (*line == ' ' || *line == '*' || *line == '\t')
+			line++;
+		if (!*line || *line == '|')
+			continue;
+		if (strncasecmp(line, "Filer_OpenDir", 13) && strncasecmp(line, "Set ", 4) &&
+		    strncasecmp(line, "IconSprites", 11))
+			return 0;
+		if (!strncasecmp(line, "Filer_OpenDir", 13))
+			commands++;
+	}
+	return commands > 0;
+}
+
+static int skip_app(const char *name)
+{
+	static const char *const skip[] = { "!System", "!SysMerge", "!Scrap", "!Fonts", "!Boot", "!Help",
+					     "!Configure", "!Printers", "!Edit", "!Draw", "!Paint", NULL };
+	int k;
+	for (k = 0; skip[k]; k++)
+		if (name_ieq(name, skip[k]))
+			return 1;
+	return 0;
+}
+
+/*Breadth-first search for the shallowest application (a "!" directory
+  holding a !Run). Writes its path (relative to $) and returns 1.*/
+static int find_app(const adfs_t *fs, char *out, size_t out_size)
+{
+	struct { size_t addr; char path[96]; int depth; } queue[64];
+	int head = 0, tail = 0;
+	adfs_entry_t e[ADFS_MAX_ENTRIES], sub[ADFS_MAX_ENTRIES];
+
+	queue[tail].addr = fs->root;
+	queue[tail].path[0] = 0;
+	queue[tail++].depth = 0;
+	while (head < tail)
+	{
+		size_t here = queue[head].addr;
+		char base[96];
+		int depth = queue[head].depth, n, c, pass;
+		snprintf(base, sizeof(base), "%s", queue[head].path);
+		head++;
+		if ((n = read_dir(fs, here, e, ADFS_MAX_ENTRIES)) < 0)
+			continue;
+		/*pass 0: applications in this directory; pass 1: folders to look in*/
+		for (pass = 0; pass < 2; pass++)
+			for (c = 0; c < n; c++)
+			{
+				size_t addr;
+				int m;
+				char path[96];
+				if (!e[c].is_dir || skip_app(e[c].name))
+					continue;
+				if (snprintf(path, sizeof(path), "%s%s%s", base, base[0] ? "." : "", e[c].name) >= (int)sizeof(path))
+					continue;
+				addr = object_address(fs, e[c].indirect);
+				if (addr == (size_t)-1)
+					continue;
+				m = read_dir(fs, addr, sub, ADFS_MAX_ENTRIES);
+				int app = e[c].name[0] == '!' && m > 0 && find_entry(sub, m, "!Run") >= 0 &&
+					  !opens_folder_only(fs, sub, m);
+				if (pass == 0)
+				{
+					if (app)
+					{
+						snprintf(out, out_size, "%s", path);
+						return 1;
+					}
+				}
+				else if (depth < 3 && m > 0 && tail < 64 && !app)
+				{
+					queue[tail].addr = addr;
+					snprintf(queue[tail].path, sizeof(queue[tail].path), "%s", path);
+					queue[tail++].depth = depth + 1;
+				}
+			}
+		if (!fs->format)
+			break; /*unknown format: root only*/
+	}
+	return 0;
+}
+
+static int is_program(const adfs_entry_t *e)
+{
+	if (e->is_dir)
+		return 0;
+	if (e->type == 0xff8 || e->type == 0xffb || e->type == 0xfeb || e->type == 0xffc || e->type == 0xffa)
+		return 1;
+	/*Untyped with an execution address: an Arthur-era program*/
+	return e->type < 0 && e->exec != 0 && e->exec != 0xffffffffu && e->length > 0;
+}
+
+int abox_adf_boot_plan(const uint8_t *d, size_t size, abox_boot_plan_t *plan)
+{
+	adfs_t fs;
+	adfs_entry_t e[ADFS_MAX_ENTRIES];
+	int n, c, boot;
+
+	memset(plan, 0, sizeof(*plan));
+	if (adfs_open(&fs, d, size) || (n = read_dir(&fs, fs.root, e, ADFS_MAX_ENTRIES)) < 0)
+		return plan->kind = ABOX_BOOT_UNKNOWN;
+	plan->disc_format = fs.format;
+	plan->boot_option = fs.boot_option;
+	boot = find_entry(e, n, "!Boot");
+
+	/*1. Shift-Break: the disc says what to do at start-up*/
+	if (fs.boot_option && boot >= 0)
+		return plan->kind = ABOX_BOOT_DISC;
+
+	/*2. An application, wherever it is*/
+	if (find_app(&fs, plan->path, sizeof(plan->path)))
+	{
+		return plan->kind = ABOX_BOOT_APP;
+	}
+	/*A lone !Boot application is the program*/
+	if (boot >= 0 && e[boot].is_dir)
+	{
+		snprintf(plan->path, sizeof(plan->path), "!Boot");
+		return plan->kind = ABOX_BOOT_APP;
+	}
+
+	/*3. A program at the top level ("!" names first)*/
+	for (c = 0; c < n; c++)
+		if (e[c].name[0] == '!' && is_program(&e[c]))
+			goto program;
+	for (c = 0; c < n; c++)
+		if (is_program(&e[c]))
+			goto program;
+	if (boot >= 0)
+	{
+		c = boot;
+		goto program;
+	}
+	return plan->kind = ABOX_BOOT_SHOW;
+program:
+	snprintf(plan->path, sizeof(plan->path), "%s", e[c].name);
+	return plan->kind = ABOX_BOOT_PROGRAM;
+}
+
+/*Old interface: the name to run at the top level, if any*/
+int abox_adf_choose_boot(const uint8_t *d, size_t size, char *name, size_t name_size)
+{
+	abox_boot_plan_t plan;
+	switch (abox_adf_boot_plan(d, size, &plan))
+	{
+		case ABOX_BOOT_UNKNOWN:
+		return -1;
+		case ABOX_BOOT_DISC:
+		snprintf(name, name_size, "!Boot");
+		return 1;
+		case ABOX_BOOT_APP:
+		case ABOX_BOOT_PROGRAM:
+		snprintf(name, name_size, "%s", plan.path);
+		return 1;
+		default:
+		return 0;
+	}
+}

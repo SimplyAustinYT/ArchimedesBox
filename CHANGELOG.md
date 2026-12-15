@@ -5,6 +5,27 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 
 ## [Unreleased] - 0.2.0-dev
 
+### Fixes from testing
+- Start+Select (and quitting from the menu) now leaves fullscreen and hands
+  the mouse back before closing. The mouse is also released whenever the
+  game window is minimised, hidden or loses focus, and a fullscreen game no
+  longer minimises itself when another window takes focus.
+- Auto-start now starts a disc the way a real Archimedes does: if the disc
+  has a boot option and a !Boot, it does what Shift-Break does (the floppy
+  is the current directory), which fixes games like E-Type. Otherwise it
+  finds the application, looking inside folders and past launchers that
+  only open a folder (Xenon 2 demo), or runs an Arthur-era program from the
+  command line. Reads L, D and E format floppies.
+- The game database's start-up choice is only used if it's on the disc.
+- Coming back from a game no longer rescans every folder; scans happen at
+  start-up, when folders change, and on Refresh.
+- Overlapping library folders (a folder and folders inside it) no longer
+  list games twice; adding a folder already covered says so.
+- Controller layouts belong to the game, not the file: every copy and every
+  disc of a game share one layout (older per-file layouts are moved over).
+- New in-game menu item "Layout" switches between your layout, the game
+  database's and the standard one.
+
 ### Game database updates and layout sharing
 - The game database now lives in its own public repository
   (SimplyAustinYT/archimedes-gamedb). Builds include its latest signed release.

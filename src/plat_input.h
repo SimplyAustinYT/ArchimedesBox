@@ -9,6 +9,7 @@ void mouse_get_mickeys(int *x, int *y);
 int mouse_get_buttons();
 void mouse_capture_enable();
 void mouse_capture_disable();
+int mouse_capture_active(void);
 
 void get_mouse_deltas(int *x, int *y, int *b);
 

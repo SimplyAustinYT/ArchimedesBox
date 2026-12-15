@@ -9,6 +9,7 @@
 #include <wx/spinctrl.h>
 #include <wx/scrolwin.h>
 #include <wx/busyinfo.h>
+#include <wx/filename.h>
 #include <thread>
 #include <string>
 #include "wx-controls.h"
@@ -45,6 +46,7 @@ private:
 	abox_disc_info_t info;
 	bool have_info = false;
 	int recognised = -1;        /*database entry the game was matched to*/
+	std::string base_name;      /*the game file's name, for its layout key*/
 	wxChoice *game_choice = NULL;
 	wxChoice *mode;
 	wxComboBox *actions[ABOX_PAD_COUNT];
@@ -86,15 +88,27 @@ ControlsDialog::ControlsDialog(wxWindow *parent, const wxString &name, const cha
 	wxBoxSizer *top = new wxBoxSizer(wxVERTICAL);
 	abox_controls_t c;
 	abox_match_t how = ABOX_MATCH_NONE;
-	bool own = abox_controls_load(&c, game_id.empty() ? NULL : game_id.c_str()) == 1;
+	bool own = false;
 
 	if (!game_id.empty() && !game_path.empty() && abox_disc_fingerprint(game_path.mb_str(), &info) == 0)
 	{
 		have_info = true;
 		recognised = abox_gamedb_identify(&info, &how);
+	}
+	if (!game_id.empty())
+	{
+		/*Layouts are kept per game (every copy and disc of it), not per file*/
+		char key[ABOX_GAME_ID_MAX];
+		std::string file_id = game_id;
+		base_name = (const char *)wxFileName(game_path).GetName().utf8_str();
+		abox_layout_key(recognised, base_name.c_str(), key, sizeof(key));
+		game_id = key;
+		own = abox_controls_load_game(&c, key, file_id.c_str()) == 1;
 		if (!own && recognised >= 0)
 			abox_gamedb_controls(recognised, &c);
 	}
+	else
+		abox_controls_load(&c, NULL);
 
 	wxString heading = game_id.empty() ? wxString("Controller layout for all games")
 		: wxString::Format("Controller layout for %s%s", name,
@@ -478,6 +492,13 @@ void ControlsDialog::OnSaveGame(wxCommandEvent &event)
 	abox_controls_t c;
 	SaveGameChoice();
 	Read(c);
+	if (game_choice)
+	{
+		/*The game picked above decides which game the layout belongs to*/
+		char key[ABOX_GAME_ID_MAX];
+		abox_layout_key(ChosenEntry(), base_name.c_str(), key, sizeof(key));
+		game_id = key;
+	}
 	if (abox_controls_save(&c, game_id.c_str()))
 		AboxShowError("Couldn't save the controller layout. Check the user folder isn't read-only.", this);
 	else
