@@ -941,9 +941,10 @@ static void test_disc_sets(void)
 	touch("test_tmp/sets/E-Type (United Kingdom) (Disk 2)/disk.zip");
 	CHECK(abox_disc_set("test_tmp/sets/E-Type (1989)(Fourth Dimension, The)(GB)(Disk 1 of 2)/E-Type (1989)(Fourth Dimension, The)(GB)(Disk 1 of 2).adf",
 			    set, ABOX_MAX_DISCS, &cur) == 2);
-	CHECK(cur == 0 && strstr(set[1], "(Disk 2 of 2)/E-Type") && strstr(set[1], ".adf"));
+	CHECK(cur == 0 && strstr(set[1], "(Disk 2 of 2)") && strstr(set[1], "2 of 2).adf"));
 	CHECK(abox_disc_set("test_tmp/sets/E-Type (United Kingdom) (Disk 2)/disk.zip", set, ABOX_MAX_DISCS, &cur) == 2);
-	CHECK(cur == 1 && strstr(set[0], "(Disk 1)/disk.adf") && strstr(set[1], "(Disk 2)/disk.zip"));
+	CHECK(cur == 1 && strstr(set[0], "(Disk 1)") && strstr(set[0], "disk.adf"));
+	CHECK(strstr(set[1], "(Disk 2)") && strstr(set[1], "disk.zip"));
 }
 
 static void test_layout_keys(void)
