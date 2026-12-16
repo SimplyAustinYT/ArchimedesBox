@@ -353,9 +353,13 @@ Archimedes' Box needs one of these, copied into the card's folder:
 
 | Card | ROM file |
 | --- | --- |
-| Acorn SCSI podule (AKA31/32) | `podules/aka31/aka32.rom` |
+| Acorn SCSI podule (AKA32) | `podules/aka31/aka32.rom` |
 | Oak 16 bit SCSI | `podules/oak_scsi/OAK 91 SCSI 1V16 - 128.BIN` |
 | HCCS Ultimate CD-ROM | `podules/ultimatecdrom/ultimatecdrom.rom` |
+
+You can also add the ROM file with **Add ROM...** in the library, or drop it
+in the `roms` folder: a card's ROM is recognised by its file name and filed
+in the card's folder for you.
 
 With one in place, Play fits that card with the CD in its drive, sets the
 machine up for one CD-ROM drive and opens the CD's window on the desktop,

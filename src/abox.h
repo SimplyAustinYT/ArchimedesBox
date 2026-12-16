@@ -173,6 +173,7 @@ int abox_card_count(void);
 const char *abox_card_id(int i);
 const char *abox_card_label(int i);
 const char *abox_card_rom(int i);
+const char *abox_card_dir(int i); /*its folder in podules/*/
 int abox_card_find(const char *id);
 int abox_card_installed(const char *program_dir, int i);
 /*CD-ROM images (.iso, .cdr) and the cards that read them*/

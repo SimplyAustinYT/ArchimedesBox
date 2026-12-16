@@ -37,24 +37,28 @@ int abox_experimental_jfd = 1;
 
 /* ------------------------------------------------------- expansion cards */
 
-/*Arculator's expansion cards (podules), each a DLL in podules/<id>/.
-  Some need the card's own ROM copied into that folder.*/
-static const struct { const char *id, *label, *rom; } cards[] =
+/*Arculator's expansion cards (podules). id is the card's own name, which
+  the machine settings use (podule_0 = aka32); dir the folder in podules/
+  whose DLL provides it (one DLL can provide several cards: aka31's has the
+  AKA31 and AKA32). Some need the card's own ROM copied into that folder,
+  under the name the card loads it by.*/
+static const struct { const char *id, *label, *rom, *dir; } cards[] =
 {
-	{"pccard",        "Aleph One PC card (runs PC software)",        ""},
-	{"aka10",         "Acorn I/O podule (analogue joystick, MIDI)",   ""},
-	{"morley_uap",    "Morley User and Analogue Port",               ""},
-	{"aka12",         "Acorn User Port / MIDI (AKA12)",               ""},
-	{"aka16",         "Acorn MIDI podule (AKA16)",                    ""},
-	{"midimax",       "Wild Vision MIDI Max",                         "midimax.rom"},
-	{"lark",          "Computer Concepts Lark (sound sampler)",       "lark.rom"},
-	{"ultimatecdrom", "HCCS Ultimate CD-ROM",                         "ultimatecdrom.rom"},
-	{"aka31",         "Acorn SCSI podule (AKA31/32)",                 "aka32.rom"},
-	{"oak_scsi",      "Oak 16 bit SCSI",                              "OAK 91 SCSI 1V16 - 128.BIN"},
-	{"aeh50",         "Acorn Ethernet II (AEH50)",                    ""},
-	{"aeh54",         "Acorn Ethernet III (AEH54)",                   ""},
-	{"aka05",         "Acorn ROM podule (AKA05)",                     ""},
-	{"designit_e200", "Design IT E200 Access+",                       ""},
+	{"pccard",        "Aleph One PC card (runs PC software)",        "",                           "pccard"},
+	{"aka10",         "Acorn I/O podule (analogue joystick, MIDI)",   "",                           "aka10"},
+	{"morley_uap",    "Morley User and Analogue Port",               "",                           "morley_uap"},
+	{"aka12",         "Acorn User Port / MIDI (AKA12)",               "",                           "aka12"},
+	{"aka16",         "Acorn MIDI podule (AKA16)",                    "",                           "aka16"},
+	{"midimax",       "Wild Vision MIDI Max",                         "midimax.rom",                "midimax"},
+	{"lark",          "Computer Concepts Lark (sound sampler)",       "lark.rom",                   "lark"},
+	{"ultimatecdrom", "HCCS Ultimate CD-ROM",                         "ultimatecdrom.rom",          "ultimatecdrom"},
+	{"aka32",         "Acorn SCSI podule (AKA32)",                    "aka32.rom",                  "aka31"},
+	{"aka31",         "Acorn SCSI podule (AKA31)",                    "scsirom",                    "aka31"},
+	{"oak_scsi",      "Oak 16 bit SCSI",                              "OAK 91 SCSI 1V16 - 128.BIN", "oak_scsi"},
+	{"aeh50",         "Acorn Ethernet II (AEH50)",                    "",                           "aeh50"},
+	{"aeh54",         "Acorn Ethernet III (AEH54)",                   "",                           "aeh54"},
+	{"aka05",         "Acorn ROM podule (AKA05)",                     "",                           "aka05"},
+	{"e200",          "Design IT E200 Access+",                       "",                           "designit_e200"},
 };
 #define CARD_COUNT ((int)(sizeof(cards) / sizeof(cards[0])))
 
@@ -63,9 +67,12 @@ char abox_card[32]; /*the card fitted for this launch, "" = none*/
 int abox_card_count(void) { return CARD_COUNT; }
 const char *abox_card_id(int i) { return (i >= 0 && i < CARD_COUNT) ? cards[i].id : ""; }
 const char *abox_card_label(int i) { return (i >= 0 && i < CARD_COUNT) ? cards[i].label : ""; }
+const char *abox_card_dir(int i) { return (i >= 0 && i < CARD_COUNT) ? cards[i].dir : ""; }
 int abox_card_find(const char *id)
 {
 	int i;
+	if (id && !strcmp(id, "designit_e200"))
+		id = "e200"; /*the folder's name, used for it before*/
 	for (i = 0; id && i < CARD_COUNT; i++)
 		if (!strcmp(cards[i].id, id))
 			return i;
@@ -78,15 +85,15 @@ int abox_card_installed(const char *program_dir, int i)
 	if (i < 0 || i >= CARD_COUNT)
 		return 0;
 #ifdef _WIN32
-	snprintf(path, sizeof(path), "%spodules%c%s%c%s.dll", program_dir, ABOX_SEP, cards[i].id, ABOX_SEP, cards[i].id);
+	snprintf(path, sizeof(path), "%spodules%c%s%c%s.dll", program_dir, ABOX_SEP, cards[i].dir, ABOX_SEP, cards[i].dir);
 #else
-	snprintf(path, sizeof(path), "%spodules%c%s%c%s.so", program_dir, ABOX_SEP, cards[i].id, ABOX_SEP, cards[i].id);
+	snprintf(path, sizeof(path), "%spodules%c%s%c%s.so", program_dir, ABOX_SEP, cards[i].dir, ABOX_SEP, cards[i].dir);
 #endif
 	if (!abox_file_exists(path))
 		return 0;
 	if (cards[i].rom[0])
 	{
-		snprintf(path, sizeof(path), "%spodules%c%s%c%s", program_dir, ABOX_SEP, cards[i].id, ABOX_SEP, cards[i].rom);
+		snprintf(path, sizeof(path), "%spodules%c%s%c%s", program_dir, ABOX_SEP, cards[i].dir, ABOX_SEP, cards[i].rom);
 		if (!abox_file_exists(path))
 			return 0;
 	}
@@ -273,7 +280,7 @@ int abox_is_cd_image(const char *path)
 /*The CD-ROM cards, best first: on a real Archimedes CDFS came in the ROM of
   the SCSI card the drive was plugged into (Acorn's own, then Oak's), or the
   HCCS Ultimate CD-ROM's own interface for its Mitsumi drive*/
-static const char *const cd_cards[] = { "aka31", "oak_scsi", "ultimatecdrom" };
+static const char *const cd_cards[] = { "aka32", "oak_scsi", "ultimatecdrom" };
 #define CD_CARD_COUNT ((int)(sizeof(cd_cards) / sizeof(cd_cards[0])))
 
 int abox_card_is_cd(const char *id)
@@ -305,7 +312,7 @@ void abox_cd_card_needed(char *out, size_t size)
 		 "This is a CD-ROM. An Archimedes reads CDs through a CD-ROM drive on an expansion card, "
 		 "and the card's ROM holds the CD filing system, so %s needs one of these ROMs. "
 		 "Copy it into the card's folder in podules:\n\n"
-		 "Acorn SCSI podule: aka32.rom in podules%caka31\n"
+		 "Acorn SCSI podule (AKA32): aka32.rom in podules%caka31\n"
 		 "Oak 16 bit SCSI: OAK 91 SCSI 1V16 - 128.BIN in podules%coak_scsi\n"
 		 "HCCS Ultimate CD-ROM: ultimatecdrom.rom in podules%cultimatecdrom",
 		 ABOX_NAME, ABOX_SEP, ABOX_SEP, ABOX_SEP);
@@ -1164,7 +1171,7 @@ int abox_write_launch_config(const abox_profile_t *profile, const char *game_pat
 	/*An expansion card: the A3010 only has its mini-podule slot (1);
 	  the others take it in slot 0*/
 	if (abox_card[0] && abox_card_find(abox_card) >= 0)
-		fprintf(f, "podule_%d = %s\n", strcmp(profile->machine, "a3010") ? 0 : 1, abox_card);
+		fprintf(f, "podule_%d = %s\n", strcmp(profile->machine, "a3010") ? 0 : 1, abox_card_id(abox_card_find(abox_card)));
 	/*Controller: an emulated joystick interface if the game's layout uses
 	  one, else the machine's own (the A3010's ports)*/
 	if (abox_controls.mode != ABOX_CTRL_KEYS)

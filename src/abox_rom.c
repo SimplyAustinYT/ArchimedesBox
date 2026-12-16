@@ -435,6 +435,32 @@ static void move_aside(const char *roms_dir, const char *path)
 	rename(path, dest);
 }
 
+/*An expansion card's ROM (aka32.rom for the Acorn SCSI podule, the HCCS
+  Ultimate CD-ROM's ultimatecdrom.rom...), known by the file name the card
+  loads it by: copied into that card's folder in podules. Returns 1 if the
+  file was one.*/
+static int install_card_rom(const char *program_dir, const char *path, char *report, size_t report_size)
+{
+	const char *name = base_name(path);
+	int i;
+
+	for (i = 0; i < abox_card_count(); i++)
+	{
+		const char *rom = abox_card_rom(i);
+		char dir[ABOX_PATH_MAX], dest[ABOX_PATH_MAX];
+		if (!rom[0] || ci_compare(rom, name))
+			continue;
+		snprintf(dir, sizeof(dir), "%spodules%c%s", program_dir, ABOX_SEP, abox_card_dir(i));
+		snprintf(dest, sizeof(dest), "%s%c%s", dir, ABOX_SEP, rom);
+		if (abox_mkdir_p(dir) || abox_copy_file(path, dest))
+			report_add(report, report_size, "Couldn't copy %s into %s.\n", name, dir);
+		else
+			report_add(report, report_size, "Installed the ROM for the %s card (%s).\n", abox_card_label(i), name);
+		return 1;
+	}
+	return 0;
+}
+
 static int import_archive(const char *roms_dir, const char *path, const char *hint, int move,
 			  char *report, size_t report_size)
 {
@@ -509,6 +535,8 @@ int abox_rom_import_folder(const char *program_dir, char *report, size_t report_
 		snprintf(path, sizeof(path), "%s%s", roms_dir, names[c]);
 		if (abox_rom_is_archive(names[c]))
 			installed += import_archive(roms_dir, path, NULL, 1, report, report_size) == 1;
+		else if (install_card_rom(program_dir, path, report, report_size))
+			move_aside(roms_dir, path), installed++;
 		else if (!abox_rom_is_ignored_file(names[c]))
 			group_add_file(&loose, path);
 	}
@@ -575,6 +603,8 @@ int abox_rom_import_files(const char *program_dir, const char *const *paths, int
 			if (import_archive(roms_dir, paths[c], NULL, 0, report, report_size) == 1)
 				installed++;
 		}
+		else if (install_card_rom(program_dir, paths[c], report, report_size))
+			installed++;
 		else if (!abox_rom_is_ignored_file(paths[c]))
 			group_add_file(&loose, paths[c]);
 	}

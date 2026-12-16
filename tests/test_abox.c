@@ -82,9 +82,14 @@ static void test_game_file_detection(void)
 	CHECK(!abox_is_cd_image("Zarch.adf"));
 	CHECK(!abox_is_cd_image("folder.iso/readme"));
 	CHECK(!abox_is_cd_image(NULL));
-	CHECK(abox_card_is_cd("aka31") && abox_card_is_cd("oak_scsi") && abox_card_is_cd("ultimatecdrom"));
+	CHECK(abox_card_is_cd("aka32") && abox_card_is_cd("oak_scsi") && abox_card_is_cd("ultimatecdrom"));
 	CHECK(!abox_card_is_cd("lark") && !abox_card_is_cd(""));
-	CHECK(!strcmp(abox_cd_card("no_such_dir/", "aka31"), "")); /*none installed*/
+	CHECK(!strcmp(abox_cd_card("no_such_dir/", "aka32"), "")); /*none installed*/
+	/*Cards by their own names; the AKA32 is in the AKA31's folder*/
+	CHECK(!strcmp(abox_card_dir(abox_card_find("aka32")), "aka31"));
+	CHECK(!strcmp(abox_card_rom(abox_card_find("aka32")), "aka32.rom"));
+	CHECK(!strcmp(abox_card_rom(abox_card_find("aka31")), "scsirom"));
+	CHECK(abox_card_find("designit_e200") == abox_card_find("e200") && abox_card_find("e200") >= 0);
 	{
 		char need[1024];
 		abox_cd_card_needed(need, sizeof(need));
@@ -499,11 +504,11 @@ static void test_write_config(void)
 
 	/*A CD image: in the card's CD-ROM drive (the A3010's mini-podule slot
 	  is 1), not in floppy drive 0*/
-	snprintf(abox_card, sizeof(abox_card), "aka31");
+	snprintf(abox_card, sizeof(abox_card), "aka32");
 	CHECK(abox_write_launch_config(p, "C:\\CDs\\Other Worlds.iso", cfg, err, sizeof(err)) == 0);
 	CHECK(!file_contains(cfg, "disc_name_0"));
-	CHECK(file_contains(cfg, "podule_1 = aka31\n"));
-	CHECK(file_contains(cfg, "[aka31.1]\ndevice4_type = cd\ndevice4_fn = C:\\CDs\\Other Worlds.iso\n"));
+	CHECK(file_contains(cfg, "podule_1 = aka32\n"));
+	CHECK(file_contains(cfg, "[aka32.1]\ndevice4_type = cd\ndevice4_fn = C:\\CDs\\Other Worlds.iso\n"));
 	snprintf(abox_card, sizeof(abox_card), "ultimatecdrom");
 	CHECK(abox_write_launch_config(abox_profile_find("a3000"), "Games.iso", cfg, err, sizeof(err)) == 0);
 	CHECK(file_contains(cfg, "podule_0 = ultimatecdrom\n"));
@@ -603,6 +608,21 @@ static void test_rom_import(void)
 		CHECK(abox_file_exists("fixtures/roms/fake311.zip"));
 		CHECK(abox_rom_import_files("test_tmp/romprog2/", junk, 1, report, sizeof(report)) == 0);
 		CHECK(strstr(report, "No RISC OS ROM") != NULL);
+	}
+
+	/*An expansion card's ROM, known by its file name, goes into that
+	  card's folder: from "Add ROM..." (copied) or the roms folder (moved)*/
+	{
+		const char *card[] = { "test_tmp/AKA32.ROM" };
+		CHECK(write_file("test_tmp/AKA32.ROM", "not a real card ROM") == 0);
+		CHECK(abox_rom_import_files("test_tmp/romprog2/", card, 1, report, sizeof(report)) == 1);
+		CHECK(abox_file_exists("test_tmp/romprog2/podules/aka31/aka32.rom"));
+		CHECK(strstr(report, "Acorn SCSI podule (AKA32)") != NULL);
+		CHECK(abox_file_exists("test_tmp/AKA32.ROM"));
+		CHECK(write_file("test_tmp/romprog2/roms/ultimatecdrom.rom", "not a real card ROM") == 0);
+		CHECK(abox_rom_import_folder("test_tmp/romprog2/", report, sizeof(report)) == 1);
+		CHECK(abox_file_exists("test_tmp/romprog2/podules/ultimatecdrom/ultimatecdrom.rom"));
+		CHECK(!abox_file_exists("test_tmp/romprog2/roms/ultimatecdrom.rom"));
 	}
 }
 

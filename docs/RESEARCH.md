@@ -41,7 +41,7 @@ when new findings change a decision.
   drives and 32K (RISC OS 3.71 `Kernel/s/NewReset`; Acorn's &A1 for "1 CD
   drive, 128K buffer"). Auto-start sets the drive count to 1.
 - Arculator's SCSI cards read each device from `deviceN_type` (`cd`) and
-  `deviceN_fn` in a section named after the card and slot (`[aka31.0]`);
+  `deviceN_fn` in a section named after the card and slot (`[aka32.0]`);
   the Ultimate CD-ROM card reads `drive_path`. The CD is put on SCSI ID 4.
 
 ## ROMs
