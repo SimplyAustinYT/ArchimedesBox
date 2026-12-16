@@ -694,11 +694,15 @@ static void test_boot_choice(void)
 		  !Boot sets paths such as Flashback:), then run*/
 		char start[ABOX_PATH_MAX];
 		abox_user_path(start, sizeof(start), "hostfs/AboxStart,feb");
-		CHECK(file_contains(start, "Filer_Boot adfs::0.$.!Speedball\nBASIC -quit HostFS:$.AboxClick"));
+		CHECK(file_contains(start, "BASIC -quit HostFS:$.AboxClick"));
+		CHECK(!file_contains(start, "Filer_Boot adfs::0.$.!Speedball"));
 		/*the helper runs the game and clicks its icon-bar icon if it makes one*/
 		abox_user_path(start, sizeof(start), "hostfs/AboxClick,ffb");
 		CHECK(file_contains(start, "app$=\"adfs::0.$.!Speedball\"\nleaf$=\"!speedball\""));
 		CHECK(file_contains(start, "Wimp_SendMessage\",6"));
+		/*...after booting it, where an error in its !Boot can't stop it*/
+		CHECK(file_contains(start, "PROCboot\nOSCLI \"Filer_Run \"+app$"));
+		CHECK(file_contains(start, "ON ERROR LOCAL ENDPROC\nOSCLI \"Filer_Boot \"+app$"));
 		/*a game whose database entry says not to click: plain Filer_Run*/
 		abox_no_icon_click = 1;
 		abox_autoboot_command("discs/e_readme.adf", cmd, sizeof(cmd));
@@ -820,7 +824,9 @@ static void test_boot_choice(void)
 		abox_autoboot_command("discs/e_readme.adf", cmd, sizeof(cmd));
 		CHECK(!strcmp(cmd, "desktop -file HostFS:$.AboxStart"));
 		abox_user_path(path, sizeof(path), "hostfs/AboxStart,feb");
-		CHECK(file_contains(path, "Filer_Boot HostFS:$.Games.Wolfenstei.!Wolf"));
+		CHECK(file_contains(path, "BASIC -quit HostFS:$.AboxClick"));
+		abox_user_path(path, sizeof(path), "hostfs/AboxClick,ffb");
+		CHECK(file_contains(path, "app$=\"HostFS:$.Games.Wolfenstei.!Wolf\"")); /*booted, then run*/
 		abox_install_wanted = 0;
 		abox_install_name[0] = 0;
 	}

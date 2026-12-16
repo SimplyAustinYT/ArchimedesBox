@@ -1873,6 +1873,7 @@ static const char click_helper[] =
 "ON ERROR ON ERROR OFF:SYS \"XWimp_CloseDown\":END\n"
 "SYS \"Wimp_Initialise\",200,&4B534154,\"AboxStart\"\n"
 "PROClist(old%())\n"
+"PROCboot\n"
 "OSCLI \"Filer_Run \"+app$\n"
 "start%=TIME:last%=0:seen%=-1:done%=FALSE:errs%=0\n"
 "SYS \"OS_ReadModeVariable\",-1,11 TO ,,xw%:SYS \"OS_ReadModeVariable\",-1,4 TO ,,xe%\n"
@@ -1880,6 +1881,14 @@ static const char click_helper[] =
 "PROCwait\n"
 "SYS \"Wimp_CloseDown\"\n"
 "END\n"
+"REM the game's !Boot, as the Filer runs it when the disc is opened: an\n"
+"REM error in it (Talisman's names a file its disc doesn't have) doesn't\n"
+"REM stop the game, as it wouldn't on a real Archimedes\n"
+"DEF PROCboot\n"
+"LOCAL ERROR\n"
+"ON ERROR LOCAL ENDPROC\n"
+"OSCLI \"Filer_Boot \"+app$\n"
+"ENDPROC\n"
 "REM an error while waiting (a game's loader upsetting the Wimp) must not\n"
 "REM end the wait\n"
 "DEF PROCwait\n"
@@ -2005,7 +2014,7 @@ static int desktop_boot_and_run(const char *app, char *cmd, size_t size)
 			}
 	}
 	if (click)
-		fprintf(f, "Filer_Boot %s\nBASIC -quit HostFS:$.AboxClick\n", app);
+		fprintf(f, "BASIC -quit HostFS:$.AboxClick\n"); /*boots the game first*/
 	else
 		fprintf(f, "Filer_Boot %s\nFiler_Run %s\n", app, app);
 	if (fclose(f))
