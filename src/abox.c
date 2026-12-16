@@ -558,6 +558,49 @@ int abox_game_id(const char *game_path, char *id, size_t size)
 
 static int has_ext(const char *path, const char *ext);
 
+int abox_disc_archive(const char *disc_path, char *out, size_t out_size)
+{
+	static uint8_t disc[2 * 1024 * 1024];
+	char id[ABOX_GAME_ID_MAX], rel[ABOX_GAME_ID_MAX + 16], dir[ABOX_PATH_MAX], name[11];
+	uint8_t *data;
+	size_t got, length = 0;
+	FILE *f;
+	int ok = -1;
+
+	if (!has_ext(disc_path, "adf") && !has_ext(disc_path, "adl"))
+		return -1;
+	f = fopen(disc_path, "rb");
+	if (!f)
+		return -1;
+	got = fread(disc, 1, sizeof(disc), f);
+	fclose(f);
+	if (got == sizeof(disc))
+		return -1;
+	data = abox_adf_lone_archive(disc, got, name, &length);
+	if (!data)
+		return -1;
+	if (!abox_game_id(disc_path, id, sizeof(id)))
+	{
+		snprintf(rel, sizeof(rel), "saves/%s", id);
+		abox_user_path(dir, sizeof(dir), rel);
+		if (!abox_mkdir_p(dir) && snprintf(out, out_size, "%s%c%s,ddc", dir, ABOX_SEP, name) < (int)out_size)
+		{
+			f = fopen(out, "wb");
+			if (f)
+			{
+				ok = fwrite(data, 1, length, f) == length ? 0 : -1;
+				if (fclose(f))
+					ok = -1;
+			}
+		}
+	}
+	free(data);
+	/*only if it really holds applications (not, say, a disc image)*/
+	if (ok == 0 && !abox_archive_is_app_game(out))
+		ok = -1;
+	return ok;
+}
+
 /*Mends "Broken directory" folders in the game's protected copy (never the
   original): a dump taken from a disc whose last write stopped half way
   (No-Intro's Xenon 2 demo) otherwise can't start. See abox_adf_repair_dirs.*/

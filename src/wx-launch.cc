@@ -200,6 +200,16 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 		AboxShowError("Can't find the game file:\n" + game_path, parent);
 		return false;
 	}
+	/*A disc holding only a Spark or ArcFS archive (freeware passed on that
+	  way): played like any application archive, unpacked to the hard disc*/
+	{
+		char inner[ABOX_PATH_MAX];
+		if (abox_disc_archive(game_path.mb_str(), inner, sizeof(inner)) == 0)
+		{
+			rpclog("Archimedes' Box: the disc holds only an archive, %s\n", inner);
+			game_path = wxString(inner);
+		}
+	}
 	/*Started from a later disc of a set (a front end that lists every disc,
 	  or a file dropped on the program): games start from disc 1, and say
 	  so if you don't ("Please run Ixion from disc 1"). The others stay in

@@ -4,6 +4,7 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 `changes.txt` and the git log.
 
 ## [Unreleased] - 0.2.0-dev
+- A floppy holding nothing but a Spark or ArcFS archive (the way much freeware was passed on) is played like any application archive: unpacked onto the hard disc and opened. Gags stopped with "No run action specified for this file type".
 - Discs with a "Broken directory" (a folder whose start and end don't match, as a write that stopped half way leaves it) are mended in the game's protected copy, never the original: No-Intro's Xenon 2 demo stopped at "Broken directory" and now asks joystick or keyboard as it should. Checked that 18 other discs are left exactly as they are.
 - Starting a later disc of a set (Ixion's disc 2, from a front end that lists every disc) starts the game from disc 1, with the other discs in the in-game menu: the game used to say "Please run Ixion from disc 1".
 - A game that is an ordinary folder on its disc no longer has the disc's SparkFS or ArcFS started first: an unregistered SparkFS stops with "Press a key to continue", and Guile's 1600K disc never got past it. Games packed inside an archive still get it.

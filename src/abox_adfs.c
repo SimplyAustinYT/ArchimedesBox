@@ -802,3 +802,35 @@ int abox_adf_repair_dirs(uint8_t *d, size_t size)
 		return 0;
 	return repair_dir(&fs, d, fs.root, 0);
 }
+
+/* ------------------------------------------------ an archive on a floppy */
+
+/*A disc holding nothing but one archive file (Spark &DDC or ArcFS &3FB),
+  as freeware was often passed on ("Gags" on a disc of its own): a real
+  Archimedes needs SparkFS or ArcFS loaded to open it. Returns the archive's
+  data (to free) and its name, or NULL if the disc isn't like that.*/
+uint8_t *abox_adf_lone_archive(const uint8_t *d, size_t size, char name[11], size_t *length)
+{
+	adfs_t fs;
+	adfs_entry_t e[ADFS_MAX_ENTRIES];
+	int n, i, found = -1;
+
+	if (adfs_open(&fs, d, size) || !fs.format || (n = read_dir(&fs, fs.root, e, ADFS_MAX_ENTRIES)) <= 0)
+		return NULL;
+	for (i = 0; i < n; i++)
+	{
+		if (e[i].is_dir)
+			return NULL; /*an application or folder: started the usual way*/
+		if (e[i].type == 0xddc || e[i].type == 0x3fb)
+		{
+			if (found >= 0)
+				return NULL; /*several: which is the game isn't clear*/
+			found = i;
+		}
+	}
+	if (found < 0)
+		return NULL;
+	memcpy(name, e[found].name, 11);
+	*length = e[found].length;
+	return object_read(&fs, &e[found]);
+}

@@ -207,6 +207,13 @@ int abox_adf_extract(const uint8_t *data, size_t size, const char *dest_dir);
   directory": a sequence number or check byte that doesn't match, as left
   by a write that stopped half way. Returns how many it mended.*/
 int abox_adf_repair_dirs(uint8_t *data, size_t size);
+/*A disc holding only a Spark or ArcFS archive: its data (to free), name
+  and length; NULL otherwise*/
+uint8_t *abox_adf_lone_archive(const uint8_t *data, size_t size, char name[11], size_t *length);
+/*If the disc at disc_path holds only an archive of applications, writes it
+  to the game's save folder and gives its path (played like any application
+  archive); 0 if it did*/
+int abox_disc_archive(const char *disc_path, char *out, size_t out_size);
 /*Removes user/hostfs/!Boot,feb if (and only if) Archimedes' Box wrote it.*/
 void abox_remove_autoboot_file(void);
 
