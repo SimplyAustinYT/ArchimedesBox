@@ -16,7 +16,8 @@
 
   For testing, ABOX_TEST_PAD plugs in a virtual controller and presses its
   buttons: "1500:down,300:a,..." (milliseconds to wait, then the button;
-  each is held a tenth of a second). Not a setting: only the test scripts
+  each is held a tenth of a second; rsleft/rsright/rsup/rsdown push the
+  right stick for 300ms). Not a setting: only the test scripts
   use it.
 
   Licensed under GPL v2.0, see COPYING.*/
@@ -309,6 +310,17 @@ int TestPadThread(void *data)
 				SDL_Delay(100);
 				SDL_JoystickSetVirtualButton(joy, n.button, 0);
 			}
+		/*right stick pushes (rsleft, rsright, rsup, rsdown): held for 300ms,
+		  for layouts where the right stick is the mouse*/
+		if (!name.compare(0, 2, "rs") && name.size() > 2)
+		{
+			std::string dir = name.substr(2);
+			int axis = (dir == "left" || dir == "right") ? SDL_CONTROLLER_AXIS_RIGHTX : SDL_CONTROLLER_AXIS_RIGHTY;
+			int value = (dir == "left" || dir == "up") ? -32767 : 32767;
+			SDL_JoystickSetVirtualAxis(joy, axis, (Sint16)value);
+			SDL_Delay(300);
+			SDL_JoystickSetVirtualAxis(joy, axis, 0);
+		}
 		if (name == "lt" || name == "rt")
 		{
 			int axis = name == "lt" ? SDL_CONTROLLER_AXIS_TRIGGERLEFT : SDL_CONTROLLER_AXIS_TRIGGERRIGHT;
