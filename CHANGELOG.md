@@ -4,6 +4,8 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 `changes.txt` and the git log.
 
 ## [Unreleased] - 0.2.0-dev
+- A floppy whose !Boot was written only for Arthur (it just says "intended for Arthur OS users only" on later RISC OS) starts its application instead (Mad Professor Mariarti stopped at that message).
+- Test scripts can count how often a game reads the emulated joystick ports (ABOX_LOG_JOY), to check a joystick layout is one the game uses.
 - Windows' title bars are taller, so the title isn't squashed, and the toggle-size icon is drawn.
 - The test scripts' virtual controller also drives games started straight from the command line.
 - Every build that passes its tests is published as the latest release, for Windows (.zip) and Linux (.tar.gz), with direct download links in the README.

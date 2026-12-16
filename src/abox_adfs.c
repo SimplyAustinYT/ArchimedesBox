@@ -514,6 +514,26 @@ static int is_program(const adfs_entry_t *e)
 	return e->type < 0 && e->exec != 0 && e->exec != 0xffffffffu && e->length > 0;
 }
 
+static uint8_t *object_read(const adfs_t *fs, const adfs_entry_t *e);
+
+/*A !Boot file written only for Arthur (RISC OS 1), which on RISC OS 2 and
+  later just prints "intended for Arthur OS users only" and stops (Mad
+  Professor Mariarti): the disc's application is the way in instead*/
+static int arthur_only_boot(const adfs_t *fs, const adfs_entry_t *e)
+{
+	uint8_t *data;
+	size_t i, n;
+	int found = 0;
+	if (e->is_dir || e->length == 0 || e->length > 4096 || !(data = object_read(fs, e)))
+		return 0;
+	n = e->length;
+	for (i = 0; i + 6 <= n && !found; i++)
+		if (!strncasecmp((const char *)data + i, "Arthur", 6))
+			found = 1;
+	free(data);
+	return found;
+}
+
 int abox_adf_boot_plan(const uint8_t *d, size_t size, abox_boot_plan_t *plan)
 {
 	adfs_t fs;
@@ -528,7 +548,7 @@ int abox_adf_boot_plan(const uint8_t *d, size_t size, abox_boot_plan_t *plan)
 	boot = find_entry(e, n, "!Boot");
 
 	/*1. Shift-Break: the disc says what to do at start-up*/
-	if (fs.boot_option && boot >= 0)
+	if (fs.boot_option && boot >= 0 && !arthur_only_boot(&fs, &e[boot]))
 		return plan->kind = ABOX_BOOT_DISC;
 
 	/*2. An application, wherever it is*/
@@ -557,7 +577,7 @@ int abox_adf_boot_plan(const uint8_t *d, size_t size, abox_boot_plan_t *plan)
 	}
 	return plan->kind = ABOX_BOOT_SHOW;
 program:
-	snprintf(plan->path, sizeof(plan->path), "%s", e[c].name);
+	snprintf(plan->path, sizeof(plan->path), "%.10s", e[c].name);
 	return plan->kind = ABOX_BOOT_PROGRAM;
 }
 

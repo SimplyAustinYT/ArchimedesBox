@@ -1453,7 +1453,16 @@ void abox_pad_poll(void)
 	if (!ready)
 		return;
 	if (poll_count++ % 50 == 0) /*every 0.5 s*/
+	{
+		extern int abox_joystick_reads;
+		static int log_joy = -1;
 		rescan_pads();
+		/*test scripts: whether the game reads the emulated joystick*/
+		if (log_joy < 0)
+			log_joy = getenv("ABOX_LOG_JOY") != NULL;
+		if (log_joy)
+			fprintf(stderr, "abox: joystick reads %d after %d s\n", abox_joystick_reads, poll_count / 100);
+	}
 	/*20 seconds in (title screens are up by then): the library's picture,
 	  if this game has none yet*/
 	/*Library picture for a game that has none: a candidate frame every 3

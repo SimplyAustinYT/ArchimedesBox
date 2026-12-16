@@ -26,10 +26,13 @@ static int hs_invert;
 static int has_joystick_ports;
 int ioeb_clock_select;
 
+extern int abox_joystick_reads;
+
 static uint8_t ioeb_joystick_read(int addr)
 {
 	if (joystick_a3010_present && has_joystick_ports)
 	{
+		abox_joystick_reads++;
 		int c = (addr & 4) ? 1 : 0;
 		uint8_t temp = 0x7f;
 
