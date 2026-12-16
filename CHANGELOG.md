@@ -4,6 +4,7 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 `changes.txt` and the git log.
 
 ## [Unreleased] - 0.2.0-dev
+- Game database: controller layouts for Starch (keys found by running the game), Car Wars, Core Wars and Magnetoids (from the help files on their discs) and Talisman (partly checked in game); Star Fighter 3000 gets the A5000 (it needs 1344K free); 12 games that were missing added; a duplicate Last Days of Doom entry merged.
 - Game library: games are now grouped by the game the database recognises, not just by the file's title. Different games that share a name get a line each (with their full database name), and differently named copies of one game come together under its Version list. Ambiguous names are settled by the publisher in the file name, then by the disc itself.
 - Game library: the copy picked for you is the best one: clean dumps first, then alternates ([a]), fixes and cracks; demos and bad dumps last.
 - Demos are recognised as demos: a demo file goes with the game's demo entry when there is one (the Wavelength demo no longer gets the full game's two-disc set).
