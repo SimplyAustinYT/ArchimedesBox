@@ -4,6 +4,7 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 `changes.txt` and the git log.
 
 ## [Unreleased] - 0.2.0-dev
+- Game database: 38 more games have controller layouts taken from their original manuals (69 in all), from the Archimedes Archive's manuals and the manuals in JASPP's game archives. New or corrected: Elite, Black Angel, Interdictor 2, Karma, Flight Sim Toolkit, WolfPack, Wolfenstein 3D, Stunt Racer 2000, Chocks Away Compendium, Drifter, Chequered Flag, Fine Racer, Empire Soccer '94, F.R.E.D., Enter The Realm, Carnage Inc., Sylvia Layne, Grievous Bodily 'ARM, Ibix the Viking, Hoverbod and more. Keys that leave the game (Escape, F12) stay off the pad.
 - The game list now has 855 games: the whole Archimedes Archive list is in, so almost any disc you add is recognised by name.
 - Games that read two drives at once (Xenon 2, the Magnetic Scrolls Collection) get the next disc of their set in drive 1 automatically.
 - The game list now has 515 games, cross-checked against MAME's Archimedes list and the LaunchBox Games Database: RISC OS, memory, copy-protection and Risc PC-only notes, LaunchBox titles and ids, and more machines picked automatically (Tower of Babel needs 4MB, so it gets the A5000).

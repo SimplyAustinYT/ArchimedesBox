@@ -2334,8 +2334,12 @@
     "disc_apps": [],
     "dumps": []
    },
-   "notes": "Uses the standard layout until its own keys are checked: d-pad ' / Z X, A Space, B Return, X Ctrl, Y Shift, LB P, RB M.",
+   "notes": "Uses the standard layout until its own keys are checked: d-pad ' / Z X, A Space, B Return, X Ctrl, Y Shift, LB P, RB M. Moving the mouse bumps (nudges) the table.",
    "sources": [
+    {
+     "what": "JASPP game page: ArcPinball (1990) (Shibumi Soft): moving the mouse bumps the table",
+     "url": "https://forums.jaspp.org.uk/forum/viewtopic.php?t=708"
+    },
     {
      "what": "MAME Archimedes software list (arcpinball)",
      "url": "https://github.com/mamedev/mame/blob/master/hash/archimedes.xml"
@@ -3460,8 +3464,12 @@
     "disc_apps": [],
     "dumps": []
    },
-   "notes": "Played with the mouse: the left stick moves the pointer, A picks a piece up and puts it down, X is the menu button.",
+   "notes": "Played with the mouse: the left stick moves the pointer, A picks a piece up and puts it down, X is the menu button. The copy check needs the manual. Don't press a key at the Krisalis logo or at 'Insert second disk' until disc 2 is in: click a mouse button (A) to pass the logo instead, or the game won't see disc 2.",
    "sources": [
+    {
+     "what": "JASPP game page: Battle Chess (1993) (Krisalis Software): disc 2 and protection notes",
+     "url": "https://forums.jaspp.org.uk/forum/viewtopic.php?t=173"
+    },
     {
      "what": "Centre for Computing History: Archimedes version by Krisalis (1993)",
      "url": "https://www.computinghistory.org.uk/det/21493/Battle%20Chess/"
@@ -4138,30 +4146,130 @@
     "mouse": true,
     "joystick": []
    },
-   "controls": [],
+   "controls": [
+    {
+     "action": "Pitch and yaw (steer the craft)",
+     "mouse": "Move"
+    },
+    {
+     "action": "Fire the selected weapon",
+     "mouse": "Select"
+    },
+    {
+     "action": "Thrust forwards (from the rear)",
+     "mouse": "Adjust"
+    },
+    {
+     "action": "Thrust backwards (from the front)",
+     "mouse": "Menu"
+    },
+    {
+     "action": "Roll",
+     "key": ","
+    },
+    {
+     "action": "Roll the other way",
+     "key": "."
+    },
+    {
+     "action": "Short anti drive (brake while held)",
+     "key": "Space"
+    },
+    {
+     "action": "String Tie anti drive on/off",
+     "key": "F4"
+    },
+    {
+     "action": "Drives",
+     "key": "F1"
+    },
+    {
+     "action": "Fusion drive",
+     "key": "F2"
+    },
+    {
+     "action": "Super String drive",
+     "key": "F3"
+    },
+    {
+     "action": "Main view",
+     "key": "F5"
+    },
+    {
+     "action": "Star map",
+     "key": "F6"
+    },
+    {
+     "action": "Select weapon bank 1-6",
+     "key": "1"
+    },
+    {
+     "action": "Thrust lock (with a thrust button; alone releases)",
+     "key": "T"
+    },
+    {
+     "action": "Lateral thrusters",
+     "key": "Keypad 8"
+    },
+    {
+     "action": "Rotate 90 degrees left / right, 180 degrees",
+     "key": "Left"
+    },
+    {
+     "action": "Weapon energy level (stun / kill)",
+     "key": "W"
+    },
+    {
+     "action": "Reserve energy to shields / weapons",
+     "key": "X"
+    },
+    {
+     "action": "Tractor beam engage / disengage / feed",
+     "key": "E"
+    },
+    {
+     "action": "Time Slip",
+     "key": "Backspace"
+    },
+    {
+     "action": "Jettison",
+     "key": "J"
+    },
+    {
+     "action": "Back to the desktop (pause, save in a green zone)",
+     "key": "Escape"
+    }
+   ],
    "machine": "a5000",
    "pad": {
     "mode": "keys",
     "mouse_stick": "left",
     "mouse_style": "steer",
-    "dpup": "Up",
-    "dpdown": "Down",
+    "dpup": "F5",
+    "dpdown": "F6",
     "dpleft": "Left",
     "dpright": "Right",
     "righttrigger": "Mouse Select",
-    "lefttrigger": "Mouse Adjust",
-    "a": "Mouse Select",
-    "b": "Mouse Adjust",
-    "x": "Mouse Menu",
-    "rightshoulder": "Mouse Menu",
-    "start": "Return"
+    "lefttrigger": "Mouse Menu",
+    "a": "Mouse Adjust",
+    "b": "Space",
+    "x": "F4",
+    "rightshoulder": ".",
+    "start": "F5",
+    "leftshoulder": ",",
+    "y": "T",
+    "rightstick": "Down"
    },
    "match": {
     "disc_apps": [],
     "dumps": []
    },
-   "notes": "Flown or driven with the mouse: the left stick steers and springs back to the middle. Runs on the faster A5000 for a smoother picture. The layout is guessed from the kind of game. Not checked yet.",
+   "notes": "Flown with the mouse: the left stick steers (pitch and yaw) and springs back to the middle. RT fires, A thrusts forwards, LT thrusts backwards, B brakes while held, LB/RB roll. X is the String Tie anti drive, Y the thrust lock. D-pad up is the main view, down the star map, left/right turn 90 degrees, clicking the right stick turns round. Weapon banks 1-6, the drives F1-F3 and the other keys are on the on-screen keyboard. Escape (back to the desktop, where you save) is on no button. Runs on the A5000: with 2MB or more the game uses its enhanced mode. Disc 1 is the key disc.",
    "sources": [
+    {
+     "what": "Black Angel game player's manual (The Fourth Dimension, 1992): flight controls, weapons and keys",
+     "url": "https://arcarc.nl/archive/Games/B/Black%20Angel/Black%20Angel%20-%20Manual%20%281992%29%28The%20Fourth%20Dimension%29.pdf"
+    },
     {
      "what": "The Archimedes Archive (title, year, publisher, kind of game)",
      "url": "https://arcarc.nl/games.html"
@@ -4171,7 +4279,7 @@
      "url": "https://forums.jaspp.org.uk/forum/viewforum.php?f=25"
     }
    ],
-   "status": "unverified",
+   "status": "from-manual",
    "requires": {
     "riscos": "2+"
    },
@@ -4280,33 +4388,57 @@
    },
    "controls": [
     {
-     "action": "Move",
-     "joystick": "Stick"
+     "action": "Begin a game / select a bonus",
+     "key": "Space"
     },
     {
      "action": "Fire",
+     "key": "Return",
      "joystick": "Fire"
+    },
+    {
+     "action": "Left",
+     "key": "Z"
+    },
+    {
+     "action": "Right",
+     "key": "X"
+    },
+    {
+     "action": "Up",
+     "key": "'"
+    },
+    {
+     "action": "Down",
+     "key": "/"
+    },
+    {
+     "action": "Redefine keys (in the demo)",
+     "key": "R"
     }
    ],
    "pad": {
-    "mode": "rtfm",
-    "mouse_stick": "right",
-    "dpup": "Joy Up",
-    "dpdown": "Joy Down",
-    "dpleft": "Joy Left",
-    "dpright": "Joy Right",
-    "a": "Joy Fire 1",
-    "righttrigger": "Joy Fire 1",
-    "b": "Joy Fire 2",
-    "lefttrigger": "Mouse Select",
-    "rightshoulder": "Mouse Adjust"
+    "mode": "keys",
+    "mouse_stick": "none",
+    "dpleft": "Z",
+    "dpright": "X",
+    "dpup": "'",
+    "dpdown": "/",
+    "a": "Return",
+    "righttrigger": "Return",
+    "b": "Space",
+    "start": "Space"
    },
    "match": {
     "disc_apps": [],
     "dumps": []
    },
-   "notes": "Played with the RTFM joystick interface (the d-pad or left stick moves, A or RT fires, B is a second fire button). Not checked yet.",
+   "notes": "Played with the keys: the d-pad or left stick moves, A or RT fires, B selects a bonus, Start begins a game. Shoot a bonus only once; its colour matters. Each level has three minutes. The game also reads the RTFM joystick directly (the bonus is still chosen with Space).",
    "sources": [
+    {
+     "what": "Blaston manual, from JASPP's full archive of the game (Material folder)",
+     "url": "https://forums.jaspp.org.uk/forum/viewtopic.php?t=329"
+    },
     {
      "what": "JASPP game pages (memory, processor and RISC OS needed)",
      "url": "https://forums.jaspp.org.uk/forum/viewforum.php?f=25"
@@ -4316,7 +4448,7 @@
      "url": "https://forums.jaspp.org.uk/forum/viewtopic.php?t=399"
     }
    ],
-   "status": "unverified",
+   "status": "from-manual",
    "requires": {
     "riscos": "2"
    },
@@ -4870,22 +5002,63 @@
     "mouse": false,
     "joystick": []
    },
-   "controls": [],
+   "controls": [
+    {
+     "action": "Left",
+     "key": "Z"
+    },
+    {
+     "action": "Up",
+     "key": "'"
+    },
+    {
+     "action": "Right",
+     "key": "X"
+    },
+    {
+     "action": "Down",
+     "key": "/"
+    },
+    {
+     "action": "Jump",
+     "key": "Return"
+    },
+    {
+     "action": "Use a computer terminal (pauses when over one)",
+     "key": "Space"
+    },
+    {
+     "action": "Quit to the title page (from the title: the desktop)",
+     "key": "Q"
+    }
+   ],
    "pad": {
-    "mode": "keys"
+    "mode": "keys",
+    "mouse_stick": "none",
+    "dpleft": "Z",
+    "dpright": "X",
+    "dpup": "'",
+    "dpdown": "/",
+    "a": "Return",
+    "b": "Space",
+    "start": "Return"
    },
    "match": {
     "disc_apps": [],
     "dumps": []
    },
-   "notes": "Uses the standard layout until its own keys are checked: d-pad ' / Z X, A Space, B Return, X Ctrl, Y Shift, LB P, RB M.",
+   "notes": "The d-pad or left stick moves Bobby, A jumps, B uses a computer terminal when Bobby stands over one (it also pauses the game; any key carries on). Q, which quits to the title page, is on the on-screen keyboard.",
    "sources": [
+    {
+     "what": "Bobby Blockhead vs The Dark Planet manual, from JASPP's full archive of the game (Material folder)",
+     "url": "https://forums.jaspp.org.uk/forum/viewtopic.php?t=436"
+    },
     {
      "what": "MAME Archimedes software list (bobbyblk)",
      "url": "https://github.com/mamedev/mame/blob/master/hash/archimedes.xml"
     }
    ],
-   "status": "unverified",
+   "status": "from-manual",
    "xref": {
     "mame": [
      "bobbyblk"
@@ -6093,12 +6266,16 @@
    },
    "controls": [
     {
-     "action": "Move the squad to the pointer",
+     "action": "Move the squad leader to the pointer; board or leave a vehicle; hold to drive",
      "mouse": "Select"
     },
     {
-     "action": "Fire",
+     "action": "Shoot at the crosshair",
      "mouse": "Adjust"
+    },
+    {
+     "action": "Throw a grenade or fire a bazooka (hold Adjust, press Select)",
+     "mouse": "Select+Adjust"
     }
    ],
    "pad": {
@@ -6124,8 +6301,12 @@
     "disc_apps": [],
     "dumps": []
    },
-   "notes": "Point and click: the left stick moves the pointer, A moves your squad, B fires, Y (or RB) throws a grenade or fires a rocket (both buttons). Saving: when the game asks for the save game disk, press Guide, choose Disc in drive, and pick the Save disc (blank); let the game format it if it offers. Fast loading is set to start-up only so the music and animations between missions play normally.",
+   "notes": "Point and click: the left stick moves the pointer, A moves your squad (hold it to drive a vehicle; the longer you hold, the faster), B fires at the crosshair, Y (or RB) throws a grenade or fires a bazooka. Grenades and bazookas can't be used inside vehicles. Saving: only after a whole mission; when the game asks for the save game disk, press Guide, choose Disc in drive, and pick the Save disc (blank); let the game format it if it offers. Fast loading is set to start-up only so the music and animations between missions play normally.",
    "sources": [
+    {
+     "what": "Cannon Fodder manual (Krisalis/Gamemodes, 1993): troops, weapons and vehicles",
+     "url": "https://arcarc.nl/archive/Games/C/Cannon%20Fodder/Cannon%20Fodder%20-%20Manual%20%281993%29%28Gamemodes%29.pdf"
+    },
     {
      "what": "MobyGames: left click moves, right shoots, both buttons for grenades and rockets",
      "url": "https://www.mobygames.com/game/210?s=platform"
@@ -6139,7 +6320,7 @@
      "url": ""
     }
    ],
-   "status": "from-reference",
+   "status": "from-manual",
    "machine": "a5000",
    "xref": {
     "mame": [
@@ -6160,22 +6341,88 @@
     "mouse": false,
     "joystick": []
    },
-   "controls": [],
+   "controls": [
+    {
+     "action": "Up-left",
+     "key": "A"
+    },
+    {
+     "action": "Up-right",
+     "key": "'"
+    },
+    {
+     "action": "Down-right (as printed)",
+     "key": "Z"
+    },
+    {
+     "action": "Down-left (as printed)",
+     "key": "/"
+    },
+    {
+     "action": "Jump",
+     "key": "Space"
+    },
+    {
+     "action": "Do the selected action",
+     "key": "Right Alt"
+    },
+    {
+     "action": "Change the object in use",
+     "key": "Right Shift"
+    },
+    {
+     "action": "Choose the action (get, drop, use, eat, throw)",
+     "key": "Up"
+    },
+    {
+     "action": "Load position",
+     "key": "F3"
+    },
+    {
+     "action": "Save position",
+     "key": "F4"
+    },
+    {
+     "action": "Sound on/off",
+     "key": "F11"
+    },
+    {
+     "action": "Quick objects",
+     "key": "F5"
+    }
+   ],
    "pad": {
-    "mode": "keys"
+    "mode": "keys",
+    "mouse_stick": "none",
+    "dpleft": "A",
+    "dpup": "'",
+    "dpright": "Z",
+    "dpdown": "/",
+    "a": "Space",
+    "b": "Right Alt",
+    "righttrigger": "Right Alt",
+    "x": "Right Shift",
+    "leftshoulder": "Left",
+    "rightshoulder": "Right",
+    "y": "Up",
+    "start": "F3"
    },
    "match": {
     "disc_apps": [],
     "dumps": []
    },
-   "notes": "Uses the standard layout until its own keys are checked: d-pad ' / Z X, A Space, B Return, X Ctrl, Y Shift, LB P, RB M.",
+   "notes": "An isometric game: each d-pad direction is one diagonal (left = up-left, up = up-right, right = down-right, down = down-left, following the manual; if two directions seem swapped, the manual's Z and / may be the wrong way round). A jumps, B or RT does the selected action, X changes the object in use, LB/RB/Y choose the action. Start loads a saved position; saving (F4) and the quick-object keys (F5-F9) are on the on-screen keyboard. Ctrl+F12 quits.",
    "sources": [
+    {
+     "what": "Carnage Inc. manual, from JASPP's full archive of the game (Material folder)",
+     "url": "https://forums.jaspp.org.uk/forum/viewtopic.php?t=662"
+    },
     {
      "what": "MAME Archimedes software list (carnagei)",
      "url": "https://github.com/mamedev/mame/blob/master/hash/archimedes.xml"
     }
    ],
-   "status": "unverified",
+   "status": "from-manual",
    "xref": {
     "mame": [
      "carnagei"
@@ -6209,6 +6456,10 @@
     {
      "action": "Fire",
      "joystick": "Fire"
+    },
+    {
+     "action": "Act at the right moment (shoot, dig, pick up, throw)",
+     "key": "Return"
     }
    ],
    "pad": {
@@ -6218,9 +6469,9 @@
     "dpdown": "Joy Down",
     "dpleft": "Joy Left",
     "dpright": "Joy Right",
-    "a": "Joy Fire 1",
-    "righttrigger": "Joy Fire 1",
-    "b": "Joy Fire 2",
+    "a": "Return",
+    "righttrigger": "Return",
+    "b": "Joy Fire 1",
     "lefttrigger": "Mouse Select",
     "rightshoulder": "Mouse Adjust"
    },
@@ -6228,8 +6479,12 @@
     "disc_apps": [],
     "dumps": []
    },
-   "notes": "Played with the RTFM joystick interface (the d-pad or left stick moves, A or RT fires, B is a second fire button). Not checked yet.",
+   "notes": "Each event needs the right move at the right moment: walk, duck (down) or press Return (A or RT), for example hold Return to fire at the Indian with the tomahawk, or press it when a gunslinger's gun glints. The d-pad or left stick moves through the RTFM joystick interface; B is the joystick's fire. Once every task on a level is done, a shaman appears: avoid him to go on. The copy check asks for something from the manual. The joystick side hasn't been checked yet.",
    "sources": [
+    {
+     "what": "JASPP game page: Cartoon Line part one (1991) (Eterna): walkthrough of the key events",
+     "url": "https://forums.jaspp.org.uk/forum/viewtopic.php?t=328"
+    },
     {
      "what": "JASPP game pages (memory, processor and RISC OS needed)",
      "url": "https://forums.jaspp.org.uk/forum/viewforum.php?f=25"
@@ -6751,19 +7006,79 @@
    "title": "Chequered Flag",
    "input": {
     "keyboard": true,
-    "mouse": false,
+    "mouse": true,
     "joystick": []
    },
-   "controls": [],
+   "controls": [
+    {
+     "action": "Steer",
+     "mouse": "Move left / right"
+    },
+    {
+     "action": "Accelerate",
+     "mouse": "Select"
+    },
+    {
+     "action": "Brake",
+     "mouse": "Menu"
+    },
+    {
+     "action": "Halve the acceleration or braking (hold with it)",
+     "mouse": "Adjust"
+    },
+    {
+     "action": "Gear up (manual gearbox)",
+     "key": "A"
+    },
+    {
+     "action": "Gear down",
+     "key": "Z"
+    },
+    {
+     "action": "Restart the engine",
+     "key": "E"
+    },
+    {
+     "action": "Reverse (hold while accelerating)",
+     "key": "R"
+    },
+    {
+     "action": "Pause (any key goes on)",
+     "key": "P"
+    },
+    {
+     "action": "Back to the selection screen",
+     "key": "Escape"
+    }
+   ],
    "pad": {
-    "mode": "keys"
+    "mode": "keys",
+    "mouse_stick": "left",
+    "mouse_style": "steer",
+    "dpup": "none",
+    "dpdown": "none",
+    "dpleft": "none",
+    "dpright": "none",
+    "righttrigger": "Mouse Select",
+    "lefttrigger": "Mouse Menu",
+    "a": "Mouse Select",
+    "b": "Mouse Menu",
+    "x": "E",
+    "rightshoulder": "A",
+    "start": "P",
+    "leftshoulder": "Z",
+    "y": "R"
    },
    "match": {
     "disc_apps": [],
     "dumps": []
    },
-   "notes": "Listed by LaunchBox; uses the standard layout until its own keys are checked.",
+   "notes": "Driven with the mouse: the left stick steers and springs back to the middle, RT (or A) accelerates and LT (or B) brakes. With the manual gearbox, RB changes up and LB down. X restarts the engine after a crash, hold Y while accelerating to reverse. Start pauses. Escape (back to the selection screen) is on no button. The steering sensitivity can be changed in the game's settings.",
    "sources": [
+    {
+     "what": "Chequered Flag manual, from JASPP's full archive of the game (Material folder)",
+     "url": "https://forums.jaspp.org.uk/forum/viewtopic.php?t=440"
+    },
     {
      "what": "LaunchBox Games Database: Chequered Flag",
      "url": "https://gamesdb.launchbox-app.com/games/details/79781-chequered-flag"
@@ -6773,7 +7088,7 @@
      "url": "https://github.com/mamedev/mame/blob/master/hash/archimedes.xml"
     }
    ],
-   "status": "unverified",
+   "status": "from-manual",
    "xref": {
     "launchbox": {
      "id": 79781,
@@ -6900,7 +7215,16 @@
     "mouse": true,
     "joystick": []
    },
-   "controls": [],
+   "controls": [
+    {
+     "action": "Pick up a piece, then click the square to move to",
+     "mouse": "Select"
+    },
+    {
+     "action": "Game menu (new game, force move, save)",
+     "mouse": "Menu"
+    }
+   ],
    "pad": {
     "mode": "keys",
     "mouse_stick": "left",
@@ -6923,14 +7247,18 @@
     "disc_apps": [],
     "dumps": []
    },
-   "notes": "Played with the mouse: the left stick moves the pointer, A and B are the left and right buttons. The layout is guessed from the kind of game. Not checked yet.",
+   "notes": "A RISC OS desktop game played with the mouse: the left stick moves the pointer, A clicks a piece and then the square to move it to, X (Menu) over the board opens the game menu. The icons on the left undo, give hints, switch 2D/3D and choose which side the computer plays. Needs about 600K of memory. Holding Ctrl while starting it runs a demo mode.",
    "sources": [
+    {
+     "what": "Chess II manual (David Pilling, 1994)",
+     "url": "https://arcarc.nl/archive/Games/C/Chess/Chess%20II%20-%20Manual%20%281994%29%28David%20Pilling%29.pdf"
+    },
     {
      "what": "The Archimedes Archive (title, year, publisher, kind of game)",
      "url": "https://arcarc.nl/games.html"
     }
    ],
-   "status": "unverified"
+   "status": "from-manual"
   },
   {
    "id": "chicken",
@@ -7016,25 +7344,115 @@
    "title": "Chocks Away Compendium",
    "input": {
     "keyboard": true,
-    "mouse": false,
+    "mouse": true,
     "joystick": []
    },
-   "controls": [],
+   "controls": [
+    {
+     "action": "Roll / steer left",
+     "key": "Z"
+    },
+    {
+     "action": "Roll / steer right",
+     "key": "X"
+    },
+    {
+     "action": "Climb",
+     "key": "/"
+    },
+    {
+     "action": "Dive",
+     "key": "'"
+    },
+    {
+     "action": "Fire cannon",
+     "key": "Return",
+     "mouse": "Select"
+    },
+    {
+     "action": "Throttle up",
+     "key": "Ctrl",
+     "mouse": "Adjust"
+    },
+    {
+     "action": "Throttle down",
+     "key": "Shift",
+     "mouse": "Menu"
+    },
+    {
+     "action": "Forward view",
+     "key": "Keypad 8"
+    },
+    {
+     "action": "Rear view",
+     "key": "Keypad 2"
+    },
+    {
+     "action": "Left view",
+     "key": "Keypad 4"
+    },
+    {
+     "action": "Right view",
+     "key": "Keypad 6"
+    },
+    {
+     "action": "Inside / outside view",
+     "key": "Keypad Enter"
+    },
+    {
+     "action": "Pause (Space or Return to go on)",
+     "key": "P"
+    },
+    {
+     "action": "Map (Space or Return to close)",
+     "key": "M"
+    },
+    {
+     "action": "Cross-hair sight",
+     "key": "C"
+    },
+    {
+     "action": "Quit (with F12)",
+     "key": "Q"
+    }
+   ],
    "pad": {
-    "mode": "keys"
+    "mode": "keys",
+    "mouse_stick": "none",
+    "dpleft": "Z",
+    "dpright": "X",
+    "dpup": "'",
+    "dpdown": "/",
+    "righttrigger": "Return",
+    "a": "Return",
+    "rightshoulder": "Ctrl",
+    "leftshoulder": "Shift",
+    "b": "Keypad Enter",
+    "x": "C",
+    "y": "M",
+    "start": "P",
+    "lefttrigger": "Keypad 2",
+    "rightstickup": "Keypad 8",
+    "rightstickdown": "Keypad 2",
+    "rightstickleft": "Keypad 4",
+    "rightstickright": "Keypad 6"
    },
    "match": {
     "disc_apps": [],
     "dumps": []
    },
-   "notes": "Listed by LaunchBox; uses the standard layout until its own keys are checked. It is a compilation of several games on one set of discs.",
+   "notes": "Flown with the keys: the d-pad or left stick rolls and steers (left/right), dives (up) and climbs (down). RT or A fires, RB opens the throttle and LB closes it. The right stick looks forward, back, left and right; LT looks behind. B switches between the cockpit and outside views, X the cross-hair, Y the map, Start pauses (A goes on). Quitting needs Q and F12 together, so it is on no button. The two-player split-screen keys are listed in the manual; they aren't on a second controller yet.",
    "sources": [
+    {
+     "what": "Chocks Away Compendium manual, from JASPP's full archive of the game (Material folder)",
+     "url": "https://forums.jaspp.org.uk/forum/viewtopic.php?t=679"
+    },
     {
      "what": "LaunchBox Games Database: Chocks Away Compendium",
      "url": "https://gamesdb.launchbox-app.com/games/details/79775-chocks-away-compendium"
     }
    ],
-   "status": "unverified",
+   "status": "from-manual",
    "xref": {
     "launchbox": {
      "id": 79775,
@@ -9033,20 +9451,56 @@
    "id": "cyborg",
    "title": "Cyborg",
    "input": {
-    "keyboard": true,
-    "mouse": false,
+    "keyboard": false,
+    "mouse": true,
     "joystick": []
    },
-   "controls": [],
+   "controls": [
+    {
+     "action": "Aim; push the sight to the edge to scroll left or right",
+     "mouse": "Move"
+    },
+    {
+     "action": "Fire the selected weapon or pick up (tractor beam)",
+     "mouse": "Select"
+    },
+    {
+     "action": "Next weapon",
+     "mouse": "Menu"
+    },
+    {
+     "action": "Tractor beam on/off",
+     "mouse": "Adjust"
+    }
+   ],
    "pad": {
-    "mode": "keys"
+    "mode": "keys",
+    "mouse_stick": "left",
+    "mouse_style": "pointer",
+    "dpup": "Up",
+    "dpdown": "Down",
+    "dpleft": "Left",
+    "dpright": "Right",
+    "a": "Mouse Select",
+    "b": "Mouse Adjust",
+    "x": "Mouse Menu",
+    "y": "Mouse Select+Adjust",
+    "righttrigger": "Mouse Select",
+    "lefttrigger": "Mouse Adjust",
+    "rightshoulder": "Mouse Select+Adjust",
+    "leftshoulder": "none",
+    "start": "none"
    },
    "match": {
     "disc_apps": [],
     "dumps": []
    },
-   "notes": "Listed by LaunchBox; uses the standard layout until its own keys are checked.",
+   "notes": "Played with the mouse: the left stick moves the sight (push it to the edge to scroll), A fires the selected weapon, X steps through the weapons you've collected, B turns the tractor beam on or off (with it on, A picks things up instead of firing).",
    "sources": [
+    {
+     "what": "Cyborg manual, from JASPP's full archive of the game (Material folder)",
+     "url": "https://forums.jaspp.org.uk/forum/viewtopic.php?t=379"
+    },
     {
      "what": "LaunchBox Games Database: Cyborg",
      "url": "https://gamesdb.launchbox-app.com/games/details/79786-cyborg"
@@ -9056,7 +9510,7 @@
      "url": "https://github.com/mamedev/mame/blob/master/hash/archimedes.xml"
     }
    ],
-   "status": "unverified",
+   "status": "from-manual",
    "xref": {
     "launchbox": {
      "id": 79786,
@@ -10579,41 +11033,98 @@
    "publisher": "Fourth Dimension",
    "input": {
     "keyboard": true,
-    "mouse": false,
+    "mouse": true,
     "joystick": [
      "a3010"
     ]
    },
    "controls": [
     {
-     "action": "Move",
-     "joystick": "Stick"
+     "action": "Rotate left",
+     "key": "Z",
+     "mouse": "Move left",
+     "joystick": "Left"
     },
     {
-     "action": "Fire",
+     "action": "Rotate right",
+     "key": "X",
+     "mouse": "Move right",
+     "joystick": "Right"
+    },
+    {
+     "action": "Accelerate",
+     "key": "Return",
+     "mouse": "Menu",
      "joystick": "Fire"
+    },
+    {
+     "action": "Thrust left",
+     "key": "Alt",
+     "mouse": "Select"
+    },
+    {
+     "action": "Thrust right",
+     "key": "Right Alt",
+     "mouse": "Adjust"
+    },
+    {
+     "action": "Fire missile",
+     "key": "Space"
+    },
+    {
+     "action": "Pause",
+     "key": "P"
+    },
+    {
+     "action": "Quit the race",
+     "key": "Q"
+    },
+    {
+     "action": "Craft views",
+     "key": "F5"
+    },
+    {
+     "action": "Normal / trackside camera",
+     "key": "F7"
+    },
+    {
+     "action": "Glance behind",
+     "key": "Copy"
+    },
+    {
+     "action": "Zoom in / out",
+     "key": "PageUp"
     }
    ],
-   "machine": "a3010",
    "pad": {
-    "mode": "a3010",
-    "mouse_stick": "right",
-    "dpup": "Joy Up",
-    "dpdown": "Joy Down",
-    "dpleft": "Joy Left",
-    "dpright": "Joy Right",
-    "a": "Joy Fire 1",
-    "righttrigger": "Joy Fire 1",
-    "b": "Joy Fire 2",
-    "lefttrigger": "Mouse Select",
-    "rightshoulder": "Mouse Adjust"
+    "mode": "keys",
+    "mouse_stick": "none",
+    "dpleft": "Z",
+    "dpright": "X",
+    "righttrigger": "Return",
+    "a": "Return",
+    "leftshoulder": "Alt",
+    "rightshoulder": "Right Alt",
+    "b": "Space",
+    "x": "Space",
+    "y": "Copy",
+    "start": "P",
+    "lefttrigger": "Copy",
+    "rightstickleft": "Left",
+    "rightstickright": "Right",
+    "rightstickup": "PageUp",
+    "rightstickdown": "PageDown"
    },
    "match": {
     "disc_apps": [],
     "dumps": []
    },
-   "notes": "Played with the A3010's joystick port (the d-pad or left stick moves, A or RT fires, B is a second fire button). Not checked yet.",
+   "notes": "Hover racing with the keys: the d-pad or left stick turns, RT or A accelerates, LB and RB thrust sideways, B (or X) fires a missile. LT or Y glances behind; the right stick turns and zooms the camera. Start pauses. The craft views (F5/F6) and camera modes (F7/F8) are on the on-screen keyboard; Q quits the race. The game can also be played with the mouse or the A3010's joystick (fire accelerates), chosen in its Options.",
    "sources": [
+    {
+     "what": "Drifter manual, from JASPP's full archive of the game (Material folder)",
+     "url": "https://forums.jaspp.org.uk/forum/viewtopic.php?t=588"
+    },
     {
      "what": "The Archimedes Archive (title, year, publisher, kind of game)",
      "url": "https://arcarc.nl/games.html"
@@ -10627,7 +11138,7 @@
      "url": "https://forums.jaspp.org.uk/forum/viewtopic.php?t=399"
     }
    ],
-   "status": "unverified",
+   "status": "from-manual",
    "requires": {
     "riscos": "2+"
    },
@@ -10697,25 +11208,79 @@
    "title": "Drop Ship",
    "input": {
     "keyboard": true,
-    "mouse": false,
+    "mouse": true,
     "joystick": []
    },
-   "controls": [],
+   "controls": [
+    {
+     "action": "Rotate left",
+     "key": "Z"
+    },
+    {
+     "action": "Rotate right",
+     "key": "X"
+    },
+    {
+     "action": "Thrust",
+     "key": "Shift",
+     "mouse": "Select"
+    },
+    {
+     "action": "Fire",
+     "key": "Return",
+     "mouse": "Menu"
+    },
+    {
+     "action": "Bomb",
+     "key": "Space",
+     "mouse": "Adjust"
+    },
+    {
+     "action": "Pause (fire carries on)",
+     "key": "P"
+    },
+    {
+     "action": "Abort the game (while paused)",
+     "key": "Escape"
+    },
+    {
+     "action": "Demo (main menu)",
+     "key": "D"
+    },
+    {
+     "action": "Sound on / off",
+     "key": "F1"
+    }
+   ],
    "pad": {
-    "mode": "keys"
+    "mode": "keys",
+    "mouse_stick": "none",
+    "dpleft": "Z",
+    "dpright": "X",
+    "dpup": "Shift",
+    "a": "Shift",
+    "righttrigger": "Return",
+    "b": "Return",
+    "x": "Space",
+    "rightshoulder": "Space",
+    "start": "P"
    },
    "match": {
     "disc_apps": [],
     "dumps": []
    },
-   "notes": "Uses the standard layout until its own keys are checked: d-pad ' / Z X, A Space, B Return, X Ctrl, Y Shift, LB P, RB M.",
+   "notes": "Keyboard control, as the manual recommends: the d-pad or left stick rotates the ship, up or A thrusts, B or RT fires, X or RB drops a bomb. Start pauses; fire carries on. Shooting some objects releases spinning credits to collect for the shop. Escape (abort, while paused) is on no button.",
    "sources": [
+    {
+     "what": "Drop Ship manual, from JASPP's full archive of the game (Material folder)",
+     "url": "https://forums.jaspp.org.uk/forum/viewtopic.php?t=655"
+    },
     {
      "what": "MAME Archimedes software list (dropship)",
      "url": "https://github.com/mamedev/mame/blob/master/hash/archimedes.xml"
     }
    ],
-   "status": "unverified",
+   "status": "from-manual",
    "xref": {
     "mame": [
      "dropship"
@@ -11223,25 +11788,158 @@
    "title": "Elite",
    "input": {
     "keyboard": true,
-    "mouse": false,
+    "mouse": true,
     "joystick": []
    },
-   "controls": [],
+   "controls": [
+    {
+     "action": "Roll (left / right), climb (pull) and dive (push)",
+     "mouse": "Move"
+    },
+    {
+     "action": "Fire laser",
+     "mouse": "Select",
+     "key": "A"
+    },
+    {
+     "action": "Accelerate",
+     "mouse": "Adjust",
+     "key": "Space"
+    },
+    {
+     "action": "Decelerate",
+     "mouse": "Menu",
+     "key": "/"
+    },
+    {
+     "action": "Launch / front view",
+     "key": "F1"
+    },
+    {
+     "action": "Rear view",
+     "key": "F2"
+    },
+    {
+     "action": "Left view",
+     "key": "F3"
+    },
+    {
+     "action": "Right view",
+     "key": "F4"
+    },
+    {
+     "action": "Galactic chart",
+     "key": "F5"
+    },
+    {
+     "action": "Local chart",
+     "key": "F6"
+    },
+    {
+     "action": "Data on system",
+     "key": "F7"
+    },
+    {
+     "action": "Status",
+     "key": "F8"
+    },
+    {
+     "action": "Interspace jump",
+     "key": "J"
+    },
+    {
+     "action": "Hyperspace",
+     "key": "H"
+    },
+    {
+     "action": "Target missile",
+     "key": "T"
+    },
+    {
+     "action": "Fire missile",
+     "key": "M"
+    },
+    {
+     "action": "Untarget missile",
+     "key": "U"
+    },
+    {
+     "action": "ECM",
+     "key": "E"
+    },
+    {
+     "action": "Energy bomb",
+     "key": "Tab"
+    },
+    {
+     "action": "Docking computer on",
+     "key": "C"
+    },
+    {
+     "action": "Docking computer off",
+     "key": "D"
+    },
+    {
+     "action": "Jettison cargo canister",
+     "key": "Delete"
+    },
+    {
+     "action": "Damping on / off",
+     "key": "CapsLock"
+    },
+    {
+     "action": "Yaw (if boosters fitted)",
+     "key": "Left"
+    },
+    {
+     "action": "Quick-save the commander (docked)",
+     "key": "Home"
+    },
+    {
+     "action": "Back to the desktop",
+     "key": "F12"
+    }
+   ],
    "pad": {
-    "mode": "keys"
+    "mode": "keys",
+    "mouse_stick": "left",
+    "mouse_style": "steer",
+    "dpup": "F1",
+    "dpdown": "F2",
+    "dpleft": "F3",
+    "dpright": "F4",
+    "righttrigger": "Mouse Select",
+    "lefttrigger": "Mouse Menu",
+    "a": "M",
+    "b": "T",
+    "x": "E",
+    "rightshoulder": "Mouse Adjust",
+    "start": "F1",
+    "y": "J",
+    "leftshoulder": "C",
+    "leftstick": "U",
+    "rightstick": "H"
    },
    "match": {
     "disc_apps": [],
     "dumps": []
    },
-   "notes": "Uses the standard layout until its own keys are checked: d-pad ' / Z X, A Space, B Return, X Ctrl, Y Shift, LB P, RB M. MAME notes: Protection requires manual",
+   "notes": "Flown with the mouse, as the manual recommends: the left stick rolls (left/right) and climbs or dives (pull/push), and springs back to the middle. RT fires the laser, RB accelerates, LT slows down. A fires a missile, B targets one, X is ECM, Y the interspace jump, LB the docking computer, clicking the right stick hyperspaces, the left stick untargets. The d-pad and Start are F1-F4: launch and the front, rear, left and right views. Charts (F5-F7), status (F8) and the rest are on the on-screen keyboard. F12 (back to the desktop) is on no button. Mouse sensitivity (1-9) is in Elite's Preferences. The copy check asks for a word from the manual.",
    "sources": [
+    {
+     "what": "Archimedes Elite User Guide (Hybrid Technology, 1991): desktop, preferences, saving",
+     "url": "https://arcarc.nl/archive/Games/E/Elite/Elite%20User%20Guide.pdf"
+    },
+    {
+     "what": "Archimedes Elite Flight Training Manual (Hybrid Technology, 1991): flight controls and keys",
+     "url": "https://arcarc.nl/archive/Games/E/Elite/Elite%20Flight%20Training%20Manual.pdf"
+    },
     {
      "what": "MAME Archimedes software list (elite)",
      "url": "https://github.com/mamedev/mame/blob/master/hash/archimedes.xml"
     }
    ],
-   "status": "unverified",
+   "status": "from-manual",
    "xref": {
     "mame": [
      "elite"
@@ -11351,41 +12049,55 @@
    "publisher": "Empire",
    "input": {
     "keyboard": true,
-    "mouse": false,
+    "mouse": true,
     "joystick": [
      "a3010"
     ]
    },
    "controls": [
     {
-     "action": "Move",
-     "joystick": "Stick"
+     "action": "Move (combine for diagonals)",
+     "key": "Up"
     },
     {
-     "action": "Fire",
-     "joystick": "Fire"
+     "action": "Button 1 (pass, shoot)",
+     "key": "Return"
+    },
+    {
+     "action": "Button 2",
+     "key": "Right Shift"
+    },
+    {
+     "action": "Pause / quit",
+     "key": "Escape"
+    },
+    {
+     "action": "Menus",
+     "key": "Up"
     }
    ],
-   "machine": "a3010",
    "pad": {
-    "mode": "a3010",
-    "mouse_stick": "right",
-    "dpup": "Joy Up",
-    "dpdown": "Joy Down",
-    "dpleft": "Joy Left",
-    "dpright": "Joy Right",
-    "a": "Joy Fire 1",
-    "righttrigger": "Joy Fire 1",
-    "b": "Joy Fire 2",
-    "lefttrigger": "Mouse Select",
-    "rightshoulder": "Mouse Adjust"
+    "mode": "keys",
+    "mouse_stick": "none",
+    "dpup": "Up",
+    "dpdown": "Down",
+    "dpleft": "Left",
+    "dpright": "Right",
+    "a": "Return",
+    "righttrigger": "Return",
+    "b": "Right Shift",
+    "start": "Return"
    },
    "match": {
     "disc_apps": [],
     "dumps": []
    },
-   "notes": "Played with the A3010's joystick port (the d-pad or left stick moves, A or RT fires, B is a second fire button). Not checked yet.",
+   "notes": "Played with the keys: the d-pad or left stick moves your player, A (or RT) is button 1 and B button 2; the cursor keys and A also work the menus. A second controller is player 2 (Q, A, Z, X, Space and 1). Escape (pause and quit) is on no button. The game also reads the A3010's joystick port and the mouse.",
    "sources": [
+    {
+     "what": "Empire Soccer '94 manual, from JASPP's full archive of the game (Material folder)",
+     "url": "https://forums.jaspp.org.uk/forum/viewtopic.php?t=293"
+    },
     {
      "what": "The Archimedes Archive (title, year, publisher, kind of game)",
      "url": "https://arcarc.nl/games.html"
@@ -11399,7 +12111,7 @@
      "url": "https://forums.jaspp.org.uk/forum/viewtopic.php?t=399"
     }
    ],
-   "status": "unverified",
+   "status": "from-manual",
    "xref": {
     "mame": [
      "empsoccr94"
@@ -11409,6 +12121,15 @@
      "id": 80003,
      "title": "Empire Soccer 94"
     }
+   },
+   "pad2": {
+    "dpup": "Q",
+    "dpdown": "A",
+    "dpleft": "Z",
+    "dpright": "X",
+    "a": "Space",
+    "righttrigger": "Space",
+    "b": "1"
    }
   },
   {
@@ -11462,33 +12183,62 @@
    },
    "controls": [
     {
-     "action": "Move",
-     "joystick": "Stick"
+     "action": "Left",
+     "key": "Z"
+    },
+    {
+     "action": "Right",
+     "key": "X"
+    },
+    {
+     "action": "Jump (with a direction: jump that way)",
+     "key": "'"
+    },
+    {
+     "action": "Crouch",
+     "key": "/"
     },
     {
      "action": "Fire",
-     "joystick": "Fire"
+     "key": "Return"
+    },
+    {
+     "action": "Enter a building or door",
+     "key": "Space",
+     "joystick": "Down + fire"
+    },
+    {
+     "action": "Pause",
+     "key": "P"
+    },
+    {
+     "action": "Quit (with F12)",
+     "key": "Q"
     }
    ],
    "pad": {
-    "mode": "rtfm",
-    "mouse_stick": "right",
-    "dpup": "Joy Up",
-    "dpdown": "Joy Down",
-    "dpleft": "Joy Left",
-    "dpright": "Joy Right",
-    "a": "Joy Fire 1",
-    "righttrigger": "Joy Fire 1",
-    "b": "Joy Fire 2",
-    "lefttrigger": "Mouse Select",
-    "rightshoulder": "Mouse Adjust"
+    "mode": "keys",
+    "mouse_stick": "none",
+    "dpleft": "Z",
+    "dpright": "X",
+    "dpup": "'",
+    "dpdown": "/",
+    "a": "'",
+    "b": "Return",
+    "righttrigger": "Return",
+    "x": "Space",
+    "start": "P"
    },
    "match": {
     "disc_apps": [],
     "dumps": []
    },
-   "notes": "Played with the RTFM joystick interface (the d-pad or left stick moves, A or RT fires, B is a second fire button). Not checked yet.",
+   "notes": "The d-pad or left stick runs, jumps (up, or A) and crouches (down). B or RT fires, X enters a building or door. Start pauses; to carry on, press fire (B) and the game stays in keyboard mode. Quitting needs Q and F12 together, so it is on no button. Also playable with the RTFM joystick: press the joystick's fire at the pause to switch.",
    "sources": [
+    {
+     "what": "Enter The Realm manual, from JASPP's full archive of the game (Material folder)",
+     "url": "https://forums.jaspp.org.uk/forum/viewtopic.php?t=658"
+    },
     {
      "what": "The Archimedes Archive (title, year, publisher, kind of game)",
      "url": "https://arcarc.nl/games.html"
@@ -11502,7 +12252,7 @@
      "url": "https://forums.jaspp.org.uk/forum/viewtopic.php?t=399"
     }
    ],
-   "status": "unverified",
+   "status": "from-manual",
    "requires": {
     "riscos": "2+"
    },
@@ -11820,34 +12570,63 @@
    },
    "controls": [
     {
-     "action": "Move",
-     "joystick": "Stick"
+     "action": "Left",
+     "key": "Z",
+     "joystick": "Left"
     },
     {
-     "action": "Fire",
+     "action": "Right",
+     "key": "X",
+     "joystick": "Right"
+    },
+    {
+     "action": "Jump (and select in the menu)",
+     "key": "Return",
      "joystick": "Fire"
+    },
+    {
+     "action": "Lift up",
+     "key": "'"
+    },
+    {
+     "action": "Lift down",
+     "key": "/"
+    },
+    {
+     "action": "Drop a bomb",
+     "key": "B"
+    },
+    {
+     "action": "Pause",
+     "key": "Space"
+    },
+    {
+     "action": "Quit the game",
+     "key": "Q"
     }
    ],
-   "machine": "a3010",
    "pad": {
-    "mode": "a3010",
-    "mouse_stick": "right",
-    "dpup": "Joy Up",
-    "dpdown": "Joy Down",
-    "dpleft": "Joy Left",
-    "dpright": "Joy Right",
-    "a": "Joy Fire 1",
-    "righttrigger": "Joy Fire 1",
-    "b": "Joy Fire 2",
-    "lefttrigger": "Mouse Select",
-    "rightshoulder": "Mouse Adjust"
+    "mode": "keys",
+    "mouse_stick": "none",
+    "dpleft": "Z",
+    "dpright": "X",
+    "dpup": "'",
+    "dpdown": "/",
+    "a": "Return",
+    "b": "B",
+    "start": "Return",
+    "leftshoulder": "Space"
    },
    "match": {
     "disc_apps": [],
     "dumps": []
    },
-   "notes": "Played with the A3010's joystick port (the d-pad or left stick moves, A or RT fires, B is a second fire button). Not checked yet.",
+   "notes": "Played with the keys: the d-pad or left stick walks, and up/down work the lifts. A jumps (and picks menu options), B drops a bomb, LB pauses. The key that turns a mirror isn't legible in the scanned manual: use the on-screen keyboard, or check Define Keys in the game's menu. The game can also use the A3010's joystick port (Game Options: Joystick).",
    "sources": [
+    {
+     "what": "F.R.E.D. manual, from JASPP's full archive of the game (Material folder)",
+     "url": "https://forums.jaspp.org.uk/forum/viewtopic.php?t=667"
+    },
     {
      "what": "JASPP game pages (memory, processor and RISC OS needed)",
      "url": "https://forums.jaspp.org.uk/forum/viewforum.php?f=25"
@@ -11857,7 +12636,7 @@
      "url": "https://forums.jaspp.org.uk/forum/viewtopic.php?t=399"
     }
    ],
-   "status": "unverified",
+   "status": "from-manual",
    "requires": {
     "riscos": "3+"
    },
@@ -12148,33 +12927,61 @@
    },
    "controls": [
     {
-     "action": "Move",
-     "joystick": "Stick"
+     "action": "Start the race",
+     "key": "Space"
     },
     {
-     "action": "Fire",
+     "action": "Rotate the car left",
+     "key": "Z",
+     "joystick": "Left"
+    },
+    {
+     "action": "Rotate the car right",
+     "key": "X",
+     "joystick": "Right"
+    },
+    {
+     "action": "Accelerate",
+     "key": "'",
+     "joystick": "Up"
+    },
+    {
+     "action": "Turbo (use with care)",
+     "key": "Space"
+    },
+    {
+     "action": "Bomb (use with care)",
+     "key": "/",
      "joystick": "Fire"
+    },
+    {
+     "action": "Joystick / keyboard",
+     "key": "R"
     }
    ],
    "pad": {
-    "mode": "rtfm",
+    "mode": "keys",
     "mouse_stick": "right",
-    "dpup": "Joy Up",
-    "dpdown": "Joy Down",
-    "dpleft": "Joy Left",
-    "dpright": "Joy Right",
-    "a": "Joy Fire 1",
-    "righttrigger": "Joy Fire 1",
-    "b": "Joy Fire 2",
-    "lefttrigger": "Mouse Select",
-    "rightshoulder": "Mouse Adjust"
+    "dpleft": "Z",
+    "dpright": "X",
+    "dpup": "'",
+    "righttrigger": "'",
+    "a": "'",
+    "b": "/",
+    "x": "Space",
+    "rightshoulder": "Space",
+    "start": "Space"
    },
    "match": {
     "disc_apps": [],
     "dumps": []
    },
-   "notes": "Played with the RTFM joystick interface (the d-pad or left stick moves, A or RT fires, B is a second fire button). To switch the joystick on in the game: press R on Market screen to redefine keys, then Fire; expects RTFM port 2. Not checked yet.",
+   "notes": "Played with the keys: the d-pad or left stick turns the car, up, RT or A accelerates, B drops a bomb, X or RB is the turbo. Start (Space) starts the race. The game also has an RTFM joystick mode (R switches between joystick and keyboard; the joystick's fire drops bombs, turbo stays on Space). Continue Play costs 500 credits.",
    "sources": [
+    {
+     "what": "Fine Racer manual, from JASPP's full archive of the game (Material folder)",
+     "url": "https://forums.jaspp.org.uk/forum/viewtopic.php?t=299"
+    },
     {
      "what": "The Archimedes Archive (title, year, publisher, kind of game)",
      "url": "https://arcarc.nl/games.html"
@@ -12188,7 +12995,7 @@
      "url": "https://forums.jaspp.org.uk/forum/viewtopic.php?t=399"
     }
    ],
-   "status": "unverified",
+   "status": "from-manual",
    "requires": {
     "riscos": "2"
    },
@@ -12630,32 +13437,123 @@
    },
    "controls": [
     {
-     "action": "Steer with the mouse",
-     "mouse": "Move"
+     "action": "Roll left / right",
+     "key": "Left"
+    },
+    {
+     "action": "Pitch down (nose down)",
+     "key": "Up"
+    },
+    {
+     "action": "Pitch up (nose up)",
+     "key": "Down"
+    },
+    {
+     "action": "Fire cannon",
+     "key": "Delete",
+     "mouse": "Select",
+     "joystick": "Button 1"
+    },
+    {
+     "action": "Fire weapon",
+     "key": "Space",
+     "mouse": "Adjust",
+     "joystick": "Button 2"
+    },
+    {
+     "action": "Select weapon",
+     "key": "Backspace"
+    },
+    {
+     "action": "Select target",
+     "key": "Return"
+    },
+    {
+     "action": "Throttle up",
+     "key": "="
+    },
+    {
+     "action": "Throttle down",
+     "key": "-"
+    },
+    {
+     "action": "Engine on/off",
+     "key": "E"
+    },
+    {
+     "action": "Landing gear",
+     "key": "L"
+    },
+    {
+     "action": "Wheel brakes",
+     "key": "W"
+    },
+    {
+     "action": "Air brakes",
+     "key": "B"
+    },
+    {
+     "action": "Flares",
+     "key": "F"
+    },
+    {
+     "action": "Chaff",
+     "key": "C"
+    },
+    {
+     "action": "Autostab",
+     "key": "A"
+    },
+    {
+     "action": "Rudder",
+     "key": ","
+    },
+    {
+     "action": "Rudder the other way",
+     "key": "."
+    },
+    {
+     "action": "Pause",
+     "key": "P"
+    },
+    {
+     "action": "Keyboard / mouse / joystick flying",
+     "key": "Ctrl"
+    },
+    {
+     "action": "End simulation",
+     "key": "Escape"
     }
    ],
    "pad": {
     "mode": "keys",
-    "mouse_stick": "left",
-    "mouse_style": "steer",
+    "mouse_stick": "right",
     "dpup": "Up",
     "dpdown": "Down",
     "dpleft": "Left",
     "dpright": "Right",
-    "a": "Mouse Select",
-    "b": "Mouse Adjust",
-    "x": "Mouse Menu",
-    "righttrigger": "Mouse Select",
-    "lefttrigger": "Mouse Adjust",
-    "leftshoulder": "Return",
-    "start": "Space"
+    "righttrigger": "Delete",
+    "a": "Space",
+    "b": "Return",
+    "x": "Backspace",
+    "rightshoulder": "=",
+    "leftshoulder": "-",
+    "lefttrigger": "B",
+    "y": "L",
+    "leftstick": "F",
+    "rightstick": "C",
+    "start": "P"
    },
    "match": {
     "disc_apps": [],
     "dumps": []
    },
-   "notes": "Baseline layout from the kind of game (mouse-flown or mouse-driven): the left stick steers through the mouse, RT and LT are the mouse buttons, X is Menu. The d-pad is the cursor keys, LB is Return and Start is Space. Not checked yet.",
+   "notes": "For the simulations made with the toolkit, flown from the keyboard: the left stick or d-pad rolls and pitches (push to dive, pull to climb). RT fires the cannon, A the selected weapon, X picks a weapon, B a target. RB/LB throttle up and down, LT the air brakes, Y the landing gear, clicking the sticks drops flares (left) and chaff (right). Start pauses. Engine (E), rudder (< >), views (keypad) and Ctrl-K/M/J for keyboard, mouse or joystick flying are on the on-screen keyboard. Escape ends the simulation. The toolkit's design programs (!Shape, !World, !Cockpit) are desktop programs: use the right stick as the mouse.",
    "sources": [
+    {
+     "what": "Flight Sim Toolkit manual (Simis): Section 3, Aircraft Controls",
+     "url": "https://arcarc.nl/archive/Games/F/Flight%20Sim%20Toolkit/Flight%20Sim%20Toolkit%20-%20Manual%20%28%29%28%29.pdf"
+    },
     {
      "what": "Archimedes Archive game list (genre)",
      "url": "https://arcarc.nl/games.html"
@@ -12665,7 +13563,7 @@
      "url": "https://forums.jaspp.org.uk/forum/viewforum.php?f=25"
     }
    ],
-   "status": "unverified",
+   "status": "from-manual",
    "xref": {
     "mame": [
      "flsimtkit"
@@ -12676,7 +13574,8 @@
      "title": "Flight Sim Toolkit"
     }
    },
-   "year": 1991
+   "year": 1991,
+   "publisher": "Simis"
   },
   {
    "id": "flood",
@@ -14136,22 +15035,60 @@
     "mouse": false,
     "joystick": []
    },
-   "controls": [],
+   "controls": [
+    {
+     "action": "Left",
+     "key": "Z"
+    },
+    {
+     "action": "Right",
+     "key": "X"
+    },
+    {
+     "action": "Punch (fire a weapon you've picked up)",
+     "key": "Return"
+    },
+    {
+     "action": "Jump and kick",
+     "key": "Shift"
+    },
+    {
+     "action": "Sound on/off",
+     "key": "Q"
+    },
+    {
+     "action": "Pause",
+     "key": "P"
+    }
+   ],
    "pad": {
-    "mode": "keys"
+    "mode": "keys",
+    "mouse_stick": "none",
+    "dpleft": "Z",
+    "dpright": "X",
+    "a": "Return",
+    "righttrigger": "Return",
+    "b": "Shift",
+    "y": "Shift",
+    "leftshoulder": "P",
+    "start": "P"
    },
    "match": {
     "disc_apps": [],
     "dumps": []
    },
-   "notes": "Listed by LaunchBox; uses the standard layout until its own keys are checked.",
+   "notes": "Beat-'em-up: the d-pad or left stick walks left and right, A (or RT) punches and fires any weapon you pick up (walk over it), B jumps and kicks. Start or LB pauses. The keys can be changed with !Keys on the disc before the game starts.",
    "sources": [
+    {
+     "what": "Grievous Bodily 'ARM manual, from JASPP's full archive of the game (Material folder)",
+     "url": "https://forums.jaspp.org.uk/forum/viewtopic.php?t=712"
+    },
     {
      "what": "LaunchBox Games Database: Grievous Bodily 'ARM",
      "url": "https://gamesdb.launchbox-app.com/games/details/163837-grievous-bodily-arm"
     }
    ],
-   "status": "unverified",
+   "status": "from-manual",
    "xref": {
     "launchbox": {
      "id": 163837,
@@ -14587,22 +15524,54 @@
     "mouse": false,
     "joystick": []
    },
-   "controls": [],
+   "controls": [
+    {
+     "action": "Pick up and carry an object; open or close a door",
+     "mouse": "Select"
+    },
+    {
+     "action": "Describe the object under the pointer",
+     "mouse": "Menu"
+    },
+    {
+     "action": "Use the object you carry",
+     "mouse": "Adjust"
+    }
+   ],
    "pad": {
-    "mode": "keys"
+    "mode": "keys",
+    "mouse_stick": "left",
+    "mouse_style": "pointer",
+    "dpup": "Up",
+    "dpdown": "Down",
+    "dpleft": "Left",
+    "dpright": "Right",
+    "a": "Mouse Select",
+    "b": "Mouse Adjust",
+    "x": "Mouse Menu",
+    "y": "Mouse Select+Adjust",
+    "righttrigger": "Mouse Select",
+    "lefttrigger": "Mouse Adjust",
+    "rightshoulder": "Mouse Select+Adjust",
+    "leftshoulder": "none",
+    "start": "none"
    },
    "match": {
     "disc_apps": [],
     "dumps": []
    },
-   "notes": "Uses the standard layout until its own keys are checked.",
+   "notes": "A desktop adventure played with the mouse: the left stick moves the pointer, A picks things up and opens doors, X (Menu) describes what's under the pointer, B uses what you carry. The arrow buttons at the top left of the window walk forwards, left, right or back. Closing the window pauses the game; click the door knocker to carry on.",
    "sources": [
+    {
+     "what": "Haunted House manual, from JASPP's full archive of the game (Material folder)",
+     "url": "https://forums.jaspp.org.uk/forum/viewtopic.php?t=701"
+    },
     {
      "what": "Archimedes Archive game list: Haunted House 1.02 (1999)(The Fourth Dimension).zip",
      "url": "https://arcarc.nl/games.html"
     }
    ],
-   "status": "unverified",
+   "status": "from-manual",
    "year": 1999,
    "publisher": "The Fourth Dimension",
    "requires": {
@@ -15287,22 +16256,50 @@
     "mouse": false,
     "joystick": []
    },
-   "controls": [],
+   "controls": [
+    {
+     "action": "Aim left / hook (while the power bar moves)",
+     "key": "Z"
+    },
+    {
+     "action": "Aim right / slice (while the power bar moves)",
+     "key": "X"
+    },
+    {
+     "action": "Start the swing, then set the power",
+     "key": "Return"
+    },
+    {
+     "action": "Choose another club",
+     "key": "Escape"
+    }
+   ],
    "pad": {
-    "mode": "keys"
+    "mode": "keys",
+    "mouse_stick": "right",
+    "dpleft": "Z",
+    "dpright": "X",
+    "a": "Return",
+    "righttrigger": "Return",
+    "b": "Escape",
+    "start": "Return"
    },
    "match": {
     "disc_apps": [],
     "dumps": []
    },
-   "notes": "Listed by LaunchBox; uses the standard layout until its own keys are checked. It is a compilation of several games on one set of discs.",
+   "notes": "Golf with the keys: choose a club, aim with the d-pad (left/right), press A to start the power bar and A again to set the power. Pressing left or right instead of A while the bar moves hooks or slices the shot. B picks another club. It is a compilation of several games on one set of discs.",
    "sources": [
+    {
+     "what": "Holed Out!! Compendium manual, from JASPP's full archive of the game (Material folder)",
+     "url": "https://forums.jaspp.org.uk/forum/viewtopic.php?t=682"
+    },
     {
      "what": "LaunchBox Games Database: Holed Out Compendium",
      "url": "https://gamesdb.launchbox-app.com/games/details/80020-holed-out-compendium"
     }
    ],
-   "status": "unverified",
+   "status": "from-manual",
    "xref": {
     "launchbox": {
      "id": 80020,
@@ -15500,16 +16497,44 @@
     "mouse": false,
     "joystick": []
    },
-   "controls": [],
+   "controls": [
+    {
+     "action": "Roll left",
+     "key": "Z"
+    },
+    {
+     "action": "Roll right",
+     "key": "X"
+    },
+    {
+     "action": "Hover (the amount left is shown top left)",
+     "key": "Return"
+    },
+    {
+     "action": "Fire (when the gun icon is lit)",
+     "key": "Shift"
+    }
+   ],
    "pad": {
-    "mode": "keys"
+    "mode": "keys",
+    "mouse_stick": "none",
+    "dpleft": "Z",
+    "dpright": "X",
+    "dpup": "Return",
+    "a": "Return",
+    "b": "Shift",
+    "righttrigger": "Shift"
    },
    "match": {
     "disc_apps": [],
     "dumps": []
    },
-   "notes": "Listed by LaunchBox; uses the standard layout until its own keys are checked.",
+   "notes": "The d-pad or left stick rolls Hoverbod left and right; up or A hovers (watch the hover meter at the top left). B or RT fires, but only while the gun icon is lit. Green blastable blocks can only be blown up from the side the icons show.",
    "sources": [
+    {
+     "what": "Hoverbod manual, from JASPP's full archive of the game (Material folder)",
+     "url": "https://forums.jaspp.org.uk/forum/viewtopic.php?t=284"
+    },
     {
      "what": "LaunchBox Games Database: Hoverbod",
      "url": "https://gamesdb.launchbox-app.com/games/details/80021-hoverbod"
@@ -15519,7 +16544,7 @@
      "url": "https://github.com/mamedev/mame/blob/master/hash/archimedes.xml"
     }
    ],
-   "status": "unverified",
+   "status": "from-manual",
    "xref": {
     "launchbox": {
      "id": 80021,
@@ -15536,25 +16561,84 @@
    "title": "Humanoids and Robotix",
    "input": {
     "keyboard": true,
-    "mouse": false,
+    "mouse": true,
     "joystick": []
    },
-   "controls": [],
+   "controls": [
+    {
+     "action": "Humanoids: start",
+     "key": "Return"
+    },
+    {
+     "action": "Humanoids: up",
+     "key": "A"
+    },
+    {
+     "action": "Humanoids: down",
+     "key": "Z"
+    },
+    {
+     "action": "Humanoids: reverse",
+     "key": "Space"
+    },
+    {
+     "action": "Humanoids: thrust",
+     "key": "Keypad ."
+    },
+    {
+     "action": "Humanoids: fire",
+     "key": "Keypad Enter"
+    },
+    {
+     "action": "Redefine keys",
+     "key": "R"
+    },
+    {
+     "action": "Quit the game",
+     "key": "Escape"
+    },
+    {
+     "action": "Robotix: move",
+     "mouse": "Move"
+    },
+    {
+     "action": "Robotix: fire in a direction",
+     "key": "Up"
+    }
+   ],
    "pad": {
-    "mode": "keys"
+    "mode": "keys",
+    "mouse_stick": "none",
+    "dpup": "A",
+    "dpdown": "Z",
+    "dpleft": "Space",
+    "dpright": "Space",
+    "righttrigger": "Keypad .",
+    "b": "Keypad .",
+    "a": "Keypad Enter",
+    "x": "Space",
+    "start": "Return",
+    "rightstickup": "Up",
+    "rightstickdown": "Down",
+    "rightstickleft": "Left",
+    "rightstickright": "Right"
    },
    "match": {
     "disc_apps": [],
     "dumps": []
    },
-   "notes": "Listed by LaunchBox; uses the standard layout until its own keys are checked.",
+   "notes": "Two games. Humanoids (Defender style): the d-pad or left stick climbs and dives, left or right (or X) reverses, RT or B thrusts, A fires, Start begins. Robotix moves with the mouse and fires with the cursor keys: the right stick fires in its direction; for moving, choose a right-stick mouse in the in-game menu. The smart bomb key didn't survive in the scan; R redefines the keys. Escape quits.",
    "sources": [
+    {
+     "what": "Humanoids and Robotix manual, from JASPP's full archive of the game (Material folder)",
+     "url": "https://forums.jaspp.org.uk/forum/viewtopic.php?t=443"
+    },
     {
      "what": "LaunchBox Games Database: Humanoids and Robotix",
      "url": "https://gamesdb.launchbox-app.com/games/details/80022-humanoids-and-robotix"
     }
    ],
-   "status": "unverified",
+   "status": "from-manual",
    "xref": {
     "launchbox": {
      "id": 80022,
@@ -15571,22 +16655,70 @@
     "mouse": false,
     "joystick": []
    },
-   "controls": [],
+   "controls": [
+    {
+     "action": "Walk left",
+     "key": "Z"
+    },
+    {
+     "action": "Walk right",
+     "key": "X"
+    },
+    {
+     "action": "Jump left",
+     "key": "Alt"
+    },
+    {
+     "action": "Jump right",
+     "key": "Right Alt"
+    },
+    {
+     "action": "Jump up",
+     "key": "Shift"
+    },
+    {
+     "action": "Pause / sound",
+     "key": "P"
+    },
+    {
+     "action": "Play (main menu)",
+     "key": "Space"
+    },
+    {
+     "action": "Main menu",
+     "key": "Escape"
+    }
+   ],
    "pad": {
-    "mode": "keys"
+    "mode": "keys",
+    "mouse_stick": "none",
+    "dpleft": "Z",
+    "dpright": "X",
+    "dpup": "Shift",
+    "a": "Shift",
+    "x": "Alt",
+    "b": "Right Alt",
+    "leftshoulder": "Alt",
+    "rightshoulder": "Right Alt",
+    "start": "Space",
+    "y": "P"
    },
    "match": {
     "disc_apps": [],
     "dumps": []
    },
-   "notes": "Uses the standard layout until its own keys are checked: d-pad ' / Z X, A Space, B Return, X Ctrl, Y Shift, LB P, RB M.",
+   "notes": "The d-pad or left stick walks left and right; up or A jumps straight up, X (or LB) jumps left and B (or RB) jumps right. Start plays from the main menu, Y pauses. Collect all the treasure on each level. The keys can be redefined on the title page.",
    "sources": [
+    {
+     "what": "Ibix the Viking manual, from JASPP's full archive of the game (Material folder)",
+     "url": "https://forums.jaspp.org.uk/forum/viewtopic.php?t=285"
+    },
     {
      "what": "MAME Archimedes software list (ibix)",
      "url": "https://github.com/mamedev/mame/blob/master/hash/archimedes.xml"
     }
    ],
-   "status": "unverified",
+   "status": "from-manual",
    "xref": {
     "mame": [
      "ibix"
@@ -15838,30 +16970,155 @@
     "mouse": true,
     "joystick": []
    },
-   "controls": [],
+   "controls": [
+    {
+     "action": "Fly: push to dive, pull to climb, left/right to roll",
+     "mouse": "Move"
+    },
+    {
+     "action": "More power",
+     "mouse": "Select"
+    },
+    {
+     "action": "Less power",
+     "mouse": "Menu"
+    },
+    {
+     "action": "Fire the selected weapon",
+     "mouse": "Adjust"
+    },
+    {
+     "action": "Rudder left",
+     "key": "Left"
+    },
+    {
+     "action": "Rudder right",
+     "key": "Right"
+    },
+    {
+     "action": "Gun (cannon)",
+     "key": "G"
+    },
+    {
+     "action": "Sidewinder",
+     "key": "S"
+    },
+    {
+     "action": "Rockets",
+     "key": "R"
+    },
+    {
+     "action": "Flares",
+     "key": "F"
+    },
+    {
+     "action": "Chaff",
+     "key": "C"
+    },
+    {
+     "action": "Autostab on/off",
+     "key": "A"
+    },
+    {
+     "action": "Wheel brakes on/off",
+     "key": "B"
+    },
+    {
+     "action": "Air brake on/off",
+     "key": "D"
+    },
+    {
+     "action": "Engine on/off",
+     "key": "E"
+    },
+    {
+     "action": "Landing gear up/down",
+     "key": "L"
+    },
+    {
+     "action": "Increase / decrease throttle",
+     "key": "="
+    },
+    {
+     "action": "Decrease throttle",
+     "key": "-"
+    },
+    {
+     "action": "Mouse control power (low, normal, high)",
+     "key": "1"
+    },
+    {
+     "action": "Pitch trim up / down, reset",
+     "key": "Keypad +"
+    },
+    {
+     "action": "HUD on/off",
+     "key": "H"
+    },
+    {
+     "action": "Radar range",
+     "key": "\\"
+    },
+    {
+     "action": "Next waypoint",
+     "key": ";"
+    },
+    {
+     "action": "Left / right display mode",
+     "key": "["
+    },
+    {
+     "action": "Map page",
+     "key": "#"
+    },
+    {
+     "action": "Save state (map page)",
+     "key": "Copy"
+    },
+    {
+     "action": "Load state (map page)",
+     "key": "Home"
+    },
+    {
+     "action": "Pause",
+     "key": "P"
+    },
+    {
+     "action": "Quit",
+     "key": "Escape"
+    }
+   ],
    "machine": "a5000",
    "pad": {
     "mode": "keys",
     "mouse_stick": "left",
     "mouse_style": "steer",
-    "dpup": "Up",
-    "dpdown": "Down",
+    "dpup": "F",
+    "dpdown": "C",
     "dpleft": "Left",
     "dpright": "Right",
-    "righttrigger": "Mouse Select",
-    "lefttrigger": "Mouse Adjust",
-    "a": "Mouse Select",
-    "b": "Mouse Adjust",
-    "x": "Mouse Menu",
-    "rightshoulder": "Mouse Menu",
-    "start": "Return"
+    "righttrigger": "Mouse Adjust",
+    "lefttrigger": "D",
+    "a": "Mouse Adjust",
+    "b": "G",
+    "x": "S",
+    "rightshoulder": "Mouse Select",
+    "start": "P",
+    "leftshoulder": "Mouse Menu",
+    "y": "R",
+    "leftstick": "A",
+    "rightstick": "B"
    },
    "match": {
     "disc_apps": [],
     "dumps": []
    },
-   "notes": "Flown or driven with the mouse: the left stick steers and springs back to the middle. Runs on the faster A5000 for a smoother picture. The layout is guessed from the kind of game. Not checked yet. The original disc is copy-protected: a plain .adf copy stops at the title screen. Use a .jfd or .apd copy, which keeps the protection, or a copy with the protection removed.",
+   "notes": "Flown with the mouse, which the game treats as the aircraft's joystick: the left stick flies (push to dive, pull to climb, left/right to roll) and springs back to the middle. RT or A fires, RB adds power and LB takes it off. B picks the gun, X sidewinders, Y rockets. The d-pad's left and right are the rudder, up drops flares, down chaff. LT is the air brake, clicking the left stick the autostab, the right stick the wheel brakes (release them before take-off). Start pauses. Gear (L), engine (E), trim (keypad + and -), the map (keypad #) and the rest are on the on-screen keyboard; Escape (quit) is on no button. Runs on the faster A5000 for a smoother picture. The original disc is copy-protected: a plain .adf copy stops at the title screen. Use a .jfd or .apd copy, which keeps the protection, or a copy with the protection removed.",
    "sources": [
+    {
+     "what": "Interdictor II manual (Clares): controls and control summary",
+     "url": "https://arcarc.nl/archive/Games/I/Interdictor%202/Interdictor%202%20-%20Manual.pdf"
+    },
     {
      "what": "The Archimedes Archive (title, year, publisher, kind of game)",
      "url": "https://arcarc.nl/games.html"
@@ -15871,7 +17128,7 @@
      "url": ""
     }
    ],
-   "status": "unverified",
+   "status": "from-manual",
    "requires": {
     "protection": "colour-codes"
    },
@@ -16378,12 +17635,20 @@
    },
    "controls": [
     {
-     "action": "Move",
+     "action": "Move the player",
      "joystick": "Stick"
     },
     {
-     "action": "Fire",
+     "action": "Play a shot: hold Fire and push left (left bias), right (right bias), up (power) or down (drop)",
+     "joystick": "Fire + direction"
+    },
+    {
+     "action": "Serve: hold the direction (forward = power, back = lob) and press Fire",
      "joystick": "Fire"
+    },
+    {
+     "action": "Back to the competition screen (from the Club or Championship menus)",
+     "key": "Escape"
     }
    ],
    "pad": {
@@ -16403,8 +17668,12 @@
     "disc_apps": [],
     "dumps": []
    },
-   "notes": "Played with the RTFM joystick interface (the d-pad or left stick moves, A or RT fires, B is a second fire button). This game reads the Krisalis JoyMod/RTFM module, which works with the RTFM interface (confirmed with James Pond). Not checked yet.",
+   "notes": "Played with the RTFM joystick interface: the d-pad or left stick moves your player. To hit the ball, hold A (fire) and push a direction: left or right for a bias shot, up for a power shot, down for a drop shot. To serve, hold forward (power) or back (lob) and press A. In the player settings a human player can be set to Easy (automatic shots, serves always good). The manual covers several computers and gives no Archimedes key list, so only the joystick controls are from it. Not checked on the Archimedes yet.",
    "sources": [
+    {
+     "what": "Jahangir Khan's World Championship Squash manual (Krisalis, 1991; covers several computers): how to play",
+     "url": "https://arcarc.nl/archive/Games/J/Jahangir%20Khan%20World%20Championship%20Squash/Jahangir%20Khan%20World%20Championship%20Squash%20-%20Manual%20%28%29%28Krisalis%29.pdf"
+    },
     {
      "what": "The Archimedes Archive (title, year, publisher, kind of game)",
      "url": "https://arcarc.nl/games.html"
@@ -16418,7 +17687,7 @@
      "url": "https://forums.jaspp.org.uk/forum/viewtopic.php?t=399"
     }
    ],
-   "status": "unverified",
+   "status": "from-manual",
    "xref": {
     "launchbox": {
      "id": 80030,
@@ -16914,36 +18183,128 @@
     "mouse": true,
     "joystick": []
    },
-   "controls": [],
+   "controls": [
+    {
+     "action": "Dive",
+     "key": "Up"
+    },
+    {
+     "action": "Climb",
+     "key": "Down"
+    },
+    {
+     "action": "Roll clockwise",
+     "key": "Left"
+    },
+    {
+     "action": "Roll anticlockwise",
+     "key": "Right"
+    },
+    {
+     "action": "Forward thrust",
+     "key": "PageUp"
+    },
+    {
+     "action": "Reverse thrust",
+     "key": "PageDown"
+    },
+    {
+     "action": "Thrust up",
+     "key": "Home"
+    },
+    {
+     "action": "Thrust down",
+     "key": "Copy"
+    },
+    {
+     "action": "Thrust left",
+     "key": "Backspace"
+    },
+    {
+     "action": "Thrust right",
+     "key": "Insert"
+    },
+    {
+     "action": "Restore the view of space",
+     "key": "Keypad Enter"
+    },
+    {
+     "action": "Root page",
+     "key": "F1"
+    },
+    {
+     "action": "Flight page",
+     "key": "F2"
+    },
+    {
+     "action": "Autopilot",
+     "key": "F3"
+    },
+    {
+     "action": "Charts",
+     "key": "F4"
+    },
+    {
+     "action": "Targets",
+     "key": "F5"
+    },
+    {
+     "action": "Mouse / keyboard flight",
+     "key": "`"
+    },
+    {
+     "action": "Pages, icons and targets",
+     "mouse": "Select"
+    },
+    {
+     "action": "Zoom the scanner (hold and move up/down)",
+     "mouse": "Menu"
+    },
+    {
+     "action": "Back to the desktop",
+     "key": "Escape"
+    }
+   ],
    "machine": "a5000",
    "pad": {
     "mode": "keys",
-    "mouse_stick": "left",
-    "mouse_style": "steer",
+    "mouse_stick": "right",
     "dpup": "Up",
     "dpdown": "Down",
     "dpleft": "Left",
     "dpright": "Right",
-    "righttrigger": "Mouse Select",
-    "lefttrigger": "Mouse Adjust",
+    "righttrigger": "PageUp",
+    "lefttrigger": "PageDown",
     "a": "Mouse Select",
     "b": "Mouse Adjust",
     "x": "Mouse Menu",
-    "rightshoulder": "Mouse Menu",
-    "start": "Return"
+    "rightshoulder": "Home",
+    "leftshoulder": "Copy",
+    "y": "Keypad Enter",
+    "start": "F2",
+    "leftstick": "F1",
+    "rightstick": "F4"
    },
    "match": {
     "disc_apps": [],
     "dumps": []
    },
-   "notes": "Flown or driven with the mouse: the left stick steers and springs back to the middle. Runs on the faster A5000 for a smoother picture. The layout is guessed from the kind of game. Not checked yet.",
+   "notes": "Flown from the keyboard: the left stick or d-pad dives (up), climbs (down) and rolls (left/right). RT is forward thrust, LT reverse; RB and LB thrust up and down. The right stick moves the pointer for the ship's pages and icons: A is Select, B Adjust, X Menu (hold it and move to zoom the scanner). Y restores the view of space after the charts. Start is the flight page, clicking the left stick the root page, the right stick the charts. Sideways thrust (Backspace/Insert), the other pages (F3, F5, F9-F12) and ` (mouse flight) are on the on-screen keyboard. Escape (back to the desktop) is on no button. Uses the release note's key layout, which replaces the manual's.",
    "sources": [
+    {
+     "what": "Karma - The Flight Trainer manual (Periscope, 1991)",
+     "url": "https://arcarc.nl/archive/Games/K/Karma%20-%20The%20Flight%20Trainer/Karma%20-%20The%20Flight%20Trainer%20-%20Manual%20%281991%29%28Periscope%20Software%29.pdf"
+    },
+    {
+     "what": "Karma - The Flight Trainer release note (Periscope, 1991): up-to-date key layout",
+     "url": "https://arcarc.nl/archive/Games/K/Karma%20-%20The%20Flight%20Trainer/Karma%20-%20The%20Flight%20Trainer%20-%20Release%20Note%20%281991%29%28Periscope%20Software%29.pdf.pdf"
+    },
     {
      "what": "The Archimedes Archive (title, year, publisher, kind of game)",
      "url": "https://arcarc.nl/games.html"
     }
    ],
-   "status": "unverified",
+   "status": "from-manual",
    "xref": {
     "mame": [
      "karmaft"
@@ -16960,19 +18321,55 @@
    "title": "Kerbang",
    "input": {
     "keyboard": true,
-    "mouse": false,
+    "mouse": true,
     "joystick": []
    },
-   "controls": [],
+   "controls": [
+    {
+     "action": "Move the bucket",
+     "mouse": "Move"
+    },
+    {
+     "action": "Music on/off",
+     "key": "F1"
+    },
+    {
+     "action": "Sound effects on/off",
+     "key": "F2"
+    },
+    {
+     "action": "Number of players (on the high-score table)",
+     "key": "1"
+    }
+   ],
    "pad": {
-    "mode": "keys"
+    "mode": "keys",
+    "mouse_stick": "left",
+    "mouse_style": "pointer",
+    "dpup": "Up",
+    "dpdown": "Down",
+    "dpleft": "Left",
+    "dpright": "Right",
+    "a": "Mouse Select",
+    "b": "Mouse Adjust",
+    "x": "F1",
+    "y": "F2",
+    "righttrigger": "Mouse Select",
+    "lefttrigger": "Mouse Adjust",
+    "rightshoulder": "Mouse Select+Adjust",
+    "leftshoulder": "Space",
+    "start": "1"
    },
    "match": {
     "disc_apps": [],
     "dumps": []
    },
-   "notes": "Listed by LaunchBox; uses the standard layout until its own keys are checked.",
+   "notes": "Played with the mouse: the left stick moves the bucket. Start picks one player on the high-score table (2-9 are on the on-screen keyboard). X turns the music on or off, Y the sound effects. Power-ups appear at the top right: a tick is good, a cross bad (R reverses the mouse).",
    "sources": [
+    {
+     "what": "JASPP game page: KerBang! (1991) (Eterna): game info, keys and power-ups",
+     "url": "https://forums.jaspp.org.uk/forum/viewtopic.php?t=361"
+    },
     {
      "what": "LaunchBox Games Database: Kerbang",
      "url": "https://gamesdb.launchbox-app.com/games/details/80034-kerbang"
@@ -16982,7 +18379,7 @@
      "url": "https://github.com/mamedev/mame/blob/master/hash/archimedes.xml"
     }
    ],
-   "status": "unverified",
+   "status": "from-reference",
    "xref": {
     "launchbox": {
      "id": 80034,
@@ -18918,19 +20315,95 @@
    "title": "Man at Arms",
    "input": {
     "keyboard": true,
-    "mouse": false,
+    "mouse": true,
     "joystick": []
    },
-   "controls": [],
+   "controls": [
+    {
+     "action": "Move left",
+     "key": "Z"
+    },
+    {
+     "action": "Move right",
+     "key": "X"
+    },
+    {
+     "action": "Move up",
+     "key": "'"
+    },
+    {
+     "action": "Move down",
+     "key": "/"
+    },
+    {
+     "action": "Sword strike left",
+     "key": "A",
+     "mouse": "Select"
+    },
+    {
+     "action": "Sword strike right",
+     "key": "D",
+     "mouse": "Adjust"
+    },
+    {
+     "action": "Invincible",
+     "key": "Tab",
+     "mouse": "Menu"
+    },
+    {
+     "action": "Pause",
+     "key": "P"
+    },
+    {
+     "action": "Main menu / high scores",
+     "key": "Space"
+    },
+    {
+     "action": "Speaker on/off",
+     "key": "F1"
+    },
+    {
+     "action": "Effects / music",
+     "key": "F2"
+    },
+    {
+     "action": "Next music track",
+     "key": "F3"
+    },
+    {
+     "action": "Kill yourself",
+     "key": "Escape"
+    },
+    {
+     "action": "End game",
+     "key": "Ctrl"
+    }
+   ],
    "pad": {
-    "mode": "keys"
+    "mode": "keys",
+    "mouse_stick": "none",
+    "dpleft": "Z",
+    "dpright": "X",
+    "dpup": "'",
+    "dpdown": "/",
+    "x": "A",
+    "b": "D",
+    "leftshoulder": "A",
+    "rightshoulder": "D",
+    "y": "Tab",
+    "start": "P",
+    "a": "Space"
    },
    "match": {
     "disc_apps": [],
     "dumps": []
    },
-   "notes": "Listed by LaunchBox; uses the standard layout until its own keys are checked.",
+   "notes": "The d-pad or left stick moves; X (or LB) strikes with the sword to the left, B (or RB) to the right, Y makes you invincible for a while. Start pauses, A flips between the main menu and the high scores. Score each castle's target by killing guards and snakes and taking treasure. Escape (kill yourself) and Ctrl-R (end the game) are on no button. The manual's up key didn't survive in the scan; ' is the usual Fourth Dimension key.",
    "sources": [
+    {
+     "what": "Man at Arms manual, from JASPP's full archive of the game (Material folder)",
+     "url": "https://forums.jaspp.org.uk/forum/viewtopic.php?t=653"
+    },
     {
      "what": "LaunchBox Games Database: Man at Arms",
      "url": "https://gamesdb.launchbox-app.com/games/details/80073-man-at-arms"
@@ -18940,7 +20413,7 @@
      "url": "https://github.com/mamedev/mame/blob/master/hash/archimedes.xml"
     }
    ],
-   "status": "unverified",
+   "status": "from-manual",
    "xref": {
     "launchbox": {
      "id": 80073,
@@ -19688,26 +21161,62 @@
    "id": "microdrive",
    "title": "MicroDrive",
    "input": {
-    "keyboard": true,
-    "mouse": false,
+    "keyboard": false,
+    "mouse": true,
     "joystick": []
    },
-   "controls": [],
+   "controls": [
+    {
+     "action": "Choose a club (up/down), aim (left/right)",
+     "mouse": "Move"
+    },
+    {
+     "action": "Select, continue; the three swing clicks",
+     "mouse": "Select"
+    },
+    {
+     "action": "Go back a stage (choose the club again)",
+     "mouse": "Menu"
+    },
+    {
+     "action": "Hole plan",
+     "mouse": "Adjust"
+    }
+   ],
    "pad": {
-    "mode": "keys"
+    "mode": "keys",
+    "mouse_stick": "left",
+    "mouse_style": "pointer",
+    "dpup": "Up",
+    "dpdown": "Down",
+    "dpleft": "Left",
+    "dpright": "Right",
+    "a": "Mouse Select",
+    "b": "Mouse Adjust",
+    "x": "Mouse Menu",
+    "y": "Mouse Select+Adjust",
+    "righttrigger": "Mouse Select",
+    "lefttrigger": "Mouse Adjust",
+    "rightshoulder": "Mouse Select+Adjust",
+    "leftshoulder": "none",
+    "start": "none"
    },
    "match": {
     "disc_apps": [],
     "dumps": []
    },
-   "notes": "Uses the standard layout until its own keys are checked.",
+   "notes": "Golf with the mouse: move the left stick up or down to pick a club and press A, left or right to line up, then three presses of A: start the backswing, start the downswing, and release halfway down for a straight shot (early hooks, late slices). X goes back a stage, B shows the hole plan. Player names are typed with the on-screen keyboard.",
    "sources": [
+    {
+     "what": "MicroDrive manual, from JASPP's full archive of the game (Material folder)",
+     "url": "https://forums.jaspp.org.uk/forum/viewtopic.php?t=452"
+    },
     {
      "what": "Archimedes Archive game list: MicroDrive (1990)(CIS).adf",
      "url": "https://arcarc.nl/games.html"
     }
    ],
-   "status": "unverified",
+   "status": "from-manual",
    "year": 1990,
    "publisher": "CIS"
   },
@@ -26946,19 +28455,83 @@
    "title": "Silver Ball",
    "input": {
     "keyboard": true,
-    "mouse": false,
+    "mouse": true,
     "joystick": []
    },
-   "controls": [],
+   "controls": [
+    {
+     "action": "Left flipper(s)",
+     "key": "Shift",
+     "mouse": "Select"
+    },
+    {
+     "action": "Right flipper(s)",
+     "key": "Return",
+     "mouse": "Adjust"
+    },
+    {
+     "action": "Launch the ball",
+     "key": "Down",
+     "mouse": "Menu"
+    },
+    {
+     "action": "Tilt (nudge) the table",
+     "key": "Space"
+    },
+    {
+     "action": "Play the selected table",
+     "key": "F1"
+    },
+    {
+     "action": "Choose a table",
+     "key": "F2"
+    },
+    {
+     "action": "Pause",
+     "key": "F3"
+    },
+    {
+     "action": "Keyboard / mouse",
+     "key": "F4"
+    },
+    {
+     "action": "Number of players",
+     "key": "F11"
+    },
+    {
+     "action": "Quit the current game",
+     "key": "Escape"
+    },
+    {
+     "action": "Back to the desktop",
+     "key": "F12"
+    }
+   ],
    "pad": {
-    "mode": "keys"
+    "mode": "keys",
+    "mouse_stick": "none",
+    "lefttrigger": "Mouse Select",
+    "righttrigger": "Mouse Adjust",
+    "leftshoulder": "Mouse Select",
+    "rightshoulder": "Mouse Adjust",
+    "a": "Mouse Menu",
+    "dpdown": "Mouse Menu",
+    "b": "Space",
+    "start": "F1",
+    "x": "F2",
+    "y": "F11",
+    "dpup": "F3"
    },
    "match": {
     "disc_apps": [],
     "dumps": []
    },
-   "notes": "Listed by LaunchBox; uses the standard layout until its own keys are checked.",
+   "notes": "Pinball, played with the mouse buttons (the game's default): LT/LB flip the left flippers, RT/RB the right, A (or d-pad down) launches the ball, B nudges the table. Start plays the selected table, X chooses another, Y sets the number of players, d-pad up pauses. Escape (quit the game) and F12 (desktop) are on no button.",
    "sources": [
+    {
+     "what": "Silver Ball manual, from JASPP's full archive of the game (Material folder)",
+     "url": "https://forums.jaspp.org.uk/forum/viewtopic.php?t=652"
+    },
     {
      "what": "LaunchBox Games Database: Silver Ball",
      "url": "https://gamesdb.launchbox-app.com/games/details/80419-silver-ball"
@@ -26968,7 +28541,7 @@
      "url": "https://github.com/mamedev/mame/blob/master/hash/archimedes.xml"
     }
    ],
-   "status": "unverified",
+   "status": "from-manual",
    "xref": {
     "launchbox": {
      "id": 80419,
@@ -27079,8 +28652,16 @@
    },
    "controls": [
     {
-     "action": "Build, pick tools and menus",
+     "action": "Pick tools and icons, build",
      "mouse": "Select"
+    },
+    {
+     "action": "The icon's other choice (nuclear plant, growth map); scroll at the window edge",
+     "mouse": "Adjust"
+    },
+    {
+     "action": "Menus",
+     "mouse": "Menu"
     }
    ],
    "pad": {
@@ -27105,8 +28686,12 @@
     "disc_apps": [],
     "dumps": []
    },
-   "notes": "A mouse game: the left stick moves the pointer, A clicks, B is the right button.",
+   "notes": "A RISC OS desktop game played with the mouse: the left stick moves the pointer, A is Select (build, pick tools), B is Adjust (an icon's second choice, such as the nuclear rather than coal power plant; held near the edge of the city or map it scrolls), X is Menu. Pause and the speeds are in the game's own menu. F12 (the command line) is on no button.",
    "sources": [
+    {
+     "what": "Sim City manual (Krisalis, 1993)",
+     "url": "https://arcarc.nl/archive/Games/S/Sim%20City/Sim%20City%20-%20Manual%20%281993%29%28Krisalis%20Software%29.pdf"
+    },
     {
      "what": "Centre for Computing History: Archimedes version by Krisalis",
      "url": "https://www.computinghistory.org.uk/det/21494/Sim%20City%20-%20The%20City%20Simulator"
@@ -27116,7 +28701,7 @@
      "url": "https://pixelatedarcade.com/games/simcity/techspecs"
     }
    ],
-   "status": "from-reference",
+   "status": "from-manual",
    "xref": {
     "mame": [
      "simcity"
@@ -28986,26 +30571,50 @@
    },
    "controls": [
     {
-     "action": "Move",
-     "joystick": "Stick"
+     "action": "Accelerate",
+     "key": "'",
+     "joystick": "Up"
     },
     {
-     "action": "Fire",
-     "joystick": "Fire"
+     "action": "Brake",
+     "key": "/"
+    },
+    {
+     "action": "Steer left",
+     "key": "Z",
+     "joystick": "Left"
+    },
+    {
+     "action": "Steer right",
+     "key": "X",
+     "joystick": "Right"
+    },
+    {
+     "action": "Nitrous oxide",
+     "key": "Return"
+    },
+    {
+     "action": "Megaboost (always from the keyboard)",
+     "key": "Space"
     }
    ],
    "pad": {
-    "mode": "rtfm",
+    "mode": "keys",
     "mouse_stick": "right",
-    "dpup": "Joy Up",
-    "dpdown": "Joy Down",
-    "dpleft": "Joy Left",
-    "dpright": "Joy Right",
-    "a": "Joy Fire 1",
-    "righttrigger": "Joy Fire 1",
-    "b": "Joy Fire 2",
-    "lefttrigger": "Mouse Select",
-    "rightshoulder": "Mouse Adjust"
+    "dpleft": "Z",
+    "dpright": "X",
+    "dpup": "'",
+    "dpdown": "/",
+    "righttrigger": "'",
+    "lefttrigger": "/",
+    "a": "'",
+    "b": "/",
+    "x": "Return",
+    "y": "Space",
+    "rightshoulder": "Return",
+    "leftshoulder": "Space",
+    "start": "Return",
+    "rightstick": "Mouse Select"
    },
    "match": {
     "disc_apps": [
@@ -29013,8 +30622,12 @@
     ],
     "dumps": []
    },
-   "notes": "Played with the RTFM joystick interface (the d-pad or left stick moves, A or RT fires, B is a second fire button). Not checked yet. Starts !Sr2000 from the disc (the disc also holds Drivers and Recorder folders).",
+   "notes": "Driven with the keys: the d-pad or left stick steers, RT (or A) accelerates, LT (or B) brakes. X or RB fires the nitrous oxide, Y or LB the megaboost. The menus use the mouse: the right stick moves the pointer and clicking it is the left button. A second controller plays player 2 in split screen (A, Z, X, C, V and Space). The game also reads the Acorn (A3010) and RTFM joysticks and the mouse, but the megaboost always needs the keyboard. Starts !Sr2000 from the disc (the disc also holds Drivers and Recorder folders).",
    "sources": [
+    {
+     "what": "Stunt Racer 2000 manual, from JASPP's full archive of the game (Material folder)",
+     "url": "https://forums.jaspp.org.uk/forum/viewtopic.php?t=687"
+    },
     {
      "what": "The Archimedes Archive (title, year, publisher, kind of game)",
      "url": "https://arcarc.nl/games.html"
@@ -29028,7 +30641,7 @@
      "url": "https://forums.jaspp.org.uk/forum/viewtopic.php?t=399"
     }
    ],
-   "status": "unverified",
+   "status": "from-manual",
    "boot": {
     "run": "!Sr2000"
    },
@@ -29042,6 +30655,17 @@
      "id": 80433,
      "title": "Stunt Racer 2000"
     }
+   },
+   "pad2": {
+    "righttrigger": "A",
+    "a": "A",
+    "lefttrigger": "Z",
+    "b": "Z",
+    "dpleft": "X",
+    "dpright": "C",
+    "x": "V",
+    "rightshoulder": "V",
+    "y": "Space"
    }
   },
   {
@@ -30748,22 +32372,79 @@
     "mouse": false,
     "joystick": []
    },
-   "controls": [],
+   "controls": [
+    {
+     "action": "Run left (somersault in the air, roll when crouching)",
+     "key": "Z"
+    },
+    {
+     "action": "Run right",
+     "key": "X"
+    },
+    {
+     "action": "Crouch, climb down",
+     "key": "/"
+    },
+    {
+     "action": "Jump, climb up",
+     "key": "'"
+    },
+    {
+     "action": "Kick (high, low or flying)",
+     "key": "Space"
+    },
+    {
+     "action": "Punch",
+     "key": "Return"
+    },
+    {
+     "action": "Pick up an object",
+     "key": "Up"
+    },
+    {
+     "action": "Drop the selected object",
+     "key": "Down"
+    },
+    {
+     "action": "Change the selected object",
+     "key": "Left"
+    },
+    {
+     "action": "Pause",
+     "key": "Delete"
+    }
+   ],
    "pad": {
-    "mode": "keys"
+    "mode": "keys",
+    "mouse_stick": "none",
+    "dpleft": "Z",
+    "dpright": "X",
+    "dpup": "'",
+    "dpdown": "/",
+    "a": "Space",
+    "b": "Return",
+    "x": "Up",
+    "y": "Down",
+    "leftshoulder": "Left",
+    "rightshoulder": "Right",
+    "start": "Delete"
    },
    "match": {
     "disc_apps": [],
     "dumps": []
    },
-   "notes": "Listed by LaunchBox; uses the standard layout until its own keys are checked.",
+   "notes": "The d-pad or left stick runs, jumps and climbs (up), crouches and climbs down (down); the same key does different things depending on what Sylvia is doing. A kicks, B punches. X picks an object up, Y drops the selected one, LB/RB change the selected object. Start pauses. The view scroll keys (: and .) are on the on-screen keyboard.",
    "sources": [
+    {
+     "what": "The Exotic Adventures of Sylvia Layne manual, from JASPP's full archive of the game (Material folder)",
+     "url": "https://forums.jaspp.org.uk/forum/viewtopic.php?t=711"
+    },
     {
      "what": "LaunchBox Games Database: The Exotic Adventures of Sylvia Layne",
      "url": "https://gamesdb.launchbox-app.com/games/details/75041-the-exotic-adventures-of-sylvia-layne"
     }
    ],
-   "status": "unverified",
+   "status": "from-manual",
    "xref": {
     "launchbox": {
      "id": 75041,
@@ -31132,40 +32813,67 @@
    "publisher": "Eterna",
    "input": {
     "keyboard": true,
-    "mouse": false,
+    "mouse": true,
     "joystick": [
      "rtfm"
     ]
    },
    "controls": [
     {
-     "action": "Move",
-     "joystick": "Stick"
+     "action": "Move left",
+     "key": "Z"
+    },
+    {
+     "action": "Move right",
+     "key": "X"
+    },
+    {
+     "action": "Jump or climb up",
+     "key": "'"
+    },
+    {
+     "action": "Climb down",
+     "key": "/"
     },
     {
      "action": "Fire",
-     "joystick": "Fire"
+     "key": "Return"
+    },
+    {
+     "action": "Pause (fire carries on)",
+     "key": "P"
+    },
+    {
+     "action": "Sound on/off",
+     "key": "F1"
+    },
+    {
+     "action": "Abort the game (while paused)",
+     "key": "Escape"
     }
    ],
    "pad": {
-    "mode": "rtfm",
-    "mouse_stick": "right",
-    "dpup": "Joy Up",
-    "dpdown": "Joy Down",
-    "dpleft": "Joy Left",
-    "dpright": "Joy Right",
-    "a": "Joy Fire 1",
-    "righttrigger": "Joy Fire 1",
-    "b": "Joy Fire 2",
-    "lefttrigger": "Mouse Select",
-    "rightshoulder": "Mouse Adjust"
+    "mode": "keys",
+    "mouse_stick": "none",
+    "dpleft": "Z",
+    "dpright": "X",
+    "dpup": "'",
+    "dpdown": "/",
+    "a": "'",
+    "b": "Return",
+    "righttrigger": "Return",
+    "start": "P"
    },
    "match": {
     "disc_apps": [],
     "dumps": []
    },
-   "notes": "Played with the RTFM joystick interface (the d-pad or left stick moves, A or RT fires, B is a second fire button). To switch the joystick on in the game: select Joystick 2 for RTFM. Not checked yet.",
+   "notes": "Keyboard control, as the manual recommends: the d-pad or left stick moves, up (or A) jumps and climbs, down climbs down, B or RT fires. Start pauses; fire carries on. The options screen also offers the Voltmace (Joystick 1) and RTFM (Joystick 2) joysticks and the mouse, and lets you redefine the keys. Escape (abort, while paused) is on no button.",
    "sources": [
+    {
+     "what": "The Legend of the Lost Temple manual, from JASPP's full archive of the game (Material folder)",
+     "url": "https://forums.jaspp.org.uk/forum/viewtopic.php?t=225"
+    },
     {
      "what": "JASPP game pages (memory, processor and RISC OS needed)",
      "url": "https://forums.jaspp.org.uk/forum/viewforum.php?f=25"
@@ -31175,7 +32883,7 @@
      "url": "https://forums.jaspp.org.uk/forum/viewtopic.php?t=399"
     }
    ],
-   "status": "unverified",
+   "status": "from-manual",
    "xref": {
     "mame": [
      "losttmpl"
@@ -31628,16 +33336,48 @@
     "mouse": false,
     "joystick": []
    },
-   "controls": [],
+   "controls": [
+    {
+     "action": "Pick up and carry an object; open or close a door",
+     "mouse": "Select"
+    },
+    {
+     "action": "Describe the object under the pointer",
+     "mouse": "Menu"
+    },
+    {
+     "action": "Use the object you carry",
+     "mouse": "Adjust"
+    }
+   ],
    "pad": {
-    "mode": "keys"
+    "mode": "keys",
+    "mouse_stick": "left",
+    "mouse_style": "pointer",
+    "dpup": "Up",
+    "dpdown": "Down",
+    "dpleft": "Left",
+    "dpright": "Right",
+    "a": "Mouse Select",
+    "b": "Mouse Adjust",
+    "x": "Mouse Menu",
+    "y": "Mouse Select+Adjust",
+    "righttrigger": "Mouse Select",
+    "lefttrigger": "Mouse Adjust",
+    "rightshoulder": "Mouse Select+Adjust",
+    "leftshoulder": "none",
+    "start": "none"
    },
    "match": {
     "disc_apps": [],
     "dumps": []
    },
-   "notes": "Listed by LaunchBox; uses the standard layout until its own keys are checked.",
+   "notes": "A desktop adventure played with the mouse: the left stick moves the pointer, A picks things up and opens doors, X (Menu) describes what's under the pointer, B uses what you carry. The arrow buttons at the top left of the window walk forwards, left, right or back. Closing the window pauses the game; click the PortaLoo to carry on.",
    "sources": [
+    {
+     "what": "The Time Machine manual, from JASPP's full archive of the game (Material folder)",
+     "url": "https://forums.jaspp.org.uk/forum/viewtopic.php?t=702"
+    },
     {
      "what": "LaunchBox Games Database: The Time Machine",
      "url": "https://gamesdb.launchbox-app.com/games/details/80486-the-time-machine"
@@ -31647,7 +33387,7 @@
      "url": "https://github.com/mamedev/mame/blob/master/hash/archimedes.xml"
     }
    ],
-   "status": "unverified",
+   "status": "from-manual",
    "xref": {
     "launchbox": {
      "id": 80486,
@@ -32827,7 +34567,36 @@
     "mouse": true,
     "joystick": []
    },
-   "controls": [],
+   "controls": [
+    {
+     "action": "Climb (pull back) / dive (push) / rotate (left, right)",
+     "mouse": "Move"
+    },
+    {
+     "action": "Less speed",
+     "mouse": "Select"
+    },
+    {
+     "action": "Fire",
+     "mouse": "Menu"
+    },
+    {
+     "action": "More speed",
+     "mouse": "Adjust"
+    },
+    {
+     "action": "Mouse control",
+     "key": "M"
+    },
+    {
+     "action": "Joystick control",
+     "key": "J"
+    },
+    {
+     "action": "Pause",
+     "key": "Scroll Lock"
+    }
+   ],
    "machine": "a5000",
    "pad": {
     "mode": "keys",
@@ -32837,20 +34606,25 @@
     "dpdown": "Down",
     "dpleft": "Left",
     "dpright": "Right",
-    "righttrigger": "Mouse Select",
-    "lefttrigger": "Mouse Adjust",
-    "a": "Mouse Select",
-    "b": "Mouse Adjust",
-    "x": "Mouse Menu",
-    "rightshoulder": "Mouse Menu",
-    "start": "Return"
+    "righttrigger": "Mouse Menu",
+    "lefttrigger": "Mouse Select",
+    "a": "Mouse Menu",
+    "b": "none",
+    "x": "none",
+    "rightshoulder": "Mouse Adjust",
+    "start": "Return",
+    "leftshoulder": "Mouse Select"
    },
    "match": {
     "disc_apps": [],
     "dumps": []
    },
-   "notes": "Flown or driven with the mouse: the left stick steers and springs back to the middle. Runs on the faster A5000 for a smoother picture. The layout is guessed from the kind of game. Not checked yet.",
+   "notes": "Flown with the mouse: the left stick climbs (pull back), dives (push) and rotates (left/right), springing back to the middle. RT or A fires (the middle button), RB speeds up and LB slows down. M picks mouse control (the default), J a joystick. Function keys follow the Archimedes key strip: the manual's BBC numbers plus one. Pause is Scroll Lock, on the on-screen keyboard. Runs on the faster A5000 for a smoother picture.",
    "sources": [
+    {
+     "what": "U.I.M. manual, from JASPP's full archive of the game (Material folder)",
+     "url": "https://forums.jaspp.org.uk/forum/viewtopic.php?t=663"
+    },
     {
      "what": "The Archimedes Archive (title, year, publisher, kind of game)",
      "url": "https://arcarc.nl/games.html"
@@ -32860,7 +34634,7 @@
      "url": "https://forums.jaspp.org.uk/forum/viewforum.php?f=25"
     }
    ],
-   "status": "unverified",
+   "status": "from-manual",
    "requires": {
     "riscos": "2"
    },
@@ -32962,7 +34736,24 @@
     "mouse": true,
     "joystick": []
    },
-   "controls": [],
+   "controls": [
+    {
+     "action": "Next step (aim, club, practice, swing)",
+     "mouse": "Select"
+    },
+    {
+     "action": "Set the direction on the map; hold to fine-aim",
+     "mouse": "Menu"
+    },
+    {
+     "action": "Go back a step",
+     "mouse": "Adjust"
+    },
+    {
+     "action": "Swing: move the mouse smoothly right to left",
+     "mouse": "Move"
+    }
+   ],
    "pad": {
     "mode": "keys",
     "mouse_stick": "left",
@@ -32978,15 +34769,19 @@
     "righttrigger": "Mouse Select",
     "lefttrigger": "Mouse Adjust",
     "rightshoulder": "Mouse Select+Adjust",
-    "leftshoulder": "Space",
-    "start": "Return"
+    "leftshoulder": "none",
+    "start": "none"
    },
    "match": {
     "disc_apps": [],
     "dumps": []
    },
-   "notes": "Played with the mouse: the left stick moves the pointer, A and B are the left and right buttons. The layout is guessed from the kind of game. Not checked yet.",
+   "notes": "Played with the mouse in four steps: aim (X on the map sets the direction), club (move up/down), practice swings (hold X and move left/right to fine-aim) and the stroke. A goes to the next step, B goes back. For the stroke, move the left stick smoothly from right to left like a club head, without moving it up or down.",
    "sources": [
+    {
+     "what": "Virtual Golf manual, from JASPP's full archive of the game (Material folder)",
+     "url": "https://forums.jaspp.org.uk/forum/viewtopic.php?t=694"
+    },
     {
      "what": "The Archimedes Archive (title, year, publisher, kind of game)",
      "url": "https://arcarc.nl/games.html"
@@ -32996,7 +34791,7 @@
      "url": "https://forums.jaspp.org.uk/forum/viewforum.php?f=25"
     }
    ],
-   "status": "unverified",
+   "status": "from-manual",
    "requires": {
     "riscos": "3"
    },
@@ -33676,29 +35471,75 @@
    "publisher": "Powerslave",
    "input": {
     "keyboard": true,
-    "mouse": false,
-    "joystick": []
+    "mouse": true,
+    "joystick": [
+     "acorn"
+    ]
    },
    "controls": [
     {
-     "action": "Move and turn",
+     "action": "Forwards",
      "key": "Up"
     },
     {
-     "action": "Fire",
+     "action": "Backwards",
+     "key": "Down"
+    },
+    {
+     "action": "Turn left / right",
+     "key": "Left"
+    },
+    {
+     "action": "Slide (strafe): hold with left/right",
+     "key": "Alt"
+    },
+    {
+     "action": "Shoot",
      "key": "Ctrl"
+    },
+    {
+     "action": "Run (hold)",
+     "key": "Shift"
     },
     {
      "action": "Open doors, use switches",
      "key": "Space"
     },
     {
-     "action": "Strafe (hold, with left/right)",
-     "key": "Alt"
+     "action": "Knife",
+     "key": "1"
     },
     {
-     "action": "Run (hold)",
-     "key": "Shift"
+     "action": "Pistol",
+     "key": "2"
+    },
+    {
+     "action": "Machine gun",
+     "key": "3"
+    },
+    {
+     "action": "Chain gun",
+     "key": "4"
+    },
+    {
+     "action": "Quick save",
+     "key": "F1"
+    },
+    {
+     "action": "Quick load",
+     "key": "F2"
+    },
+    {
+     "action": "Smaller window",
+     "key": "F7"
+    },
+    {
+     "action": "Larger window",
+     "key": "F8"
+    },
+    {
+     "action": "Pause (P again to resume)",
+     "key": "P"
     },
     {
      "action": "Menu",
@@ -33718,14 +35559,22 @@
     "lefttrigger": "Alt",
     "leftshoulder": "Alt",
     "rightshoulder": "Shift",
+    "x": "2",
+    "y": "3",
+    "rightstick": "4",
+    "leftstick": "1",
     "start": "Escape"
    },
    "match": {
     "disc_apps": [],
     "dumps": []
    },
-   "notes": "Wolfenstein 3D runs from a hard disc. The first time, Archimedes' Box opens the installer and the game's own hard disc folder side by side: drag the game's icon into that folder (swap discs from the menu if it asks). From then on it starts straight from the hard disc. Fire with RT (or B), open doors with A, hold LT or LB to strafe, hold RB to run. These are the original game's keys; the Archimedes conversion is believed to keep them but this hasn't been checked on an Archimedes yet.",
+   "notes": "Wolfenstein 3D runs from a hard disc. The first time, Archimedes' Box opens the installer and the game's own hard disc folder side by side: drag the game's icon into that folder (swap discs from the menu if it asks). From then on it starts straight from the hard disc. Fire with RT (or B), open doors with A, hold LT or LB to strafe, hold RB to run. X is the pistol, Y the machine gun, clicking the right stick the chain gun and the left stick the knife. Start is the menu. Quick save (F1), quick load (F2), pause (P) and the window size (F7/F8) are on the on-screen keyboard. On a 1MB machine choose Low memory in the Options window.",
    "sources": [
+    {
+     "what": "Wolfenstein 3D instruction manual (Powerslave, 1994): default keys",
+     "url": "https://arcarc.nl/archive/Games/W/Wolfenstein%203D/Wolfenstein%203D%20-%20Manual%20%281994%29%28Powerslave%29.pdf"
+    },
     {
      "what": "Original (PC) controls: arrows move, Ctrl fires, Space opens, Alt strafes, Shift runs",
      "url": "https://www.dosdays.co.uk/topics/Games/game_wolf3d.php"
@@ -33735,7 +35584,7 @@
      "url": ""
     }
    ],
-   "status": "unverified",
+   "status": "from-manual",
    "install": true,
    "xref": {
     "mame": [
@@ -33753,19 +35602,103 @@
    "title": "Wolfpack",
    "input": {
     "keyboard": true,
-    "mouse": false,
+    "mouse": true,
     "joystick": []
    },
-   "controls": [],
+   "controls": [
+    {
+     "action": "Roll left / right",
+     "key": "Left"
+    },
+    {
+     "action": "Pitch down / up",
+     "key": "Up"
+    },
+    {
+     "action": "Fire cannon",
+     "key": "Delete",
+     "mouse": "Select",
+     "joystick": "Button 1"
+    },
+    {
+     "action": "Select weapon",
+     "key": "Backspace"
+    },
+    {
+     "action": "Lock target",
+     "key": "Return"
+    },
+    {
+     "action": "Fire the selected weapon",
+     "key": "Space",
+     "mouse": "Menu",
+     "joystick": "Button 2"
+    },
+    {
+     "action": "Throttle up",
+     "key": "="
+    },
+    {
+     "action": "Throttle down",
+     "key": "-"
+    },
+    {
+     "action": "Engine on/off",
+     "key": "E"
+    },
+    {
+     "action": "Landing gear",
+     "key": "L"
+    },
+    {
+     "action": "Wheel brakes",
+     "key": "W"
+    },
+    {
+     "action": "Air brakes",
+     "key": "B"
+    },
+    {
+     "action": "Autostabiliser",
+     "key": "A"
+    },
+    {
+     "action": "Pause",
+     "key": "P"
+    },
+    {
+     "action": "Mouse / keys / analogue joystick",
+     "key": "Ctrl"
+    }
+   ],
    "pad": {
-    "mode": "keys"
+    "mode": "keys",
+    "mouse_stick": "right",
+    "dpup": "Up",
+    "dpdown": "Down",
+    "dpleft": "Left",
+    "dpright": "Right",
+    "righttrigger": "Delete",
+    "a": "Space",
+    "b": "Return",
+    "x": "Backspace",
+    "rightshoulder": "=",
+    "leftshoulder": "-",
+    "lefttrigger": "B",
+    "y": "L",
+    "leftstick": "A",
+    "start": "P"
    },
    "match": {
     "disc_apps": [],
     "dumps": []
    },
-   "notes": "Listed by LaunchBox; uses the standard layout until its own keys are checked.",
+   "notes": "A Flight Sim Toolkit game, flown with the cursor keys (Ctrl-K): the left stick or d-pad rolls and pitches (push to dive). RT fires the cannon, A the selected weapon, X picks a weapon, B locks a target. RB/LB throttle up and down, LT the air brakes, Y the landing gear, clicking the left stick the autostabiliser. Start pauses. Ctrl-M flies with the mouse instead; the engine (E), wheel brakes (W), views (keypad) and the rest are on the on-screen keyboard.",
    "sources": [
+    {
+     "what": "WolfPack manual, from JASPP's full archive of the game (Material folder)",
+     "url": "https://forums.jaspp.org.uk/forum/viewtopic.php?t=609"
+    },
     {
      "what": "LaunchBox Games Database: Wolfpack",
      "url": "https://gamesdb.launchbox-app.com/games/details/80500-wolfpack"
@@ -33775,7 +35708,7 @@
      "url": "https://github.com/mamedev/mame/blob/master/hash/archimedes.xml"
     }
    ],
-   "status": "unverified",
+   "status": "from-manual",
    "xref": {
     "launchbox": {
      "id": 80500,
