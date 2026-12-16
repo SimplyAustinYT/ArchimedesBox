@@ -25,6 +25,8 @@
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
+#include <stdint.h>
+#include <zlib.h>
 #include "abox.h"
 
 typedef struct adfs_t
@@ -833,4 +835,100 @@ uint8_t *abox_adf_lone_archive(const uint8_t *d, size_t size, char name[11], siz
 	memcpy(name, e[found].name, 11);
 	*length = e[found].length;
 	return object_read(&fs, &e[found]);
+}
+
+static uint32_t jfd_le32(const uint8_t *p) { return p[0] | (p[1] << 8) | (p[2] << 16) | ((uint32_t)p[3] << 24); }
+
+uint8_t *abox_jfd_to_adf(const uint8_t *data, size_t size, size_t *out_size)
+{
+	uint8_t *raw = NULL, *adf = NULL;
+	size_t raw_size = 0;
+	uint32_t off_track, off_sector, off_data, tracks, i;
+	int spt = 0;
+
+	/*unzip it if it's gzipped*/
+	if (size > 2 && data[0] == 0x1f && data[1] == 0x8b)
+	{
+		z_stream z;
+		size_t cap = 4 * 1024 * 1024;
+		memset(&z, 0, sizeof(z));
+		if (inflateInit2(&z, 16 + MAX_WBITS) != Z_OK)
+			return NULL;
+		raw = malloc(cap);
+		z.next_in = (Bytef *)data;
+		z.avail_in = (uInt)size;
+		z.next_out = raw;
+		z.avail_out = (uInt)cap;
+		if (!raw || inflate(&z, Z_FINISH) != Z_STREAM_END)
+		{
+			inflateEnd(&z);
+			free(raw);
+			return NULL;
+		}
+		raw_size = z.total_out;
+		inflateEnd(&z);
+	}
+	else
+	{
+		raw = malloc(size ? size : 1);
+		if (!raw)
+			return NULL;
+		memcpy(raw, data, size);
+		raw_size = size;
+	}
+	if (raw_size < 48 + 256 || memcmp(raw, "JFDI", 4))
+		goto fail;
+	off_track = jfd_le32(raw + 24);
+	off_sector = jfd_le32(raw + 28);
+	off_data = jfd_le32(raw + 32);
+	if (off_sector <= off_track || off_sector > raw_size || off_data > raw_size || off_data == 0xffffffff)
+		goto fail;
+	tracks = (off_sector - off_track) / 4;
+	if (tracks > 200)
+		tracks = 200;
+	/*sectors per track: the 1024-byte sectors on track 0, side 0*/
+	{
+		uint32_t t0 = jfd_le32(raw + off_track);
+		if (t0 == 0xffffffff)
+			goto fail;
+		for (i = 0; i < 256; i++)
+		{
+			size_t at = (size_t)off_sector + t0 + i * 8;
+			uint32_t h;
+			if (at + 8 > raw_size || (h = jfd_le32(raw + at)) == 0xffffffff)
+				break;
+			if ((h & 3) == 3)
+				spt++;
+		}
+	}
+	if (spt != 5 && spt != 10)
+		goto fail;
+	*out_size = (size_t)160 * spt * 1024;
+	adf = calloc(1, *out_size);
+	if (!adf)
+		goto fail;
+	for (i = 0; i < tracks && i < 160; i++)
+	{
+		uint32_t to = jfd_le32(raw + off_track + i * 4), s;
+		if (to == 0xffffffff)
+			continue;
+		for (s = 0; s < 256; s++)
+		{
+			size_t at = (size_t)off_sector + to + s * 8;
+			uint32_t h, d, id;
+			if (at + 8 > raw_size || (h = jfd_le32(raw + at)) == 0xffffffff)
+				break;
+			d = jfd_le32(raw + at + 4);
+			id = (h >> 8) & 0xff;
+			if ((h & 3) != 3 || id >= (uint32_t)spt || (size_t)off_data + d + 1024 > raw_size)
+				continue;
+			memcpy(adf + ((size_t)i * spt + id) * 1024, raw + off_data + d, 1024);
+		}
+	}
+	free(raw);
+	return adf;
+fail:
+	free(raw);
+	free(adf);
+	return NULL;
 }
