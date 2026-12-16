@@ -487,7 +487,11 @@ void OnMenuCommandCommon( wxCommandEvent &event, wxWindow *parent)
 			firstfull = 0;
 
 			arc_pause_main_thread();
-			wxMessageBox("Use CTRL + END to return to windowed mode", "Arculator", wxOK | wxCENTRE | wxSTAY_ON_TOP);
+			{
+				static const wxString ok_word("OK");
+				AboxRoMessage(NULL, "Fullscreen", "Ctrl+End opens the menu: Full screen there goes back to a window.",
+					      wxArrayString(1, &ok_word));
+			}
 			arc_resume_main_thread();
 		}
 		arc_enter_fullscreen();

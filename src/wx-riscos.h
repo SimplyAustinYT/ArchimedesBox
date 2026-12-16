@@ -285,6 +285,24 @@ wxSizer *AboxRoFrame(wxWindow *dlg, const wxString &title, wxSizer *content, boo
 /*Window style for dialogs shown with AboxRoFrame*/
 long AboxRoStyle();
 
+/*A progress window in the RISC OS style: a line of text, a green bar
+  (or a moving block when how far isn't known) and, if allowed, Cancel.
+  Update returns false once Cancel has been pressed. It lets the window
+  system run while it's shown, like wxProgressDialog.*/
+class AboxRoProgress : public wxDialog
+{
+public:
+	AboxRoProgress(wxWindow *parent, const wxString &title, const wxString &text, bool can_cancel);
+	/*fraction 0-1, or -1 for "still working" (a moving block)*/
+	bool Update(double fraction, const wxString &text = wxString());
+private:
+	class AboxRoLabel *label;
+	wxWindow *bar;
+	double done = 0;
+	int phase = 0;
+	bool cancelled = false;
+};
+
 /*A RISC OS message box: text, then buttons (the first is the default).
   Returns the index of the button pressed, or -1 if closed. on_drop, if
   given, receives files dropped on the window; returning true closes it

@@ -1268,6 +1268,81 @@ void AboxRoList::OnKey(wxKeyEvent &event)
 		event.Skip();
 }
 
+/* -------------------------------------------------------------- progress */
+
+AboxRoProgress::AboxRoProgress(wxWindow *parent, const wxString &title, const wxString &text, bool can_cancel)
+	: wxDialog(parent, wxID_ANY, title, wxDefaultPosition, wxDefaultSize, AboxRoStyle())
+{
+	int p = Scale(), gap = 8 * p;
+	SetBackgroundColour(grey1);
+	wxBoxSizer *content = new wxBoxSizer(wxVERTICAL);
+	label = new AboxRoLabel(this, text);
+	label->SetMinSize(wxSize(56 * CharWidth(), 3 * LineHeight()));
+	content->Add(label, 0, wxEXPAND | wxBOTTOM, gap);
+	bar = new wxWindow(this, wxID_ANY, wxDefaultPosition, wxSize(-1, LineHeight() + 6 * p), wxFULL_REPAINT_ON_RESIZE);
+	bar->SetBackgroundStyle(wxBG_STYLE_PAINT);
+	bar->Bind(wxEVT_PAINT, [this](wxPaintEvent &) {
+		wxAutoBufferedPaintDC dc(bar);
+		wxSize sz = bar->GetClientSize();
+		int px = Scale();
+		dc.SetBackground(wxBrush(grey1));
+		dc.Clear();
+		DrawBevel(dc, wxRect(0, 0, sz.x, sz.y), white, false);
+		wxRect in(4 * px, 4 * px, sz.x - 8 * px, sz.y - 8 * px);
+		dc.SetPen(*wxTRANSPARENT_PEN);
+		dc.SetBrush(wxBrush(green));
+		if (done >= 0)
+			dc.DrawRectangle(in.x, in.y, (int)(in.width * (done > 1 ? 1 : done)), in.height);
+		else
+		{
+			/*how far isn't known: a block that goes back and forth*/
+			int w = in.width / 5, span = in.width - w, pos = phase % (2 * span > 0 ? 2 * span : 1);
+			if (pos > span)
+				pos = 2 * span - pos;
+			dc.DrawRectangle(in.x + pos, in.y, w, in.height);
+		}
+	});
+	content->Add(bar, 0, wxEXPAND | wxBOTTOM, gap);
+	if (can_cancel)
+	{
+		wxBoxSizer *row = new wxBoxSizer(wxHORIZONTAL);
+		row->AddStretchSpacer();
+		AboxRoButton *cancel = new AboxRoButton(this, wxID_CANCEL, "Cancel", true);
+		row->Add(cancel, 0);
+		content->Add(row, 0, wxEXPAND);
+		Bind(wxEVT_BUTTON, [this](wxCommandEvent &) { cancelled = true; }, wxID_CANCEL);
+	}
+	Bind(wxEVT_CLOSE_WINDOW, [this, can_cancel](wxCloseEvent &e) {
+		if (can_cancel)
+			cancelled = true;
+		e.Veto();
+	});
+	SetSizer(AboxRoFrame(this, title, content, false));
+	Fit();
+	CentreOnParent();
+	Show();
+	if (parent)
+		parent->Disable(); /*like a modal window while it works*/
+	Bind(wxEVT_DESTROY, [parent](wxWindowDestroyEvent &e) { if (parent) parent->Enable(); e.Skip(); });
+	wxYield();
+}
+
+bool AboxRoProgress::Update(double fraction, const wxString &text)
+{
+	if (fraction < 0)
+	{
+		done = -1;
+		phase += 8 * Scale();
+	}
+	else
+		done = fraction;
+	if (!text.empty())
+		label->SetLabel(text);
+	bar->Refresh();
+	wxYieldIfNeeded();
+	return !cancelled;
+}
+
 /* ------------------------------------------------------------ the window */
 
 long AboxRoStyle()

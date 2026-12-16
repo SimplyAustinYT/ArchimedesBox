@@ -791,7 +791,7 @@ GameLibraryDialog::~GameLibraryDialog()
 struct ScanProgress
 {
 	wxWindow *parent;
-	wxProgressDialog *dlg;
+	AboxRoProgress *dlg;
 	wxStopWatch watch;
 	long last_update;
 	wxString folder;
@@ -811,11 +811,9 @@ static int scan_progress(void *user, int files_checked, int games_found, const c
 					games_found, files_checked, p->folder);
 	if (!p->dlg)
 	{
-		p->dlg = new wxProgressDialog(wxString::FromUTF8(ABOX_NAME " \xe2\x80\x93 Scanning game folders"),
-					      msg + "\n\n", 100, p->parent,
-					      wxPD_APP_MODAL | wxPD_CAN_ABORT | wxPD_ELAPSED_TIME | wxPD_SMOOTH);
+		p->dlg = new AboxRoProgress(p->parent, wxString::FromUTF8(ABOX_NAME " \xe2\x80\x93 Looking for games"), msg, true);
 	}
-	return p->dlg->Pulse(msg) ? 0 : 1;
+	return p->dlg->Update(-1, msg) ? 0 : 1;
 }
 
 /*The last scan's results, kept for the rest of this run of the program*/
@@ -866,7 +864,11 @@ void GameLibraryDialog::LoadLibrary(bool rescan)
 		wxBusyCursor busy;
 		scan_cancelled = abox_scan_folders(folders, folder_count, &games, scan_progress, &progress) != 0;
 	}
-	delete progress.dlg;
+	if (progress.dlg)
+	{
+		progress.dlg->Hide();
+		progress.dlg->Destroy();
+	}
 	abox_game_list_sort(&games);
 	BuildGroups();
 	session_games.assign(games.games, games.games + games.count);
@@ -1077,17 +1079,22 @@ void GameLibraryDialog::BuildGroups()
 		int fresh = 0;
 		for (int c = 0; c < games.count; c++)
 			fresh += !disc_id_cached(games.games[c]);
-		wxProgressDialog *checking = NULL;
+		AboxRoProgress *checking = NULL;
 		if (fresh > 25 && IsShownOnScreen())
-			checking = new wxProgressDialog(wxString::FromUTF8(ABOX_NAME), "Checking your discs against the game database...",
-							games.count, this, wxPD_APP_MODAL | wxPD_AUTO_HIDE | wxPD_SMOOTH);
+			checking = new AboxRoProgress(this, wxString::FromUTF8(ABOX_NAME " \xe2\x80\x93 Checking your discs"),
+						      "Checking your discs against the game database...", false);
 		for (int c = 0; c < games.count; c++)
 		{
 			ids[c] = library_game_id(games.games[c], &sums[c]);
 			if (checking && c % 10 == 0)
-				checking->Update(c);
+				checking->Update((double)c / games.count,
+						 wxString::Format("Checking your discs against the game database: %d of %d", c, games.count));
 		}
-		delete checking;
+		if (checking)
+		{
+			checking->Hide();
+			checking->Destroy();
+		}
 	}
 	/*Discs the database numbers: only the first disc of each set is listed*/
 	std::map<int, int> entry_first_disc;
@@ -1953,9 +1960,10 @@ bool GameLibraryDialog::AddFolder(const wxString &path)
 	{
 		if (abox_folder_contains(folders[c], path.mb_str()))
 		{
-			wxMessageBox(wxString::Format("That folder is already in your library%s:\n%s",
+			static const wxString ok_word("OK");
+			AboxRoMessage(this, "Add folder", wxString::Format("That folder is already in your library%s:\n%s",
 				     abox_folder_contains(path.mb_str(), folders[c]) ? "" : " (it's inside this one, which is searched with all its folders)",
-				     wxString(folders[c])), wxString::FromUTF8(ABOX_NAME), wxOK | wxICON_INFORMATION, this);
+				     wxString(folders[c])), wxArrayString(1, &ok_word));
 			return false;
 		}
 	}
@@ -1965,9 +1973,12 @@ bool GameLibraryDialog::AddFolder(const wxString &path)
 		int before = folder_count;
 		folder_count = abox_library_tidy_folders(folders, folder_count);
 		if (folder_count < before)
-			wxMessageBox(wxString::Format("%d folder(s) already in your library are inside this one, so they've "
+		{
+			static const wxString ok_word("OK");
+			AboxRoMessage(this, "Add folder", wxString::Format("%d folder(s) already in your library are inside this one, so they've "
 				     "been merged into it (every game is still listed, once).", before - folder_count),
-				     wxString::FromUTF8(ABOX_NAME), wxOK | wxICON_INFORMATION, this);
+				     wxArrayString(1, &ok_word));
+		}
 	}
 	if (abox_library_save_folders(folders, folder_count))
 		AboxShowError("Could not save the library settings. Check that the user folder is not read-only.", this);
