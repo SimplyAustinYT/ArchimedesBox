@@ -297,7 +297,7 @@ int main(void)
 	strcpy(abox_discs.path[0], "disc1.adf");
 	strcpy(abox_discs.path[1], "disc2.adf");
 	abox_insert_disc_hook = fake_insert;
-	CHECK(go_to("Disc in drive"));
+	CHECK(go_to("Disc 1 of 2 in the drive"));
 	press(SDL_CONTROLLER_BUTTON_DPAD_RIGHT, 1); slice(); press(SDL_CONTROLLER_BUTTON_DPAD_RIGHT, 0); slice();
 	CHECK(abox_discs.current == 1 && !strcmp(inserted, "disc2.adf"));
 	/*A opens the list of discs; choosing one puts it in and resumes*/
