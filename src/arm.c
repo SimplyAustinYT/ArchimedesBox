@@ -2532,8 +2532,51 @@ static void opMRC(uint32_t opcode)
 		EXCEPTION_UNDEFINED();
 }
 
+/*Archimedes' Box: ABOX_LOG_KEYS=1 logs (to user/logs/keys-read.txt) the keys a game reads through
+  OS_Byte 129 (INKEY with a negative number), for finding a game's controls
+  when nothing documents them. Off unless the variable is set.*/
+static void log_keys_read(void)
+{
+	static const char *const names[128] = {
+		"Shift", "Ctrl", "Alt", "LShift", "LCtrl", "LAlt", "RShift", "RCtrl", "RAlt", "Select", "Menu", "Adjust", 0, 0, 0, 0,
+		"Q", "3", "4", "5", "F4", "8", "F7", "-", "^", "Left", "K6", "K7", "F11", "F12", "F10", "ScrollLock",
+		"Print", "W", "E", "T", "7", "I", "9", "0", "_", "Down", "K8", "K9", "Break", "`", "Pound", "Backspace",
+		"1", "2", "D", "R", "6", "U", "O", "P", "[", "Up", "K+", "K-", "KEnter", "Insert", "Home", "PageUp",
+		"CapsLock", "A", "X", "F", "Y", "J", "K", "@", ":", "Return", "K/", "KDel", "K.", "NumLock", "PageDown", "'",
+		"ShiftLock", "S", "C", "G", "H", "N", "L", ";", "]", "Delete", "K#", "K*", 0, "=", "\\", 0,
+		"Tab", "Z", "Space", "V", "B", "M", ",", ".", "/", "Copy", "K0", "K1", "K3", 0, 0, 0,
+		"Escape", "F1", "F2", "F3", "F5", "F6", "F8", "F9", "\\", "Right", "K4", "K5", "K2", 0, 0, 0 };
+	static int on = -1;
+	static unsigned count[128], calls;
+	if (on < 0)
+		on = getenv("ABOX_LOG_KEYS") != NULL;
+	if (!on || (armregs[0] & 0xff) != 129 || (armregs[2] & 0xff) != 0xff || (armregs[1] & 0xff) < 0x80)
+		return;
+	count[(armregs[1] & 0xff) ^ 0xff]++;
+	if (++calls % 3000 == 0)
+	{
+		char line[1024];
+		int k, n = snprintf(line, sizeof(line), "Keys read:");
+		for (k = 0; k < 128 && n < (int)sizeof(line) - 32; k++)
+			if (count[k])
+				n += snprintf(line + n, sizeof(line) - n, " %s(-%d)=%u", names[k] ? names[k] : "?", k + 1, count[k]);
+		{
+			/*user/logs/keys-read.txt*/
+			FILE *f = abox_fopen_log("keys-read.txt", "at");
+			if (f)
+			{
+				fprintf(f, "%s\n", line);
+				fclose(f);
+			}
+		}
+		memset(count, 0, sizeof(count));
+	}
+}
+
 static void opSWI(uint32_t opcode)
 {
+	if ((opcode & 0x1FFFF) == 6)
+		log_keys_read();
 	if (debugon)
 		debug_trap(DEBUG_TRAP_SWI, opcode);
 

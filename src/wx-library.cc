@@ -1346,6 +1346,9 @@ void GameLibraryDialog::ShowCopy()
 			text = c.verdict + " dump - " + wxString::FromUTF8(lists);
 		if (c.known && c.dump.disc > 0)
 			text += wxString::Format(" - disc %d", c.dump.disc);
+		const char *words = gr.entry >= 0 ? abox_protection_words(abox_gamedb_protection(gr.entry)) : NULL;
+		if (words && !(c.known && (c.dump.flags & (ABOX_DUMP_CRACKED | ABOX_DUMP_FIXED))))
+			text += ". It asks for " + wxString::FromUTF8(words) + " at the start";
 		copy_detail->SetLabel(text);
 	}
 	if (opens_as_disc(gr))

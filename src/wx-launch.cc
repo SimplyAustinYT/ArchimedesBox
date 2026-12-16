@@ -368,6 +368,16 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 		else
 			snprintf(abox_launch_note, sizeof(abox_launch_note),
 				 "Controls: standard layout (Guide button = menu to change it)");
+		/*The original's copy check: say so as the game starts, so a question
+		  from the manual isn't taken for a hang (cracked copies skip it)*/
+		{
+			abox_dump_info_t d;
+			const char *words = entry >= 0 ? abox_protection_words(abox_gamedb_protection(entry)) : NULL;
+			bool cracked = entry >= 0 && info.sha1[0] && abox_gamedb_dump_info(entry, info.sha1, &d) >= 0 &&
+				       (d.flags & (ABOX_DUMP_CRACKED | ABOX_DUMP_FIXED));
+			if (words && !cracked)
+				snprintf(abox_launch_note, sizeof(abox_launch_note), "This game asks for %s before it starts", words);
+		}
 		/*Hard disc installs: the game's folder on HostFS*/
 		abox_install_name_for(entry >= 0 ? abox_gamedb_title(entry) : (const char *)game_file.GetName().utf8_str(),
 				      abox_install_name, sizeof(abox_install_name));

@@ -52,6 +52,17 @@ None of this is ever sent anywhere.
 Put entries (same format as the database's `games/` folder) in
 `user\gamedb\`. They add to, or replace, the downloaded ones.
 
+## Finding a game's keys
+
+When no manual or readme says which keys a game uses, start Archimedes' Box
+with the environment variable `ABOX_LOG_KEYS=1` set and play for a while.
+Every few seconds it writes the keys the game is checking (through
+`OS_Byte 129`, the usual way) to `user\logs\keys-read.txt`, for example
+`Keys read: K(-71)=228 L(-87)=228 Space(-99)=1503`. Do it on the title,
+in play and while paused: each lists only what the game reads there. Games
+that read the keyboard hardware themselves don't show up. Starch's pick-up
+and pause keys and Talisman's fourth key were found this way.
+
 ## Sharing a layout
 
 See [PRIVACY.md](PRIVACY.md). In **Controls...** for a game, choose

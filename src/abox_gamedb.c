@@ -649,6 +649,23 @@ const char *abox_gamedb_category(int index)
 	return c[0] ? c : "game";
 }
 
+const char *abox_gamedb_protection(int index)
+{
+	const cJSON *r = index >= 0 && index < entry_count ? cJSON_GetObjectItemCaseSensitive(entries[index], "requires") : NULL;
+	return r ? str(r, "protection") : "";
+}
+
+const char *abox_protection_words(const char *protection)
+{
+	if (!protection || !protection[0])
+		return NULL;
+	if (!strcmp(protection, "code-wheel"))
+		return "a code from the code wheel that came with it";
+	if (!strcmp(protection, "colour-codes"))
+		return "a colour code from the card that came with it";
+	return "a word from its manual";
+}
+
 int abox_gamedb_year(int index)
 {
 	const cJSON *v = index >= 0 && index < entry_count ? cJSON_GetObjectItemCaseSensitive(entries[index], "year") : NULL;
