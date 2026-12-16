@@ -1652,20 +1652,41 @@ static void write_scratch_lines(FILE *f)
   loads). It checks twice a second so it doesn't slow the loading.*/
 static const char click_helper[] =
 "REM Archimedes' Box: start a game and click its icon-bar icon\n"
-"DIM b% 64, old%(255), new%(255)\n"
+"DIM b% 64, old%(255), new%(255), cur%(255), bad%(255), odd%(255)\n"
 "ON ERROR ON ERROR OFF:SYS \"XWimp_CloseDown\":END\n"
 "SYS \"Wimp_Initialise\",200,&4B534154,\"AboxStart\"\n"
-"FOR i%=0 TO 255:old%(i%)=FNexists(i%):NEXT\n"
+"scan%=FALSE:PROClist(old%()):scan%=TRUE\n"
 "OSCLI \"Filer_Run \"+app$\n"
-"start%=TIME:last%=0:seen%=-1:done%=FALSE\n"
+"start%=TIME:last%=0:seen%=-1:done%=FALSE:errs%=0\n"
+"SYS \"OS_ReadModeVariable\",-1,11 TO ,,xw%:SYS \"OS_ReadModeVariable\",-1,4 TO ,,xe%\n"
+"mid%=((xw%+1)<<xe%) DIV 2:want$=MID$(leaf$,2)\n"
+"PROCwait\n"
+"SYS \"Wimp_CloseDown\"\n"
+"END\n"
+"REM some games (Wavelength's loader) leave the Wimp to raise an address\n"
+"REM exception in whichever task polls next; that must not end the wait\n"
+"DEF PROCwait\n"
+"LOCAL ERROR\n"
+"ON ERROR LOCAL errs%+=1:IF errs%>100 THEN ENDPROC\n"
 "REPEAT\n"
 "SYS \"Wimp_PollIdle\",0,b%,TIME+50\n"
 "IF TIME-start%<30000 AND TIME-last%>=50 THEN last%=TIME:PROCscan\n"
 "UNTIL done% OR TIME-start%>=30000\n"
-"SYS \"Wimp_CloseDown\"\n"
-"END\n"
+"ENDPROC\n"
+"REM look at each icon-bar icon number in turn. On RISC OS 3.11 the Wimp can\n"
+"REM stop with an address exception for some numbers (seen with ArcFS on the\n"
+"REM icon bar), so such a number is skipped from then on instead of ending\n"
+"REM this helper. (Wimp_WhichIcon can't list icon-bar icons: it returns none.)\n"
+"DEF PROClist(a%())\n"
+"LOCAL i%\n"
+"FOR i%=0 TO 255:a%(i%)=FNexists(i%):NEXT\n"
+"ENDPROC\n"
 "DEF FNexists(i%)\n"
 "LOCAL f%\n"
+"IF bad%(i%) THEN =FALSE\n"
+"IF odd%(i%) THEN =TRUE\n"
+"LOCAL ERROR\n"
+"ON ERROR LOCAL odd%(i%)=scan%:bad%(i%)=NOT scan%:=scan%\n"
 "b%!0=-2:b%!4=i%\n"
 "SYS \"XWimp_GetIconState\",,b% TO ;f%\n"
 "IF f% AND 1 THEN =FALSE\n"
@@ -1673,24 +1694,33 @@ static const char click_helper[] =
 "DEF FNname\n"
 "LOCAL a%,n$,m%\n"
 "IF (b%!24 AND 2)=0 THEN =\"\"\n"
-"IF (b%!24 AND &101)=0 THEN a%=b%+28:m%=12 ELSE IF (b%!24 AND &101)=&100 AND b%!36>0 THEN a%=b%!28:m%=b%!36 ELSE =\"\"\n"
+"REM an indirected name lives in the other program's memory, which isn't\n"
+"REM paged in while this one runs: reading it is an address exception\n"
+"IF (b%!24 AND &101)=0 THEN a%=b%+28:m%=12 ELSE =\"\"\n"
 "WHILE m%>0 AND ?a%>32:n$+=CHR$(?a% OR 32):a%+=1:m%-=1:ENDWHILE\n"
 "=n$\n"
 "DEF PROCscan\n"
-"LOCAL i%,n%,pick%\n"
-"n%=0:pick%=-1\n"
+"LOCAL i%,n%,pick%,x%\n"
+"n%=0:pick%=-1:PROClist(cur%())\n"
 "FOR i%=0 TO 255\n"
 "new%(i%)=FALSE\n"
 "IF NOT old%(i%) AND FNexists(i%) THEN\n"
+"REM only application icons (right half): the left half holds discs and\n"
+"REM filing systems, such as an unpacker the game loads first (ArcFS).\n"
+"REM An icon the Wimp can't describe can only be the game's own.\n"
+"IF odd%(i%) THEN x%=mid%+1:nm$=\"\" ELSE x%=(b%!8+b%!16) DIV 2:nm$=FNname\n"
+"IF x%>mid% THEN\n"
 "new%(i%)=TRUE:n%+=1\n"
 "IF pick%<0 THEN pick%=i%\n"
-"IF FNname=leaf$ THEN pick%=i%\n"
+"IF nm$=leaf$ OR (LEN(want$)>2 AND INSTR(nm$,want$)>0) THEN pick%=i%\n"
+"ENDIF\n"
 "ENDIF\n"
 "NEXT\n"
 "REM wait until no more icons appear for a second, then click\n"
 "IF n%=0 OR n%<>seen% THEN seen%=n%:ENDPROC\n"
-"b%!0=-2:b%!4=pick%:SYS \"Wimp_GetIconState\",,b%\n"
-"b%!0=(b%!8+b%!16) DIV 2:b%!4=(b%!12+b%!20) DIV 2:b%!8=4:b%!12=-2:b%!16=pick%\n"
+"IF NOT FNexists(pick%) THEN seen%=-1:ENDPROC\n"
+"IF odd%(pick%) THEN SYS \"Wimp_GetPointerInfo\",,b% ELSE b%!0=(b%!8+b%!16) DIV 2:b%!4=(b%!12+b%!20) DIV 2\n"
+"b%!8=4:b%!12=-2:b%!16=pick%\n"
 "SYS \"Wimp_SendMessage\",6,b%,-2,pick%\n"
 "done%=TRUE\n"
 "ENDPROC\n";
@@ -1751,7 +1781,16 @@ static int desktop_boot_and_run(const char *app, char *cmd, size_t size)
 			if (names[k][0] == '!' && strcasecmp(names[k], "!System") && strcasecmp(names[k], "!Scrap") &&
 			    strcasecmp(names[k], "!Boot") && strcasecmp(app + 10, names[k]) &&
 			    plain_name(names[k]))
+			{
 				fprintf(f, "Filer_Boot adfs::0.$.%s\n", names[k]);
+				/*An archive filing system on the disc (ArcFS, SparkFS) must be
+				  running before the game: games packed in an archive, such
+				  as cover-disc demos, open the archive as a folder. Run
+				  starts it straight away; Filer_Run would only queue it.*/
+				if (!strcasecmp(names[k], "!ArcFS") || !strcasecmp(names[k], "!SparkFS") ||
+				    !strcasecmp(names[k], "!SparkPlug"))
+					fprintf(f, "Run adfs::0.$.%s\n", names[k]);
+			}
 	}
 	if (click)
 		fprintf(f, "Filer_Boot %s\nBASIC -quit HostFS:$.AboxClick\n", app);
@@ -1870,6 +1909,14 @@ int abox_boot_line_ok(const char *line, char *paths, size_t paths_size)
 		return ci_prefix(arg, "adfs::0.$") && !strchr(arg, ' ') && !strchr(arg, '<') &&
 		       (arg[9] == 0 || arg[9] == '.');
 	}
+	/*the current folder, a folder on the floppy: a game's own !Run often
+	  does "Dir <Obey$Dir>" before loading its files by plain name*/
+	if (ci_prefix(line, "Dir "))
+	{
+		arg = line + 4;
+		return ci_prefix(arg, "adfs::0.$") && !strchr(arg, ' ') && !strchr(arg, '<') &&
+		       (arg[9] == 0 || arg[9] == '.');
+	}
 	if (ci_prefix(line, "Filer_Run "))
 		arg = line + 10;
 	else if (ci_prefix(line, "Filer_Boot "))
@@ -1927,6 +1974,25 @@ static int desktop_commands(char *cmd, size_t size)
 	if (fclose(f))
 		return -1;
 	snprintf(cmd, size, "desktop -file HostFS:$.AboxStart");
+	return 0;
+}
+
+/*Is the database's application on this disc? It may be inside an archive
+  on the disc (an ArcFS file, which the game opens once ArcFS is running):
+  then the archive itself must be there.*/
+static int override_on_disc(const uint8_t *disc, size_t got, const char *path)
+{
+	char part[96];
+	char *dot;
+	if (abox_adf_path_exists(disc, got, path) > 0)
+		return 1;
+	snprintf(part, sizeof(part), "%s", path);
+	while ((dot = strrchr(part, '.')) != NULL)
+	{
+		*dot = 0;
+		if (strchr(part, '.') && abox_adf_path_exists(disc, got, part) > 0)
+			return 1; /*a folder and a file inside it: the archive*/
+	}
 	return 0;
 }
 
@@ -1994,7 +2060,7 @@ void abox_autoboot_command(const char *disc_path, char *cmd, size_t size)
 			FILE *f;
 			install_dir(dir, sizeof(dir));
 			abox_mkdir_p(dir);
-			if (abox_boot_run_override[0] && (kind == ABOX_BOOT_UNKNOWN || abox_adf_path_exists(disc, got, abox_boot_run_override) > 0))
+			if (abox_boot_run_override[0] && (kind == ABOX_BOOT_UNKNOWN || override_on_disc(disc, got, abox_boot_run_override)))
 				snprintf(run, sizeof(run), "Filer_Run adfs::0.$.%s", abox_boot_run_override);
 			else if (kind == ABOX_BOOT_APP)
 				snprintf(run, sizeof(run), "Filer_Run adfs::0.$.%s", plan.path);
@@ -2022,7 +2088,7 @@ void abox_autoboot_command(const char *disc_path, char *cmd, size_t size)
 
 	/*The game database can name the application, if it's really on this disc*/
 	if (abox_boot_run_override[0] &&
-	    (kind == ABOX_BOOT_UNKNOWN || abox_adf_path_exists(disc, got, abox_boot_run_override) > 0))
+	    (kind == ABOX_BOOT_UNKNOWN || override_on_disc(disc, got, abox_boot_run_override)))
 	{
 		char app[160];
 		snprintf(app, sizeof(app), "adfs::0.$.%s", abox_boot_run_override);

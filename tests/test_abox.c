@@ -593,6 +593,9 @@ static void test_boot_choice(void)
 		CHECK(abox_boot_line_ok("Filer_OpenDir adfs::0.$.Games", paths, sizeof(paths)));
 		CHECK(!abox_boot_line_ok("Filer_OpenDir HostFS:$", paths, sizeof(paths)));
 		CHECK(!abox_boot_line_ok("Filer_OpenDir adfs::0.$X", paths, sizeof(paths)));
+		CHECK(abox_boot_line_ok("Dir adfs::0.$.!Poizone", paths, sizeof(paths)));
+		CHECK(!abox_boot_line_ok("Dir HostFS:$", paths, sizeof(paths)));
+		CHECK(!abox_boot_line_ok("Dir <Obey$Dir>", paths, sizeof(paths)));
 		CHECK(!abox_boot_line_ok("Run Other:Code.Start", paths, sizeof(paths)));
 		CHECK(!abox_boot_line_ok("Run HostFS:$.Thing", paths, sizeof(paths)));
 		CHECK(!abox_boot_line_ok("Run OddBall:Code.NoError Delete HostFS:$.Games", paths, sizeof(paths)));

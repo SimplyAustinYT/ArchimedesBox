@@ -4,6 +4,10 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 `changes.txt` and the git log.
 
 ## [Unreleased] - 0.2.0-dev
+- Starting games from the desktop: when a disc holds several applications, the game is chosen over helpers such as a debugger, help or installer (Corewars no longer opens !CoreDebug).
+- Games packed in an ArcFS or SparkFS archive: the unpacker is now started first, and the game database can name a program inside the archive (the Wavelength demo).
+- The automatic icon-bar click ignores disc and filing-system icons on the left of the bar (it could pick ArcFS) and no longer stops with "address exception" when a game's icon has its name stored in the game's own memory.
+- The game database can set the current folder before starting a game (`Dir`), which skips Poizone's "All data will be lost" warning and goes straight to the game.
 - Game database: 38 more games have controller layouts taken from their original manuals (69 in all), from the Archimedes Archive's manuals and the manuals in JASPP's game archives. New or corrected: Elite, Black Angel, Interdictor 2, Karma, Flight Sim Toolkit, WolfPack, Wolfenstein 3D, Stunt Racer 2000, Chocks Away Compendium, Drifter, Chequered Flag, Fine Racer, Empire Soccer '94, F.R.E.D., Enter The Realm, Carnage Inc., Sylvia Layne, Grievous Bodily 'ARM, Ibix the Viking, Hoverbod and more. Keys that leave the game (Escape, F12) stay off the pad.
 - The game list now has 855 games: the whole Archimedes Archive list is in, so almost any disc you add is recognised by name.
 - Games that read two drives at once (Xenon 2, the Magnetic Scrolls Collection) get the next disc of their set in drive 1 automatically.

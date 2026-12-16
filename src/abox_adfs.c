@@ -308,6 +308,43 @@ static int skip_app(const char *name)
 	return 0;
 }
 
+/*Letters and digits only, lower case: "Core Wars" and "!CoreWars" -> "corewars"*/
+static void plain_name(const char *in, char *out, size_t size)
+{
+	size_t o = 0;
+	for (; *in && o + 1 < size; in++)
+		if (isalnum((unsigned char)*in) && !((unsigned char)*in & 0x80))
+			out[o++] = (char)tolower((unsigned char)*in);
+	out[o] = 0;
+}
+
+/*How likely an application is to be the game itself, when a folder holds
+  several. A disc often carries helpers beside the game: a debugger, an
+  info or help reader, an installer, an unpacker (Corewars has !CoreDebug,
+  !CoreInfo and !CoreProgsC next to !CoreWars). The one named after its
+  folder or the disc wins; helpers lose.*/
+static int app_score(const char *name, const char *folder, const char *disc)
+{
+	static const char *const helper[] = { "debug", "info", "help", "readme", "install", "setup",
+					      "config", "arcfs", "sparkplug", "sparkfs", "cfs", "fonts",
+					      "modules", "progs", "manual", "docs", "editor", "designer", NULL };
+	char n[64], f[96], t[64];
+	int score = 0, k;
+	plain_name(name, n, sizeof(n));
+	plain_name(folder, f, sizeof(f));
+	plain_name(disc, t, sizeof(t));
+	if (!n[0])
+		return 0;
+	if ((f[0] && !strcmp(n, f)) || (t[0] && !strcmp(n, t)))
+		score += 10;
+	else if ((f[0] && (strstr(f, n) || strstr(n, f))) || (t[0] && (strstr(t, n) || strstr(n, t))))
+		score += 5;
+	for (k = 0; helper[k]; k++)
+		if (strstr(n, helper[k]))
+			score -= 8;
+	return score;
+}
+
 /*Breadth-first search for the shallowest application (a "!" directory
   holding a !Run). Writes its path (relative to $) and returns 1.*/
 static int find_app(const adfs_t *fs, char *out, size_t out_size)
@@ -328,8 +365,18 @@ static int find_app(const adfs_t *fs, char *out, size_t out_size)
 		head++;
 		if ((n = read_dir(fs, here, e, ADFS_MAX_ENTRIES)) < 0)
 			continue;
-		/*pass 0: applications in this directory; pass 1: folders to look in*/
+		/*pass 0: applications in this directory (the likeliest one wins);
+		  pass 1: folders to look in*/
+		int best = -1, best_score = -1000;
+		char best_path[96];
+		const char *folder = strrchr(base, '.') ? strrchr(base, '.') + 1 : base;
 		for (pass = 0; pass < 2; pass++)
+		{
+			if (pass == 1 && best >= 0)
+			{
+				snprintf(out, out_size, "%s", best_path);
+				return 1;
+			}
 			for (c = 0; c < n; c++)
 			{
 				size_t addr;
@@ -347,10 +394,12 @@ static int find_app(const adfs_t *fs, char *out, size_t out_size)
 					  !opens_folder_only(fs, sub, m);
 				if (pass == 0)
 				{
-					if (app)
+					int sc = app ? app_score(e[c].name, folder, "") : 0;
+					if (app && sc > best_score)
 					{
-						snprintf(out, out_size, "%s", path);
-						return 1;
+						best = c;
+						best_score = sc;
+						snprintf(best_path, sizeof(best_path), "%s", path);
 					}
 				}
 				else if (depth < 3 && m > 0 && tail < 64 && !app)
@@ -360,6 +409,7 @@ static int find_app(const adfs_t *fs, char *out, size_t out_size)
 					queue[tail++].depth = depth + 1;
 				}
 			}
+		}
 		if (!fs->format)
 			break; /*unknown format: root only*/
 	}
