@@ -166,6 +166,8 @@ int abox_card_find(const char *id);
 int abox_card_installed(const char *program_dir, int i);
 const char *abox_card_for_game(const char *player_choice, const char *db_card);
 extern int abox_rma_kb;
+int abox_gamedb_drives(int i); /*2 if the game wants its second disc in drive 1*/
+extern int abox_two_drives; /*set per launch: put the set's next disc in drive 1*/
 extern int abox_sprite_kb; /*game database: system sprite area to reserve, in KB*/ /*game database: module area to reserve, in KB*/
 extern int abox_no_icon_click; /*game database: don't click the icon-bar icon*/
 int abox_write_click_helper(const char *path, const char *app);

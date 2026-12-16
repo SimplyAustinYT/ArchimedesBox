@@ -396,6 +396,16 @@ int abox_gamedb_sprite_kb(int i)
 	v = cJSON_GetObjectItemCaseSensitive(entries[i], "sprite_kb");
 	return (cJSON_IsNumber(v) && v->valueint > 0 && v->valueint <= 4096) ? v->valueint : 0;
 }
+/*requires.drives: 2 for games that read their second disc from drive 1*/
+int abox_gamedb_drives(int i)
+{
+	const cJSON *r, *v;
+	if (i < 0 || i >= entry_count)
+		return 1;
+	r = cJSON_GetObjectItemCaseSensitive(entries[i], "requires");
+	v = r ? cJSON_GetObjectItemCaseSensitive(r, "drives") : NULL;
+	return (cJSON_IsNumber(v) && v->valueint == 2) ? 2 : 1;
+}
 const char *abox_gamedb_card(int i) { return (i >= 0 && i < entry_count) ? str(entries[i], "card") : ""; }
 int abox_gamedb_rma_kb(int i)
 {

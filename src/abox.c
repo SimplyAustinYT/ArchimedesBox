@@ -1043,6 +1043,15 @@ int abox_write_launch_config(const abox_profile_t *profile, const char *game_pat
 	fprintf(f, "# Profile: %s\n", profile->id);
 	fprintf(f, "machine = %s\n", profile->machine);
 	fprintf(f, "disc_name_0 = %s\n", game_path);
+	/*Games that read two drives at once (Xenon 2, the Magnetic Scrolls
+	  Collection) get the next disc of their set in drive 1*/
+	if (abox_two_drives)
+	{
+		static char set[ABOX_MAX_DISCS][ABOX_PATH_MAX];
+		int cur = 0, n = abox_disc_set(game_path, set, ABOX_MAX_DISCS, &cur);
+		if (n > 1 && !strchr(set[(cur + 1) % n], '\n'))
+			fprintf(f, "disc_name_1 = %s\n", set[(cur + 1) % n]);
+	}
 	fprintf(f, "mem_size = %d\n", profile->mem_size_kb);
 	fprintf(f, "cpu_type = %d\n", profile->cpu_type);
 	fprintf(f, "memc_type = %d\n", profile->memc_type);
@@ -1106,6 +1115,7 @@ int abox_cmos_physical(int logical)
 #define CMOS_BOOT_FLAG    0x10
 #define CMOS_RMA_SIZE     0x92 /*module area to reserve at start-up, in pages*/
 #define CMOS_SPRITE_SIZE  0x93 /*system sprite area, in pages*/
+int abox_two_drives = 0;
 int abox_sprite_kb = 0; /*game database: system sprite area to reserve, in KB*/
 
 /*Module area (RMA) to reserve before the game starts, from the game

@@ -4,6 +4,8 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 `changes.txt` and the git log.
 
 ## [Unreleased] - 0.2.0-dev
+- Games that read two drives at once (Xenon 2, the Magnetic Scrolls Collection) get the next disc of their set in drive 1 automatically.
+- The game list now has 515 games, cross-checked against MAME's Archimedes list and the LaunchBox Games Database: RISC OS, memory, copy-protection and Risc PC-only notes, LaunchBox titles and ids, and more machines picked automatically (Tower of Babel needs 4MB, so it gets the A5000).
 - The standard keyboard layout now uses the most common Archimedes direction keys: d-pad up ', down /, left Z, right X. The bumpers are now P (pause) and M. Games with their own layout, and layouts you saved yourself, are unchanged.
 - The quick key choices in the in-game menu now include ', /, P and M.
 - The library can be used with a controller: the d-pad or stick chooses a game, A plays, Y opens Controls, X marks a favourite, Start opens Options, LB/RB jump a page.
