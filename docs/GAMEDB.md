@@ -37,9 +37,10 @@ The checksums come from MAME's, No-Intro's, TOSEC's (2025 release) and
 Redump's lists of Archimedes disc images and CD-ROMs, and from the
 Archimedes Archive on arcarc.nl, which publishes no checksums: they were
 worked out from every file in its games, applications, educational, fonts,
-clip art, sillies, demos, themes and Acorn sources sections (about 4,870
-files; CD images over 100 MB aside). That's about 6,390 images and archives.
-The database covers everything in those lists, not only games (3,752
+clip art, sillies, demos, themes and Acorn sources sections (about 4,920
+files, the CD images over 100 MB included: for a zipped CD, both the zip and
+the image inside it). That's about 6,430 images and archives.
+The database covers everything in those lists, not only games (3,782
 entries: games, playable demos, demos, applications, utilities, educational
 titles, magazine cover discs, collections, system discs and data discs), and
 says which each one is. Every checksum also records which published lists
