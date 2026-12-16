@@ -1,87 +1,136 @@
-<p align="center"><img src="assets/archimedesbox-256.png" width="128" alt="Archimedes' Box icon"></p>
+<p align="center">
+  <img src="assets/archimedesbox-256.png" width="160" alt="The Archimedes' Box logo: the Stomachion puzzle">
+</p>
 
-# Archimedes' Box
+<h1 align="center">Archimedes' Box</h1>
 
-**Drop in an Acorn Archimedes game and play it.**
+<p align="center"><b>Acorn Archimedes games, ready to play.</b><br>
+Add your ROM, point it at your games, pick one and play.</p>
 
-Archimedes' Box is a game-first Acorn Archimedes emulator for Windows. Add
-your ROMs once, point it at your games folder, and click a game to play. No
-emulator knowledge or RISC OS setup needed. It also plugs straight into
-LaunchBox/Big Box, Playnite, ES-DE, Pegasus and Steam.
+<p align="center">
+  <a href="docs/USING.md">User guide</a> ·
+  <a href="docs/FRONTENDS.md">Front ends</a> ·
+  <a href="https://github.com/SimplyAustinYT/archimedes-gamedb">Game database</a> ·
+  <a href="CHANGELOG.md">What's new</a>
+</p>
 
-The name comes from the *loculus Archimedius*, or "Archimedes' box": the
-14-piece square puzzle better known as the Stomachion. The icon is a
-14-piece square on the same 12×12 grid.
+---
 
-Emulation is provided by [Arculator](https://github.com/sarah-walker-pcem/arculator)
-by Sarah Walker, the most accurate Archimedes emulator around. The auto-start
-method follows [Archimedes Live](https://archi.medes.live) by Paul Stone and
-[arculator-libretro](https://github.com/kieranhj/arculator-libretro).
+Archimedes' Box is an Acorn Archimedes emulator for Windows that puts the
+games first. You don't need to know RISC OS, set up a machine or click
+through a desktop: choose a game and it starts, with the right machine, the
+right controls and your controller ready to go.
 
-> **Status:** early development (v0.2.0-dev). Working now: the game library,
-> one-click play, games that start by themselves (RISC OS 3 machines),
-> zipped games, front-end launching and protected saves. Needs testing with
-> real ROMs and games. See the [roadmap](docs/ROADMAP.md).
+<p align="center">
+  <img src="docs/images/library.png" width="860" alt="The library: kinds of disc on the left, your games in the middle, the chosen game's picture, details and copies on the right">
+</p>
 
-## Quick start
+## What it does
 
-1. Download the latest Windows build (see [docs/USING.md](docs/USING.md)) and
-   unzip it somewhere writable, e.g. `C:\Emulators\ArchimedesBox`.
-2. Put your RISC OS 3.11 ROM file(s) in `roms\riscos311\`.
-   Archimedes' Box does **not** include ROMs; use ones you own.
-3. Run `ArchimedesBox.exe`, click **Add folder...** and choose your games folder.
-   Every game in it, subfolders included, appears in the list.
-4. Double-click a game to play. Close its window to return to the library.
+**🎮 Plays your games straight away.** Games start by themselves, past
+the RISC OS desktop and its loading, on the machine each game needs.
 
-**From a launcher:** `ArchimedesBox.exe --fullscreen "C:\Games\Zarch.adf"`.
-See [docs/FRONTENDS.md](docs/FRONTENDS.md) for step-by-step setups.
+**🔎 Knows what you've got.** Every disc is checked by its checksum against
+the published lists (TOSEC, No-Intro, MAME and Redump), so a renamed file,
+a zip or a disc 2 is still recognised. The library tells you whether each
+copy is a good dump, a cracked one or a bad one, and picks the best copy for you.
 
-## Features
+**🕹️ Controller layouts for each game,** worked out from the games' own
+manuals and instructions, so the buttons do what the game expects. You can
+change any of them, or turn layouts off and play with keyboard and mouse.
 
-- **Game library:** add folders once; new games appear automatically; search as you type
-- **One click to play,** windowed or fullscreen, on a choice of machines (A3000, A3010, A5000…)
-- **Games start by themselves:** no RISC OS desktop or icon clicking, with a fast-forward past start-up
-- **Zipped games** play directly
-- **Games are recognised** (by disc fingerprint, the programs on the disc or
-  the title) and get the right controller layout from an open game
-  database ([docs/GAMEDB.md](docs/GAMEDB.md)), kept up to date with signed,
-  reviewed releases. Nothing about you is ever sent ([docs/PRIVACY.md](docs/PRIVACY.md))
-- **ROMs install themselves:** pick or drop your ROM (even still in its
-  .zip/.7z/.rar) and it's identified and filed for you
-- **Front-end friendly:** simple command line; quits when the game closes
-- **Your files stay untouched:** each game runs from its own copy, so saves
-  live in one backup-friendly `user\` folder ([details](docs/USER-DATA.md))
-- **Planned:** controller
-  setup, CRT shaders, a controller-only menu, a LaunchBox plugin, and backups to
-  three places (local, cloud, your own folder)
+**🖥️ Looks like a real Archimedes.** The library and menus are drawn like
+RISC OS 3 windows, in its own font from your ROM. Fullscreen comes in 4:3,
+and there are CRT shaders if you'd like the look of a monitor from the time.
+
+**💾 Never touches your files.** Each game runs from its own copy, and its
+saves sit in one `user` folder next to the program, easy to back up.
+
+**📀 Takes what you have:** `.adf`, `.apd`, `.hfe`, `.scp`, `.jfd` and
+other disc images, zips, CD-ROMs (`.iso`), the archives most freeware came in
+(Spark, ArcFS), games on several discs, and games that install to a hard disc.
+
+**🚀 Front-end friendly.** LaunchBox and Big Box, Playnite, ES-DE, Pegasus,
+Steam and any other launcher can all start games directly, with RetroArch-style options
+(`--fullscreen`, `--shader`, `.m3u` playlists). Every game gets the same
+setup it would get from the library.
+
+## Getting started
+
+1. **Download** the latest Windows build (see [Get Archimedes' Box](docs/USING.md#0-get-archimedes-box))
+   and unzip it somewhere you can write to, such as `C:\Emulators\ArchimedesBox`.
+2. **Add your RISC OS ROM.** Archimedes' Box doesn't include one, so use a ROM
+   you own. Click **Options... → Add ROM...** or drop the file (even still in
+   its `.zip`) onto the window, and it's identified and filed for you.
+3. **Add your games.** Click **Add folder...** and pick your games folder.
+   Everything inside it, subfolders included, appears in the library.
+4. **Play.** Double-click a game, or press **A** on your controller.
+   **Ctrl+End** (or the Guide button) opens the menu while you play.
+
+From a front end, it's just:
+
+```
+ArchimedesBox.exe --fullscreen "C:\Games\Archimedes\Zarch.adf"
+```
+
+[docs/FRONTENDS.md](docs/FRONTENDS.md) has step-by-step setups for each launcher.
+
+## The game database
+
+The games are described in an open database,
+[archimedes-gamedb](https://github.com/SimplyAustinYT/archimedes-gamedb): about
+3,800 entries covering the Archimedes Archive and the published lists, with
+the checksums used to recognise each disc, each game's controls and how it
+starts. It's public domain (CC0), so any emulator or website can use it, and
+updates arrive as signed releases. Nothing about you is ever sent
+([privacy](docs/PRIVACY.md)).
+
+## Status
+
+Early development (0.2.0-dev). The library, one-click play, controllers,
+shaders, CD-ROMs and front-end launching all work. It's tested on Windows
+with real ROMs, and there's plenty still to come: see the
+[roadmap](docs/ROADMAP.md). Found a game that doesn't start, or controls
+that feel wrong? Please [open an issue](https://github.com/SimplyAustinYT/archimedesbox/issues).
 
 ## Documentation
 
-| Document | What's in it |
+| Guide | What's in it |
 |---|---|
-| [docs/USING.md](docs/USING.md) | Installing, adding ROMs, the library, playing |
-| [docs/FRONTENDS.md](docs/FRONTENDS.md) | LaunchBox/Big Box, Playnite, ES-DE, RetroBat, Pegasus, Steam |
-| [docs/USER-DATA.md](docs/USER-DATA.md) | Saves, settings, backups |
-| [docs/BUILDING.md](docs/BUILDING.md) | Building on Windows (MSYS2) and Linux |
-| [docs/ROADMAP.md](docs/ROADMAP.md) | Milestones and progress |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | How it's put together |
-| [docs/RESEARCH.md](docs/RESEARCH.md) | Research behind the design |
-| [CHANGELOG.md](CHANGELOG.md) | What changed in each version |
-| [CONTRIBUTING.md](CONTRIBUTING.md) | How to work on the project |
+| [Using Archimedes' Box](docs/USING.md) | Installing, ROMs, the library, playing, controllers, the in-game menu |
+| [Front ends](docs/FRONTENDS.md) | LaunchBox and Big Box, Playnite, ES-DE, Pegasus, Steam; command-line options |
+| [Your saves and settings](docs/USER-DATA.md) | Where everything is kept, and backing it up |
+| [The game database](docs/GAMEDB.md) | How games are recognised and how layouts are chosen |
+| [Building](docs/BUILDING.md) | Building on Windows (MSYS2) and Linux |
+| [Roadmap](docs/ROADMAP.md) | What's done and what's next |
+| [Architecture](docs/ARCHITECTURE.md) · [Research](docs/RESEARCH.md) | How it's put together, and why |
 
-## Licence and credits
+## The name
 
-Archimedes' Box is free software under the **GNU General Public License
-v2.0**, the same licence as Arculator (see [COPYING](COPYING)).
+The logo is the **Stomachion**, a 14-piece square puzzle the Romans called
+*loculus Archimedius*, "Archimedes' box". The pieces are drawn from the
+historical puzzle, turned on its side.
 
-- Emulator core: **Arculator** by Sarah Walker and contributors. Arculator's
-  own documentation is kept unchanged in `readme.txt`, `Readme-LINUX.txt`,
-  `Readme-NETWORKING.txt` and `changes.txt`.
-- Arculator's maintainers do not accept AI-generated or AI-assisted code.
-  Archimedes' Box is an independent fork developed with AI assistance, so
-  **its changes must not be submitted upstream to Arculator**.
-  See [CONTRIBUTING.md](CONTRIBUTING.md).
-- Archives are read with **zlib** and **libarchive** (BSD licence); the game
-  database with **cJSON** (MIT licence, `src/thirdparty/cjson`).
-- The game database (`gamedb/`) is CC0, so other emulators can use it.
-- The icon is original artwork made for this project (GPL v2, see `assets/`).
+## Credits and licence
+
+Archimedes' Box is free software under the **GNU General Public License v2.0**,
+the same licence as Arculator (see [COPYING](COPYING)).
+
+- **Emulation:** [Arculator](https://github.com/sarah-walker-pcem/arculator) by
+  Sarah Walker and contributors. Its own documentation is kept unchanged in
+  `readme.txt`, `Readme-LINUX.txt`, `Readme-NETWORKING.txt` and `changes.txt`.
+- **Starting games by themselves** follows [Archimedes Live](https://archi.medes.live)
+  by Paul Stone and [arculator-libretro](https://github.com/kieranhj/arculator-libretro).
+- **RISC OS look:** the system font and desktop icons come from RISC OS
+  (Apache 2.0, RISC OS Developments); the font is read from your own ROM when
+  it's there.
+- **Shaders:** guest(r)'s CRT shaders (GPL), the CRT beam simulator (MIT) and
+  [librashader](https://github.com/SnowflakePowered/librashader) (MPL 2.0).
+  See `shaders/README.txt`.
+- **Libraries:** zlib, libarchive (BSD), cJSON (MIT), Monocypher (CC0/BSD), SDL2 and wxWidgets.
+- **Game database:** public domain (CC0).
+- **Logo:** original artwork made for this project (GPL v2, see `assets/`).
+
+Arculator's maintainers don't accept AI-generated or AI-assisted code.
+Archimedes' Box is an independent fork developed with AI assistance, so its
+changes must not be sent upstream to Arculator. See [CONTRIBUTING.md](CONTRIBUTING.md).
