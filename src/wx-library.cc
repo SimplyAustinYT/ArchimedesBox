@@ -593,7 +593,7 @@ GameLibraryDialog::GameLibraryDialog(wxWindow *parent)
 				  mark_char(AboxRoMarkPartly) + " alternate, cracked or changed " + DOT + " " +
 				  mark_char(AboxRoMarkBad) + " bad dump " + DOT + " ? in no list", true),
 		  0, wxEXPAND | wxTOP, gap / 2);
-	columns->Add(left, 3, wxEXPAND | wxRIGHT, 2 * gap);
+	columns->Add(left, 1, wxEXPAND | wxRIGHT, 2 * gap);
 
 	/*Right: everything about the chosen game, and only that. Settings for
 	  every game are in Options; this game's machine and card in Game
@@ -691,7 +691,10 @@ GameLibraryDialog::GameLibraryDialog(wxWindow *parent)
 		play_row->Add(settings_button, 1, wxALIGN_CENTER_VERTICAL);
 		right->Add(play_row, 0, wxEXPAND);
 	}
-	columns->Add(right, 2, wxEXPAND);
+	/*the right side keeps the design's width (420 desktop pixels); the
+	  game list takes what's left*/
+	right->SetMinSize(wxSize(420 * AboxRo::Scale(), -1));
+	columns->Add(right, 0, wxEXPAND);
 	content->Add(columns, 1, wxEXPAND | wxBOTTOM, gap);
 
 	/*What the controller's (or keyboard's) buttons do*/
@@ -717,9 +720,11 @@ GameLibraryDialog::GameLibraryDialog(wxWindow *parent)
 	/*Big enough for everything: most of the screen, up to 1280x860*/
 	{
 		wxRect area = wxDisplay(wxDisplay::GetFromWindow(parent) >= 0 ? (unsigned)wxDisplay::GetFromWindow(parent) : 0u).GetClientArea();
-		int w = area.width * 85 / 100, h = area.height * 85 / 100;
+		/*the design's 1280 x 800 (wider than tall, so the three columns
+		  have room), smaller only on a smaller screen*/
+		int w = area.width * 95 / 100, h = area.height * 90 / 100;
 		if (w > 1280 * AboxRo::Scale()) w = 1280 * AboxRo::Scale();
-		if (h > 860 * AboxRo::Scale()) h = 860 * AboxRo::Scale();
+		if (h > 800 * AboxRo::Scale()) h = 800 * AboxRo::Scale();
 		SetMinSize(wxSize(900 < area.width ? 900 : area.width, 600 < area.height ? 600 : area.height));
 		SetSize(w, h);
 	}
