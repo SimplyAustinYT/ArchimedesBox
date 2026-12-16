@@ -48,5 +48,6 @@ void AboxOpenRomFolder(const abox_profile_t *profile);
 
 /*Shows an error message box with the program's name as its title.*/
 void AboxShowError(const wxString &message, wxWindow *parent = NULL);
+void AboxEnsureGui(void);
 
 #endif

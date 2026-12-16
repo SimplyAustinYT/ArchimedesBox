@@ -4,6 +4,8 @@
 #include <wx/dir.h>
 #include <wx/filename.h>
 #include <wx/utils.h>
+#include <wx/app.h>
+#include <wx/init.h>
 #include "wx-launch.h"
 #include "wx-riscos.h"
 #include "abox_archive.h"
@@ -20,8 +22,25 @@ extern "C"
 	#include "romload.h"
 }
 
+/*Messages from the command line come before the program's window system
+  has started (a front end starting a game that can't be played): start
+  it then, so the message can be shown at all. The program ends after such
+  a message, so it isn't started twice.*/
+void AboxEnsureGui(void)
+{
+	static wxInitializer *gui;
+	if (wxTheApp || gui)
+		return;
+	wxApp::SetInstance(new wxApp());
+	static int argc = 1;
+	static char name[] = "ArchimedesBox";
+	static char *argv[] = { name, NULL };
+	gui = new wxInitializer(argc, argv);
+}
+
 void AboxShowError(const wxString &message, wxWindow *parent)
 {
+	AboxEnsureGui();
 	AboxRoError(parent, message);
 }
 
@@ -35,6 +54,7 @@ static bool CheckRoms(const abox_profile_t *profile, wxWindow *parent)
 		return true;
 
 	wxString problem;
+	AboxEnsureGui();
 	if (!report.empty())
 		problem = report + "\n\n";
 	wxChar sep = wxFileName::GetPathSeparator();
