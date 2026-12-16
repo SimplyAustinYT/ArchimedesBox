@@ -4,6 +4,7 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 `changes.txt` and the git log.
 
 ## [Unreleased] - 0.2.0-dev
+- The game database now recognises everything on the Archimedes Archive (arcarc.nl), not just its games: about 4,870 files checked, 5,030 checksums, 2,500 new entries (applications, educational titles, fonts, clip art, demos, desktop themes), so the library can name and sort far more of what people have. 3,752 entries in all.
 - An error in a game's own !Boot no longer stops it from starting: the alternate Talisman copy's !Boot names a file the disc lacks; RISC OS still shows the error, as it would on a real Archimedes, and the game starts once it's closed.
 - A floppy holding nothing but a Spark or ArcFS archive (the way much freeware was passed on) is played like any application archive: unpacked onto the hard disc and opened. Gags stopped with "No run action specified for this file type".
 - Discs with a "Broken directory" (a folder whose start and end don't match, as a write that stopped half way leaves it) are mended in the game's protected copy, never the original: No-Intro's Xenon 2 demo stopped at "Broken directory" and now asks joystick or keyboard as it should. Checked that 18 other discs are left exactly as they are.

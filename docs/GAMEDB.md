@@ -34,11 +34,14 @@ review process, signing key).
    decides (checksum, then the programs on it) and the name is not used.
 
 The checksums come from MAME's, No-Intro's, TOSEC's (2025 release) and
-Redump's lists of Archimedes disc images and CD-ROMs, and the Archimedes
-Archive's images, archives and CD-ROMs on arcarc.nl: about 1,830 images and
-archives. The database covers everything in those lists, not only games
-(1,252 entries: games, playable demos, demos, applications, utilities,
-educational titles, magazine cover discs, system discs and data discs), and
+Redump's lists of Archimedes disc images and CD-ROMs, and from the
+Archimedes Archive on arcarc.nl, which publishes no checksums: they were
+worked out from every file in its games, applications, educational, fonts,
+clip art, sillies, demos, themes and Acorn sources sections (about 4,870
+files; CD images over 100 MB aside). That's about 6,390 images and archives.
+The database covers everything in those lists, not only games (3,752
+entries: games, playable demos, demos, applications, utilities, educational
+titles, magazine cover discs, collections, system discs and data discs), and
 says which each one is. Every checksum also records which published lists
 hold it, the name each gives it, and what is known about the dump (good,
 bad, alternate, cracked, hacked and so on), so a copy can be labelled from
