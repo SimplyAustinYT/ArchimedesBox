@@ -303,12 +303,12 @@ void abox_cd_card_needed(char *out, size_t size)
 {
 	snprintf(out, size,
 		 "This is a CD-ROM. An Archimedes reads CDs through a CD-ROM drive on an expansion card, "
-		 "and the card's ROM holds the CD filing system (CDFS), so %s needs one of these cards "
-		 "with its ROM copied into its folder:\n"
-		 "  Acorn SCSI podule: podules%caka31%caka32.rom\n"
-		 "  Oak 16 bit SCSI: podules%coak_scsi%cOAK 91 SCSI 1V16 - 128.BIN\n"
-		 "  HCCS Ultimate CD-ROM: podules%cultimatecdrom%cultimatecdrom.rom",
-		 ABOX_NAME, ABOX_SEP, ABOX_SEP, ABOX_SEP, ABOX_SEP, ABOX_SEP, ABOX_SEP);
+		 "and the card's ROM holds the CD filing system, so %s needs one of these ROMs. "
+		 "Copy it into the card's folder in podules:\n\n"
+		 "Acorn SCSI podule: aka32.rom in podules%caka31\n"
+		 "Oak 16 bit SCSI: OAK 91 SCSI 1V16 - 128.BIN in podules%coak_scsi\n"
+		 "HCCS Ultimate CD-ROM: ultimatecdrom.rom in podules%cultimatecdrom",
+		 ABOX_NAME, ABOX_SEP, ABOX_SEP, ABOX_SEP);
 }
 
 int abox_is_launchable_file(const char *path)
