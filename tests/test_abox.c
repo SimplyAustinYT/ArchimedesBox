@@ -652,6 +652,13 @@ static void test_repair_dirs(void)
 		static uint8_t blank[1024];              /*not a disc: left alone*/
 		CHECK(abox_adf_repair_dirs(blank, sizeof(blank)) == 0);
 	}
+	{
+		/*an ordinary disc of applications isn't a lone archive*/
+		char name[11];
+		size_t len = 0;
+		CHECK(abox_adf_lone_archive(good, sizeof(good), name, &len) == NULL);
+		CHECK(abox_disc_archive("discs/e_chess.adf", name, sizeof(name)) == -1);
+	}
 }
 
 /*Synthetic discs made by tools/make_test_discs.py, one per way of starting*/
