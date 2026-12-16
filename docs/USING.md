@@ -62,7 +62,7 @@ bottom right resizes it.
   discs**, then (under a dotted line) **Favourites**, **Recently played**, **Not
   in any list** (copies no published list knows) and **Bad dumps only**. The
   kind comes from the game database. LT/RT on a controller go through them.
-  The information icon shows what Archimedes' Box is and whose work it uses.
+  The Archimedes logo above it shows what Archimedes' Box is and whose work it uses.
 - **One line per game**, with its year and **Your copy**: how good your best
   copy is, checked by its checksum against the published lists (TOSEC,
   No-Intro, MAME, Redump). **Good** is a clean copy in a list; **Alternate**,

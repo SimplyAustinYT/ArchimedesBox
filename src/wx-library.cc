@@ -509,11 +509,11 @@ GameLibraryDialog::GameLibraryDialog(wxWindow *parent)
 	search = new wxTextCtrl(this, wxID_ANY, "", wxDefaultPosition, wxDefaultSize, wxBORDER_SIMPLE);
 	search->SetBackgroundColour(AboxRo::white);
 	search->SetHint("Name, publisher or year");
-	int find_h = search->GetBestSize().y > AboxRo::LineHeight() + 8 * AboxRo::Scale()
-		     ? search->GetBestSize().y : AboxRo::LineHeight() + 8 * AboxRo::Scale();
 	{
-		AboxRoLogo *info = new AboxRoLogo(this, "info", 20);
-		info->SetMinSize(wxSize(42 * AboxRo::Scale() / 2 * 2, find_h > 20 * AboxRo::Scale() ? find_h : 20 * AboxRo::Scale()));
+		/*the Archimedes logo, pixelated like the desktop icons, its left edge
+		  in line with "Show" under it; click for About*/
+		AboxRoLogo *info = new AboxRoLogo(this, "arclogo", 48);
+		info->SetMinSize(wxSize(48 * AboxRo::Scale(), 48 * AboxRo::Scale()));
 		info->SetToolTip("About Archimedes' Box");
 		info->SetCursor(wxCursor(wxCURSOR_HAND));
 		info->Bind(wxEVT_LEFT_UP, [this](wxMouseEvent &) { CallAfter([this]() { ShowAbout(); }); });
