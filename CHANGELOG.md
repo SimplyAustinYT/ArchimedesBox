@@ -4,6 +4,7 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 `changes.txt` and the git log.
 
 ## [Unreleased] - 0.2.0-dev
+- JFD discs can be written to, as the original floppies could: writes are kept while the game runs (the .jfd itself never changes). Games that stopped at "Unprotect the disc and push a key" (Eterna's Ballarena and Tactic) now get past it, though those two then need JASPP's ADFFS, which Archimedes' Box doesn't have, so they still don't play.
 - The last Windows-style boxes in the library are RISC OS windows now: "Looking for games" and "Checking your discs" (with a green bar and Cancel), the Add folder notes, and the fullscreen tip.
 - Front ends: a game started by a front end gets the same setup as from the library, whatever its file is called (it's recognised by checksum): magazine discs and collections now open on the desktop with the disc's window, as in the library, and a bad dump says so as it starts. `.m3u` playlists of a game's discs (as RetroArch uses) start from their first disc with the others ready to swap in. New options, RetroArch-style: `--shader=<name|none>`, `--machine=<id>` (same as `--profile`), `--card=<id|none|auto>`, `--layouts=on|off`, `--autoboot`, `--fast-load`. Options given on the command line are for that run only: they no longer end up in your saved settings when something is changed in the in-game menu.
 - A game started by a front end saved its library picture under its file's name, so the library (which lists known games by the database's name) didn't show it.

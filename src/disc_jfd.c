@@ -3,6 +3,7 @@
   Incomplete, and disabled by default*/
 #include <stdio.h>
 #include <stdint.h>
+#include <stdlib.h>
 #include <string.h>
 #include <zlib.h>
 
@@ -58,8 +59,18 @@ enum
 	JFD_IDLE,
 	JFD_FIND_SECTOR,
 	JFD_READ_ID,
-	JFD_READ_SECTOR
+	JFD_READ_SECTOR,
+	JFD_WRITE_SECTOR
 } jfd_state = JFD_IDLE;
+
+/*Archimedes' Box: a JFD disc can be written to. JFD is a capture of the
+  original disc, so writes are kept beside it for as long as the game runs
+  (by track, side and sector) rather than in the file. Games that refuse to
+  start from a write-protected disc ("Unprotect the disc and push a key")
+  and games that save high scores both work; the scores last until the
+  game is closed.*/
+static uint8_t *jfd_written[4][166][256];
+static int jfd_cur_track[4];
 
 enum
 {
@@ -117,7 +128,7 @@ void jfd_load(int drive, char *fn)
 {
 	rpclog("jfd_load\n");
 
-	writeprot[drive] = 1;
+	writeprot[drive] = 0;
 	jfd_f[drive] = gzopen(fn, "rb");
 	if (!jfd_f[drive]) return;
 
@@ -138,8 +149,15 @@ void jfd_load(int drive, char *fn)
 
 static void jfd_close(int drive)
 {
+	int t, s;
 	if (jfd_f[drive]) gzclose(jfd_f[drive]);
 	jfd_f[drive] = NULL;
+	for (t = 0; t < 166; t++)
+		for (s = 0; s < 256; s++)
+		{
+			free(jfd_written[drive][t][s]);
+			jfd_written[drive][t][s] = NULL;
+		}
 }
 
 static void jfd_seek(int drive, int track)
@@ -148,6 +166,9 @@ static void jfd_seek(int drive, int track)
 	if (!jfd_f[drive]) return;
 
 	rpclog("Seek drive %i to track %i\n", drive, track);
+	if (track < 0 || track * 2 + 1 >= 166)
+		return;
+	jfd_cur_track[drive] = track;
 	if (jfd[drive].track_offset[track * 2] != 0xffffffff)
 	{
 		gzseek(jfd_f[drive], jfd[drive].track_offset[track * 2] + jfd[drive].header.offset_sector, SEEK_SET);
@@ -195,6 +216,9 @@ static void jfd_seek(int drive, int track)
 			}
 			else
 				memset(jfd[drive].sector_data[head][sector], 0xff, 1024);
+			/*what the game wrote to this sector since it started*/
+			if (jfd_written[drive][track * 2 + head][sector])
+				memcpy(jfd[drive].sector_data[head][sector], jfd_written[drive][track * 2 + head][sector], 1024);
 		}
 	}
 }
@@ -320,6 +344,16 @@ static void jfd_poll()
 						jfd_state = JFD_IDLE;
 					}
 				}
+				else if (jfd_inwrite)
+				{
+					if (((header >> 8) & 0xff) == jfd_sector &&
+					    ((header >> 16) & 0xf) == jfd_density)
+					{
+						jfd_state = JFD_WRITE_SECTOR;
+						jfd_realsector = c;
+						jfd_readpos = 0;
+					}
+				}
 				else if (jfd_inread)
 				{
 					if (((header >> 8) & 0xff) == jfd_sector &&
@@ -355,6 +389,28 @@ static void jfd_poll()
 				fdc_funcs->datacrcerror(fdc_p);
 			jfd_inread = 0;
 			jfd_state = JFD_IDLE;
+		}
+		break;
+
+		case JFD_WRITE_SECTOR:
+		{
+			int size = 128 << (jfd[jfd_drive].sector_table[jfd_side][jfd_realsector].header & 3);
+			int b = fdc_funcs->getdata(jfd_readpos == size - 1, fdc_p);
+			if (b == -1)
+				break; /*the data isn't ready yet*/
+			jfd[jfd_drive].sector_data[jfd_side][jfd_realsector][jfd_readpos++] = b;
+			if (jfd_readpos == size)
+			{
+				int t = jfd_cur_track[jfd_drive] * 2 + jfd_side;
+				uint8_t **keep = &jfd_written[jfd_drive][t][jfd_realsector];
+				if (!*keep)
+					*keep = malloc(1024);
+				if (*keep)
+					memcpy(*keep, jfd[jfd_drive].sector_data[jfd_side][jfd_realsector], 1024);
+				fdc_funcs->finishread(fdc_p);
+				jfd_inwrite = 0;
+				jfd_state = JFD_IDLE;
+			}
 		}
 		break;
 
