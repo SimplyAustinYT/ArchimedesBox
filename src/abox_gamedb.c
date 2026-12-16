@@ -250,7 +250,10 @@ int abox_disc_fingerprint(const char *game_path, abox_disc_info_t *info)
 		n = abox_archive_apps(game_path, apps, ABOX_DISC_MAX_NAMES);
 		info->name_count = n < 0 ? -1 : n;
 		for (k = 0; k < n; k++)
-			snprintf(info->names[k], sizeof(info->names[k]), "%s", apps[k]);
+		{
+			memcpy(info->names[k], apps[k], sizeof(info->names[k]));
+			info->names[k][sizeof(info->names[k]) - 1] = 0;
+		}
 		return r;
 	}
 	if (abox_is_zip_file(game_path))

@@ -426,7 +426,8 @@ static int spark_dir(out_t *o, const unsigned char *d, size_t n, const char *des
 		is_dir = (m & 0x80) && (load >> 8) == 0xfffddc && method == 2;
 		leaf_name(name, 13, load, exec, is_dir, (m & 0x80) != 0, leaf, sizeof(leaf));
 		note_app(o, leaf, depth, is_dir);
-		snprintf(path, sizeof(path), "%s%c%s", dest, ABOX_SEP, leaf);
+		if (snprintf(path, sizeof(path), "%s%c%s", dest, ABOX_SEP, leaf) >= (int)sizeof(path))
+			return -1; /*path too long*/
 		if (is_dir)
 		{
 			if (!o->apps_only && spark_dir(o, d + p + h, csize, path, depth + 1) < 0)
@@ -534,7 +535,8 @@ static int arcfs(out_t *o, const unsigned char *d, size_t n, const char *dest)
 				snprintf(o->err, o->err_size, "Couldn't unpack %.11s (method %d)", (const char *)e + 1, method);
 				return -1;
 			}
-			snprintf(path, sizeof(path), "%s%c%s", paths[depth], ABOX_SEP, leaf);
+			if (snprintf(path, sizeof(path), "%s%c%s", paths[depth], ABOX_SEP, leaf) >= (int)sizeof(path))
+				return -1; /*path too long*/
 			if (write_file(o, path, data, olen))
 			{
 				free(data);
@@ -845,7 +847,8 @@ static int zip(out_t *o, const unsigned char *d, size_t n, const char *dest, int
 				snprintf(built + q, sizeof(built) - q, "%c%s", ABOX_SEP, leaf);
 			}
 		}
-		snprintf(path, sizeof(path), "%s", built);
+		if (snprintf(path, sizeof(path), "%s", built) >= (int)sizeof(path))
+			return -1; /*path too long*/
 		if (o->apps_only)
 			continue;
 		if (is_dir)
@@ -932,7 +935,7 @@ int abox_archive_apps(const char *path, char names[][11], int max)
 {
 	size_t n;
 	unsigned char *d = read_file(path, &n);
-	char err[16];
+	char err[96];
 	out_t o;
 	int has_image = 0, r;
 	if (!d)
@@ -952,7 +955,7 @@ int abox_archive_is_app_game(const char *path)
 {
 	size_t n;
 	unsigned char *d = read_file(path, &n);
-	char err[16], names[8][11];
+	char err[96], names[8][11];
 	out_t o;
 	int has_image = 0, r;
 	if (!d)
