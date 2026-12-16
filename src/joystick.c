@@ -145,9 +145,7 @@ static const joystick_if_t joystick_serial_port =
 	.button_names = {"Button 1", "Button 2"}
 };
 
-/*Reads of the emulated joystick ports by the running program, for the
-  test scripts (ABOX_LOG_JOY)*/
-int abox_joystick_reads;
+extern int abox_joystick_reads; /*abox_pad.c*/
 
 uint8_t joystick_rtfm_read(uint32_t a)
 {

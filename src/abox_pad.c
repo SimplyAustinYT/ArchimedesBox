@@ -49,6 +49,9 @@ volatile int abox_mouse_request = ABOX_MOUSE_NONE;
 static SDL_GameController *pads[MAX_PADS];
 static int pad_count_shown = -1;
 static int poll_count = 0;
+/*Reads of the emulated joystick ports by the running program (joystick.c,
+  ioeb.c), for the test scripts (ABOX_LOG_JOY)*/
+int abox_joystick_reads;
 static int game_polls = 0; /*since the game's controls were set up (100 a second)*/
 static int ready = 0;
 
@@ -1454,7 +1457,6 @@ void abox_pad_poll(void)
 		return;
 	if (poll_count++ % 50 == 0) /*every 0.5 s*/
 	{
-		extern int abox_joystick_reads;
 		static int log_joy = -1;
 		rescan_pads();
 		/*test scripts: whether the game reads the emulated joystick*/
