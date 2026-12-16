@@ -4,6 +4,9 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 `changes.txt` and the git log.
 
 ## [Unreleased] - 0.2.0-dev
+- 1600K (F format) floppies are now read properly, so Archimedes' Box finds the game on them and starts it (Cycloids, Guile's 1600K disc and the Alone in the Dark demo were started as their first application before).
+- The disc's own name helps pick the game when a disc holds several applications (Cycloids no longer opens its key changer !CycKeys).
+- Start-up lines from the game database are only used if every program they name is on your copy of the disc: copies differ, and a missing one stopped with an error box (Guile's 1600K disc has SparkFS where the original has !Cfs).
 - Starting games from the desktop: when a disc holds several applications, the game is chosen over helpers such as a debugger, help or installer (Corewars no longer opens !CoreDebug).
 - Games packed in an ArcFS or SparkFS archive: the unpacker is now started first, and the game database can name a program inside the archive (the Wavelength demo).
 - The automatic icon-bar click ignores disc and filing-system icons on the left of the bar (it could pick ArcFS) and no longer stops with "address exception" when a game's icon has its name stored in the game's own memory.

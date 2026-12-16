@@ -607,7 +607,19 @@ static void test_boot_choice(void)
 		CHECK(!abox_boot_line_ok("Run adfs::0.$.X|Delete", paths, sizeof(paths)));
 		CHECK(!abox_boot_line_ok("Run <Foo$Dir>.X", paths, sizeof(paths)));
 
-		snprintf(abox_boot_commands, sizeof(abox_boot_commands), "Set OddBall$Path adfs::0.$.!OddBall.\nRun OddBall:Code.Start");
+		/*a program the lines name must be on this copy of the disc*/
+		snprintf(abox_boot_commands, sizeof(abox_boot_commands), "Filer_Run adfs::0.$.!Cfs\nFiler_Run adfs::0.$.!Demo");
+		abox_autoboot_command("discs/e_launcher.adf", cmd, sizeof(cmd));
+		CHECK(strstr(cmd, "!Cfs") == NULL);
+		abox_user_path(start, sizeof(start), "hostfs/AboxStart,feb");
+		f = fopen(start, "rb");
+		got = f ? fread(text, 1, sizeof(text) - 1, f) : 0;
+		if (f)
+			fclose(f);
+		text[got] = 0;
+		CHECK(strstr(text, "!Cfs") == NULL);
+
+		snprintf(abox_boot_commands, sizeof(abox_boot_commands), "Set OddBall$Path adfs::0.$.!Demo.\nRun OddBall:Code.Start");
 		abox_autoboot_command("discs/e_launcher.adf", cmd, sizeof(cmd));
 		CHECK(!strcmp(cmd, "desktop -file HostFS:$.AboxStart"));
 		abox_user_path(start, sizeof(start), "hostfs/AboxStart,feb");
@@ -616,8 +628,8 @@ static void test_boot_choice(void)
 		if (f)
 			fclose(f);
 		text[got] = 0;
-		CHECK(strstr(text, "Set OddBall$Path adfs::0.$.!OddBall.\nRun OddBall:Code.Start\n") != NULL);
-		snprintf(abox_boot_commands, sizeof(abox_boot_commands), "Set OddBall$Path adfs::0.$.!OddBall.\nRun HostFS:$.X");
+		CHECK(strstr(text, "Set OddBall$Path adfs::0.$.!Demo.\nRun OddBall:Code.Start\n") != NULL);
+		snprintf(abox_boot_commands, sizeof(abox_boot_commands), "Set OddBall$Path adfs::0.$.!Demo.\nRun HostFS:$.X");
 		abox_autoboot_command("discs/e_launcher.adf", cmd, sizeof(cmd));
 		CHECK(strstr(text, "HostFS:$.X") == NULL);
 		CHECK(!strcmp(cmd, "ADFS\nDir :0.$\ndesktop -file HostFS:$.AboxStart")); /*the disc's own app instead*/

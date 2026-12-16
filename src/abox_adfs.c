@@ -4,7 +4,9 @@
     L  640K, old map, old directories ("Hugo", 47 entries), root at 0x200
     D  800K, old map, new directories ("Hugo", 77 entries), root at 0x400
     E  800K, new map, new directories ("Hugo"/"Nick"), root at 0x800
-  (F and hard disc formats are read for their root only.)
+    F  1600K, new map in several zones (the map sits mid-disc, the disc
+       record in the boot block at 0xDC0), new directories
+  (Hard disc formats are read for their root only.)
 
   How a disc is started, in order, the way a real Archimedes would:
     1. The disc has a boot option (*Opt 4) and a !Boot: do what Shift-Break
@@ -29,11 +31,13 @@ typedef struct adfs_t
 {
 	const uint8_t *d;
 	size_t size;
-	int format;      /*'L', 'D', 'E' or 0*/
+	int format;      /*'L', 'D', 'E', 'F' or 0*/
 	size_t root;     /*byte offset of the root directory*/
 	int boot_option; /**Opt 4 value, 0-3*/
 	/*new map*/
-	int log2secsize, idlen, log2bpmb, zone_spare;
+	int log2secsize, idlen, log2bpmb, zone_spare, nzones;
+	size_t map;      /*byte offset of the map's first zone*/
+	char disc_name[11]; /*from the disc record (new map discs)*/
 } adfs_t;
 
 typedef struct adfs_entry_t
@@ -69,11 +73,60 @@ static int dir_ok(const adfs_t *fs, size_t base, size_t dir_size)
 
 static size_t dir_size(const adfs_t *fs) { return fs->format == 'L' ? 1280 : 2048; }
 
+static size_t newmap_address(const adfs_t *fs, uint32_t indirect);
+
+/*A new-map disc record keeps the disc's name at offset 22 ("Guile")*/
+static void disc_name(adfs_t *fs, const uint8_t *dr)
+{
+	int k;
+	for (k = 0; k < 10 && dr[22 + k] > 32 && dr[22 + k] < 127; k++)
+		fs->disc_name[k] = (char)dr[22 + k];
+	fs->disc_name[k] = 0;
+}
+
 static int adfs_open(adfs_t *fs, const uint8_t *d, size_t size)
 {
 	memset(fs, 0, sizeof(*fs));
 	fs->d = d;
 	fs->size = size;
+
+	/*F: 1600K, new map in several zones. The disc record is in the boot
+	  block; the map's zones sit in the middle of the disc, where a zone's
+	  worth of bits each (less the disc record kept in zone 0) puts them.*/
+	if (size >= 0xe00)
+	{
+		const uint8_t *dr = d + 0xdc0;
+		int log2sec = dr[0], idlen = dr[4], log2bpmb = dr[5], nzones = dr[9];
+		int spare = dr[10] | (dr[11] << 8);
+		if (log2sec == 10 && nzones > 1 && nzones <= 16 && idlen >= 8 && idlen <= 19 &&
+		    log2bpmb >= 6 && log2bpmb <= 10 && spare < (8 << log2sec))
+		{
+			long zone_size = (8L << log2sec) - spare;
+			long map_bits = (nzones >> 1) * zone_size - 480;
+			size_t root;
+			fs->format = 'F';
+			fs->log2secsize = log2sec;
+			fs->idlen = idlen;
+			fs->log2bpmb = log2bpmb;
+			fs->zone_spare = spare;
+			fs->nzones = nzones;
+			fs->map = map_bits > 0 ? (size_t)map_bits << log2bpmb : 0;
+			fs->boot_option = dr[7] & 3;
+			if (fs->map + ((size_t)nzones << log2sec) <= size)
+			{
+				disc_name(fs, d + fs->map + 4); /*the map's copy has the name*/
+				root = newmap_address(fs, rd32(dr + 12));
+				if (root != (size_t)-1 && dir_ok(fs, root, 2048))
+				{
+					fs->root = root;
+					return 0;
+				}
+			}
+		}
+		memset(fs, 0, sizeof(*fs));
+		fs->d = d;
+		fs->size = size;
+	}
 
 	/*E: new map; disc record follows the 4-byte zone header at address 0*/
 	if (size >= 0x1000)
@@ -89,6 +142,7 @@ static int adfs_open(adfs_t *fs, const uint8_t *d, size_t size)
 			fs->log2bpmb = log2bpmb;
 			fs->zone_spare = dr[10] | (dr[11] << 8);
 			fs->boot_option = dr[7] & 3;
+			disc_name(fs, dr);
 			fs->root = 0x800;
 			(void)root;
 			if (dir_ok(fs, 0x800, 2048))
@@ -120,32 +174,62 @@ static int adfs_open(adfs_t *fs, const uint8_t *d, size_t size)
 	return 0;
 }
 
+/*The zone to start looking for an object in: ids are handed out zone by
+  zone, and the root's id (2) is the map's own object, in the middle zone*/
+static int start_zone(const adfs_t *fs, uint32_t id)
+{
+	long zone_size = (8L << fs->log2secsize) - fs->zone_spare;
+	long per_zone = zone_size / (fs->idlen + 1);
+	int zones = fs->nzones > 0 ? fs->nzones : 1;
+	if (zones == 1)
+		return 0;
+	if (id == 2)
+		return zones / 2;
+	return per_zone > 0 && id / per_zone < (uint32_t)zones ? (int)(id / per_zone) : 0;
+}
+
 /*New map: the disc address of an object from its indirect address.
+  Each zone is one sector: a 4-byte header, then fragments (an id, zeros,
+  and a set bit to end). Zone 0 also holds the 60-byte disc record.
   Returns (size_t)-1 if it can't be found.*/
 static size_t newmap_address(const adfs_t *fs, uint32_t indirect)
 {
-	const uint8_t *map = fs->d;
 	uint32_t id = indirect >> 8, sector = indirect & 0xff;
-	int zone_bits = (1 << fs->log2secsize) * 8 - fs->zone_spare;
-	int bit = 32 + 480; /*after the zone header and the disc record*/
+	long zone_size = (8L << fs->log2secsize) - fs->zone_spare;
+	int zones = fs->nzones > 0 ? fs->nzones : 1, zi, z;
 
-	while (bit + fs->idlen < zone_bits)
+	for (zi = 0; zi < zones; zi++)
 	{
-		uint32_t frag = 0;
-		int start = bit, k;
-		for (k = 0; k < fs->idlen; k++, bit++)
-			if (map[bit >> 3] & (1 << (bit & 7)))
-				frag |= 1u << k;
-		/*zeros, then a set bit ends the fragment*/
-		while (bit < zone_bits && !(map[bit >> 3] & (1 << (bit & 7))))
-			bit++;
-		bit++;
-		if (frag == id)
+		const uint8_t *map;
+		z = (start_zone(fs, id) + zi) % zones;
+		map = fs->d + fs->map + ((size_t)z << fs->log2secsize);
+		long first = z ? 32 : 32 + 480;
+		long end = zones == 1 ? zone_size : 32 + zone_size; /*E: as before*/
+		if (end > (8L << fs->log2secsize))
+			end = 8L << fs->log2secsize;
+		long startblk = z ? z * zone_size - 480 : 0;
+		long bit = first;
+		if (fs->map + ((size_t)(z + 1) << fs->log2secsize) > fs->size)
+			break;
+		while (bit + fs->idlen < end)
 		{
-			size_t addr = (size_t)(start - 512) << fs->log2bpmb;
-			if (sector)
-				addr += (size_t)(sector - 1) << fs->log2secsize;
-			return addr;
+			uint32_t frag = 0;
+			long start = bit;
+			int k;
+			for (k = 0; k < fs->idlen; k++, bit++)
+				if (map[bit >> 3] & (1 << (bit & 7)))
+					frag |= 1u << k;
+			/*zeros, then a set bit ends the fragment*/
+			while (bit < end && !(map[bit >> 3] & (1 << (bit & 7))))
+				bit++;
+			bit++;
+			if (frag == id)
+			{
+				size_t addr = (size_t)(start - first + startblk) << fs->log2bpmb;
+				if (sector)
+					addr += (size_t)(sector - 1) << fs->log2secsize;
+				return addr;
+			}
 		}
 	}
 	return (size_t)-1;
@@ -153,7 +237,7 @@ static size_t newmap_address(const adfs_t *fs, uint32_t indirect)
 
 static size_t object_address(const adfs_t *fs, uint32_t indirect)
 {
-	if (fs->format == 'E')
+	if (fs->format == 'E' || fs->format == 'F')
 		return newmap_address(fs, indirect);
 	if (fs->format == 'L' || fs->format == 'D')
 		return (size_t)indirect * 256;
@@ -321,13 +405,15 @@ static void plain_name(const char *in, char *out, size_t size)
 /*How likely an application is to be the game itself, when a folder holds
   several. A disc often carries helpers beside the game: a debugger, an
   info or help reader, an installer, an unpacker (Corewars has !CoreDebug,
-  !CoreInfo and !CoreProgsC next to !CoreWars). The one named after its
-  folder or the disc wins; helpers lose.*/
+  !CoreInfo and !CoreProgsC next to !CoreWars; Cycloids has !CycKeys to
+  change its keys). The one named after its folder or the disc wins;
+  helpers lose.*/
 static int app_score(const char *name, const char *folder, const char *disc)
 {
 	static const char *const helper[] = { "debug", "info", "help", "readme", "install", "setup",
 					      "config", "arcfs", "sparkplug", "sparkfs", "cfs", "fonts",
-					      "modules", "progs", "manual", "docs", "editor", "designer", NULL };
+					      "modules", "progs", "manual", "docs", "editor", "designer", "keys",
+					      "modoff", NULL };
 	char n[64], f[96], t[64];
 	int score = 0, k;
 	plain_name(name, n, sizeof(n));
@@ -394,7 +480,7 @@ static int find_app(const adfs_t *fs, char *out, size_t out_size)
 					  !opens_folder_only(fs, sub, m);
 				if (pass == 0)
 				{
-					int sc = app ? app_score(e[c].name, folder, "") : 0;
+					int sc = app ? app_score(e[c].name, folder, fs->disc_name) : 0;
 					if (app && sc > best_score)
 					{
 						best = c;
@@ -499,44 +585,58 @@ int abox_adf_choose_boot(const uint8_t *d, size_t size, char *name, size_t name_
   malloc'd buffer of length bytes, or NULL.*/
 static uint8_t *newmap_read(const adfs_t *fs, uint32_t indirect, uint32_t length)
 {
-	const uint8_t *map = fs->d;
 	uint32_t id = indirect >> 8, sector = indirect & 0xff;
-	int zone_bits = (1 << fs->log2secsize) * 8 - fs->zone_spare;
-	int bit = 32 + 480;
+	long zone_size = (8L << fs->log2secsize) - fs->zone_spare;
+	int zones = fs->nzones > 0 ? fs->nzones : 1, zi, z;
 	size_t skip = sector ? (size_t)(sector - 1) << fs->log2secsize : 0, have = 0;
 	uint8_t *out = malloc(length ? length : 1);
 
 	if (!out)
 		return NULL;
-	while (bit + fs->idlen < zone_bits && have < length)
+	for (zi = 0; zi < zones && have < length; zi++)
 	{
-		uint32_t frag = 0;
-		int start = bit, k;
-		for (k = 0; k < fs->idlen; k++, bit++)
-			if (map[bit >> 3] & (1 << (bit & 7)))
-				frag |= 1u << k;
-		while (bit < zone_bits && !(map[bit >> 3] & (1 << (bit & 7))))
-			bit++;
-		bit++;
-		if (frag == id)
+		const uint8_t *map;
+		z = (start_zone(fs, id) + zi) % zones;
+		map = fs->d + fs->map + ((size_t)z << fs->log2secsize);
+		long first = z ? 32 : 32 + 480;
+		long end = zones == 1 ? zone_size : 32 + zone_size;
+		long startblk = z ? z * zone_size - 480 : 0;
+		long bit = first;
+		if (end > (8L << fs->log2secsize))
+			end = 8L << fs->log2secsize;
+		if (fs->map + ((size_t)(z + 1) << fs->log2secsize) > fs->size)
+			break;
+		while (bit + fs->idlen < end && have < length)
 		{
-			size_t addr = (size_t)(start - 512) << fs->log2bpmb;
-			size_t len = (size_t)(bit - start) << fs->log2bpmb, n;
-			if (skip >= len)
+			uint32_t frag = 0;
+			long start = bit;
+			int k;
+			for (k = 0; k < fs->idlen; k++, bit++)
+				if (map[bit >> 3] & (1 << (bit & 7)))
+					frag |= 1u << k;
+			while (bit < end && !(map[bit >> 3] & (1 << (bit & 7))))
+				bit++;
+			bit++;
+			if (frag == id)
 			{
-				skip -= len;
-				continue;
+				size_t addr = (size_t)(start - first + startblk) << fs->log2bpmb;
+				size_t len = (size_t)(bit - start) << fs->log2bpmb, n;
+				if (skip >= len)
+				{
+					skip -= len;
+					continue;
+				}
+				addr += skip;
+				len -= skip;
+				skip = 0;
+				if (addr >= fs->size)
+					break;
+				if (addr + len > fs->size)
+					len = fs->size - addr;
+				n = length - have < len ? length - have : len;
+				memcpy(out + have, fs->d + addr, n);
+				have += n;
 			}
-			addr += skip;
-			len -= skip;
-			skip = 0;
-			if (addr >= fs->size)
-				break;
-			if (addr + len > fs->size)
-				len = fs->size - addr;
-			n = length - have < len ? length - have : len;
-			memcpy(out + have, fs->d + addr, n);
-			have += n;
 		}
 	}
 	if (have < length)
@@ -549,7 +649,7 @@ static uint8_t *newmap_read(const adfs_t *fs, uint32_t indirect, uint32_t length
 
 static uint8_t *object_read(const adfs_t *fs, const adfs_entry_t *e)
 {
-	if (fs->format == 'E')
+	if (fs->format == 'E' || fs->format == 'F')
 		return newmap_read(fs, e->indirect, e->length);
 	if (fs->format == 'L' || fs->format == 'D')
 	{

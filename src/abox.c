@@ -1949,34 +1949,6 @@ int abox_boot_line_ok(const char *line, char *paths, size_t paths_size)
 	return 1;
 }
 
-/*Writes the database's start-up lines to the desktop start file, if every
-  line is allowed*/
-static int desktop_commands(char *cmd, size_t size)
-{
-	char start[ABOX_PATH_MAX], paths[256] = "", copy[sizeof(abox_boot_commands)], *line, *next;
-	FILE *f;
-	snprintf(copy, sizeof(copy), "%s", abox_boot_commands);
-	for (line = copy; line && *line; line = next)
-	{
-		next = strchr(line, '\n');
-		if (next)
-			*next++ = 0;
-		if (!abox_boot_line_ok(line, paths, sizeof(paths)))
-			return -1; /*not allowed: use the usual start instead*/
-	}
-	abox_user_path(start, sizeof(start), "hostfs/AboxStart,feb");
-	f = fopen(start, "wb");
-	if (!f)
-		return -1;
-	fprintf(f, "| %s: start the game the way its icon bar icon would\n", ABOX_NAME);
-	write_scratch_lines(f);
-	fprintf(f, "%s\n", abox_boot_commands);
-	if (fclose(f))
-		return -1;
-	snprintf(cmd, size, "desktop -file HostFS:$.AboxStart");
-	return 0;
-}
-
 /*Is the database's application on this disc? It may be inside an archive
   on the disc (an ArcFS file, which the game opens once ArcFS is running):
   then the archive itself must be there.*/
@@ -1993,6 +1965,56 @@ static int override_on_disc(const uint8_t *disc, size_t got, const char *path)
 		if (strchr(part, '.') && abox_adf_path_exists(disc, got, part) > 0)
 			return 1; /*a folder and a file inside it: the archive*/
 	}
+	return 0;
+}
+
+/*Writes the database's start-up lines to the desktop start file, if every
+  line is allowed*/
+static int desktop_commands(char *cmd, size_t size)
+{
+	char start[ABOX_PATH_MAX], paths[256] = "", copy[sizeof(abox_boot_commands)], *line, *next;
+	FILE *f;
+	snprintf(copy, sizeof(copy), "%s", abox_boot_commands);
+	for (line = copy; line && *line; line = next)
+	{
+		next = strchr(line, '\n');
+		if (next)
+			*next++ = 0;
+		if (!abox_boot_line_ok(line, paths, sizeof(paths)))
+			return -1; /*not allowed: use the usual start instead*/
+		/*every program or folder the lines name must be on this copy of the
+		  disc: copies differ (Guile's 1600K compilation disc has SparkFS
+		  where the original has !Cfs), and a missing one is an error box*/
+		if (boot_disc)
+		{
+			const char *at = strstr(line, "adfs::0.$.");
+			while (at)
+			{
+				char target[160];
+				size_t n = strcspn(at + 10, " ");
+				if (n && n < sizeof(target))
+				{
+					memcpy(target, at + 10, n);
+					target[n] = 0;
+					while (n && target[n - 1] == '.') /*a path variable's "!Game."*/
+						target[--n] = 0;
+					if (n && !override_on_disc(boot_disc, boot_disc_size, target))
+						return -1;
+				}
+				at = strstr(at + 10, "adfs::0.$.");
+			}
+		}
+	}
+	abox_user_path(start, sizeof(start), "hostfs/AboxStart,feb");
+	f = fopen(start, "wb");
+	if (!f)
+		return -1;
+	fprintf(f, "| %s: start the game the way its icon bar icon would\n", ABOX_NAME);
+	write_scratch_lines(f);
+	fprintf(f, "%s\n", abox_boot_commands);
+	if (fclose(f))
+		return -1;
+	snprintf(cmd, size, "desktop -file HostFS:$.AboxStart");
 	return 0;
 }
 
