@@ -8,6 +8,12 @@
 Add your ROM, point it at your games, pick one and play.</p>
 
 <p align="center">
+  <a href="https://github.com/SimplyAustinYT/ArchimedesBox/releases/latest/download/ArchimedesBox-windows-x64.zip"><b>Download for Windows</b></a> ·
+  <a href="https://github.com/SimplyAustinYT/ArchimedesBox/releases/latest/download/ArchimedesBox-linux-x64.tar.gz"><b>Download for Linux</b></a> ·
+  <a href="https://github.com/SimplyAustinYT/ArchimedesBox/releases/latest">Release notes</a>
+</p>
+
+<p align="center">
   <a href="docs/USING.md">User guide</a> ·
   <a href="docs/FRONTENDS.md">Front ends</a> ·
   <a href="https://github.com/SimplyAustinYT/archimedes-gamedb">Game database</a> ·
@@ -27,37 +33,38 @@ right controls and your controller ready to go.
 
 ## What it does
 
-**🎮 Plays your games straight away.** Games start by themselves, past
+<img src="docs/images/icons/app.png" height="34" alt=""> **Plays your games straight away.** Games start by themselves, past
 the RISC OS desktop and its loading, on the machine each game needs.
 
-**🔎 Knows what you've got.** Every disc is checked by its checksum against
+<img src="docs/images/icons/floppy.png" height="20" alt=""> **Knows what you've got.** Every disc is checked by its checksum against
 the published lists (TOSEC, No-Intro, MAME and Redump), so a renamed file,
 a zip or a disc 2 is still recognised. The library tells you whether each
 copy is a good dump, a cracked one or a bad one, and picks the best copy for you.
 
-**🕹️ Controller layouts for each game,** worked out from the games' own
+<img src="docs/images/icons/pad.png" height="34" alt=""> **Controller layouts for each game,** worked out from the games' own
 manuals and instructions, so the buttons do what the game expects. You can
 change any of them, or turn layouts off and play with keyboard and mouse.
 
-**🖥️ Looks like a real Archimedes.** The library and menus are drawn like
+<img src="docs/images/icons/acorn.png" height="40" alt=""> **Looks like a real Archimedes.** The library and menus are drawn like
 RISC OS 3 windows, in its own font from your ROM. Fullscreen comes in 4:3,
 and there are CRT shaders if you'd like the look of a monitor from the time.
 
-**💾 Never touches your files.** Each game runs from its own copy, and its
+<img src="docs/images/icons/harddisc.png" height="20" alt=""> **Never touches your files.** Each game runs from its own copy, and its
 saves sit in one `user` folder next to the program, easy to back up.
 
-**📀 Takes what you have:** `.adf`, `.apd`, `.hfe`, `.scp`, `.jfd` and
+<img src="docs/images/icons/directory.png" height="34" alt=""> **Takes what you have:** `.adf`, `.apd`, `.hfe`, `.scp`, `.jfd` and
 other disc images, zips, CD-ROMs (`.iso`), the archives most freeware came in
 (Spark, ArcFS), games on several discs, and games that install to a hard disc.
 
-**🚀 Front-end friendly.** LaunchBox and Big Box, Playnite, ES-DE, Pegasus,
+<img src="docs/images/icons/configure.png" height="34" alt=""> **Front-end friendly.** LaunchBox and Big Box, Playnite, ES-DE, Pegasus,
 Steam and any other launcher can all start games directly, with RetroArch-style options
 (`--fullscreen`, `--shader`, `.m3u` playlists). Every game gets the same
 setup it would get from the library.
 
 ## Getting started
 
-1. **Download** the latest Windows build (see [Get Archimedes' Box](docs/USING.md#0-get-archimedes-box))
+1. **Download** [Archimedes' Box for Windows](https://github.com/SimplyAustinYT/ArchimedesBox/releases/latest/download/ArchimedesBox-windows-x64.zip)
+   (or [for Linux](https://github.com/SimplyAustinYT/ArchimedesBox/releases/latest/download/ArchimedesBox-linux-x64.tar.gz))
    and unzip it somewhere you can write to, such as `C:\Emulators\ArchimedesBox`.
 2. **Add your RISC OS ROM.** Archimedes' Box doesn't include one, so use a ROM
    you own. Click **Options... → Add ROM...** or drop the file (even still in

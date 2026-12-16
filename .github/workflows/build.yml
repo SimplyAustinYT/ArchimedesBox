@@ -33,6 +33,30 @@ jobs:
       - name: Smoke test
         run: ./archimedesbox --list-profiles
 
+      - name: Package
+        run: |
+          mkdir -p pkg/ArchimedesBox/podules
+          cp archimedesbox pkg/ArchimedesBox/
+          # the expansion cards (podules) are built as shared libraries in their folders
+          for d in podules/*/; do
+            n=$(basename "$d")
+            so=$(find "$d" -name "$n.so" | head -1)
+            if [ -n "$so" ]; then mkdir -p "pkg/ArchimedesBox/podules/$n"; cp "$so" "pkg/ArchimedesBox/podules/$n/$n.so"; fi
+          done
+          cp podules/podules.txt pkg/ArchimedesBox/podules/ 2>/dev/null || true
+          ls -R pkg/ArchimedesBox/podules | head -40
+          cp -r roms cmos configs hostfs ddnoise frontends gamedb shaders licenses pkg/ArchimedesBox/
+          cp README.md COPYING CHANGELOG.md pkg/ArchimedesBox/
+          cp -r docs assets pkg/ArchimedesBox/
+          # a tarball keeps the program's permission to run
+          tar -czf ArchimedesBox-linux-x64.tar.gz -C pkg ArchimedesBox
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ArchimedesBox-linux-x64
+          path: ArchimedesBox-linux-x64.tar.gz
+
   windows:
     name: Windows build (MSYS2 UCRT64)
     runs-on: windows-latest
@@ -150,3 +174,37 @@ jobs:
           echo "== Starting the packaged program outside MSYS2"
           PATH=/c/Windows/System32:/c/Windows /usr/bin/timeout 60 ./ArchimedesBox.exe --list-profiles
           echo "== Package OK"
+
+  release:
+    name: Publish the latest build
+    # every change that reaches main, once both builds have passed
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [linux, windows]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: art
+
+      - name: Publish as the latest release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cd art
+          mv ArchimedesBox-windows-x64 ArchimedesBox
+          zip -qr ArchimedesBox-windows-x64.zip ArchimedesBox
+          cp ArchimedesBox-linux-x64/ArchimedesBox-linux-x64.tar.gz .
+          notes="The latest build of Archimedes' Box, made from every change that passes its tests.
+
+          **Windows:** download ArchimedesBox-windows-x64.zip, unzip it somewhere you can write to (such as C:\\Emulators\\ArchimedesBox) and run ArchimedesBox.exe.
+
+          **Linux:** download ArchimedesBox-linux-x64.tar.gz, unpack it and run ./archimedesbox (it needs SDL2 and wxWidgets 3.2, as on Ubuntu 24.04).
+
+          Add your own RISC OS ROM the first time: Archimedes' Box doesn't include one. See the user guide in docs/USING.md.
+
+          Built from ${GITHUB_SHA::7}."
+          gh release delete latest --yes --cleanup-tag -R "$GITHUB_REPOSITORY" || true
+          gh release create latest ArchimedesBox-windows-x64.zip ArchimedesBox-linux-x64.tar.gz \
+            -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Archimedes' Box (latest build)" --notes "$notes" --latest

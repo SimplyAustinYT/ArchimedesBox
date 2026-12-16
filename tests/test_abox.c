@@ -1510,6 +1510,48 @@ static void test_archives(void)
 	}
 }
 
+/*JFD discs: their catalogue is read before they start, by laying the
+  sectors out as an ADFS image (here a JFD made from an E-format disc)*/
+static void test_jfd_catalogue(void)
+{
+	static uint8_t disc[1024 * 1024], jfd[1024 * 1024];
+	size_t n = read_fixture("discs/e_chess.adf", disc, sizeof(disc)), at;
+	uint32_t off_track = 316, off_sector = 316 + 160 * 4, off_data = off_sector + 160 * 48;
+	abox_disc_info_t info;
+	int t, s, k, found = 0;
+	FILE *f;
+	CHECK(n == 819200);
+	memset(jfd, 0, sizeof(jfd));
+	memcpy(jfd, "JFDI", 4);
+	#define PUT32(p, v) do { (p)[0] = (uint8_t)(v); (p)[1] = (uint8_t)((v) >> 8); (p)[2] = (uint8_t)((v) >> 16); (p)[3] = (uint8_t)((v) >> 24); } while (0)
+	PUT32(jfd + 24, off_track);
+	PUT32(jfd + 28, off_sector);
+	PUT32(jfd + 32, off_data);
+	for (t = 0; t < 160; t++)
+	{
+		PUT32(jfd + off_track + t * 4, (uint32_t)(t * 48));
+		for (s = 0; s < 5; s++)
+		{
+			/*sectors stored in reverse order, as a capture may list them*/
+			int id = 4 - s;
+			at = off_sector + t * 48 + s * 8;
+			PUT32(jfd + at, (uint32_t)(0xff000000u | (2u << 16) | (id << 8) | 3));
+			PUT32(jfd + at + 4, (uint32_t)((t * 5 + id) * 1024));
+		}
+		PUT32(jfd + off_sector + t * 48 + 40, 0xffffffffu);
+	}
+	memcpy(jfd + off_data, disc, n);
+	f = fopen("test_tmp/chess.jfd", "wb");
+	CHECK(f && fwrite(jfd, 1, off_data + n, f) == off_data + n);
+	if (f)
+		fclose(f);
+	CHECK(abox_disc_fingerprint("test_tmp/chess.jfd", &info) == 0);
+	for (k = 0; k < info.name_count; k++)
+		found = found || !strcmp(info.names[k], "!Chess3D");
+	CHECK(found);
+	#undef PUT32
+}
+
 static const char *std_string_join(const char *a, const char *b, const char *c)
 {
 	static char out[ABOX_PATH_MAX];
@@ -1583,6 +1625,7 @@ int main(void)
 	test_write_config();
 	test_archives();
 	test_playlists_and_run_options();
+	test_jfd_catalogue();
 	if (failures)
 	{
 		printf("%d check(s) failed\n", failures);

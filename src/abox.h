@@ -129,6 +129,10 @@ typedef struct abox_boot_plan_t
 	int disc_format; /*'L', 'D', 'E' or 0*/
 } abox_boot_plan_t;
 int abox_adf_boot_plan(const uint8_t *data, size_t size, abox_boot_plan_t *plan);
+/*A JFD disc (raw or gzipped) laid out as a plain 800K/1.6MB ADFS image, so
+  its catalogue can be read before it starts. Returns a malloc'd buffer and
+  its size, or NULL if it isn't a standard ADFS disc (abox_gamedb.c).*/
+uint8_t *abox_jfd_to_adf(const uint8_t *data, size_t size, size_t *out_size);
 /*Does a "."-separated path exist on the disc? 0 no, 1 file, 2 directory,
   -1 can't tell*/
 int abox_adf_path_exists(const uint8_t *data, size_t size, const char *path);

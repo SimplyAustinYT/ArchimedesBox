@@ -2366,6 +2366,26 @@ void abox_autoboot_command(const char *disc_path, char *cmd, size_t size)
 			kind = abox_adf_boot_plan(disc, got, &plan);
 		}
 	}
+	else if (disc_path && has_ext(disc_path, "jfd"))
+	{
+		/*a JFD's sectors laid out as a plain disc, to read its catalogue*/
+		FILE *f = fopen(disc_path, "rb");
+		if (f)
+		{
+			static uint8_t raw[4 * 1024 * 1024];
+			size_t n = fread(raw, 1, sizeof(raw), f), adf_size = 0;
+			uint8_t *adf;
+			fclose(f);
+			adf = n ? abox_jfd_to_adf(raw, n, &adf_size) : NULL;
+			if (adf && adf_size <= sizeof(disc))
+			{
+				memcpy(disc, adf, adf_size);
+				got = adf_size;
+				kind = abox_adf_boot_plan(disc, got, &plan);
+			}
+			free(adf);
+		}
+	}
 	boot_disc = got ? disc : NULL;
 	boot_disc_size = got;
 
