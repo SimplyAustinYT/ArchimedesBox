@@ -33,9 +33,11 @@ review process, signing key).
    name (`(1990)(Alpha Soft)`) picks one; if it can't, the disc itself
    decides (checksum, then the programs on it) and the name is not used.
 
-The checksums come from MAME's, No-Intro's and TOSEC's lists of Archimedes
-disc images, the Archimedes Archive's images and the CD-ROMs on arcarc.nl
-(about 1,100 images and archives of 750 games).
+The checksums come from MAME's, No-Intro's, TOSEC's (2025 release) and
+Redump's lists of Archimedes disc images and CD-ROMs, and the Archimedes
+Archive's images, archives and CD-ROMs on arcarc.nl (about 1,200 images and
+archives of 798 of the database's 891 games). A few releases that no list
+covers yet use a checksum from the maintainer's own copy.
 
 None of this is ever sent anywhere.
 
