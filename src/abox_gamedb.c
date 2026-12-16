@@ -145,7 +145,13 @@ void abox_title_key(const char *name, char *out, size_t size)
 		}
 		if (depth)
 			continue;
-		if (isalnum((unsigned char)ch))
+		if (ch == '&' && o + 4 < size)
+		{
+			/*"Humanoids & Robotix" is "Humanoids and Robotix"*/
+			memcpy(out + o, "and", 3);
+			o += 3;
+		}
+		else if (isalnum((unsigned char)ch))
 			out[o++] = (char)tolower((unsigned char)ch);
 	}
 	out[o] = 0;
