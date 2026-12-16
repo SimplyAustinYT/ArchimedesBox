@@ -562,6 +562,22 @@ int abox_gamedb_identify(const abox_disc_info_t *info, abox_match_t *how)
 		}
 	}
 	for (pass = 0; pass < 3; pass++)
+	{
+		if (pass == 2 && info->file_name[0])
+		{
+			/*by name: demos with demos, and the publisher when several games
+			  share the name*/
+			int amb = 0;
+			c = abox_gamedb_identify_name(info->file_name, &amb);
+			if (c >= 0)
+			{
+				if (how)
+					*how = ABOX_MATCH_TITLE;
+				return c;
+			}
+			if (amb)
+				return -1; /*several games have this name: don't guess*/
+		}
 		for (c = 0; c < entry_count; c++)
 		{
 			int ok = pass == 0 ? match_hash(entries[c], info)
@@ -574,7 +590,165 @@ int abox_gamedb_identify(const abox_disc_info_t *info, abox_match_t *how)
 				return c;
 			}
 		}
+	}
 	return -1;
+}
+
+int abox_gamedb_dump_is_demo(int index, const char *sha1)
+{
+	const cJSON *match, *dumps, *d;
+	if (index < 0 || index >= entry_count || !sha1 || !sha1[0])
+		return 0;
+	match = cJSON_GetObjectItemCaseSensitive(entries[index], "match");
+	dumps = match ? cJSON_GetObjectItemCaseSensitive(match, "dumps") : NULL;
+	cJSON_ArrayForEach(d, dumps)
+		if (ieq(str(d, "sha1"), sha1))
+			return cJSON_IsTrue(cJSON_GetObjectItemCaseSensitive(d, "demo"));
+	return 0;
+}
+
+/*Is this file a demo? "(Demo)", "(demo-playable)", "(Preview)"*/
+static int name_is_demo(const char *name)
+{
+	const char *p;
+	for (p = name; (p = strchr(p, '(')) != NULL; p++)
+		if (!strncasecmp(p + 1, "demo", 4) || !strncasecmp(p + 1, "preview", 7))
+			return 1;
+	return 0;
+}
+
+static int entry_is_demo(const cJSON *e)
+{
+	char key[128];
+	abox_title_key(str(e, "title"), key, sizeof(key));
+	return strstr(key, "demo") != NULL || strstr(str(e, "id"), "-demo") != NULL;
+}
+
+/*Letters and digits, lower case*/
+static void plain_lower(const char *in, char *out, size_t size)
+{
+	size_t o = 0;
+	for (; *in && o + 1 < size; in++)
+		if (isalnum((unsigned char)*in))
+			out[o++] = (char)tolower((unsigned char)*in);
+	out[o] = 0;
+}
+
+/*TOSEC names carry "(year)(publisher)": the publisher, plain, or ""*/
+static void name_publisher(const char *name, char *out, size_t size)
+{
+	const char *a = strchr(name, '('), *b;
+	out[0] = 0;
+	if (!a || !(b = strchr(a, ')')) || b[1] != '(')
+		return;
+	a = b + 2;
+	b = strchr(a, ')');
+	if (!b)
+		return;
+	{
+		char tmp[128];
+		snprintf(tmp, sizeof(tmp), "%.*s", (int)(b - a), a);
+		plain_lower(tmp, out, size);
+	}
+	if (!strcmp(out, "") || !strcmp(out, "unknown"))
+		out[0] = 0;
+}
+
+int abox_gamedb_identify_name(const char *file_name, int *ambiguous)
+{
+	char key[128], k2[128], pub[96];
+	int cand[16], n = 0, c, demo = name_is_demo(file_name);
+
+	if (ambiguous)
+		*ambiguous = 0;
+	abox_title_key(file_name, key, sizeof(key));
+	if (!key[0])
+		return -1;
+	{
+		/*a version on the end of the title ("Chess 3D v1.33", "Gorm v1.40")
+		  doesn't make another game*/
+		char trimmed[256];
+		const char *base = file_name + strlen(file_name);
+		size_t cut, k;
+		while (base > file_name && base[-1] != '/' && base[-1] != '\\')
+			base--;
+		snprintf(trimmed, sizeof(trimmed), "%s", base);
+		cut = strcspn(trimmed, "([");
+		/*find " v<digit>" in the title part*/
+		for (k = 0; k + 2 < cut; k++)
+			if (trimmed[k] == ' ' && (trimmed[k + 1] == 'v' || trimmed[k + 1] == 'V') && isdigit((unsigned char)trimmed[k + 2]))
+			{
+				size_t e = k + 2;
+				while (e < cut && (isdigit((unsigned char)trimmed[e]) || trimmed[e] == '.' || isalpha((unsigned char)trimmed[e])))
+					e++;
+				if (e == cut || trimmed[e] == ' ')
+				{
+					memmove(trimmed + k, trimmed + e, strlen(trimmed + e) + 1);
+					abox_title_key(trimmed, key, sizeof(key));
+				}
+				break;
+			}
+	}
+	for (c = 0; c < entry_count && n < 16; c++)
+	{
+		const cJSON *aliases, *a;
+		int hit = 0;
+		abox_title_key(str(entries[c], "title"), k2, sizeof(k2));
+		hit = !strcmp(k2, key);
+		/*a demo file and a demo entry: "Wavelength (Demo)" is "Wavelength Demo"*/
+		if (!hit && demo)
+		{
+			char kd[140];
+			snprintf(kd, sizeof(kd), "%sdemo", key);
+			hit = !strcmp(k2, kd);
+		}
+		aliases = cJSON_GetObjectItemCaseSensitive(entries[c], "aliases");
+		cJSON_ArrayForEach(a, aliases)
+		{
+			if (hit || !cJSON_IsString(a))
+				continue;
+			abox_title_key(a->valuestring, k2, sizeof(k2));
+			hit = !strcmp(k2, key);
+		}
+		if (hit)
+			cand[n++] = c;
+	}
+	if (n > 1)
+	{
+		/*a demo file goes with a demo entry, a full game with a full one*/
+		int keep[16], m = 0, k;
+		for (k = 0; k < n; k++)
+			if (entry_is_demo(entries[cand[k]]) == demo)
+				keep[m++] = cand[k];
+		if (m)
+		{
+			memcpy(cand, keep, sizeof(int) * (size_t)m);
+			n = m;
+		}
+	}
+	if (n > 1)
+	{
+		/*different games with one name ("Invaders"): the publisher in the
+		  file name decides, if it names exactly one of them*/
+		int pick = -1, picks = 0, k;
+		name_publisher(file_name, pub, sizeof(pub));
+		for (k = 0; pub[0] && k < n; k++)
+		{
+			char ep[96];
+			plain_lower(str(entries[cand[k]], "publisher"), ep, sizeof(ep));
+			if (ep[0] && (strstr(ep, pub) || strstr(pub, ep)))
+			{
+				pick = cand[k];
+				picks++;
+			}
+		}
+		if (picks == 1)
+			return pick;
+		if (ambiguous)
+			*ambiguous = 1;
+		return -1;
+	}
+	return n == 1 ? cand[0] : -1;
 }
 
 const char *abox_match_label(abox_match_t how)

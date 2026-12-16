@@ -31,6 +31,7 @@
 #include "wx-launch.h"
 #include "wx-controls.h"
 #include "wx-riscos.h"
+#include "abox_gamedb.h"
 
 extern "C"
 {
@@ -575,7 +576,54 @@ void GameLibraryDialog::LoadLibrary(bool rescan)
 	session_valid = !scan_cancelled;
 }
 
-/*Groups the scanned files by title; later discs of a set are left out*/
+/*Which database game a library file is, or -1. By name first (cheap); only
+  when several games share the name is the disc itself read (its checksum,
+  then the programs on it), and that answer is kept for this run.*/
+static std::map<std::string, int> identified_by_disc;
+
+static int library_game_id(const abox_game_t &g)
+{
+	int ambiguous = 0;
+	int idx = abox_gamedb_identify_name(g.name, &ambiguous);
+	if (idx >= 0 || !ambiguous)
+		return idx;
+	auto hit = identified_by_disc.find(g.path);
+	if (hit != identified_by_disc.end())
+		return hit->second;
+	abox_disc_info_t info;
+	idx = -1;
+	if (abox_disc_fingerprint(g.path, &info) == 0)
+	{
+		abox_match_t how;
+		idx = abox_gamedb_identify(&info, &how);
+		if (how == ABOX_MATCH_TITLE)
+			idx = -1; /*the name alone can't tell these apart*/
+	}
+	identified_by_disc[g.path] = idx;
+	return idx;
+}
+
+/*How good a copy is, for choosing the one to play: a clean dump first,
+  then alternates and fixes, demos and bad dumps last*/
+static int copy_rank(const char *name)
+{
+	int rank = 0;
+	if (is_bad_dump(name))
+		rank += 100;
+	wxString lower = wxString::FromUTF8(name).Lower();
+	if (lower.Contains("(demo") || lower.Contains("(preview"))
+		rank += 50;
+	static const char *const flags[] = { "[a", "[h", "[cr", "[t", "[f", "[m", "[o", "[p", "(Alt)", NULL };
+	for (int k = 0; flags[k]; k++)
+		if (strstr(name, flags[k]))
+			rank += 5;
+	return rank;
+}
+
+/*Groups the scanned files by game: files the database recognises go under
+  that game (so different games that share a name stay apart, and renamed
+  copies come together); others by their title. Later discs of a set are
+  left out.*/
 void GameLibraryDialog::BuildGroups()
 {
 	std::map<std::string, int> first_disc; /*disc set -> lowest disc number found*/
@@ -600,30 +648,42 @@ void GameLibraryDialog::BuildGroups()
 		wxString t = wxString::FromUTF8(title);
 		if (t.empty())
 			t = wxString(title);
-		/*Group by letters and digits only, so "Chocks Away - Extra Missions"
-		  and "Chocks Away Extra Missions" are one game*/
-		/*...and a version number on the end ("Chess 3D v1.33") doesn't make
-		  a different game either*/
-		wxString plain = t;
-		{
-			int sp = plain.Find(' ', true);
-			if (sp > 0)
-			{
-				wxString last = plain.Mid(sp + 1).Lower();
-				bool version = last.length() >= 2 && last[0] == 'v' && wxIsdigit(last[1]);
-				for (size_t c = 1; version && c < last.length(); c++)
-					if (!wxIsdigit(last[c]) && last[c] != '.')
-						version = false;
-				if (version)
-					plain = plain.Left(sp);
-			}
-		}
 		wxString k;
-		for (wxUniChar ch : plain.Lower())
-			if (wxIsalnum(ch))
-				k += ch;
-		if (k.empty())
-			k = t.Lower();
+		int idx = library_game_id(games.games[c]);
+		if (idx >= 0)
+		{
+			/*the database's game: its own name, so "Invaders" by different
+			  authors are different lines*/
+			k = "db:" + wxString::FromUTF8(abox_gamedb_id(idx));
+			t = wxString::FromUTF8(abox_gamedb_title(idx));
+		}
+		else
+		{
+			/*Group by letters and digits only, so "Chocks Away - Extra Missions"
+			  and "Chocks Away Extra Missions" are one game*/
+			/*...and a version number on the end ("Chess 3D v1.33") doesn't make
+			  a different game either*/
+			wxString plain = t;
+			{
+				int sp = plain.Find(' ', true);
+				if (sp > 0)
+				{
+					wxString last = plain.Mid(sp + 1).Lower();
+					bool version = last.length() >= 2 && last[0] == 'v' && wxIsdigit(last[1]);
+					for (size_t c = 1; version && c < last.length(); c++)
+						if (!wxIsdigit(last[c]) && last[c] != '.')
+							version = false;
+					if (version)
+						plain = plain.Left(sp);
+				}
+			}
+			for (wxUniChar ch : plain.Lower())
+				if (wxIsalnum(ch))
+					k += ch;
+			if (k.empty())
+				k = t.Lower();
+			k = "t:" + k;
+		}
 		if (!by_title.count(k))
 		{
 			by_title[k] = groups.size();
@@ -633,17 +693,22 @@ void GameLibraryDialog::BuildGroups()
 		}
 		GameGroup &g = groups[by_title[k]];
 		abox_game_version(games.games[c].name, version, sizeof(version));
+		wxString label = wxString::FromUTF8(version);
+		/*renamed copies: the file's own title tells them apart*/
+		if (idx >= 0 && !wxString::FromUTF8(title).IsSameAs(t, false) && !wxString::FromUTF8(title).empty())
+			label = wxString::FromUTF8(title) + (label == "Standard" ? wxString() : " " + label);
 		g.versions.push_back(c);
-		g.labels.Add(wxString::FromUTF8(version));
+		g.labels.Add(label);
 	}
-	/*Bad dumps: marked, and good copies first (the first is the default)*/
+	/*Bad dumps marked; the best copy first (it's the default): clean dumps,
+	  then alternates and fixes, demos and bad dumps last*/
 	for (GameGroup &g : groups)
 	{
 		std::vector<size_t> order(g.versions.size());
 		for (size_t c = 0; c < order.size(); c++)
 			order[c] = c;
 		std::stable_sort(order.begin(), order.end(), [&](size_t a, size_t b) {
-			return !is_bad_dump(games.games[g.versions[a]].name) && is_bad_dump(games.games[g.versions[b]].name);
+			return copy_rank(games.games[g.versions[a]].name) < copy_rank(games.games[g.versions[b]].name);
 		});
 		std::vector<int> v;
 		wxArrayString l;

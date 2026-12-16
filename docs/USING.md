@@ -55,11 +55,16 @@ RISC OS 3 window, in the RISC OS system font from your own ROM: drag the
 title bar to move it, the toggle-size icon (top right) or a double-click on
 the title fills the screen, and the icon at the bottom right resizes it.
 
-- **One line per game.** Each game is listed once by its name. If you have
-  more than one copy or version (different releases, a cracked copy, the
-  same file in two folders), a **Version** list appears next to the game's
-  name: pick which one to play. Games on more than one disc are listed once
-  and start from disc 1; the other discs are in the in-game menu.
+- **One line per game.** Each game is listed once by its name. Files the
+  game database recognises are listed under that game, so different games
+  that happen to share a name (three different "Invaders") get a line each,
+  and copies with different file names come together. If you have more than
+  one copy or version (different releases, a cracked copy, a demo, the same
+  file in two folders), a **Version** list appears next to the game's name:
+  pick which one to play. The one picked for you is the best copy: a clean
+  dump before alternates ([a]), fixes and cracks, with demos and bad dumps
+  ([b]) last. Games on more than one disc are listed once and start from
+  disc 1; the other discs are in the in-game menu.
 
 - **Add folder...**: pick a folder that holds Archimedes games. All
   subfolders are searched too. Add as many folders as you like.

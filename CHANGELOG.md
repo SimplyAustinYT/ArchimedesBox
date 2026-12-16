@@ -4,6 +4,10 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 `changes.txt` and the git log.
 
 ## [Unreleased] - 0.2.0-dev
+- Game library: games are now grouped by the game the database recognises, not just by the file's title. Different games that share a name get a line each (with their full database name), and differently named copies of one game come together under its Version list. Ambiguous names are settled by the publisher in the file name, then by the disc itself.
+- Game library: the copy picked for you is the best one: clean dumps first, then alternates ([a]), fixes and cracks; demos and bad dumps last.
+- Demos are recognised as demos: a demo file goes with the game's demo entry when there is one (the Wavelength demo no longer gets the full game's two-disc set).
+- The game database now carries about 500 disc image checksums (MAME, No-Intro and TOSEC lists), so most copies are recognised exactly, whatever they are called.
 - 1600K (F format) floppies are now read properly, so Archimedes' Box finds the game on them and starts it (Cycloids, Guile's 1600K disc and the Alone in the Dark demo were started as their first application before).
 - The disc's own name helps pick the game when a disc holds several applications (Cycloids no longer opens its key changer !CycKeys).
 - Start-up lines from the game database are only used if every program they name is on your copy of the disc: copies differ, and a missing one stopped with an error box (Guile's 1600K disc has SparkFS where the original has !Cfs).

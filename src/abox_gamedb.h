@@ -79,6 +79,13 @@ int abox_gamedb_find(const char *id);       /*index or -1*/
   -1. how may be NULL.*/
 int abox_gamedb_identify(const abox_disc_info_t *info, abox_match_t *how);
 const char *abox_match_label(abox_match_t how);
+/*Which game a file is from its name alone (title and aliases; a demo file
+  goes with a demo entry; when several games share the name, the publisher
+  in a TOSEC-style name picks one). Returns the index, or -1 with
+  *ambiguous set when several games fit and only the disc can tell.*/
+int abox_gamedb_identify_name(const char *file_name, int *ambiguous);
+/*1 if a known disc image of this entry is marked as a demo*/
+int abox_gamedb_dump_is_demo(int index, const char *sha1);
 
 /*The database's controller layout for a game (on top of the defaults for
   its mode). Returns 0, or -1 if the entry has none.*/

@@ -942,6 +942,27 @@ static void test_gamedb(void)
 		CHECK(strcmp(info.sha1, plain.sha1) == 0); /*both hold the same "Disc 1" image*/
 	}
 	abox_gamedb_free();
+
+	/*Names: different games that share one, demos, versions on the end*/
+	CHECK(write_file("test_tmp/names.json",
+		"{\"games\":["
+		"{\"id\":\"invaders-a\",\"title\":\"Invaders (Alpha Soft)\",\"aliases\":[\"Invaders\"],\"publisher\":\"Alpha Soft\",\"sources\":[{\"what\":\"x\"}]},"
+		"{\"id\":\"invaders-b\",\"title\":\"Invaders (Beta PD)\",\"aliases\":[\"Invaders\"],\"publisher\":\"Beta PD\",\"sources\":[{\"what\":\"x\"}]},"
+		"{\"id\":\"wave\",\"title\":\"Wavelength\",\"sources\":[{\"what\":\"x\"}]},"
+		"{\"id\":\"wave-demo\",\"title\":\"Wavelength Demo\",\"sources\":[{\"what\":\"x\"}]},"
+		"{\"id\":\"chess\",\"title\":\"Chess 3D\",\"sources\":[{\"what\":\"x\"}]}]}") == 0);
+	CHECK(abox_gamedb_load_file("test_tmp/names.json") == 5);
+	{
+		int amb = 0;
+		CHECK(abox_gamedb_identify_name("Invaders (1990)(Alpha Soft).zip", &amb) == abox_gamedb_find("invaders-a"));
+		CHECK(abox_gamedb_identify_name("Invaders (19xx)(Beta PD)[a].adf", &amb) == abox_gamedb_find("invaders-b"));
+		CHECK(abox_gamedb_identify_name("Invaders (Europe).adf", &amb) == -1 && amb == 1); /*only the disc can tell*/
+		CHECK(abox_gamedb_identify_name("Wavelength (United Kingdom) (Demo).adf", &amb) == abox_gamedb_find("wave-demo"));
+		CHECK(abox_gamedb_identify_name("Wavelength (1995)(Gamesware).adf", &amb) == abox_gamedb_find("wave"));
+		CHECK(abox_gamedb_identify_name("Chess 3D v1.33 (19xx)(Micropower).zip", &amb) == abox_gamedb_find("chess"));
+		CHECK(abox_gamedb_identify_name("Nothing Like It (1990)(-).adf", &amb) == -1 && amb == 0);
+	}
+	abox_gamedb_free();
 }
 
 static int fake_fetch_count;

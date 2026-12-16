@@ -26,7 +26,14 @@ review process, signing key).
 1. Your own choice in **Controls...** (stored in `user\gamedb-choices.cfg`).
 2. The disc image's checksum (for a zip, the image inside it).
 3. The programs on the disc (names like `!Chess3D`).
-4. The file name, with tags like `(1992)` and `[cr]` ignored.
+4. The file name, with tags like `(1992)` and `[cr]` and a version on the
+   end (`v1.33`) ignored. A demo goes with the game's demo entry if there is
+   one. When several games share the name, the publisher in a TOSEC-style
+   name (`(1990)(Alpha Soft)`) picks one; if it can't, the disc itself
+   decides (checksum, then the programs on it) and the name is not used.
+
+The checksums come from MAME's, No-Intro's and TOSEC's lists of Archimedes
+disc images (about 500 images of 230 games).
 
 None of this is ever sent anywhere.
 
