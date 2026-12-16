@@ -413,7 +413,8 @@ void abox_controls_preset(abox_controls_t *c, int layout)
 		set_action(c, ABOX_PAD_LT, "Mouse Adjust");
 		set_action(c, ABOX_PAD_RB, "Mouse Select+Adjust");
 		set_action(c, ABOX_PAD_LB, "Space");
-		set_action(c, ABOX_PAD_START, "Escape");
+		/*Return, not Escape: Escape quits many games, so it's never on a button*/
+		set_action(c, ABOX_PAD_START, "Return");
 	}
 	else
 	{

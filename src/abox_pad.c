@@ -545,9 +545,10 @@ static void build_guide(void)
 	snprintf(guide[guide_lines++], sizeof(guide[0]), "Hold Back+Start to quit");
 }
 
-/*Choices offered with Left/Right on a button (any key: A, then pick it)*/
+/*Choices offered with Left/Right on a button (any key: A, then pick it).
+  Escape isn't one: it quits many games, so it isn't offered for a button*/
 static const char *const quick_choices[] = {
-	"", "Space", "Return", "Escape", "Ctrl", "Shift", "Alt", "Up", "Down", "Left", "Right", "Z", "X", "'", "/", "P", "M", "Tab",
+	"", "Space", "Return", "Ctrl", "Shift", "Alt", "Up", "Down", "Left", "Right", "Z", "X", "'", "/", "P", "M", "Tab",
 	"Mouse Select", "Mouse Menu", "Mouse Adjust", "Mouse Select+Adjust",
 	"Joy Up", "Joy Down", "Joy Left", "Joy Right", "Joy Fire 1", "Joy Fire 2", "Joy Fire 3", "Joy Fire 4",
 };
