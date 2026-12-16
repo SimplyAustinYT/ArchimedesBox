@@ -343,6 +343,11 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 		}
 		if (entry >= 0 && abox_gamedb_boot_run(entry)[0])
 			snprintf(abox_boot_run_override, sizeof(abox_boot_run_override), "%s", abox_gamedb_boot_run(entry));
+		/*A disc whose catalogue can't be read before it starts (.jfd, .hfe...):
+		  run the game's own program rather than the first one on the disc,
+		  which may be a helper (Cycloids' key changer !CycKeys)*/
+		else if (entry >= 0 && abox_gamedb_disc_app(entry)[0] && info.name_count <= 0)
+			snprintf(abox_boot_run_override, sizeof(abox_boot_run_override), "%s", abox_gamedb_disc_app(entry));
 		if (entry >= 0)
 			abox_gamedb_boot_commands(entry, abox_boot_commands, sizeof(abox_boot_commands));
 		abox_no_icon_click = entry >= 0 && !abox_gamedb_click_icon(entry);

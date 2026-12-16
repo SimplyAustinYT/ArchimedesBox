@@ -4,6 +4,7 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 `changes.txt` and the git log.
 
 ## [Unreleased] - 0.2.0-dev
+- Discs whose catalogue can't be read before they start (.jfd, .hfe and the like) run the game's own program when the database names it, not the first one on the disc: Cycloids' JFD copy started its key changer and showed a black screen.
 - Games whose original asks for something from the box (a word from the manual, a code wheel, colour codes: Zool, Elite, Dune II, Flashback and 8 more) say so as they start and in the library, so the question isn't taken for a hang. Cracked copies don't.
 - Controls: Starch's pick-up and drop key is Space and P/O pause and carry on (Start and B on the pad); Talisman's fourth key is Space, not / or Return. Found by logging the keys each game reads, a new developer option (`ABOX_LOG_KEYS=1`, see docs/GAMEDB.md).
 - New game library: a **Show** list on the left (Games, Playable demos, Demos, Applications, Educational, Magazine discs, Other discs, Everything, Favourites, Recently played, Not in any list, Bad dumps only, each with a count); the game list has Year and **Your copy** columns (Good, Alternate, Cracked, Demo, Unlisted, Unknown, Bad dump), judged by each file's checksum against TOSEC, No-Intro, MAME and Redump; **Copy to play** lists every copy, best first, and says which lists hold it.

@@ -60,6 +60,9 @@ const char *abox_gamedb_title(int index);
 const char *abox_gamedb_notes(int index);   /*"" if none*/
 const char *abox_gamedb_status(int index);
 const char *abox_gamedb_boot_run(int index); /*"" if none*/
+/*The program that identifies the game on its disc ("!Cycloids"), when the
+  entry lists exactly one; "" otherwise*/
+const char *abox_gamedb_disc_app(int index);
 /*The entry's second-player buttons ("pad2"), keys only: 0 if it has them*/
 int abox_gamedb_player2(int index, abox_player2_t *p2);
 /*The entry's boot.commands joined with newlines into out ("" if none or

@@ -444,6 +444,18 @@ int abox_gamedb_rma_kb(int i)
 }
 const char *abox_gamedb_fast_load(int i) { return (i >= 0 && i < entry_count) ? str(entries[i], "fast_load") : ""; }
 
+const char *abox_gamedb_disc_app(int i)
+{
+	const cJSON *match, *apps;
+	if (i < 0 || i >= entry_count)
+		return "";
+	match = cJSON_GetObjectItemCaseSensitive(entries[i], "match");
+	apps = match ? cJSON_GetObjectItemCaseSensitive(match, "disc_apps") : NULL;
+	if (cJSON_GetArraySize(apps) != 1 || !cJSON_IsString(cJSON_GetArrayItem(apps, 0)))
+		return "";
+	return cJSON_GetArrayItem(apps, 0)->valuestring;
+}
+
 const char *abox_gamedb_boot_run(int i)
 {
 	const cJSON *boot;

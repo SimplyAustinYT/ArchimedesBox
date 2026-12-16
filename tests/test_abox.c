@@ -978,7 +978,7 @@ static void test_gamedb(void)
 		"{\"name\":\"Zool bad\",\"sha1\":\"4444444444444444444444444444444444444444\",\"status\":\"bad\",\"lists\":[\"TOSEC\"]},"
 		"{\"name\":\"Zool mine\",\"sha1\":\"5555555555555555555555555555555555555555\",\"flags\":[\"maintainer-copy\"]}]}},"
 		"{\"id\":\"au\",\"title\":\"Acorn User 145\",\"category\":\"magazine\",\"tags\":[\"cd-rom\"],"
-		"\"sources\":[{\"what\":\"x\"}],\"match\":{\"dumps\":["
+		"\"sources\":[{\"what\":\"x\"}],\"match\":{\"disc_apps\":[\"!Menu\"],\"dumps\":["
 		"{\"name\":\"AU demo\",\"sha1\":\"6666666666666666666666666666666666666666\",\"lists\":[\"MAME\",\"Redump\"],\"flags\":[\"good\",\"demo\"]}]}}]}") == 0);
 	CHECK(abox_gamedb_load_file("test_tmp/dumps.json") == 2);
 	{
@@ -986,6 +986,7 @@ static void test_gamedb(void)
 		abox_dump_info_t d, bad, crack, mine, demo;
 		char lists[64];
 		CHECK(!strcmp(abox_gamedb_category(zool), "game") && !strcmp(abox_gamedb_category(au), "magazine"));
+		CHECK(!strcmp(abox_gamedb_disc_app(zool), "") && !strcmp(abox_gamedb_disc_app(au), "!Menu"));
 		CHECK(abox_gamedb_has_tag(au, "CD-ROM") && !abox_gamedb_has_tag(zool, "cd-rom"));
 		CHECK(abox_gamedb_dump_info(-1, "2222222222222222222222222222222222222222", &d) == zool);
 		CHECK(d.disc == 2 && d.lists == (ABOX_LIST_TOSEC | ABOX_LIST_NOINTRO) && d.flags == ABOX_DUMP_GOOD);
