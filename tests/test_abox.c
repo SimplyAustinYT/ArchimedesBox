@@ -1513,7 +1513,11 @@ static void test_archives(void)
 static const char *std_string_join(const char *a, const char *b, const char *c)
 {
 	static char out[ABOX_PATH_MAX];
+	char *p;
 	snprintf(out, sizeof(out), "%s%s%s", a, b, c);
+	for (p = out; *p; p++) /*the playlist reader uses the system's separator throughout*/
+		if (*p == '/' || *p == '\\')
+			*p = ABOX_SEP;
 	return out;
 }
 
