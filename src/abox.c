@@ -1598,6 +1598,68 @@ static void add_disc(char paths[][ABOX_PATH_MAX], int *numbers, int *n, int max,
 	numbers[(*n)++] = num;
 }
 
+int abox_is_playlist(const char *path)
+{
+	return has_ext(path, "m3u") || has_ext(path, "m3u8");
+}
+
+int abox_read_playlist(const char *m3u, char paths[][ABOX_PATH_MAX], int max)
+{
+	char line[ABOX_PATH_MAX], dir[ABOX_PATH_MAX];
+	const char *sep = strrchr(m3u, ABOX_SEP);
+	FILE *f = fopen(m3u, "rb");
+	int n = 0;
+#ifdef _WIN32
+	if (!sep || strrchr(m3u, '/') > sep)
+		sep = strrchr(m3u, '/');
+#endif
+	snprintf(dir, sizeof(dir), "%.*s", sep ? (int)(sep - m3u) : 0, m3u);
+	if (!f)
+		return 0;
+	while (n < max && fgets(line, sizeof(line), f))
+	{
+		char *s = line, *e;
+		if (!strncmp(s, "\xef\xbb\xbf", 3))
+			s += 3; /*a UTF-8 marker at the start*/
+		while (*s == ' ' || *s == '\t')
+			s++;
+		e = s + strlen(s);
+		while (e > s && (e[-1] == '\n' || e[-1] == '\r' || e[-1] == ' ' || e[-1] == '\t'))
+			*--e = 0;
+		if (!*s || *s == '#')
+			continue;
+		/*an absolute path, or one relative to the playlist*/
+		if (*s == '/' || *s == '\\' || (s[0] && s[1] == ':') || !dir[0])
+		{
+			if (strlen(s) >= ABOX_PATH_MAX)
+				continue;
+			memcpy(paths[n], s, strlen(s) + 1);
+		}
+		else
+		{
+			size_t dl = strlen(dir), sl = strlen(s);
+			if (dl + 1 + sl >= ABOX_PATH_MAX)
+				continue; /*too long to be a real file*/
+			memcpy(paths[n], dir, dl);
+			paths[n][dl] = ABOX_SEP;
+			memcpy(paths[n] + dl + 1, s, sl + 1);
+		}
+#ifdef _WIN32
+		for (e = paths[n]; *e; e++)
+			if (*e == '/')
+				*e = '\\';
+#else
+		for (e = paths[n]; *e; e++)
+			if (*e == '\\')
+				*e = '/';
+#endif
+		if (abox_file_exists(paths[n]))
+			n++;
+	}
+	fclose(f);
+	return n;
+}
+
 int abox_disc_set(const char *game_path, char paths[][ABOX_PATH_MAX], int max, int *current)
 {
 	char dir[ABOX_PATH_MAX], parent[ABOX_PATH_MAX], pattern[ABOX_PATH_MAX], other[ABOX_PATH_MAX], path[ABOX_PATH_MAX];
@@ -2026,6 +2088,7 @@ static int desktop_boot_and_run(const char *app, char *cmd, size_t size)
 /*Builds the auto-boot commands (Obey lines) for a disc image file.*/
 char abox_boot_run_override[96];
 char abox_launch_choice[96];
+char abox_cmdline_card[32];
 char abox_copy_about[ABOX_COPY_LINES][72];
 int abox_no_icon_click;
 char abox_boot_commands[1024];

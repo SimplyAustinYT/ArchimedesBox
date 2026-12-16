@@ -1510,6 +1510,49 @@ static void test_archives(void)
 	}
 }
 
+static const char *std_string_join(const char *a, const char *b, const char *c)
+{
+	static char out[ABOX_PATH_MAX];
+	snprintf(out, sizeof(out), "%s%s%s", a, b, c);
+	return out;
+}
+
+/*Front ends: .m3u playlists of a game's discs, and options for one run
+  that don't change the saved settings*/
+static void test_playlists_and_run_options(void)
+{
+	char paths[4][ABOX_PATH_MAX], sep[2] = { ABOX_SEP, 0 };
+	abox_settings_t s;
+	CHECK(abox_mkdir_p("test_tmp/m3u") == 0);
+	CHECK(write_file("test_tmp/m3u/Game (Disk 1).adf", "x") == 0);
+	CHECK(write_file("test_tmp/m3u/Game (Disk 2).adf", "x") == 0);
+	CHECK(write_file("test_tmp/m3u/Game.m3u", "\xef\xbb\xbf# discs\r\nGame (Disk 2).adf\r\n\r\n  Game (Disk 1).adf  \r\nmissing.adf\r\n") == 0);
+	CHECK(abox_is_playlist("test_tmp/m3u/Game.m3u") && !abox_is_playlist("test_tmp/m3u/Game (Disk 1).adf"));
+	CHECK(abox_read_playlist("test_tmp/m3u/Game.m3u", paths, 4) == 2);
+	CHECK(!strcmp(paths[0], (std_string_join("test_tmp/m3u", sep, "Game (Disk 2).adf"))));
+	CHECK(!strcmp(paths[1], (std_string_join("test_tmp/m3u", sep, "Game (Disk 1).adf"))));
+	CHECK(abox_read_playlist("test_tmp/m3u/none.m3u", paths, 4) == 0);
+
+	/*a front end's --windowed and --screen aren't saved as the player's settings*/
+	CHECK(abox_init_user_dir("test_tmp/prog/") == 0);
+	abox_settings_defaults(&s);
+	s.fullscreen = 1;
+	s.screen = 0;
+	CHECK(abox_settings_save(&s) == 0);
+	abox_settings_keep = s;
+	abox_settings_keep_mask = ABOX_KEEP_FULLSCREEN | ABOX_KEEP_SCREEN;
+	s.fullscreen = 0;
+	s.screen = 3;
+	s.smoothing = 1;
+	CHECK(abox_settings_save(&s) == 0);
+	abox_settings_keep_mask = 0;
+	{
+		abox_settings_t back;
+		CHECK(abox_settings_load(&back) == 0);
+		CHECK(back.fullscreen == 1 && back.screen == 0 && back.smoothing == 1);
+	}
+}
+
 int main(void)
 {
 	CHECK(abox_mkdir_p("test_tmp") == 0);
@@ -1535,6 +1578,7 @@ int main(void)
 	test_presets_and_game_settings();
 	test_write_config();
 	test_archives();
+	test_playlists_and_run_options();
 	if (failures)
 	{
 		printf("%d check(s) failed\n", failures);

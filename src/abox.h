@@ -169,6 +169,8 @@ extern char abox_launch_choice[96];
 extern char abox_copy_about[ABOX_COPY_LINES][72];
 /*Expansion cards (Arculator podules)*/
 extern char abox_card[32];
+/*--card on the command line: the card for this run, over the game's own choice*/
+extern char abox_cmdline_card[32];
 int abox_card_count(void);
 const char *abox_card_id(int i);
 const char *abox_card_label(int i);
@@ -300,6 +302,14 @@ typedef struct abox_settings_t
 } abox_settings_t;
 
 extern abox_settings_t abox_settings; /*user/settings.cfg*/
+/*Command-line choices for this run only (a front end's --screen, --shader,
+  --windowed...): abox_settings_keep holds the saved values of the settings
+  named in abox_settings_keep_mask, and saving writes those instead, so a
+  front end's options never change the player's own settings.*/
+enum { ABOX_KEEP_FULLSCREEN = 1, ABOX_KEEP_SCREEN = 2, ABOX_KEEP_MONITOR = 4, ABOX_KEEP_SHADER = 8,
+       ABOX_KEEP_PAD_LAYOUTS = 16, ABOX_KEEP_FAST_LOAD = 32, ABOX_KEEP_AUTOBOOT = 64 };
+extern abox_settings_t abox_settings_keep;
+extern int abox_settings_keep_mask;
 void abox_settings_defaults(abox_settings_t *s);
 int abox_settings_load(abox_settings_t *s);
 int abox_settings_save(const abox_settings_t *s);
@@ -506,6 +516,12 @@ int abox_prepare_save_disc(const char *game_path, char *out, size_t out_size,
   in disc order and *current with the game's own place. Returns the count
   (1 for a single disc).*/
 int abox_disc_set(const char *game_path, char paths[][ABOX_PATH_MAX], int max, int *current);
+/*A playlist (.m3u, as RetroArch and front ends use for games on several
+  discs): one disc per line, relative to the playlist's folder; blank lines
+  and # comments are skipped. Returns how many discs that exist were read
+  (0 if none), in the playlist's order.*/
+int abox_is_playlist(const char *path);
+int abox_read_playlist(const char *m3u, char paths[][ABOX_PATH_MAX], int max);
 
 /*Every game also gets a blank save disc in its user/saves folder, for games
   that save to a disc of their own (they usually format it first).*/

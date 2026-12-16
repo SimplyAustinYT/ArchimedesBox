@@ -4,10 +4,26 @@ Archimedes' Box works like any standalone emulator, so any launcher that can
 run a program with a game file can use it:
 
 ```
-ArchimedesBox.exe [--fullscreen] [--profile=<id>] "<path to game>"
+ArchimedesBox.exe [options] "<path to game>"
 ```
 
-- **The game starts straight away.** No setup screens appear.
+It works the way RetroArch does for front ends: one program, the game's path
+on the end, and options for the screen and fullscreen.
+
+- **Any copy is recognised, whatever its file is called.** The game is
+  identified by its checksum against the game database, exactly as in the
+  library, so a renamed file, a zip, a No-Intro or TOSEC name or a disc 2
+  all get the game's own setup: its machine, its controller layout, how it
+  starts, its card, its copy-check warning. Discs the database doesn't know
+  start with the standard setup.
+- **The game starts straight away.** No setup screens appear. Magazine discs
+  and collections open on the desktop with the disc's window, as in the
+  library.
+- **Games on several discs:** point the front end at disc 1 (the other discs
+  are found by name: "Disk 2", "Disc 2 of 2", "Side B"), or at an **.m3u
+  playlist** listing the discs, one per line, as RetroArch uses. Started from
+  a later disc, the game starts from disc 1. The other discs are swapped in
+  from the in-game menu.
 - **Closing the game window quits the program**, so the launcher knows the game has ended.
 - **Your original game files are never changed.** Each game runs from its own
   copy in `user\saves\`, where its saves are kept (see [USER-DATA.md](USER-DATA.md)).
@@ -17,21 +33,35 @@ ArchimedesBox.exe [--fullscreen] [--profile=<id>] "<path to game>"
   [USING.md](USING.md#4-controllers)). Pads can be switched on after launch.
 - **Games start by themselves** on the RISC OS 3 machines, with a short
   fast-forward past start-up (see [USING.md](USING.md)).
-- Supported files: `.adf` `.adl` `.apd` `.hfe` `.scp` `.fdi`, and `.zip`
-  files holding one of them, so no extraction is needed.
+- **A bad dump** (damaged when it was copied) still plays, with a message as
+  it starts, because a front end can't offer a better copy the way the
+  library does.
+- Supported files: `.adf` `.adl` `.apd` `.hfe` `.scp` `.fdi` `.jfd` `.ssd`
+  `.dsd`, CD-ROM images (`.iso`), `.zip` files holding one of them (no
+  extraction needed), application archives (Spark, ArcFS, RISC OS zip) and
+  `.m3u` playlists.
+- **Options are for that run only.** `--windowed`, `--shader` and the rest
+  never change your own settings (`user\settings.cfg`); the library and
+  games started without options keep using those.
 
 | Option | Meaning |
 |---|---|
-| `--fullscreen` (or `-f`) | Start fullscreen. Recommended for Big Box and TV front ends. (Fullscreen is also the saved default.) |
+| `--fullscreen` (or `-f`) | Start fullscreen, as RetroArch's `-f`. Recommended for Big Box and TV front ends. (Fullscreen is also the saved default.) |
 | `--windowed` (or `-w`) | Start in a window. |
 | `--screen=<shape>` | Fullscreen picture: `4:3` (default), `stretch`, `square` or `integer`. |
+| `--shader=<name>` | Screen effect: a preset in the `shaders` folder by name (`--shader="Archimedes CRT"`), or `none`. |
 | `--monitor=<n>` | Monitor for fullscreen: `1`, `2`, ... (`0` = automatic). |
-| `--no-fast-load` | Load from floppy at real speed. |
-| `--profile=<id>` | Machine to use: `a3000` (default), `a3010`, `a5000`, `a3000-ro2`, `a310-arthur`. |
-| `--no-autoboot` | Start at the RISC OS desktop instead of running the game. |
+| `--machine=<id>` (or `--profile=<id>`) | Machine to use instead of the game's own: `a3000`, `a3010`, `a5000`, `a5000-8mb`, `a3000-ro2`, `a310-arthur`. |
+| `--card=<id>` | Expansion card to fit: `none`, `auto` (the game's own), or a card's name (`aka32`, `ultimatecdrom`...). |
+| `--layouts=on` / `--layouts=off` | Controller layouts for the game. Off: play with keyboard and mouse; the controller is only the game's joystick. |
+| `--autoboot` / `--no-autoboot` | Run the game, or stop at the RISC OS desktop. |
+| `--fast-load` / `--no-fast-load` | Load from floppy at full speed, or at real speed. |
 | `--boot-ff=<ms>` | How much start-up to fast-forward (default 15000; `0` turns it off). |
-| `--experimental-jfd` | Also accept `.jfd` discs (preliminary loader, untested). |
-| `--list-profiles`, `--help` | Show the profiles and options. |
+| `--no-jfd` | Ignore `.jfd` discs (their loader is preliminary). |
+| `--list-profiles`, `--help` | Show the machines and options. |
+
+A mistyped option, machine, card or shader stops with a message saying what
+was wrong, rather than starting the game with the wrong setup.
 
 > Tip: install Archimedes' Box somewhere writable, such as
 > `C:\Emulators\ArchimedesBox`, not `C:\Program Files`. It keeps its user
@@ -74,7 +104,7 @@ settings, add a custom command line such as `--fullscreen --profile=a5000`.
    - **Executable:** `{EmulatorDir}\ArchimedesBox.exe`
    - **Arguments:** `--fullscreen "{ImagePath}"`
    - **Working directory:** `{EmulatorDir}`
-   - **Supported file types:** `adf, adl, apd, hfe, scp, fdi, zip`
+   - **Supported file types:** `adf, adl, apd, hfe, scp, fdi, jfd, iso, zip, m3u`
    - **Platform:** Acorn Archimedes
 4. Use **Add Game → Scan automatically**, point it at your games folder and
    pick this emulator profile.

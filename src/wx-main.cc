@@ -11,6 +11,9 @@
 #include <wx/filename.h>
 #include "wx-config_sel.h"
 #include "wx-launch.h"
+extern "C" {
+#include "abox_shader.h"
+}
 extern "C"
 {
 	#include "abox_gamedb.h"
@@ -42,9 +45,17 @@ static void print_usage(void)
 	printf("  --windowed         Start the game in a window\n");
 	printf("  --screen=<shape>   Fullscreen picture: 4:3 (default), stretch, square or integer\n");
 	printf("  --monitor=<n>      Monitor for fullscreen: 1, 2, ... (0 = automatic)\n");
-	printf("  --profile=<id>     Machine to use (default: the game's own choice, else %s)\n", abox_profile_default()->id);
-	printf("  --no-autoboot      Start at the RISC OS desktop instead of running the game\n");
-	printf("  --no-fast-load     Load from floppy at real speed (fast loading is on by default)\n");
+	printf("  --shader=<name>    Screen effect for this game: a preset in the shaders folder\n");
+	printf("                     (\"Archimedes CRT\"...), or none\n");
+	printf("  --machine=<id>     Machine to use (default: the game's own choice, else %s);\n", abox_profile_default()->id);
+	printf("                     --profile=<id> is the same\n");
+	printf("  --card=<id>        Expansion card to fit (none, aka32, ultimatecdrom...)\n");
+	printf("  --layouts=on|off   Controller layouts for the game (off: keyboard and mouse,\n");
+	printf("                     the controller is only the game's joystick)\n");
+	printf("  --autoboot, --no-autoboot\n");
+	printf("                     Run the game, or stop at the RISC OS desktop\n");
+	printf("  --fast-load, --no-fast-load\n");
+	printf("                     Load from floppy at full speed, or at real speed\n");
 	printf("  --boot-ff=<ms>     Fast-forward this much emulated time when a game\n");
 	printf("                     auto-starts (default %d; 0 = off)\n", ABOX_DEFAULT_BOOT_FF_MS);
 	printf("  --no-jfd           Ignore JASPP .jfd discs (their loader is preliminary)\n");
@@ -58,14 +69,19 @@ static void print_usage(void)
 	}
 	printf("\nController: Guide/PS button = menu, Select = on-screen keyboard,\n");
 	printf("Select+Start (hold) = quit, Select+X = fullscreen, right stick = mouse.\n");
-	printf("\nSupported game files: .adf .adl .apd .hfe .scp .fdi .ssd .dsd, or a .zip holding one\n");
+	printf("\nOptions given here are for this run only: your saved settings don't change.\n");
+	printf("\nGame files: .adf .adl .apd .hfe .scp .fdi .jfd .ssd .dsd, a CD-ROM image (.iso),\n");
+	printf("a .zip holding one, an application archive (Spark, ArcFS, RISC OS zip), or an\n");
+	printf(".m3u playlist of a game's discs (the first starts it; the others are swapped in\n");
+	printf("from the in-game menu). Any copy is recognised by its checksum, as in the library.\n");
 }
 
 int main(int argc, char **argv)
 {
 	const abox_profile_t *profile = NULL; /*NULL: the game's own machine*/
 	const char *target = NULL;
-	int c, opt_fullscreen = -1, opt_fast_load = -1, opt_autoboot = -1, opt_screen = -1, opt_monitor = -2;
+	int c, opt_fullscreen = -1, opt_fast_load = -1, opt_autoboot = -1, opt_screen = -1, opt_monitor = -2, opt_layouts = -1;
+	const char *opt_shader = NULL;
 
 #ifndef _WIN32
 	XInitThreads();
@@ -125,8 +141,37 @@ int main(int argc, char **argv)
 			abox_experimental_jfd = 0;
 		else if (!strcmp(argv[c], "--no-fast-load"))
 			opt_fast_load = 0;
+		else if (!strcmp(argv[c], "--fast-load"))
+			opt_fast_load = 1;
 		else if (!strcmp(argv[c], "--no-autoboot"))
 			opt_autoboot = 0;
+		else if (!strcmp(argv[c], "--autoboot"))
+			opt_autoboot = 1;
+		else if (!strncmp(argv[c], "--shader=", 9))
+			opt_shader = argv[c] + 9;
+		else if (!strncmp(argv[c], "--layouts=", 10))
+		{
+			if (!strcmp(argv[c] + 10, "on")) opt_layouts = 1;
+			else if (!strcmp(argv[c] + 10, "off")) opt_layouts = 0;
+			else
+			{
+				AboxShowError("--layouts must be on or off.");
+				return -1;
+			}
+		}
+		else if (!strncmp(argv[c], "--card=", 7))
+		{
+			const char *id = argv[c] + 7;
+			if (strcmp(id, "none") && strcmp(id, "auto") && abox_card_find(id) < 0)
+			{
+				wxString ids;
+				for (int k = 0; k < abox_card_count(); k++)
+					ids += (k ? ", " : "") + wxString::FromUTF8(abox_card_id(k));
+				AboxShowError("--card: unknown card '" + wxString::FromUTF8(id) + "'. Use none, auto or one of: " + ids + ".");
+				return -1;
+			}
+			snprintf(abox_cmdline_card, sizeof(abox_cmdline_card), "%s", id);
+		}
 		else if (!strncmp(argv[c], "--boot-ff=", 10))
 		{
 			char *end;
@@ -138,13 +183,13 @@ int main(int argc, char **argv)
 			}
 			abox_boot_ff_ms = (int)ms;
 		}
-		else if (!strncmp(argv[c], "--profile=", 10))
+		else if (!strncmp(argv[c], "--profile=", 10) || !strncmp(argv[c], "--machine=", 10))
 		{
 			profile = abox_profile_find(argv[c] + 10);
 			if (!profile)
 			{
-				fprintf(stderr, "Unknown profile '%s'. Use --list-profiles to see the choices.\n", argv[c] + 10);
-				AboxShowError("Unknown machine profile '" + wxString(argv[c] + 10) + "'.");
+				fprintf(stderr, "Unknown machine '%s'. Use --list-profiles to see the choices.\n", argv[c] + 10);
+				AboxShowError("Unknown machine '" + wxString(argv[c] + 10) + "'. Use --list-profiles to see the choices.");
 				return -1;
 			}
 		}
@@ -168,17 +213,59 @@ int main(int argc, char **argv)
 		std::string dir = exname;
 		std::thread([dir]() { abox_gamedb_update(dir.c_str(), 0); }).detach();
 	}
+	/*Options for this run only: the saved settings stay as they were*/
+	abox_settings_keep = abox_settings;
 	if (opt_screen >= 0)
+	{
 		abox_settings.screen = opt_screen;
+		abox_settings_keep_mask |= ABOX_KEEP_SCREEN;
+	}
 	if (opt_monitor >= -1)
+	{
 		abox_settings.monitor = opt_monitor;
+		abox_settings_keep_mask |= ABOX_KEEP_MONITOR;
+	}
+	if (opt_layouts >= 0)
+	{
+		abox_settings.pad_layouts = opt_layouts;
+		abox_settings_keep_mask |= ABOX_KEEP_PAD_LAYOUTS;
+	}
+	if (opt_shader)
+	{
+		/*a preset in the shaders folder, by name ("Archimedes CRT", with or
+		  without .slangp, any case), or none*/
+		static char names[ABOX_MAX_SHADERS][ABOX_SHADER_NAME_MAX];
+		char folder[ABOX_PATH_MAX], want[ABOX_SHADER_NAME_MAX];
+		int k, count, found = -1;
+		snprintf(want, sizeof(want), "%s", opt_shader);
+		if (strlen(want) > 7 && !strcasecmp(want + strlen(want) - 7, ".slangp"))
+			want[strlen(want) - 7] = 0;
+		abox_shader_folder(folder, sizeof(folder));
+		count = abox_shader_list(folder, names, ABOX_MAX_SHADERS);
+		for (k = 0; k < count && found < 0; k++)
+			if (!strncasecmp(names[k], want, strlen(want)) && !strcasecmp(names[k] + strlen(want), ".slangp"))
+				found = k;
+		if (!strcasecmp(want, "none") || !want[0])
+			abox_settings.shader[0] = 0;
+		else if (found >= 0)
+			snprintf(abox_settings.shader, sizeof(abox_settings.shader), "%s", names[found]);
+		else
+		{
+			AboxShowError("--shader: there's no preset called '" + wxString::FromUTF8(opt_shader) +
+				      "' in the shaders folder. Use none, or a preset's name such as \"Archimedes CRT\".");
+			return -1;
+		}
+		abox_settings_keep_mask |= ABOX_KEEP_SHADER;
+	}
+	if (opt_fullscreen >= 0)
+		abox_settings_keep_mask |= ABOX_KEEP_FULLSCREEN;
 	abox_fast_load = opt_fast_load >= 0 ? opt_fast_load : abox_settings.fast_load;
 	abox_autoboot = opt_autoboot >= 0 ? opt_autoboot : abox_settings.autoboot;
 	abox_start_fullscreen = opt_fullscreen >= 0 ? opt_fullscreen : abox_settings.fullscreen;
 
 	if (target)
 	{
-		if (abox_is_launchable_file(target))
+		if (abox_is_launchable_file(target) || abox_is_playlist(target))
 		{
 			if (!AboxPrepareLaunch(wxString::FromUTF8(target), profile, ABOX_LAUNCH_DIRECT))
 				exit(-1);

@@ -200,6 +200,21 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 		AboxShowError("Can't find the game file:\n" + game_path, parent);
 		return false;
 	}
+	/*A playlist (.m3u) from a front end: its first disc starts the game and
+	  the others, in the playlist's order, are the discs to swap to*/
+	static char playlist[ABOX_MAX_DISCS][ABOX_PATH_MAX];
+	int playlist_n = 0;
+	if (abox_is_playlist(game_path.mb_str()))
+	{
+		playlist_n = abox_read_playlist(game_path.mb_str(), playlist, ABOX_MAX_DISCS);
+		if (playlist_n < 1)
+		{
+			AboxShowError("None of the discs listed in this playlist can be found:\n" + game_path, parent);
+			return false;
+		}
+		game_path = wxString::FromUTF8(playlist[0]);
+		game_file = wxFileName(game_path);
+	}
 	/*A disc holding only a Spark or ArcFS archive (freeware passed on that
 	  way): played like any application archive, unpacked to the hard disc*/
 	{
@@ -214,7 +229,7 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 	  or a file dropped on the program): games start from disc 1, and say
 	  so if you don't ("Please run Ixion from disc 1"). The others stay in
 	  the in-game menu to swap to.*/
-	if (!abox_is_cd_image(game_path.mb_str()))
+	if (!abox_is_cd_image(game_path.mb_str()) && !playlist_n)
 	{
 		static char first[ABOX_MAX_DISCS][ABOX_PATH_MAX];
 		int cur = 0, n = abox_disc_set(game_path.mb_str(), first, ABOX_MAX_DISCS, &cur);
@@ -273,7 +288,16 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 	else
 	{
 		static char set[ABOX_MAX_DISCS][ABOX_PATH_MAX];
-		int n = abox_disc_set(game_path.mb_str(), set, ABOX_MAX_DISCS, &abox_discs.current), c;
+		int n, c;
+		if (playlist_n > 1)
+		{
+			/*the playlist's discs, starting from its first*/
+			for (n = 0; n < playlist_n; n++)
+				snprintf(set[n], ABOX_PATH_MAX, "%s", playlist[n]);
+			abox_discs.current = 0;
+		}
+		else
+			n = abox_disc_set(game_path.mb_str(), set, ABOX_MAX_DISCS, &abox_discs.current);
 		abox_discs.count = 0;
 		for (c = 0; c < n; c++)
 		{
@@ -339,6 +363,10 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 			char name[128], title[128];
 			abox_display_name(game_path.mb_str(), name, sizeof(name)); /*as the library names it*/
 			abox_game_title(name, title, sizeof(title));
+			/*the library lists a game the database knows by the database's
+			  name, so its picture goes by that name too*/
+			if (entry >= 0)
+				snprintf(title, sizeof(title), "%s", abox_gamedb_title(entry));
 			abox_picture_file(title, abox_picture_path, sizeof(abox_picture_path));
 			abox_picture_request = 0;
 			{
@@ -422,6 +450,11 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 		if (entry >= 0)
 			abox_gamedb_boot_commands(entry, abox_boot_commands, sizeof(abox_boot_commands));
 		abox_no_icon_click = entry >= 0 && !abox_gamedb_click_icon(entry);
+		/*Started by a front end: magazine discs and collections open on the
+		  desktop with the disc's window, as Play does in the library*/
+		if (mode == ABOX_LAUNCH_DIRECT && !abox_launch_choice[0] && entry >= 0 &&
+		    (!strcmp(abox_gamedb_category(entry), "magazine") || !strcmp(abox_gamedb_category(entry), "collection")))
+			snprintf(abox_launch_choice, sizeof(abox_launch_choice), "*disc");
 		if (!strcmp(abox_launch_choice, "*disc"))
 			abox_no_icon_click = 1; /*the disc is opened for you to choose*/
 		abox_rma_kb = entry >= 0 ? abox_gamedb_rma_kb(entry) : 0;
@@ -430,6 +463,8 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 		{
 			char card_choice[32] = "";
 			abox_game_setting_get(abox_current_game_id, "card", card_choice, sizeof(card_choice));
+			if (abox_cmdline_card[0] && mode == ABOX_LAUNCH_DIRECT)
+				snprintf(card_choice, sizeof(card_choice), "%s", abox_cmdline_card);
 			snprintf(abox_card, sizeof(abox_card), "%s",
 				 abox_card_for_game(card_choice, entry >= 0 ? abox_gamedb_card(entry) : ""));
 			if (abox_card[0] && !abox_card_installed(exname, abox_card_find(abox_card)))
@@ -457,6 +492,9 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 				       (d.flags & (ABOX_DUMP_CRACKED | ABOX_DUMP_FIXED));
 			if (words && !cracked)
 				snprintf(abox_launch_note, sizeof(abox_launch_note), "This game asks for %s before it starts", words);
+			/*A front end can't offer a better copy as the library does: say so*/
+			if (entry >= 0 && info.sha1[0] && abox_gamedb_dump_info(entry, info.sha1, &d) >= 0 && (d.flags & ABOX_DUMP_BAD))
+				snprintf(abox_launch_note, sizeof(abox_launch_note), "This copy is a bad dump: it may not load or may crash");
 		}
 		/*Hard disc installs: the game's folder on HostFS*/
 		abox_install_name_for(entry >= 0 ? abox_gamedb_title(entry) : (const char *)game_file.GetName().utf8_str(),
@@ -496,11 +534,12 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 		snprintf(ch->game_title, sizeof(ch->game_title), "%s",
 			 entry >= 0 ? abox_gamedb_title(entry) : (const char *)game_file.GetName().utf8_str());
 		snprintf(ch->status, sizeof(ch->status), "%s", entry >= 0 ? abox_gamedb_status(entry) : "");
-		if (abox_discs.count > 1)
+		/*(the last disc in the list is the blank save disc)*/
+		if (!cd_image && !app_archive && abox_discs.count - 1 > 1)
 		{
 			size_t l = strlen(abox_launch_note);
 			snprintf(abox_launch_note + l, sizeof(abox_launch_note) - l,
-				 ". Disc %d of %d: change discs in the menu (Guide button)", abox_discs.current + 1, abox_discs.count);
+				 ". Disc %d of %d: change discs in the menu (Guide button)", abox_discs.current + 1, abox_discs.count - 1);
 		}
 		rpclog("Archimedes' Box: %s (layout %s, sha1 %s)\n", abox_launch_note, abox_current_game_id, info.sha1);
 	}

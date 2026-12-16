@@ -254,10 +254,24 @@ int abox_settings_load(abox_settings_t *s)
 	return 0;
 }
 
-int abox_settings_save(const abox_settings_t *s)
+abox_settings_t abox_settings_keep;
+int abox_settings_keep_mask;
+
+int abox_settings_save(const abox_settings_t *s_in)
 {
 	char path[ABOX_PATH_MAX];
 	FILE *f;
+	abox_settings_t kept = *s_in;
+	const abox_settings_t *s = &kept;
+
+	/*a front end's options for this run aren't the player's settings*/
+	if (abox_settings_keep_mask & ABOX_KEEP_FULLSCREEN) kept.fullscreen = abox_settings_keep.fullscreen;
+	if (abox_settings_keep_mask & ABOX_KEEP_SCREEN) kept.screen = abox_settings_keep.screen;
+	if (abox_settings_keep_mask & ABOX_KEEP_MONITOR) kept.monitor = abox_settings_keep.monitor;
+	if (abox_settings_keep_mask & ABOX_KEEP_SHADER) memcpy(kept.shader, abox_settings_keep.shader, sizeof(kept.shader));
+	if (abox_settings_keep_mask & ABOX_KEEP_PAD_LAYOUTS) kept.pad_layouts = abox_settings_keep.pad_layouts;
+	if (abox_settings_keep_mask & ABOX_KEEP_FAST_LOAD) kept.fast_load = abox_settings_keep.fast_load;
+	if (abox_settings_keep_mask & ABOX_KEEP_AUTOBOOT) kept.autoboot = abox_settings_keep.autoboot;
 
 	abox_user_path(path, sizeof(path), "settings.cfg");
 	f = fopen(path, "wt");
