@@ -130,7 +130,7 @@ static wxBoxSizer *ro_row(wxWindow *parent, const wxString &label, wxWindow *con
 }
 
 ControlsDialog::ControlsDialog(wxWindow *parent, const wxString &name, const char *id, const wxString &game_path)
-	: wxDialog(parent, wxID_ANY, wxString::FromUTF8(ABOX_NAME " - Controls"), wxDefaultPosition,
+	: wxDialog(parent, wxID_ANY, wxString::FromUTF8(ABOX_NAME " \xe2\x80\x93 Controls"), wxDefaultPosition,
 		   wxDefaultSize, AboxRoStyle()),
 	  game_id(id ? id : ""), game_name(name)
 {
@@ -245,7 +245,7 @@ ControlsDialog::ControlsDialog(wxWindow *parent, const wxString &name, const cha
 	buttons->AddStretchSpacer();
 	buttons->Add(new AboxRoButton(this, wxID_CANCEL, "Close"), 0);
 	top->Add(buttons, 0, wxEXPAND);
-	SetSizer(AboxRoFrame(this, wxString::FromUTF8(ABOX_NAME " - Controls"), top));
+	SetSizer(AboxRoFrame(this, wxString::FromUTF8(ABOX_NAME " \xe2\x80\x93 Controls"), top));
 	SetSize(FromDIP(wxSize(700, 760)));
 
 	Fill(c);
@@ -394,7 +394,7 @@ enum { ID_SHARE_SEND = wxID_HIGHEST + 350, ID_SHARE_SAVE };
 
 ShareDialog::ShareDialog(wxWindow *parent, const wxString &title_, const char *pretty_, const char *compact_,
 			 const char *file_id_)
-	: wxDialog(parent, wxID_ANY, wxString::FromUTF8(ABOX_NAME " - Share a controller layout"), wxDefaultPosition,
+	: wxDialog(parent, wxID_ANY, wxString::FromUTF8(ABOX_NAME " \xe2\x80\x93 Share a controller layout"), wxDefaultPosition,
 		   wxDefaultSize, AboxRoStyle()),
 	  title(title_), pretty(pretty_), compact(compact_), file_id(file_id_)
 {
@@ -439,7 +439,7 @@ ShareDialog::ShareDialog(wxWindow *parent, const wxString &title_, const char *p
 	buttons->Add(new AboxRoButton(this, ID_SHARE_SAVE, "Save to a file..."), 0, wxRIGHT, 6);
 	buttons->Add(new AboxRoButton(this, wxID_CANCEL, "Cancel"), 0);
 	top->Add(buttons, 0, wxEXPAND);
-	SetSizer(AboxRoFrame(this, wxString::FromUTF8(ABOX_NAME " - Share a controller layout"), top, false));
+	SetSizer(AboxRoFrame(this, wxString::FromUTF8(ABOX_NAME " \xe2\x80\x93 Share a controller layout"), top, false));
 	Layout();
 	Fit();
 	CentreOnParent();

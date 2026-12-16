@@ -707,7 +707,8 @@ static int page_items(int *ids)
 		ids[n++] = MI_PADSETTINGS;
 		ids[n++] = MI_PICTURE;
 		ids[n++] = MI_FASTLOAD;
-		ids[n++] = MI_CARD;
+		/*(the expansion card is a Game settings choice in the library: it
+		  only changes when the game next starts)*/
 		if (abox_copy_about[0][0])
 			ids[n++] = MI_ABOUT;
 		ids[n++] = MI_RESET;
@@ -747,7 +748,7 @@ int abox_menu_dim(int i)
 int abox_menu_submenu(int i)
 {
 	int id = item_at(i);
-	return id == MI_PADSETTINGS || id == MI_PICTURE || id == MI_GUIDE || id == MI_ABOUT;
+	return id == MI_PADSETTINGS || id == MI_PICTURE || id == MI_GUIDE || id == MI_ABOUT || id == MI_DISC;
 }
 
 /*a dotted line under this item, between groups (RISC OS menus have these)*/
@@ -759,7 +760,7 @@ int abox_menu_separator(int i)
 	if (id == MI_BACK)
 		return 1;
 	if (abox_overlay.menu_page == PAGE_MAIN)
-		return id == MI_KEYBOARD || id == MI_FASTLOAD || id == MI_ABOUT;
+		return id == MI_KEYBOARD || id == MI_FASTLOAD;
 	if (abox_overlay.menu_page == PAGE_SETTINGS)
 		return id == MI_PADLAYOUTS || id == MI_GUIDE || id == MI_MOUSE;
 	return 0;
@@ -779,6 +780,12 @@ const char *abox_menu_title(void)
 	if (abox_overlay.menu_page == PAGE_GUIDE)
 	{
 		snprintf(title, sizeof(title), "Buttons: %.60s", abox_layout_choice.game_title[0] ? abox_layout_choice.game_title : "this game");
+		return title;
+	}
+	/*the main page is the game's own menu: its name on top*/
+	if (abox_layout_choice.game_title[0])
+	{
+		snprintf(title, sizeof(title), "%.60s", abox_layout_choice.game_title);
 		return title;
 	}
 	return ABOX_NAME;
@@ -801,20 +808,20 @@ const char *abox_menu_help(void)
 		switch (abox_overlay.menu_page)
 		{
 			case PAGE_SETTINGS:
-			case PAGE_PICTURE:  return "Left/Right change  Return select  Esc back";
-			case PAGE_DISCS:    return "Return put in the drive  Esc back";
+			case PAGE_PICTURE:  return "Up/Down choose \xb7 Return select \xb7 Left/Right change \xb7 Esc back";
+			case PAGE_DISCS:    return "Return put in the drive \xb7 Esc back";
 			case PAGE_ABOUT:    return "Esc back";
-			case PAGE_GUIDE:    return "Return pick a key  Esc back";
-			default:            return "Left/Right change  Return select  Esc close";
+			case PAGE_GUIDE:    return "Return pick a key \xb7 Esc back";
+			default:            return "Up/Down choose \xb7 Return select \xb7 Left/Right change \xb7 Esc resume";
 		}
 	switch (abox_overlay.menu_page)
 	{
 		case PAGE_SETTINGS:
-		case PAGE_PICTURE:  return "Left/Right change  A select  B back";
-		case PAGE_DISCS:    return "A put in the drive  B back";
+		case PAGE_PICTURE:  return "Up/Down choose \xb7 A select \xb7 Left/Right change \xb7 B back";
+		case PAGE_DISCS:    return "A put in the drive \xb7 B back";
 		case PAGE_ABOUT:    return "B back";
-		case PAGE_GUIDE:    return "A pick a key  Left/Right other choices  B back";
-		default:            return "Left/Right change  A select  B close";
+		case PAGE_GUIDE:    return "A pick a key \xb7 Left/Right other choices \xb7 B back";
+		default:            return "Up/Down choose \xb7 A select \xb7 Left/Right change \xb7 B resume";
 	}
 }
 
@@ -837,12 +844,21 @@ void abox_menu_label(int i, char *out, size_t size)
 			 layout_names[abox_layout_choice.current % ABOX_LAYOUT_COUNT]);
 		break;
 		case MI_GUIDE:      snprintf(out, size, "Buttons: see and change"); break;
-		case MI_PICTURE:    snprintf(out, size, "Picture"); break;
+		case MI_PICTURE:
+		{
+			/*"Picture: 4:3, Archimedes CRT"*/
+			char name[ABOX_SHADER_NAME_MAX];
+			snprintf(name, sizeof(name), "%s", abox_settings.shader[0] ? abox_settings.shader : "sharp pixels");
+			if (strlen(name) > 7 && !SDL_strcasecmp(name + strlen(name) - 7, ".slangp"))
+				name[strlen(name) - 7] = 0;
+			snprintf(out, size, "Picture: %s, %.24s", screen_short[abox_settings.screen % ABOX_SCREEN_COUNT], name);
+			break;
+		}
 		case MI_DISC:
 		{
 			char name[48];
 			disc_name(abox_discs.current, name, sizeof(name));
-			snprintf(out, size, "Disc in drive: < %s >  (A: list)", name);
+			snprintf(out, size, "%s in the drive", name);
 			break;
 		}
 		case MI_SCREEN:     snprintf(out, size, "Screen: < %s >", screen_short[abox_settings.screen % ABOX_SCREEN_COUNT]); break;
@@ -871,7 +887,7 @@ void abox_menu_label(int i, char *out, size_t size)
 			snprintf(out, size, "Shader: < %.24s >", name);
 			break;
 		}
-		case MI_FASTLOAD:   snprintf(out, size, "Fast loading: < %s >", abox_game_fast_mode == ABOX_FAST_OFF ? "Off"
+		case MI_FASTLOAD:   snprintf(out, size, "Fast loading\t< %s >", abox_game_fast_mode == ABOX_FAST_OFF ? "Off"
 					 : abox_game_fast_mode == ABOX_FAST_STARTUP ? "Start-up only" : "Always"); break;
 		case MI_CARD:
 		{
@@ -885,11 +901,25 @@ void abox_menu_label(int i, char *out, size_t size)
 				 strcmp(choice[0] ? choice : "auto", abox_card[0] ? abox_card : "none") && (choice[0] || abox_card[0]) ? " (next start)" : "");
 			break;
 		}
-		case MI_PADSETTINGS: snprintf(out, size, "Controls"); break;
+		case MI_PADSETTINGS:
+		{
+			/*"Controls: own layout (manual)": which layout is in use*/
+			static const char *const short_names[ABOX_LAYOUT_COUNT] = { "your own layout", "own layout", "standard layout",
+										   "point and click", "mouse steering" };
+			int k = abox_layout_choice.current % ABOX_LAYOUT_COUNT;
+			const char *from = !strcmp(abox_layout_choice.status, "from-manual") ? " (manual)"
+					   : !strcmp(abox_layout_choice.status, "tested") ? " (tested)"
+					   : !strcmp(abox_layout_choice.status, "from-reference") ? " (published)" : "";
+			if (!abox_settings.pad_layouts)
+				snprintf(out, size, "Controls: keyboard and mouse");
+			else
+				snprintf(out, size, "Controls: %s%s", short_names[k], k == 1 ? from : "");
+			break;
+		}
 		case MI_ABOUT:      snprintf(out, size, "About this copy"); break;
 		case MI_KEYBOARD:   snprintf(out, size, "On-screen keyboard"); break;
 		case MI_RESET:      snprintf(out, size, "Reset the machine"); break;
-		case MI_QUIT:       snprintf(out, size, "Quit game"); break;
+		case MI_QUIT:       snprintf(out, size, abox_launch_mode == ABOX_LAUNCH_LIBRARY ? "Back to the library" : "Quit game"); break;
 		case MI_BACK:       snprintf(out, size, "< Back"); break;
 		case MI_CONTROLLER: snprintf(out, size, "Controller acts as: < %s >", mode_short[abox_controls.mode % ABOX_CTRL_MODE_COUNT]); break;
 		case MI_MOUSE:      snprintf(out, size, "Mouse speed: < %d >", abox_controls.mouse_speed); break;

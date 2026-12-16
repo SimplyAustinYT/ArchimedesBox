@@ -9,6 +9,7 @@
 
   Licensed under GPL v2.0, see COPYING.*/
 #include <wx/display.h>
+#include <wx/dcbuffer.h>
 #include <wx/dirdlg.h>
 #include <wx/filename.h>
 #include <wx/progdlg.h>
@@ -61,6 +62,7 @@ struct GameGroup
 	std::vector<int> versions; /*indexes into games*/
 	wxArrayString labels;      /*one per version*/
 	std::vector<CopyInfo> copies; /*one per version*/
+	std::vector<int> discs;    /*how many discs each version has (1 if one)*/
 	bool all_bad = false;      /*every copy is a bad dump*/
 	int entry = -1;            /*game database entry*/
 	int show = 0;              /*SHOW_GAMES... (what kind of disc)*/
@@ -70,11 +72,11 @@ struct GameGroup
 enum
 {
 	SHOW_GAMES, SHOW_PLAYABLE_DEMOS, SHOW_DEMOS, SHOW_APPS, SHOW_EDUCATIONAL, SHOW_MAGAZINES, SHOW_OTHER,
-	SHOW_ALL, SHOW_FAVOURITES, SHOW_RECENT, SHOW_UNLISTED, SHOW_BAD, SHOW_COUNT
+	SHOW_FAVOURITES, SHOW_RECENT, SHOW_UNLISTED, SHOW_BAD, SHOW_COUNT
 };
 static const char *const show_names[SHOW_COUNT] = {
 	"Games", "Playable demos", "Demos", "Applications", "Educational", "Magazine discs", "Other discs",
-	"Everything", "* Favourites", "Recently played", "Not in any list", "Bad dumps only"
+	"\xe2\x98\x85 Favourites", "Recently played", "Not in any list", "Bad dumps only"
 };
 
 static int show_for_category(const char *c)
@@ -203,16 +205,158 @@ static void history_finish_playing()
 	history_save();
 }
 
-static wxString played_text(const GameHistory &h)
+
+
+/*The colour of a copy's mark and its words*/
+static wxColour mark_colour(int m)
 {
-	if (!h.last_played)
-		return "Not played yet";
-	long long m = h.seconds / 60;
-	wxString spent = m >= 60 ? wxString::Format("%lldh %02lldm", m / 60, m % 60) : wxString::Format("%lld min", m);
-	long long days = ((long long)time(NULL) - h.last_played) / 86400;
-	wxString when = days <= 0 ? wxString("today") : days == 1 ? wxString("yesterday") : wxString::Format("%lld days ago", days);
-	return "Played " + spent + ", last " + when;
+	return m == AboxRoMarkGood ? wxColour(0x16, 0x70, 0x1a) : m == AboxRoMarkBad ? wxColour(0xb0, 0x20, 0x2a)
+	       : m == AboxRoMarkPartly ? wxColour(0x9a, 0x5b, 0x00) : AboxRo::grey5;
 }
+
+/*The mark as a character, for text ("● Good dump")*/
+static wxString mark_char(int m)
+{
+	return m == AboxRoMarkGood ? wxString(wxUniChar(0x25cf)) : m == AboxRoMarkPartly ? wxString(wxUniChar(0x25d0))
+	       : m == AboxRoMarkBad ? wxString(wxUniChar(0x2715)) : wxString("?");
+}
+
+static const wxUniChar DOT(0xb7);   /*the middle dot between details*/
+
+/*How good a copy is, in words: "Good dump \u00b7 TOSEC, No-Intro"*/
+static wxString CopyWords(const CopyInfo &c)
+{
+	if (c.verdict == "Bad dump")
+		return "Bad dump: it may not load";
+	if (!c.known)
+		return "In no published list";
+	if (c.dump.flags & ABOX_DUMP_UNLISTED)
+		return c.dump.flags & ABOX_DUMP_MAINTAINER ? "In no published list: a checked copy" : "In no published list";
+	char lists[64] = "";
+	abox_dump_lists_text(c.dump.lists, lists, sizeof(lists));
+	wxString w = c.verdict == "Good" ? wxString("Good dump") : c.verdict;
+	if (lists[0])
+		w += wxString(" ") + DOT + " " + wxString::FromUTF8(lists);
+	return w;
+}
+
+/*"Copy to play": each copy on two lines (its name, then how good a dump
+  it is), with a radio button; the chosen one on pale green*/
+class CopyChoiceList : public wxVListBox
+{
+public:
+	CopyChoiceList(wxWindow *parent, std::function<wxString(size_t)> line1, std::function<wxString(size_t)> line2,
+		       std::function<int(size_t)> mark)
+		: wxVListBox(parent, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxBORDER_SIMPLE | wxWANTS_CHARS | wxFULL_REPAINT_ON_RESIZE),
+		  line1(line1), line2(line2), mark(mark)
+	{
+		SetBackgroundColour(AboxRo::white);
+		Bind(wxEVT_KEY_DOWN, [this](wxKeyEvent &e) {
+			if (e.GetKeyCode() == WXK_RETURN || e.GetKeyCode() == WXK_NUMPAD_ENTER)
+			{
+				wxCommandEvent ev(wxEVT_LISTBOX_DCLICK, GetId());
+				ev.SetEventObject(this);
+				ev.SetInt(GetSelection());
+				ProcessWindowEvent(ev);
+			}
+			else
+				e.Skip();
+		});
+	}
+	void SetRows(size_t n) { SetItemCount(n); RefreshAll(); }
+	int RowHeight() const { return 2 * AboxRo::LineHeight() + 10 * AboxRo::Scale(); }
+private:
+	std::function<wxString(size_t)> line1, line2;
+	std::function<int(size_t)> mark;
+	wxCoord OnMeasureItem(size_t) const override { return RowHeight(); }
+	void OnDrawBackground(wxDC &dc, const wxRect &rect, size_t n) const override
+	{
+		dc.SetPen(*wxTRANSPARENT_PEN);
+		dc.SetBrush(wxBrush(IsSelected(n) ? wxColour(0xe4, 0xf2, 0xe4) : AboxRo::white));
+		dc.DrawRectangle(rect);
+	}
+	void OnDrawItem(wxDC &dc, const wxRect &rect, size_t n) const override
+	{
+		int p = AboxRo::Scale(), lh = AboxRo::LineHeight();
+		int y = rect.y + (rect.height - 2 * lh) / 2;
+		/*the radio button*/
+		int d = 12 * p, rx = rect.x + 10 * p, ry = rect.y + (rect.height - d) / 2;
+		dc.SetPen(wxPen(AboxRo::grey5, p));
+		dc.SetBrush(wxBrush(AboxRo::white));
+		dc.DrawEllipse(rx, ry, d, d);
+		if (IsSelected(n))
+		{
+			dc.SetPen(*wxTRANSPARENT_PEN);
+			dc.SetBrush(wxBrush(wxColour(0x00, 0x66, 0xcc)));
+			dc.DrawEllipse(rx + 3 * p, ry + 3 * p, d - 6 * p, d - 6 * p);
+		}
+		int x = rx + d + 10 * p, room = (rect.GetRight() - x - 4 * p) / AboxRo::CharWidth();
+		auto fit = [room](wxString s) { return room > 3 && (int)s.length() > room ? s.Left(room - 3) + "..." : s; };
+		dc.SetPen(*wxTRANSPARENT_PEN);
+		AboxRo::DrawText(dc, x, y, fit(line1(n)), AboxRo::black);
+		AboxRo::DrawText(dc, x, y + lh, fit(mark_char(mark(n)) + " " + line2(n)), mark_colour(mark(n)));
+	}
+};
+
+/*The strip that says what the controller's (or keyboard's) buttons do:
+  each button in a little box, then its job; on the right, how to reach the
+  menu in a game*/
+class KeyGuide : public wxWindow
+{
+public:
+	KeyGuide(wxWindow *parent) : wxWindow(parent, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxFULL_REPAINT_ON_RESIZE)
+	{
+		SetBackgroundStyle(wxBG_STYLE_PAINT);
+		Bind(wxEVT_PAINT, &KeyGuide::OnPaint, this);
+	}
+	void Set(const char *icon, const std::vector<std::pair<wxString, wxString>> &keys, const wxString &right)
+	{
+		this->icon = icon;
+		this->keys = keys;
+		this->right = right;
+		InvalidateBestSize();
+		Refresh();
+	}
+private:
+	const char *icon = "pad";
+	std::vector<std::pair<wxString, wxString>> keys;
+	wxString right;
+	wxSize DoGetBestSize() const override { return wxSize(200, AboxRo::LineHeight() + 12 * AboxRo::Scale()); }
+	void OnPaint(wxPaintEvent &)
+	{
+		wxAutoBufferedPaintDC dc(this);
+		wxSize sz = GetClientSize();
+		int p = AboxRo::Scale(), lh = AboxRo::LineHeight(), cw = AboxRo::CharWidth();
+		dc.SetBackground(wxBrush(GetParent()->GetBackgroundColour()));
+		dc.Clear();
+		int ty = (sz.y - lh) / 2;
+		/*the right-hand note first, so the keys can stop short of it*/
+		int right_x = sz.x - AboxRo::TextWidth(right);
+		/*the controller or keyboard icon*/
+		int x = 0;
+		{
+			int ih = sz.y - 2 * p;
+			AboxRo::DrawSprite(dc, icon, x, p, ih);
+			x += AboxRo::SpriteWidth(icon, ih) + 12 * p;
+		}
+		for (const auto &k : keys)
+		{
+			int kw = AboxRo::TextWidth(k.first) + 8 * p;
+			int need = kw + 6 * p + AboxRo::TextWidth(k.second) + 3 * cw;
+			if (x + need > right_x - cw)
+				break;
+			dc.SetPen(wxPen(AboxRo::black, p));
+			dc.SetBrush(wxBrush(AboxRo::white));
+			dc.DrawRectangle(x, ty - 2 * p, kw, lh + 4 * p);
+			dc.SetPen(*wxTRANSPARENT_PEN);
+			AboxRo::DrawText(dc, x + 4 * p, ty, k.first, AboxRo::black);
+			AboxRo::DrawText(dc, x + AboxRo::TextWidth(k.first) + 8 * p + 6 * p, ty, k.second, AboxRo::black);
+			x += need;
+		}
+		dc.SetPen(*wxTRANSPARENT_PEN);
+		AboxRo::DrawText(dc, right_x, ty, right, AboxRo::grey4);
+	}
+};
 
 class GameLibraryDialog : public wxDialog
 {
@@ -234,9 +378,9 @@ private:
 	/*A controller drives the library too (wx-padnav.cc)*/
 	bool OnPad(const AboxPadPress &p);
 	void UpdateHints();
-	wxSizer *pad_hint_row = nullptr, *key_hint_row = nullptr;
-	AboxRoLabel *pad_hint = nullptr, *key_hint = nullptr;
-	wxSizer *hint_parent = nullptr;
+	KeyGuide *key_guide = nullptr;
+	void ToggleFavourite();
+	void OnGameSettings(wxCommandEvent &event);
 	void OnActivate(wxCommandEvent &event) { PlaySelected(); }
 	void OnAddFolder(wxCommandEvent &event);
 	void OnRemoveFolder(wxCommandEvent &event);
@@ -247,8 +391,6 @@ private:
 	void OnRomFolder(wxCommandEvent &event) { AboxOpenRomFolder(ChosenProfile()); ShowGames(); }
 	void OnGameSelected(wxCommandEvent &event) { ShowGameDetails(); }
 	void OnVersion(wxCommandEvent &event);
-	void OnMachine(wxCommandEvent &event);
-	void OnCard(wxCommandEvent &event);
 	void LoadGameMachine();
 	const abox_profile_t *ChosenProfile();
 	AboxGameMachine machine;
@@ -277,22 +419,23 @@ private:
 	wxTextCtrl *search;
 	AboxRoList *show_list;     /*what kind of disc is shown (SHOW_*)*/
 	int show_counts[SHOW_COUNT] = {};
-	AboxRoList *copy_list;     /*the copies of the chosen game*/
-	AboxRoLabel *copy_heading, *copy_detail, *copy_note, *meta_label, *programs_heading;
+	CopyChoiceList *copy_list; /*the copies of the chosen game*/
+	AboxRoLabel *copy_heading, *copy_note, *meta_label, *programs_heading;
+	AboxRoLabel *controls_label; /*whose controller layout it has*/
+	AboxRoLabel *dump_label;     /*one copy: how good a dump it is*/
+	AboxRoLabel *protect_label;  /*what the copy check asks for*/
+	AboxRoLabel *disc_note;      /*magazine discs: how they open*/
+	wxPanel *disc_note_well;
 	AboxRoList *program_list;  /*magazine discs: the programs on the disc*/
 	wxArrayString programs;
-	AboxRoButton *play_button, *controls_button;
+	AboxRoButton *play_button, *controls_button, *settings_button;
 	void ShowCopy();
 	void ShowAbout();
 	int ShowMode() { int s = show_list->GetSelection(); return s < 0 ? SHOW_GAMES : s; }
-	AboxRoCheck *favourite_check;
-	AboxRoLabel *played_label;
 	AboxRoPicture *picture;
 	AboxRoList *list;
 	AboxRoLabel *status;
 	AboxRoLabel *game_title;
-	AboxRoChoice *profile_choice;
-	AboxRoChoice *card_choice;
 };
 
 enum
@@ -303,7 +446,8 @@ enum
 	ID_ROM_FOLDER,
 	ID_ADD_ROM,
 	ID_CONTROLS,
-	ID_OPTIONS
+	ID_OPTIONS,
+	ID_GAME_SETTINGS
 };
 
 /*Dropping files on the library: ROM files/archives are installed, folders
@@ -343,11 +487,13 @@ static wxBoxSizer *labelled(wxWindow *parent, const wxString &label, wxWindow *c
 
 static AboxRoLabel *heading(wxWindow *parent, const wxString &text)
 {
-	return new AboxRoLabel(parent, text, true);
+	AboxRoLabel *l = new AboxRoLabel(parent, text, true);
+	l->SetBold(true);
+	return l;
 }
 
 GameLibraryDialog::GameLibraryDialog(wxWindow *parent)
-	: wxDialog(parent, wxID_ANY, wxString::FromUTF8(ABOX_NAME " - Game Library"),
+	: wxDialog(parent, wxID_ANY, wxString::FromUTF8(ABOX_NAME " \xe2\x80\x93 Library"),
 		   wxDefaultPosition, wxDefaultSize, AboxRoStyle())
 {
 	memset(&games, 0, sizeof(games));
@@ -373,12 +519,18 @@ GameLibraryDialog::GameLibraryDialog(wxWindow *parent)
 		info->Bind(wxEVT_LEFT_UP, [this](wxMouseEvent &) { CallAfter([this]() { ShowAbout(); }); });
 		side->Add(info, 0, wxALIGN_LEFT | wxBOTTOM, gap);
 	}
-	side->Add(new AboxRoLabel(this, "Show"), 0, wxBOTTOM | wxTOP, gap / 2);
+	{
+		AboxRoLabel *show_heading = new AboxRoLabel(this, "Show");
+		show_heading->SetBold(true);
+		side->Add(show_heading, 0, wxBOTTOM | wxTOP, gap / 2);
+	}
 	show_list = new AboxRoList(this, [this](size_t row) -> wxString {
 		if (row >= SHOW_COUNT)
 			return wxString();
-		return wxString::Format("%s\t%d", show_names[row], show_counts[row]);
+		return wxString::FromUTF8(show_names[row]) + wxString::Format("\t%d", show_counts[row]);
 	});
+	show_list->SetFlat(true);
+	show_list->SetSeparatorAfter(SHOW_OTHER);
 	show_list->SetColumns({ 5 });
 	show_list->SetRows(SHOW_COUNT);
 	show_list->SetSelection(SHOW_GAMES);
@@ -390,7 +542,12 @@ GameLibraryDialog::GameLibraryDialog(wxWindow *parent)
 	/*Middle: find, and the games*/
 	wxBoxSizer *left = new wxBoxSizer(wxVERTICAL);
 	{
-		wxBoxSizer *find_row = labelled(this, "Find:", search, 6);
+		wxBoxSizer *find_row = new wxBoxSizer(wxHORIZONTAL);
+		AboxRoLabel *find_label = new AboxRoLabel(this, "Find:");
+		find_label->SetBold(true);
+		find_label->SetMinSize(wxSize(6 * AboxRo::CharWidth(), -1));
+		find_row->Add(find_label, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, gap);
+		find_row->Add(search, 1, wxALIGN_CENTER_VERTICAL);
 		left->Add(find_row, 0, wxEXPAND | wxBOTTOM, gap);
 	}
 	list = new AboxRoList(this, [this](size_t row) -> wxString {
@@ -399,21 +556,25 @@ GameLibraryDialog::GameLibraryDialog(wxWindow *parent)
 		const GameGroup &g = groups[shown[row]];
 		auto h = history.find(g.title.Lower());
 		bool fav = h != history.end() && h->second.favourite;
-		wxString name = (fav ? "* " : "") + g.title;
+		wxString name = (fav ? wxString(wxUniChar(0x2605)) + " " : wxString()) + g.title;
+		/*"Zool · 2 copies, 2 discs"*/
+		wxString more;
 		if (g.versions.size() > 1)
-			name += wxString::Format(" - %d copies", (int)g.versions.size());
+			more = wxString::Format("%d copies", (int)g.versions.size());
+		if (!g.discs.empty() && g.discs[0] > 1)
+			more += (more.empty() ? "" : ", ") + wxString::Format("%d discs", g.discs[0]);
+		if (!more.empty())
+			name += wxString(" ") + DOT + " " + more;
 		int year = g.entry >= 0 ? abox_gamedb_year(g.entry) : 0;
 		return name + "\t" + (year ? wxString::Format("%d", year) : wxString()) + "\t" +
 		       (g.copies.empty() ? wxString() : g.copies[0].verdict);
 	});
-	list->SetColumns({ 4, 11 });
+	list->SetColumns({ 5, 13 });
 	list->SetRowStyle([this](size_t row, int col) -> wxColour {
 		if (col != 2 || row >= shown.size() || list->IsSelected(row))
 			return AboxRo::black;
 		const GameGroup &g = groups[shown[row]];
-		int m = g.copies.empty() ? AboxRoMarkUnknown : g.copies[0].mark;
-		return m == AboxRoMarkGood ? wxColour(0x16, 0x70, 0x1a) : m == AboxRoMarkBad ? wxColour(0xb0, 0x20, 0x2a)
-		       : m == AboxRoMarkPartly ? wxColour(0x9a, 0x5b, 0x00) : AboxRo::grey5;
+		return mark_colour(g.copies.empty() ? AboxRoMarkUnknown : g.copies[0].mark);
 	}, [this](size_t row) -> int {
 		if (row >= shown.size() || groups[shown[row]].copies.empty())
 			return AboxRoMarkNone;
@@ -427,26 +588,16 @@ GameLibraryDialog::GameLibraryDialog(wxWindow *parent)
 		left->Add(header, 0, wxEXPAND);
 	}
 	left->Add(list, 1, wxEXPAND);
-	/*How the controller works, with icons drawn in the RISC OS style*/
-	{
-		auto guide_row = [&](const char *sprite, const wxString &text, AboxRoLabel **label) {
-			wxBoxSizer *row = new wxBoxSizer(wxHORIZONTAL);
-			row->Add(new AboxRoLogo(this, sprite, 34), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, gap);
-			*label = new AboxRoLabel(this, text);
-			row->Add(*label, 1, wxALIGN_CENTER_VERTICAL);
-			left->Add(row, 0, wxEXPAND | wxTOP, gap / 2);
-			return row;
-		};
-		/*filled in by UpdateHints: the controller's buttons when one is
-		  connected, else the keyboard's*/
-		pad_hint_row = guide_row("pad", "", &pad_hint);
-		key_hint_row = guide_row("keyboard", "", &key_hint);
-		hint_parent = left;
-	}
+	/*what the marks mean*/
+	left->Add(new AboxRoLabel(this, mark_char(AboxRoMarkGood) + " good dump in a published list " + DOT + " " +
+				  mark_char(AboxRoMarkPartly) + " alternate, cracked or changed " + DOT + " " +
+				  mark_char(AboxRoMarkBad) + " bad dump " + DOT + " ? in no list", true),
+		  0, wxEXPAND | wxTOP, gap / 2);
 	columns->Add(left, 3, wxEXPAND | wxRIGHT, 2 * gap);
 
 	/*Right: everything about the chosen game, and only that. Settings for
-	  every game are in Options.*/
+	  every game are in Options; this game's machine and card in Game
+	  settings.*/
 	wxBoxSizer *right = new wxBoxSizer(wxVERTICAL);
 	picture = new AboxRoPicture(this);
 	picture->SetToolTip("A picture of the game, taken 20 seconds in the first time you play it. "
@@ -454,96 +605,112 @@ GameLibraryDialog::GameLibraryDialog(wxWindow *parent)
 	/*the picture takes the room the rest leaves (it stays 4:3 inside)*/
 	picture->SetKeepShape(false);
 	picture->SetMinSize(wxSize(-1, 140 * AboxRo::Scale()));
-	right->Add(picture, 1, wxEXPAND | wxBOTTOM, 2 * gap);
+	/*4:3 at most: room left over goes above the buttons*/
+	picture->Bind(wxEVT_SIZE, [this](wxSizeEvent &e) {
+		int h = e.GetSize().x * 3 / 4;
+		if (picture->GetMaxSize().y != h)
+		{
+			picture->SetMaxSize(wxSize(-1, h));
+			CallAfter([this]() { Layout(); });
+		}
+		e.Skip();
+	});
+	right->Add(picture, 100, wxEXPAND | wxBOTTOM, 2 * gap);
 	game_title = new AboxRoLabel(this, "");
+	game_title->SetBold(true);
 	right->Add(game_title, 0, wxEXPAND);
 	meta_label = new AboxRoLabel(this, "", true);
-	right->Add(meta_label, 0, wxEXPAND | wxBOTTOM, gap / 2);
-	{
-		wxBoxSizer *fav_row = new wxBoxSizer(wxHORIZONTAL);
-		played_label = new AboxRoLabel(this, "");
-		fav_row->Add(played_label, 1, wxALIGN_CENTER_VERTICAL | wxRIGHT, gap);
-		favourite_check = new AboxRoCheck(this, "Favourite");
-		favourite_check->SetToolTip("Favourites are marked * in the list, and can be shown on their own.");
-		fav_row->Add(favourite_check, 0, wxALIGN_CENTER_VERTICAL);
-		right->Add(fav_row, 0, wxEXPAND | wxBOTTOM, 2 * gap);
-	}
+	meta_label->SetColour(AboxRo::grey5);
+	right->Add(meta_label, 0, wxEXPAND);
+	dump_label = new AboxRoLabel(this, "");
+	right->Add(dump_label, 0, wxEXPAND);
+	controls_label = new AboxRoLabel(this, "", true);
+	controls_label->SetColour(AboxRo::grey5);
+	right->Add(controls_label, 0, wxEXPAND);
+	protect_label = new AboxRoLabel(this, "", true);
+	protect_label->SetColour(AboxRo::grey5);
+	right->Add(protect_label, 0, wxEXPAND);
+	right->AddSpacer(gap);
 	/*The copies of this game, best first: the first is picked for you*/
 	copy_heading = new AboxRoLabel(this, "Copy to play");
+	copy_heading->SetBold(true);
 	right->Add(copy_heading, 0, wxEXPAND | wxBOTTOM, gap / 2);
-	copy_list = new AboxRoList(this, [this](size_t row) -> wxString {
+	copy_list = new CopyChoiceList(this, [this](size_t row) -> wxString {
 		int g = SelectedGroup();
 		if (g < 0 || row >= groups[g].labels.size())
 			return wxString();
-		return groups[g].labels[row] + "\t" + groups[g].copies[row].verdict;
-	});
-	copy_list->SetColumns({ 11 });
-	copy_list->SetRowStyle([](size_t, int) { return AboxRo::black; }, [this](size_t row) -> int {
+		wxString l = groups[g].labels[row];
+		if (l.empty() || l == "Standard")
+			l = "Your copy";
+		if (row < groups[g].discs.size() && groups[g].discs[row] > 1)
+			l += wxString(" ") + DOT + wxString::Format(" %d discs", groups[g].discs[row]);
+		return l;
+	}, [this](size_t row) -> wxString {
+		int g = SelectedGroup();
+		if (g < 0 || row >= groups[g].copies.size())
+			return wxString();
+		return CopyWords(groups[g].copies[row]);
+	}, [this](size_t row) -> int {
 		int g = SelectedGroup();
 		return g < 0 || row >= groups[g].copies.size() ? AboxRoMarkNone : groups[g].copies[row].mark;
 	});
 	copy_list->SetToolTip("Each copy of this game you have, best first. Pick one to play it; the choice is remembered while the program runs.");
 	right->Add(copy_list, 0, wxEXPAND);
-	copy_detail = new AboxRoLabel(this, "", true);
-	right->Add(copy_detail, 0, wxEXPAND | wxTOP, gap / 2);
 	copy_note = new AboxRoLabel(this, "The best copy is picked for you; pick another and it's remembered.", true);
-	right->Add(copy_note, 0, wxEXPAND | wxBOTTOM, gap);
-	/*Magazine discs and collections: the programs on the disc*/
+	copy_note->SetColour(AboxRo::grey5);
+	right->Add(copy_note, 0, wxEXPAND | wxTOP | wxBOTTOM, gap / 2);
+	/*Magazine discs and collections: how they open, and the programs on
+	  the disc*/
+	disc_note_well = new wxPanel(this, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxBORDER_SIMPLE);
+	disc_note_well->SetBackgroundColour(AboxRo::white);
+	{
+		wxBoxSizer *in = new wxBoxSizer(wxVERTICAL);
+		disc_note = new AboxRoLabel(disc_note_well, "A disc of several programs: it opens on the desktop with the disc's "
+					    "window open, so you choose what to run. The mouse is on the left stick.");
+		in->Add(disc_note, 0, wxEXPAND | wxALL, gap);
+		disc_note_well->SetSizer(in);
+	}
+	right->Add(disc_note_well, 0, wxEXPAND | wxBOTTOM, gap);
 	programs_heading = new AboxRoLabel(this, "Programs on this disc");
+	programs_heading->SetBold(true);
 	right->Add(programs_heading, 0, wxEXPAND | wxBOTTOM, gap / 2);
 	program_list = new AboxRoList(this, [this](size_t row) -> wxString {
 		return row < programs.size() ? programs[row] : wxString();
 	});
 	program_list->SetMinSize(wxSize(-1, 4 * (AboxRo::LineHeight() + 6 * AboxRo::Scale()) + 2));
 	right->Add(program_list, 0, wxEXPAND | wxBOTTOM, gap);
-	profile_choice = new AboxRoChoice(this, 20);
-	profile_choice->Append("Automatic (best for this game)");
-	for (int c = 0; c < abox_profile_count(); c++)
-		profile_choice->Append(wxString::FromUTF8(abox_profile_get(c)->label));
-	profile_choice->SetSelection(0);
-	profile_choice->SetToolTip("Saved for each game. Automatic uses the game database's choice, else the A3010 "
-				   "(the standard machine, with joystick ports).");
-	right->Add(labelled(this, "Machine:", profile_choice, 9), 0, wxEXPAND | wxBOTTOM, gap);
-	card_choice = new AboxRoChoice(this, 20);
-	card_choice->Append("Automatic (none)");
-	card_choice->Append("None");
-	for (int c = 0; c < abox_card_count(); c++)
-	{
-		wxString label = wxString::FromUTF8(abox_card_label(c));
-		if (!abox_card_installed(exname, c))
-			label += abox_card_rom(c)[0] ? wxString::Format(" - needs %s", abox_card_rom(c)) : wxString(" - not installed");
-		card_choice->Append(label);
-	}
-	card_choice->SetSelection(0);
-	card_choice->SetToolTip("An expansion card fitted inside the machine, saved for each game. Automatic fits the one the "
-				"game database asks for (almost every game needs none). Cards that need their own ROM say so: copy the ROM "
-				"into that card's folder in the podules folder.");
-	right->Add(labelled(this, "Card:", card_choice, 9), 0, wxEXPAND | wxBOTTOM, 2 * gap);
+	right->AddStretchSpacer(1);
 	{
 		wxBoxSizer *play_row = new wxBoxSizer(wxHORIZONTAL);
 		play_button = new AboxRoButton(this, wxID_OK, "Play", true);
 		controls_button = new AboxRoButton(this, ID_CONTROLS, "Controls...");
-		play_row->Add(play_button, 1, wxRIGHT, gap);
-		play_row->Add(controls_button, 1, wxALIGN_CENTER_VERTICAL);
+		settings_button = new AboxRoButton(this, ID_GAME_SETTINGS, "Game settings...");
+		settings_button->SetToolTip("This game's machine and expansion card.");
+		play_row->Add(play_button, 1, wxRIGHT | wxEXPAND, gap);
+		play_row->Add(controls_button, 1, wxRIGHT | wxALIGN_CENTER_VERTICAL, gap);
+		play_row->Add(settings_button, 1, wxALIGN_CENTER_VERTICAL);
 		right->Add(play_row, 0, wxEXPAND);
 	}
 	columns->Add(right, 2, wxEXPAND);
 	content->Add(columns, 1, wxEXPAND | wxBOTTOM, gap);
 
-	status = new AboxRoLabel(this, "");
-	content->Add(status, 0, wxEXPAND | wxBOTTOM, gap);
+	/*What the controller's (or keyboard's) buttons do*/
+	key_guide = new KeyGuide(this);
+	content->Add(key_guide, 0, wxEXPAND | wxBOTTOM, gap);
 
-	/*Bottom: the game folders on the left, the program on the right*/
+	/*Bottom: the game folders on the left, how many discs, the program on
+	  the right*/
 	wxBoxSizer *buttons = new wxBoxSizer(wxHORIZONTAL);
-	buttons->Add((new AboxRoButton(this, ID_ADD_FOLDER, "Add folder..."))->SetSprite("small_dir"), 0, wxRIGHT | wxALIGN_CENTER_VERTICAL, gap);
+	buttons->Add(new AboxRoButton(this, ID_ADD_FOLDER, "Add folder..."), 0, wxRIGHT | wxALIGN_CENTER_VERTICAL, gap);
 	buttons->Add(new AboxRoButton(this, ID_REMOVE_FOLDER, "Remove folder..."), 0, wxRIGHT | wxALIGN_CENTER_VERTICAL, gap);
 	buttons->Add(new AboxRoButton(this, wxID_REFRESH, "Refresh"), 0, wxRIGHT | wxALIGN_CENTER_VERTICAL, gap);
-	buttons->AddStretchSpacer();
-	buttons->Add((new AboxRoButton(this, ID_OPTIONS, "Options..."))->SetSprite("!configure"), 0, wxRIGHT | wxALIGN_CENTER_VERTICAL, gap);
+	status = new AboxRoLabel(this, "");
+	buttons->Add(status, 1, wxRIGHT | wxALIGN_CENTER_VERTICAL, gap);
+	buttons->Add(new AboxRoButton(this, ID_OPTIONS, "Options..."), 0, wxRIGHT | wxALIGN_CENTER_VERTICAL, gap);
 	buttons->Add(new AboxRoButton(this, wxID_EXIT, "Quit"), 0, wxALIGN_CENTER_VERTICAL);
 	content->Add(buttons, 0, wxEXPAND);
 
-	SetSizer(AboxRoFrame(this, wxString::FromUTF8(ABOX_NAME " - Game Library"), content));
+	SetSizer(AboxRoFrame(this, wxString::FromUTF8(ABOX_NAME " \xe2\x80\x93 Library"), content));
 #ifdef _WIN32
 	SetIcon(wxICON(ICON_ACORN));
 #endif
@@ -567,6 +734,7 @@ GameLibraryDialog::GameLibraryDialog(wxWindow *parent)
 	Bind(wxEVT_BUTTON, &GameLibraryDialog::OnRomFolder, this, ID_ROM_FOLDER);
 	Bind(wxEVT_BUTTON, &GameLibraryDialog::OnAddRom, this, ID_ADD_ROM);
 	Bind(wxEVT_BUTTON, &GameLibraryDialog::OnControls, this, ID_CONTROLS);
+	Bind(wxEVT_BUTTON, &GameLibraryDialog::OnGameSettings, this, ID_GAME_SETTINGS);
 	Bind(wxEVT_BUTTON, &GameLibraryDialog::OnQuit, this, wxID_EXIT);
 	SetDropTarget(new LibraryDropTarget(this));
 	list->SetDropTarget(new LibraryDropTarget(this));
@@ -584,27 +752,16 @@ GameLibraryDialog::GameLibraryDialog(wxWindow *parent)
 		wxCommandEvent ev(wxEVT_BUTTON, ID_CONTROLS);
 		ProcessEvent(ev);
 	});
-	favourite_check->Bind(wxEVT_CHECKBOX, [this](wxCommandEvent &) {
-		int g = SelectedGroup();
-		if (g < 0)
-			return;
-		history[groups[g].title.Lower()].favourite = favourite_check->GetValue();
-		history_save();
-		if (ShowMode() == SHOW_FAVOURITES)
-			ShowGames();
-		else
-			list->Refresh();
-	});
 	search->Bind(wxEVT_KEY_DOWN, [this](wxKeyEvent &e) {
 		/*Down from the search box goes to the list; Return plays*/
 		if (e.GetKeyCode() == WXK_DOWN) list->SetFocus();
 		else if (e.GetKeyCode() == WXK_RETURN) PlaySelected();
 		else e.Skip();
 	});
-	profile_choice->Bind(wxEVT_CHOICE, &GameLibraryDialog::OnMachine, this);
-	card_choice->Bind(wxEVT_CHOICE, &GameLibraryDialog::OnCard, this);
 	Bind(wxEVT_CHAR_HOOK, [this](wxKeyEvent &e) {
 		if (e.GetKeyCode() == WXK_ESCAPE) { SaveOptions(); EndModal(LIBRARY_QUIT); }
+		/*F marks the game a favourite (not while typing in Find)*/
+		else if ((e.GetKeyCode() == 'F') && !e.HasAnyModifiers() && wxWindow::FindFocus() != search) ToggleFavourite();
 		else e.Skip();
 	});
 
@@ -650,7 +807,7 @@ static int scan_progress(void *user, int files_checked, int games_found, const c
 					games_found, files_checked, p->folder);
 	if (!p->dlg)
 	{
-		p->dlg = new wxProgressDialog(wxString::FromUTF8(ABOX_NAME " - Scanning game folders"),
+		p->dlg = new wxProgressDialog(wxString::FromUTF8(ABOX_NAME " \xe2\x80\x93 Scanning game folders"),
 					      msg + "\n\n", 100, p->parent,
 					      wxPD_APP_MODAL | wxPD_CAN_ABORT | wxPD_ELAPSED_TIME | wxPD_SMOOTH);
 	}
@@ -894,6 +1051,7 @@ static int copy_rank(const char *name)
 void GameLibraryDialog::BuildGroups()
 {
 	std::map<std::string, int> first_disc; /*disc set -> lowest disc number found*/
+	std::map<std::string, int> set_discs;  /*disc set -> how many of its discs you have*/
 	std::map<wxString, size_t> by_title;
 	char key[ABOX_PATH_MAX], title[128], version[128];
 
@@ -904,6 +1062,8 @@ void GameLibraryDialog::BuildGroups()
 		int n = abox_game_disc_key(base ? base + 1 : games.games[c].path, key, sizeof(key));
 		if (n && (!first_disc.count(key) || first_disc[key] > n))
 			first_disc[key] = n;
+		if (n)
+			set_discs[key]++;
 	}
 	/*Each file's checksum (read once, then kept): a window shows progress
 	  when there are many new files*/
@@ -1003,6 +1163,10 @@ void GameLibraryDialog::BuildGroups()
 			label = wxString::FromUTF8(title) + (label == "Standard" ? wxString() : " " + label);
 		g.versions.push_back(c);
 		g.labels.Add(label);
+		{
+			int n = abox_game_disc_key(base ? base + 1 : games.games[c].path, key, sizeof(key));
+			g.discs.push_back(n && set_discs.count(key) ? set_discs[key] : 1);
+		}
 		g.copies.push_back(copy_info(idx, sums[c], games.games[c].name));
 	}
 	disc_ids_save();
@@ -1034,6 +1198,7 @@ void GameLibraryDialog::BuildGroups()
 				into.versions.push_back(from.versions[c]);
 				into.labels.Add(from.labels[c]);
 				into.copies.push_back(from.copies[c]);
+				into.discs.push_back(from.discs[c]);
 			}
 			gone[kv.second] = true;
 		}
@@ -1059,17 +1224,20 @@ void GameLibraryDialog::BuildGroups()
 		std::vector<int> v;
 		wxArrayString l;
 		std::vector<CopyInfo> ci;
+		std::vector<int> dn;
 		g.all_bad = true;
 		for (size_t c : order)
 		{
 			v.push_back(g.versions[c]);
 			l.Add(g.labels[c]);
 			ci.push_back(g.copies[c]);
+			dn.push_back(g.discs[c]);
 			g.all_bad = g.all_bad && g.copies[c].verdict == "Bad dump";
 		}
 		g.versions = v;
 		g.labels = l;
 		g.copies = ci;
+		g.discs = dn;
 	}
 	/*A game you only have demos of is a playable demo*/
 	for (GameGroup &g : groups)
@@ -1104,7 +1272,6 @@ static bool in_show(const GameGroup &g, int mode)
 {
 	switch (mode)
 	{
-		case SHOW_ALL: return true;
 		case SHOW_FAVOURITES:
 		{
 			auto h = history.find(g.title.Lower());
@@ -1202,12 +1369,21 @@ void GameLibraryDialog::UpdateStatus()
 		status->SetLabel(rom_note + wxString::Format("No games found in your %d folder(s). Supported files: .adf, .adl, .apd, .hfe, .scp, .fdi, .jfd, a .zip holding one, or a CD-ROM image (.iso).", folder_count));
 	else
 	{
-		wxString label = wxString::Format("%d game(s) in %d folder(s)", (int)groups.size(), folder_count);
+		/*"1,018 discs in 2 folders \u00b7 612 games"*/
+		auto count = [](int n, const char *one, const char *many) {
+			wxString s = wxString::Format("%d", n);
+			for (int at = (int)s.length() - 3; at > 0; at -= 3)
+				s.insert(at, ",");
+			return s + " " + (n == 1 ? one : many);
+		};
+		wxString sep = wxString(" ") + DOT + " ";
+		wxString label = count(games.count, "disc", "discs") + " in " + count(folder_count, "folder", "folders") + sep +
+				 count(show_counts[SHOW_GAMES], "game", "games");
 		if (!filter.empty())
-			label += wxString::Format(", %d shown", (int)shown.size());
+			label += sep + wxString::Format("%d shown", (int)shown.size());
 		if (scan_cancelled)
-			label += " (scan stopped early - click Refresh to finish it)";
-		status->SetLabel(rom_note + label + ". Double-click a game or press Return to play.");
+			label += " (scan stopped early: Refresh finishes it)";
+		status->SetLabel(rom_note + label);
 	}
 	Layout();
 }
@@ -1243,23 +1419,27 @@ void GameLibraryDialog::ShowGameDetails()
 	if (g < 0)
 	{
 		game_title->SetLabel(games.count ? "" : "No games yet");
-		meta_label->SetLabel("");
-		played_label->SetLabel("");
-		favourite_check->Show(false);
+		for (AboxRoLabel *l : { meta_label, dump_label, controls_label, protect_label })
+			l->SetLabel("");
 		picture->SetPicture("");
 		picture->SetEmptyText("No game chosen", "Add a folder of games to start . . .");
 		copy_list->SetRows(0);
-		for (wxWindow *w : { (wxWindow *)copy_heading, (wxWindow *)copy_list, (wxWindow *)copy_detail, (wxWindow *)copy_note,
-				     (wxWindow *)programs_heading, (wxWindow *)program_list })
+		for (wxWindow *w : { (wxWindow *)copy_heading, (wxWindow *)copy_list, (wxWindow *)copy_note,
+				     (wxWindow *)disc_note_well, (wxWindow *)programs_heading, (wxWindow *)program_list })
 			w->Show(false);
 		LoadGameMachine();
 		Layout();
 		return;
 	}
 	const GameGroup &gr = groups[g];
+	bool disc = opens_as_disc(gr);
 	game_title->SetLabel(gr.title);
+	auto h = history.find(gr.title.Lower());
+	GameHistory none;
+	const GameHistory &gh = h != history.end() ? h->second : none;
 	{
-		wxString meta;
+		/*"1993 · Gremlin Graphics · Game · played 2h 05m"*/
+		wxString meta, sep = wxString(" ") + DOT + " ";
 		if (gr.entry >= 0)
 		{
 			int year = abox_gamedb_year(gr.entry);
@@ -1267,27 +1447,45 @@ void GameLibraryDialog::ShowGameDetails()
 			if (year)
 				meta = wxString::Format("%d", year);
 			if (!pub.empty())
-				meta += (meta.empty() ? "" : " - ") + pub;
-			meta += (meta.empty() ? "" : " - ") + wxString(category_label(abox_gamedb_category(gr.entry)));
+				meta += (meta.empty() ? "" : sep) + pub;
+			meta += (meta.empty() ? "" : sep) + wxString(category_label(abox_gamedb_category(gr.entry)));
 		}
 		else
 			meta = "Not in the game database";
+		if (gh.last_played && gh.seconds >= 60)
+		{
+			long long m = gh.seconds / 60;
+			meta += sep + "played " + (m >= 60 ? wxString::Format("%lldh %02lldm", m / 60, m % 60) : wxString::Format("%lld min", m));
+		}
 		meta_label->SetLabel(meta);
 	}
 	{
-		auto h = history.find(gr.title.Lower());
-		GameHistory none;
-		const GameHistory &gh = h != history.end() ? h->second : none;
-		played_label->SetLabel(played_text(gh));
+		/*whose controller layout it has*/
+		wxString how;
+		const char *st = gr.entry >= 0 ? abox_gamedb_status(gr.entry) : "";
+		if (disc)
+			how = "";
+		else if (!abox_settings.pad_layouts)
+			how = "Controls: keyboard and mouse (controller layouts are off)";
+		else if (!strcmp(st, "tested"))
+			how = "Controls: own layout, tested";
+		else if (!strcmp(st, "from-manual"))
+			how = "Controls: own layout, from the manual";
+		else if (!strcmp(st, "from-reference"))
+			how = "Controls: own layout, from published sources";
+		else
+			how = "Controls: the standard layout (not checked yet)";
+		controls_label->SetLabel(how);
+		controls_label->Show(!how.empty());
+	}
+	{
 		char pic[ABOX_PATH_MAX];
 		abox_picture_file(gr.title.utf8_str(), pic, sizeof(pic));
 		picture->SetPicture(wxString(pic));
-		if (opens_as_disc(gr))
-			picture->SetEmptyText("No picture of this disc yet", "Open the disc to take one . . .");
+		if (disc)
+			picture->SetEmptyText("No cover for this disc yet", "Open the disc to take a picture . . .");
 		else
 			picture->SetEmptyText("No picture of this game yet", "Play it to take one . . .");
-		favourite_check->Show(true);
-		favourite_check->SetValue(gh.favourite);
 	}
 	int game = SelectedGame();
 	size_t rows = gr.versions.size();
@@ -1295,14 +1493,23 @@ void GameLibraryDialog::ShowGameDetails()
 	for (size_t c = 0; c < rows; c++)
 		if (gr.versions[c] == game)
 			copy_list->SetSelection((int)c);
-	int row_h = AboxRo::LineHeight() + 6 * AboxRo::Scale();
-	copy_list->SetMinSize(wxSize(-1, (int)(rows < 4 ? rows : 4) * row_h + 2));
-	copy_heading->Show(true);
-	copy_list->Show(true);
-	copy_detail->Show(true);
+	copy_list->SetMinSize(wxSize(-1, (int)(rows < 3 ? rows : 3) * copy_list->RowHeight() + 2));
+	/*one copy: how good it is goes under the name; several: a choice*/
+	copy_heading->Show(rows > 1);
+	copy_list->Show(rows > 1);
 	copy_note->Show(rows > 1);
+	if (rows == 1)
+	{
+		wxString w = mark_char(gr.copies[0].mark) + " " + CopyWords(gr.copies[0]);
+		if (!gr.discs.empty() && gr.discs[0] > 1)
+			w += wxString(" ") + DOT + wxString::Format(" %d discs", gr.discs[0]);
+		dump_label->SetLabel(w);
+		dump_label->SetColour(mark_colour(gr.copies[0].mark));
+	}
+	else
+		dump_label->SetLabel("");
+	dump_label->Show(rows == 1);
 	/*Magazine discs and collections: what's on the disc, to run one*/
-	bool disc = opens_as_disc(gr);
 	programs.Clear();
 	if (disc && game >= 0)
 	{
@@ -1315,6 +1522,7 @@ void GameLibraryDialog::ShowGameDetails()
 	program_list->SetRows(programs.size());
 	if (!programs.empty())
 		program_list->SetSelection(0);
+	disc_note_well->Show(disc);
 	programs_heading->Show(disc && !programs.empty());
 	program_list->Show(disc && !programs.empty());
 	ShowCopy();
@@ -1322,35 +1530,25 @@ void GameLibraryDialog::ShowGameDetails()
 	Layout();
 }
 
-/*The chosen copy's details under the list, and what the buttons do*/
+/*The chosen copy's details, and what the buttons do*/
 void GameLibraryDialog::ShowCopy()
 {
 	int g = SelectedGroup(), row = copy_list->GetSelection();
 	if (g < 0)
 		return;
 	const GameGroup &gr = groups[g];
-	if (row >= 0 && row < (int)gr.copies.size())
+	if (row < 0 || row >= (int)gr.copies.size())
+		row = 0;
 	{
-		const CopyInfo &c = gr.copies[row];
-		char lists[64] = "";
-		wxString text;
-		if (c.known)
-			abox_dump_lists_text(c.dump.lists, lists, sizeof(lists));
-		if (c.verdict == "Bad dump")
-			text = "Bad dump: damaged when it was copied, it may not load";
-		else if (!c.known)
-			text = "Its checksum isn't in any published list";
-		else if (c.dump.flags & ABOX_DUMP_UNLISTED)
-			text = c.dump.flags & ABOX_DUMP_MAINTAINER ? "In no published list: a checked copy" : "In no published list";
-		else
-			text = c.verdict + " dump - " + wxString::FromUTF8(lists);
-		if (c.known && c.dump.disc > 0)
-			text += wxString::Format(" - disc %d", c.dump.disc);
+		/*the copy check: what it asks for, unless this copy has had it taken out*/
 		const char *words = gr.entry >= 0 ? abox_protection_words(abox_gamedb_protection(gr.entry)) : NULL;
-		if (words && !(c.known && (c.dump.flags & (ABOX_DUMP_CRACKED | ABOX_DUMP_FIXED))))
-			text += ". It asks for " + wxString::FromUTF8(words) + " at the start";
-		copy_detail->SetLabel(text);
+		bool removed = row < (int)gr.copies.size() && gr.copies[row].known &&
+			       (gr.copies[row].dump.flags & (ABOX_DUMP_CRACKED | ABOX_DUMP_FIXED));
+		wxString text = words && !removed ? "It asks for " + wxString::FromUTF8(words) + " at the start" : wxString();
+		protect_label->SetLabel(text);
+		protect_label->Show(!text.empty());
 	}
+	copy_list->RefreshAll();
 	if (opens_as_disc(gr))
 	{
 		/*open the disc on the desktop, or run one of its programs*/
@@ -1449,7 +1647,7 @@ void GameLibraryDialog::SaveOptions()
 void GameLibraryDialog::OnOptions(wxCommandEvent &event)
 {
 	enum { ID_O_ADD_ROM = wxID_HIGHEST + 300, ID_O_ROM_FOLDER, ID_O_ADVANCED };
-	wxDialog dlg(this, wxID_ANY, wxString::FromUTF8(ABOX_NAME " - Options"), wxDefaultPosition, wxDefaultSize, AboxRoStyle());
+	wxDialog dlg(this, wxID_ANY, wxString::FromUTF8(ABOX_NAME " \xe2\x80\x93 Options"), wxDefaultPosition, wxDefaultSize, AboxRoStyle());
 	dlg.SetBackgroundColour(AboxRo::grey1);
 	int gap = 8 * AboxRo::Scale();
 	wxBoxSizer *content = new wxBoxSizer(wxVERTICAL);
@@ -1460,7 +1658,7 @@ void GameLibraryDialog::OnOptions(wxCommandEvent &event)
 		screen_choice->Append(wxString::FromUTF8(abox_screen_mode_label(c)));
 	screen_choice->SetSelection(abox_settings.screen);
 	screen_choice->SetToolTip("Shape of the picture in fullscreen. 4:3 matches the monitors of the time.");
-	content->Add(labelled(&dlg, "Screen:", screen_choice, 10), 0, wxEXPAND | wxBOTTOM, gap);
+	content->Add(labelled(&dlg, "Screen:", screen_choice, 13), 0, wxEXPAND | wxBOTTOM, gap);
 	AboxRoChoice *shader_choice = new AboxRoChoice(&dlg, 40);
 	wxArrayString shader_files;
 	shader_choice->Append("None (sharp pixels)");
@@ -1483,7 +1681,7 @@ void GameLibraryDialog::OnOptions(wxCommandEvent &event)
 			shader_choice->SetSelection((int)c);
 	shader_choice->SetToolTip("Screen effects such as a CRT look (RetroArch slang presets in the shaders folder). "
 				  "Needs OpenGL 3.3 graphics. Can also be changed in the in-game menu.");
-	content->Add(labelled(&dlg, "Shader:", shader_choice, 10), 0, wxEXPAND | wxBOTTOM, gap);
+	content->Add(labelled(&dlg, "Shader:", shader_choice, 13), 0, wxEXPAND | wxBOTTOM, gap);
 	AboxRoChoice *monitor_choice = new AboxRoChoice(&dlg, 40);
 	monitor_choice->Append("Automatic");
 	for (int c = 0; c < SDL_GetNumVideoDisplays(); c++)
@@ -1493,7 +1691,7 @@ void GameLibraryDialog::OnOptions(wxCommandEvent &event)
 	}
 	monitor_choice->SetSelection(abox_settings.monitor + 1 < (int)monitor_choice->GetCount() ? abox_settings.monitor + 1 : 0);
 	monitor_choice->SetToolTip("Which monitor fullscreen games use.");
-	content->Add(labelled(&dlg, "Monitor:", monitor_choice, 10), 0, wxEXPAND | wxBOTTOM, gap);
+	content->Add(labelled(&dlg, "Monitor:", monitor_choice, 13), 0, wxEXPAND | wxBOTTOM, gap);
 	AboxRoCheck *fullscreen_check = new AboxRoCheck(&dlg, "Play fullscreen");
 	fullscreen_check->SetValue(abox_settings.fullscreen != 0);
 	content->Add(fullscreen_check, 0, wxBOTTOM, gap);
@@ -1507,7 +1705,7 @@ void GameLibraryDialog::OnOptions(wxCommandEvent &event)
 	size_choice->SetSelection(abox_settings.ui_scale >= 0 && abox_settings.ui_scale <= 4 ? abox_settings.ui_scale : 0);
 	size_choice->SetToolTip("How many screen pixels make one RISC OS pixel in these windows. Bigger sizes match the "
 				"emulated desktop more closely but need a big screen. Takes effect when the program next starts.");
-	content->Add(labelled(&dlg, "Window size:", size_choice, 10), 0, wxEXPAND | wxBOTTOM, 3 * gap);
+	content->Add(labelled(&dlg, "Window size:", size_choice, 13), 0, wxEXPAND | wxBOTTOM, 3 * gap);
 
 	content->Add(heading(&dlg, "Starting games"), 0, wxEXPAND | wxBOTTOM, gap);
 	AboxRoCheck *autoboot_check = new AboxRoCheck(&dlg, "Start games automatically");
@@ -1536,8 +1734,8 @@ void GameLibraryDialog::OnOptions(wxCommandEvent &event)
 	content->Add(heading(&dlg, "RISC OS ROMs"), 0, wxEXPAND | wxBOTTOM, gap);
 	{
 		wxBoxSizer *row = new wxBoxSizer(wxHORIZONTAL);
-		row->Add((new AboxRoButton(&dlg, ID_O_ADD_ROM, "Add ROM..."))->SetSprite("romapps"), 0, wxRIGHT, gap);
-		row->Add((new AboxRoButton(&dlg, ID_O_ROM_FOLDER, "Open ROM folder"))->SetSprite("small_dir"), 0);
+		row->Add(new AboxRoButton(&dlg, ID_O_ADD_ROM, "Add ROM..."), 0, wxRIGHT, gap);
+		row->Add(new AboxRoButton(&dlg, ID_O_ROM_FOLDER, "Open ROM folder"), 0);
 		content->Add(row, 0, wxBOTTOM, 3 * gap);
 	}
 
@@ -1553,7 +1751,20 @@ void GameLibraryDialog::OnOptions(wxCommandEvent &event)
 	dlg.Bind(wxEVT_BUTTON, [this](wxCommandEvent &) { ChooseRom(); }, ID_O_ADD_ROM);
 	dlg.Bind(wxEVT_BUTTON, [this](wxCommandEvent &) { AboxOpenRomFolder(ChosenProfile()); }, ID_O_ROM_FOLDER);
 	dlg.Bind(wxEVT_BUTTON, [&](wxCommandEvent &) { advanced = true; dlg.EndModal(wxID_OK); }, ID_O_ADVANCED);
-	dlg.SetSizer(AboxRoFrame(&dlg, wxString::FromUTF8(ABOX_NAME " - Options"), content));
+	/*how to use the window with a controller (or the keyboard)*/
+	{
+		wxWindow *rule = new wxWindow(&dlg, wxID_ANY, wxDefaultPosition, wxSize(-1, AboxRo::Scale()));
+		rule->SetBackgroundColour(AboxRo::grey3);
+		content->Add(rule, 0, wxEXPAND | wxTOP | wxBOTTOM, gap);
+		wxBoxSizer *row = new wxBoxSizer(wxHORIZONTAL);
+		bool pad = AboxPadNav::Connected();
+		wxString sep = wxString(" ") + DOT + " ";
+		row->Add(new AboxRoLogo(&dlg, pad ? "pad" : "keyboard", 34), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, gap);
+		row->Add(new AboxRoLabel(&dlg, pad ? "Up/Down move" + sep + "Left/Right change" + sep + "A tick or press" + sep + "B close"
+					     : "Tab move" + sep + "Space tick or press" + sep + "Escape close"), 1, wxALIGN_CENTER_VERTICAL);
+		content->Add(row, 0, wxEXPAND);
+	}
+	dlg.SetSizer(AboxRoFrame(&dlg, wxString::FromUTF8(ABOX_NAME " \xe2\x80\x93 Options"), content));
 	dlg.Fit();
 	dlg.CentreOnParent();
 	dlg.SetEscapeId(wxID_OK);
@@ -1581,74 +1792,120 @@ void GameLibraryDialog::OnOptions(wxCommandEvent &event)
 		EndModal(LIBRARY_ADVANCED);
 }
 
-/*The selected game's machine setting, shown in the Machine list*/
+/*The selected game's machine and card settings (changed in Game settings)*/
 void GameLibraryDialog::LoadGameMachine()
 {
-	int index = SelectedGame(), sel = 0;
+	int index = SelectedGame();
 	machine_known = index >= 0 && AboxGetGameMachine(wxString(games.games[index].path), &machine);
-	if (machine_known)
-	{
-		const char *why = machine.why == ABOX_MACHINE_WHY_DATABASE ? ", from the game database"
-				: machine.why == ABOX_MACHINE_WHY_JOYSTICK ? ", for its joystick port" : "";
-		profile_choice->SetString(0, wxString::Format("Automatic (%s%s)", wxString::FromUTF8(machine.automatic->id).Upper(), why));
-		for (int c = 0; c < abox_profile_count(); c++)
-			if (!strcmp(abox_profile_get(c)->id, machine.choice))
-				sel = c + 1;
-	}
-	else
-		profile_choice->SetString(0, "Automatic (best for this game)");
-	profile_choice->SetSelection(sel);
-
-	/*Expansion card: Automatic, None, then each card*/
-	sel = 0;
-	if (machine_known)
-	{
-		int db = abox_card_find(machine.db_card);
-		card_choice->SetString(0, db >= 0 ? wxString::Format("Automatic (%s)", wxString::FromUTF8(abox_card_label(db)))
-						  : wxString("Automatic (none)"));
-		if (!strcmp(machine.card, "none"))
-			sel = 1;
-		else if (abox_card_find(machine.card) >= 0)
-			sel = 2 + abox_card_find(machine.card);
-	}
-	else
-		card_choice->SetString(0, "Automatic (none)");
-	card_choice->SetSelection(sel);
-}
-
-void GameLibraryDialog::OnCard(wxCommandEvent &event)
-{
-	static const wxString ok_word("OK");
-	int sel = card_choice->GetSelection();
-	const char *value = sel == 1 ? "none" : sel >= 2 ? abox_card_id(sel - 2) : NULL;
-	if (sel >= 2 && !abox_card_installed(exname, sel - 2))
-		AboxRoMessage(this, "Expansion card", wxString::Format("%s isn't installed. %s", wxString::FromUTF8(abox_card_label(sel - 2)),
-			abox_card_rom(sel - 2)[0] ? wxString::Format("It needs its ROM: copy %s into podules\\%s in the program folder.",
-							abox_card_rom(sel - 2), abox_card_id(sel - 2))
-						 : wxString("It's missing from the podules folder.")),
-			wxArrayString(1, &ok_word));
-	if (machine_known && abox_game_setting_set(machine.key, "card", value))
-		AboxShowError("Could not save this game's settings. Check that the user folder is not read-only.", this);
-	if (machine_known)
-		snprintf(machine.card, sizeof(machine.card), "%s", value ? value : "");
+	settings_button->Enable(machine_known);
 }
 
 const abox_profile_t *GameLibraryDialog::ChosenProfile()
 {
-	const abox_profile_t *p = abox_profile_get(profile_choice->GetSelection() - 1);
-	if (p)
-		return p;
+	if (machine_known)
+		for (int c = 0; c < abox_profile_count(); c++)
+			if (!strcmp(abox_profile_get(c)->id, machine.choice))
+				return abox_profile_get(c);
 	return machine_known ? machine.automatic : abox_profile_default();
 }
 
-void GameLibraryDialog::OnMachine(wxCommandEvent &event)
+/*Game settings: the chosen game's machine and expansion card, saved for
+  that game*/
+void GameLibraryDialog::OnGameSettings(wxCommandEvent &)
 {
-	const abox_profile_t *p = abox_profile_get(profile_choice->GetSelection() - 1);
-	if (machine_known && abox_game_setting_set(machine.key, "machine", p ? p->id : NULL))
-		AboxShowError("Could not save this game's settings. Check that the user folder is not read-only.", this);
-	if (machine_known)
+	int g = SelectedGroup();
+	LoadGameMachine();
+	if (g < 0 || !machine_known)
+		return;
+	wxDialog dlg(this, wxID_ANY, wxString::FromUTF8(ABOX_NAME " \xe2\x80\x93 Game settings"), wxDefaultPosition, wxDefaultSize, AboxRoStyle());
+	dlg.SetBackgroundColour(AboxRo::grey1);
+	int gap = 8 * AboxRo::Scale();
+	wxBoxSizer *content = new wxBoxSizer(wxVERTICAL);
+	{
+		AboxRoLabel *t = new AboxRoLabel(&dlg, groups[g].title);
+		t->SetBold(true);
+		content->Add(t, 0, wxEXPAND | wxBOTTOM, 2 * gap);
+	}
+
+	/*Machine: Automatic, then each machine*/
+	AboxRoChoice *profile_choice = new AboxRoChoice(&dlg, 36);
+	{
+		const char *why = machine.why == ABOX_MACHINE_WHY_DATABASE ? ", from the game database"
+				: machine.why == ABOX_MACHINE_WHY_JOYSTICK ? ", for its joystick port" : "";
+		profile_choice->Append(wxString::Format("Automatic (%s%s)", wxString::FromUTF8(machine.automatic->id).Upper(), why));
+		int sel = 0;
+		for (int c = 0; c < abox_profile_count(); c++)
+		{
+			profile_choice->Append(wxString::FromUTF8(abox_profile_get(c)->label));
+			if (!strcmp(abox_profile_get(c)->id, machine.choice))
+				sel = c + 1;
+		}
+		profile_choice->SetSelection(sel);
+	}
+	profile_choice->SetToolTip("Automatic uses the game database's choice, else the A3010 "
+				   "(the standard machine, with joystick ports).");
+	content->Add(labelled(&dlg, "Machine:", profile_choice, 9), 0, wxEXPAND | wxBOTTOM, gap);
+
+	/*Expansion card: Automatic, None, then each card*/
+	AboxRoChoice *card_choice = new AboxRoChoice(&dlg, 36);
+	{
+		int db = abox_card_find(machine.db_card);
+		card_choice->Append(db >= 0 ? wxString::Format("Automatic (%s)", wxString::FromUTF8(abox_card_label(db)))
+					    : wxString("Automatic (none)"));
+		card_choice->Append("None");
+		for (int c = 0; c < abox_card_count(); c++)
+		{
+			wxString label = wxString::FromUTF8(abox_card_label(c));
+			if (!abox_card_installed(exname, c))
+				label += abox_card_rom(c)[0] ? wxString::Format(" - needs %s", abox_card_rom(c)) : wxString(" - not installed");
+			card_choice->Append(label);
+		}
+		int sel = 0;
+		if (!strcmp(machine.card, "none"))
+			sel = 1;
+		else if (abox_card_find(machine.card) >= 0)
+			sel = 2 + abox_card_find(machine.card);
+		card_choice->SetSelection(sel);
+	}
+	card_choice->SetToolTip("An expansion card fitted inside the machine. Automatic fits the one the "
+				"game database asks for (almost every game needs none). Cards that need their own ROM say so: copy the ROM "
+				"into that card's folder in the podules folder.");
+	content->Add(labelled(&dlg, "Card:", card_choice, 9), 0, wxEXPAND | wxBOTTOM, gap);
+	content->Add(new AboxRoLabel(&dlg, "Saved for this game. Almost every game is happy with Automatic.", true),
+		     0, wxEXPAND | wxBOTTOM, 2 * gap);
+
+	wxBoxSizer *close_row = new wxBoxSizer(wxHORIZONTAL);
+	close_row->AddStretchSpacer();
+	close_row->Add(new AboxRoButton(&dlg, wxID_OK, "Close", true), 0);
+	content->Add(close_row, 0, wxEXPAND);
+
+	profile_choice->Bind(wxEVT_CHOICE, [&](wxCommandEvent &) {
+		const abox_profile_t *p = abox_profile_get(profile_choice->GetSelection() - 1);
+		if (abox_game_setting_set(machine.key, "machine", p ? p->id : NULL))
+			AboxShowError("Could not save this game's settings. Check that the user folder is not read-only.", &dlg);
 		snprintf(machine.choice, sizeof(machine.choice), "%s", p ? p->id : "");
-	UpdateStatus();
+	});
+	card_choice->Bind(wxEVT_CHOICE, [&](wxCommandEvent &) {
+		static const wxString ok_word("OK");
+		int sel = card_choice->GetSelection();
+		const char *value = sel == 1 ? "none" : sel >= 2 ? abox_card_id(sel - 2) : NULL;
+		if (sel >= 2 && !abox_card_installed(exname, sel - 2))
+			AboxRoMessage(&dlg, "Expansion card", wxString::Format("%s isn't installed. %s", wxString::FromUTF8(abox_card_label(sel - 2)),
+				abox_card_rom(sel - 2)[0] ? wxString::Format("It needs its ROM: copy %s into podules\\%s in the program folder.",
+								abox_card_rom(sel - 2), abox_card_dir(sel - 2))
+							 : wxString("It's missing from the podules folder.")),
+				wxArrayString(1, &ok_word));
+		if (abox_game_setting_set(machine.key, "card", value))
+			AboxShowError("Could not save this game's settings. Check that the user folder is not read-only.", &dlg);
+		snprintf(machine.card, sizeof(machine.card), "%s", value ? value : "");
+	});
+	dlg.SetSizer(AboxRoFrame(&dlg, wxString::FromUTF8(ABOX_NAME " \xe2\x80\x93 Game settings"), content, false));
+	dlg.Fit();
+	dlg.CentreOnParent();
+	dlg.SetEscapeId(wxID_OK);
+	profile_choice->SetFocus();
+	dlg.ShowModal();
+	UpdateStatus(); /*the machine's ROM may be missing*/
 }
 
 void GameLibraryDialog::OnControls(wxCommandEvent &event)
@@ -1938,13 +2195,7 @@ bool GameLibraryDialog::OnPad(const AboxPadPress &p)
 	}
 	if (p.x)
 	{
-		if (favourite_check->IsShown())
-		{
-			favourite_check->SetValue(!favourite_check->GetValue());
-			wxCommandEvent ev(wxEVT_CHECKBOX, favourite_check->GetId());
-			ev.SetEventObject(favourite_check);
-			favourite_check->GetEventHandler()->ProcessEvent(ev);
-		}
+		ToggleFavourite();
 		return true;
 	}
 	if (p.lt || p.rt)
@@ -1986,7 +2237,7 @@ bool GameLibraryDialog::OnPad(const AboxPadPress &p)
 	{
 		/*into the game's settings: the first one there is to change*/
 		wxWindow *first = copy_list->IsShown() && copy_list->GetItemCount() > 1 ? (wxWindow *)copy_list
-				  : program_list->IsShown() ? (wxWindow *)program_list : (wxWindow *)profile_choice;
+				  : program_list->IsShown() ? (wxWindow *)program_list : (wxWindow *)play_button;
 		first->SetFocus();
 		return true;
 	}
@@ -2014,23 +2265,36 @@ void GameLibraryDialog::ShowAbout()
 		      "\"Archimedes' box\".", ok, nullptr, "info");
 }
 
+/*Marks or unmarks the chosen game as a favourite (X on a controller, F on
+  the keyboard): favourites have a star in the list*/
+void GameLibraryDialog::ToggleFavourite()
+{
+	int g = SelectedGroup();
+	if (g < 0)
+		return;
+	GameHistory &h = history[groups[g].title.Lower()];
+	h.favourite = !h.favourite;
+	history_save();
+	if (ShowMode() == SHOW_FAVOURITES)
+		ShowGames();
+	else
+		list->Refresh();
+}
+
 /*What the buttons do, for the controller when one is connected, else for
   the keyboard and mouse*/
 void GameLibraryDialog::UpdateHints()
 {
-	if (!pad_hint)
+	if (!key_guide)
 		return;
-	bool pad = AboxPadNav::Connected();
-	pad_hint->SetLabel(wxString("Here: d-pad chooses, A plays, right goes to the game's settings (B back), "
-				    "Y controls, X favourite, LT/RT what's shown, Start options. ") +
-			   (abox_settings.pad_layouts
-				? "In a game: Guide (PS / Xbox button) opens the menu, Back the on-screen keyboard, "
-				  "hold Back + Start to stop the game."
-				: "In a game: Guide opens the menu. Controller layouts are off (Options): the controller "
-				  "is only the game's joystick."));
-	key_hint->SetLabel("Here: Return plays, Tab moves to the game's settings. In a game: Ctrl+End opens the "
-			   "menu (arrow keys and Return, or the mouse), Escape goes back.");
-	hint_parent->Show(pad_hint_row, pad, true);
-	hint_parent->Show(key_hint_row, !pad, true);
+	wxString tri(wxUniChar(0x25b6));
+	if (AboxPadNav::Connected())
+		key_guide->Set("pad", { { "A", "Play" }, { tri, "Game settings" }, { "B", "Back" }, { "Y", "Controls" },
+					{ "X", "Favourite" }, { "LT RT", "Show" }, { "Start", "Options" } },
+			       abox_settings.pad_layouts ? "In a game: Guide or Ctrl+End = menu" : "Controller layouts off (Options)");
+	else
+		key_guide->Set("keyboard", { { "Return", "Play" }, { "Tab", "Game settings" }, { "F", "Favourite" },
+					     { "Escape", "Quit" } },
+			       "In a game: Ctrl+End = menu");
 	Layout();
 }

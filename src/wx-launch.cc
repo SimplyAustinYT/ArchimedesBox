@@ -495,6 +495,7 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 		ch->jobs = entry >= 0 ? abox_gamedb_jobs(entry, ch->job_key, ch->job_name, ABOX_MAX_JOBS) : 0;
 		snprintf(ch->game_title, sizeof(ch->game_title), "%s",
 			 entry >= 0 ? abox_gamedb_title(entry) : (const char *)game_file.GetName().utf8_str());
+		snprintf(ch->status, sizeof(ch->status), "%s", entry >= 0 ? abox_gamedb_status(entry) : "");
 		if (abox_discs.count > 1)
 		{
 			size_t l = strlen(abox_launch_note);

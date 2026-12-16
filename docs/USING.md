@@ -50,15 +50,16 @@ is missing, and **ROM folder** opens the folder.
 
 ## 2. Build your library
 
-Run `ArchimedesBox.exe`. The **Game Library** opens. It's drawn like a
+Run `ArchimedesBox.exe`. The **Library** opens. It's drawn like a
 RISC OS 3 window, in the RISC OS system font from your own ROM: drag the
-title bar to move it, the toggle-size icon (top right) or a double-click on
-the title fills the screen, and the icon at the bottom right resizes it.
+title bar to move it, the close icon is top left, the toggle-size icon (top
+right) or a double-click on the title fills the screen, and the icon at the
+bottom right resizes it.
 
 - **Show** (on the left, under the information icon): what kind of disc
   to list, with how many you have of each: **Games**, **Playable demos**,
-  **Demos**, **Applications**, **Educational**, **Magazine discs**, **Other
-  discs** or **Everything**, then **Favourites**, **Recently played**, **Not
+  **Demos**, **Applications**, **Educational**, **Magazine discs** or **Other
+  discs**, then (under a dotted line) **Favourites**, **Recently played**, **Not
   in any list** (copies no published list knows) and **Bad dumps only**. The
   kind comes from the game database. LT/RT on a controller go through them.
   The information icon shows what Archimedes' Box is and whose work it uses.
@@ -74,15 +75,31 @@ the title fills the screen, and the icon at the bottom right resizes it.
   names come together. Games on more than one disc are listed once and
   start from disc 1 (by the disc numbers in the lists where they have
   them); the other discs are in the in-game menu.
-- **Copy to play** (on the right): every copy you have of the chosen game,
-  best first, each with its verdict, and under it which lists hold the one
-  picked. The best is picked for you; pick another and it's remembered.
+- **The chosen game** (on the right): its picture, its name, then year,
+  publisher, kind of disc and how long you've played it, and where its
+  controller layout comes from (**Controls: own layout, from the manual**,
+  **tested**, **from published sources**, or **the standard layout** when it
+  hasn't been checked yet). A game with one copy says how good that copy is
+  under its name; games whose copy check asks for something from the box say
+  what.
+- **Copy to play** (games with more than one copy): every copy you have,
+  best first, each on two lines: its name (and how many discs), then how good
+  a dump it is and which lists hold it. The best is picked for you; pick
+  another and it's remembered.
   Playing a bad dump when you have a better copy asks first, with **Play the
   good copy** ready to press.
 - **Magazine discs and collections** open on the desktop with the disc's
   window showing, so you choose what to run (**Open disc**), and the right
   side lists the **programs on the disc**: pick one and **Run** it straight
   away.
+- **Favourites**: press **F** (or **X** on a controller) to mark the chosen
+  game; it gets a star in the list and appears under **Favourites**.
+- **Game settings...** (next to Play and Controls): the chosen game's
+  **Machine** and expansion **Card**, saved for that game (see below).
+- Under the list, a line explains the marks (good dump, alternate or
+  cracked, bad dump, in no list). Along the bottom, a strip shows what the
+  controller's buttons do (or the keyboard's, with no controller), and the
+  bottom line says how many discs, folders and games you have.
 - With no picture of a game yet, the picture box shows a start-up box like
   RISC OS 3's own, with the Archimedes' Box logo. A picture is taken by
   itself the first time you play.
@@ -125,8 +142,8 @@ that save to disc. Delete that folder to unpack the game afresh.
   screens). Shaders need OpenGL
   3.3 graphics; more presets can go in the `shaders` folder (see the
   `README.txt` there).
-- **Machine:** the A3000 suits most games. If one doesn't work, try the A5000
-  or another machine.
+- **Machine** (in **Game settings...**): the A3000 suits most games. If one
+  doesn't work, try the A5000 or another machine.
 - **Play fullscreen** (on by default): start in fullscreen. **Full screen**
   in the in-game menu (`Ctrl+End`), or **Select + X** on a controller,
   switches back to a window.
@@ -229,8 +246,8 @@ playing first, then the settings in two submenus (marked with an arrow),
 then reset and quit.
 
 - **Resume.**
-- **Disc in drive:** for games on more than one disc. Left/Right swaps
-  straight away, A shows the list of discs to pick from. Discs of a game are
+- **Disc 1 of 2 in the drive:** for games on more than one disc. Left/Right
+  swaps straight away, A opens the list of discs to pick from. Discs of a game are
   found by name (same name, another disc number: "Disk 1 of 2", "Disc 2",
   "Side B"), zipped or not, in the same folder or each in its own folder
   next to the others. The list also has a blank **Save disc** for every
@@ -261,11 +278,18 @@ then reset and quit.
   starting, then runs at real speed so loading music and animations play
   normally) or *Off*. Remembered per game.
 - **About this copy:** what the published lists say about the copy you're playing: whether it's a good dump, which lists hold it and their names for it, its disc number and its checksum.
-- **Reset the machine**, **Quit game.**
+- **Reset the machine**, **Back to the library** (**Quit game** when the
+  game was started by a front end or the command line).
 
-In the library (the right side is only about the chosen game: its picture, play time, Favourite, Copy to play and Machine; settings for every game are under **Options...**: picture, starting games, RISC OS ROMs and Arculator's own settings):
+The menu's title is the game's name; the strip at the bottom says what the
+buttons do. **Controls** shows which layout is in use ("own layout
+(manual)"), **Picture** the screen shape and shader. The expansion card is
+chosen in the library's **Game settings...**, because it only changes when
+the game next starts.
 
-- **Machine for this game:** leave it on **Automatic** unless a game
+In the library (the right side is only about the chosen game: its picture, play time, layout, Copy to play, and Play, Controls and Game settings; settings for every game are under **Options...**: picture, starting games, controller, RISC OS ROMs and Arculator's own settings):
+
+- **Machine for this game** (Game settings): leave it on **Automatic** unless a game
   misbehaves. Automatic picks the A3010 for joystick-port games such as
   SWIV (only the A3010 has joystick ports), the game database's choice when
   it has one, and the A3000 otherwise. A choice you make is remembered for

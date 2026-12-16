@@ -29,6 +29,9 @@ namespace AboxRo
 	/*Lines of text no wider than width (breaks at spaces and newlines)*/
 	wxArrayString Wrap(const wxString &text, int width);
 	void DrawAcorn(wxDC &dc, int x, int y, int pixel);
+	/*A desktop sprite by name, height in screen pixels*/
+	int SpriteWidth(const char *name, int height);
+	void DrawSprite(wxDC &dc, const char *name, int x, int y, int height);
 	/*RISC OS 3 bevelled box: raised (buttons) or sunk (fields)*/
 	void DrawBevel(wxDC &dc, const wxRect &r, const wxColour &fill, bool raised);
 }
@@ -184,12 +187,18 @@ public:
 	void SetLabel(const wxString &text) override;
 	wxString GetLabel() const override { return text; }
 	void Wrap(int) {} /*wraps itself*/
+	/*text colour (instead of black or grey), and bold (drawn twice, a
+	  pixel apart, as RISC OS does for the system font)*/
+	void SetColour(const wxColour &c) { colour = c; has_colour = true; Refresh(); }
+	void SetBold(bool b) { bold = b; Refresh(); }
 private:
 	void OnPaint(wxPaintEvent &event);
 	void OnSize(wxSizeEvent &event);
 	wxSize DoGetBestSize() const override;
 	wxString text;
 	bool grey;
+	bool bold = false, has_colour = false;
+	wxColour colour;
 	int last_width = 0;
 };
 
@@ -215,7 +224,14 @@ public:
 	}
 	static void DrawColumns(wxDC &dc, const wxRect &rect, const wxString &text, const std::vector<int> &widths,
 				std::function<wxColour(int)> colour, int mark);
+	/*Flat: rows on the window's grey with no border (a menu-like list,
+	  such as the library's Show list). separator: a dotted line after
+	  that row.*/
+	void SetFlat(bool f);
+	void SetSeparatorAfter(int row) { separator = row; RefreshAll(); }
 private:
+	bool flat = false;
+	int separator = -1;
 	std::vector<int> columns;
 	std::function<wxColour(size_t, int)> colour;
 	std::function<int(size_t)> mark;

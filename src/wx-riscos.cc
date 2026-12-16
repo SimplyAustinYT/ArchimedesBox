@@ -72,6 +72,27 @@ namespace AboxRo
 	int LineHeight() { return 18 * Scale(); }
 	int TextWidth(const wxString &text) { return (int)text.length() * CharWidth(); }
 
+	/*Characters outside ASCII that the windows use, drawn in the system
+	  font's style (8x8, bit 7 leftmost)*/
+	static const uint8_t *ExtraGlyph(int ch)
+	{
+		static const struct { int ch; uint8_t rows[8]; } extras[] = {
+			{ 0x00b7, { 0x00, 0x00, 0x00, 0x18, 0x00, 0x00, 0x00, 0x00 } }, /*middle dot*/
+			{ 0x2013, { 0x00, 0x00, 0x00, 0xff, 0x00, 0x00, 0x00, 0x00 } }, /*en dash*/
+			{ 0x2014, { 0x00, 0x00, 0x00, 0xff, 0x00, 0x00, 0x00, 0x00 } }, /*em dash*/
+			{ 0x2605, { 0x10, 0x10, 0xfe, 0x7c, 0x38, 0x6c, 0x44, 0x00 } }, /*star*/
+			{ 0x25cf, { 0x00, 0x00, 0x3c, 0x7e, 0x7e, 0x3c, 0x00, 0x00 } }, /*black circle*/
+			{ 0x25d0, { 0x00, 0x00, 0x3c, 0x72, 0x72, 0x3c, 0x00, 0x00 } }, /*circle, left half black*/
+			{ 0x2715, { 0x00, 0x00, 0x66, 0x18, 0x18, 0x66, 0x00, 0x00 } }, /*cross*/
+			{ 0x25b6, { 0x40, 0x70, 0x7c, 0x7f, 0x7c, 0x70, 0x40, 0x00 } }, /*right-pointing triangle*/
+			{ 0x2026, { 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xdb, 0x00 } }, /*ellipsis*/
+		};
+		for (const auto &e : extras)
+			if (e.ch == ch)
+				return e.rows;
+		return NULL;
+	}
+
 	void DrawText(wxDC &dc, int x, int y, const wxString &text, const wxColour &colour)
 	{
 		int p = Scale();
@@ -84,6 +105,14 @@ namespace AboxRo
 			int ch = (int)text[i].GetValue();
 			if (ch == 0x2019 || ch == 0x2018)
 				ch = '\'';
+			if (const uint8_t *extra = ch > 126 ? ExtraGlyph(ch) : NULL)
+			{
+				for (int row = 0; row < 8; row++)
+					for (int col = 0; col < 8; col++)
+						if (extra[row] & (0x80 >> col))
+							dc.DrawRectangle(x + col * p, y + row * 2 * p, p, 2 * p);
+				continue;
+			}
 			if (ch < 32 || ch > 126)
 				ch = '?';
 			if (font_state == 1)
@@ -429,8 +458,6 @@ int AboxRoTitleBar::ToolAt(int x) const
 {
 	int tool = GetClientSize().y;
 	if (x < tool)
-		return 0;
-	if (x < 2 * tool)
 		return 1;
 	if (x >= GetClientSize().x - tool)
 		return 2;
@@ -446,35 +473,27 @@ void AboxRoTitleBar::OnPaint(wxPaintEvent &)
 	dc.SetPen(*wxTRANSPARENT_PEN);
 	dc.SetBrush(wxBrush(black));
 	dc.DrawRectangle(0, 0, w, h);
-	/*tools*/
-	auto tool_box = [&](int x) { dc.SetBrush(wxBrush(grey2)); dc.DrawRectangle(x + p, p, tool - 2 * p, h - 2 * p); };
+	/*close on the left, toggle size on the right, the title in cream
+	  between (the window with the input focus, as on RISC OS)*/
+	auto tool_box = [&](int x) { dc.SetBrush(wxBrush(cream)); dc.DrawRectangle(x + p, p, tool - 2 * p, h - 2 * p); };
 	tool_box(0);
-	tool_box(tool);
 	tool_box(w - tool);
-	/*back: two overlapping squares*/
-	dc.SetBrush(wxBrush(black)); dc.DrawRectangle(tool / 4, h / 4, tool / 2, h / 2);
-	dc.SetBrush(wxBrush(grey2)); dc.DrawRectangle(tool / 4 + p, h / 4 + p, tool / 2 - 2 * p, h / 2 - 2 * p);
-	dc.SetBrush(wxBrush(black)); dc.DrawRectangle(tool / 3 + p, h / 3 + p, tool / 2, h / 2);
-	dc.SetBrush(wxBrush(white)); dc.DrawRectangle(tool / 3 + 2 * p, h / 3 + 2 * p, tool / 2 - 2 * p, h / 2 - 2 * p);
 	/*close: a cross*/
 	dc.SetBrush(wxBrush(black));
-	for (int k = 0; k < tool / 2; k += p)
+	for (int k = 0; k < tool / 3; k += p)
 	{
-		dc.DrawRectangle(tool + tool / 4 + k, h / 4 + k, 2 * p, 2 * p);
-		dc.DrawRectangle(tool + tool / 4 + tool / 2 - k - p, h / 4 + k, 2 * p, 2 * p);
+		dc.DrawRectangle(tool / 3 + k, h / 3 + k, p, p);
+		dc.DrawRectangle(tool / 3 + tool / 3 - k - p, h / 3 + k, p, p);
 	}
-	/*toggle size*/
-	dc.DrawRectangle(w - tool + tool / 4, h / 4, tool / 2, h / 2);
-	dc.SetBrush(wxBrush(white)); dc.DrawRectangle(w - tool + tool / 4 + p, h / 4 + p, tool / 2 - 2 * p, h / 2 - 2 * p);
-	dc.SetBrush(wxBrush(black)); dc.DrawRectangle(w - tool + tool / 4 + p, h / 4 + p, tool / 4, h / 4);
 	/*title, with the acorn*/
-	dc.SetBrush(wxBrush(grey2));
-	dc.DrawRectangle(2 * tool, p, w - 3 * tool, h - 2 * p);
+	dc.SetBrush(wxBrush(cream));
+	dc.DrawRectangle(tool + p, p, w - 2 * tool - 2 * p, h - 2 * p);
 	int ah = h - 4 * p, aw = AcornWidth(ah);
 	int tw = TextWidth(title) + aw + 2 * p;
-	int x = 2 * tool + (w - 3 * tool - tw) / 2;
+	int x = tool + (w - 2 * tool - tw) / 2;
 	DrawAcorn(dc, x, (h - ah) / 2, ah);
 	DrawText(dc, x + aw + 2 * p, (h - LineHeight()) / 2, title, black);
+	DrawText(dc, x + aw + 3 * p, (h - LineHeight()) / 2, title, black);
 }
 
 void AboxRoTitleBar::OnDown(wxMouseEvent &event)
@@ -635,9 +654,13 @@ void AboxRoButton::OnPaint(wxPaintEvent &)
 	wxRect r(0, 0, sz.x, sz.y);
 	if (is_default)
 	{
-		/*default action: a cream surround*/
-		DrawBevel(dc, r, cream, !pressed);
-		r.Deflate(4 * p);
+		/*default action: a black outline round the button*/
+		dc.SetPen(*wxTRANSPARENT_PEN);
+		dc.SetBrush(wxBrush(black));
+		dc.DrawRectangle(r);
+		dc.SetBrush(wxBrush(GetParent()->GetBackgroundColour()));
+		dc.DrawRectangle(r.Deflate(2 * p));
+		r.Deflate(2 * p);
 	}
 	DrawBevel(dc, r, pressed ? grey3 : grey1, !pressed);
 	wxString label = GetLabel();
@@ -939,9 +962,12 @@ void AboxRoLabel::OnPaint(wxPaintEvent &)
 	dc.SetBackground(wxBrush(GetParent()->GetBackgroundColour()));
 	dc.Clear();
 	int y = 0;
-	for (const wxString &line : AboxRo::Wrap(text, GetClientSize().x))
+	wxColour c = has_colour ? colour : grey ? grey4 : black;
+	for (const wxString &line : AboxRo::Wrap(text, GetClientSize().x - (bold ? Scale() : 0)))
 	{
-		DrawText(dc, 0, y, line, grey ? grey4 : black);
+		DrawText(dc, 0, y, line, c);
+		if (bold)
+			DrawText(dc, Scale(), y, line, c);
 		y += LineHeight();
 	}
 }
@@ -955,21 +981,50 @@ AboxRoList::AboxRoList(wxWindow *parent, std::function<wxString(size_t)> row_tex
 	Bind(wxEVT_KEY_DOWN, &AboxRoList::OnKey, this);
 }
 
-wxCoord AboxRoList::OnMeasureItem(size_t) const
+void AboxRoList::SetFlat(bool f)
 {
-	return LineHeight() + 6 * Scale();
+	flat = f;
+	SetWindowStyleFlag((GetWindowStyleFlag() & ~wxBORDER_MASK) | (f ? wxBORDER_NONE : wxBORDER_SIMPLE));
+	SetBackgroundColour(f ? grey1 : white);
+	RefreshAll();
+}
+
+/*the room a separator takes below its row*/
+static int SeparatorSpace() { return 14 * Scale(); }
+
+wxCoord AboxRoList::OnMeasureItem(size_t n) const
+{
+	return LineHeight() + (flat ? 12 : 6) * Scale() + ((int)n == separator ? SeparatorSpace() : 0);
 }
 
 void AboxRoList::OnDrawBackground(wxDC &dc, const wxRect &rect, size_t n) const
 {
+	wxRect r = rect;
 	dc.SetPen(*wxTRANSPARENT_PEN);
-	dc.SetBrush(wxBrush(IsSelected(n) ? green : white));
-	dc.DrawRectangle(rect);
+	dc.SetBrush(wxBrush(flat ? grey1 : white));
+	dc.DrawRectangle(r);
+	if ((int)n == separator)
+	{
+		r.height -= SeparatorSpace();
+		/*the dotted line, in the gap under the row*/
+		int p = Scale(), ly = r.GetBottom() + SeparatorSpace() / 2;
+		dc.SetBrush(wxBrush(grey4));
+		for (int x = r.x; x + p <= r.GetRight(); x += 3 * p)
+			dc.DrawRectangle(x, ly, p, p);
+	}
+	if (IsSelected(n))
+	{
+		dc.SetBrush(wxBrush(green));
+		dc.DrawRectangle(r);
+	}
 }
 
 void AboxRoList::OnDrawItem(wxDC &dc, const wxRect &rect, size_t n) const
 {
-	DrawColumns(dc, rect, row_text(n), columns, [this, n](int col) { return colour ? colour(n, col) : black; },
+	wxRect r = rect;
+	if ((int)n == separator)
+		r.height -= SeparatorSpace();
+	DrawColumns(dc, r, row_text(n), columns, [this, n](int col) { return colour ? colour(n, col) : black; },
 		    mark ? mark(n) : AboxRoMarkNone);
 }
 

@@ -390,6 +390,7 @@ typedef struct abox_layout_choice_t
 	char job_key[ABOX_MAX_JOBS][24];
 	char job_name[ABOX_MAX_JOBS][48];
 	char game_title[64];
+	char status[24]; /*the database's word for how its layout was made: "tested", "from-manual"...*/
 } abox_layout_choice_t;
 extern abox_layout_choice_t abox_layout_choice;
 /*Player 2 on a keyboard game (from the game database's "pad2"): the second
