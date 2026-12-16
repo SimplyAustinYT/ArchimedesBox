@@ -34,21 +34,24 @@ Legend: ✅ done · 🔨 in progress · ⬜ not started
 - ✅ Zipped games (unzipped into the save folder once)
 - ✅ JFD: Arculator's preliminary loader available behind `--experimental-jfd`
 - 🔨 Confirm with real ROMs and games; tune the default fast-forward length
-- ⬜ Per-game start commands and fast-forward lengths (with the game database, M2)
-- ⬜ Discs with no `!` item: open the disc's window instead
+- ✅ Per-game start commands from the game database (`boot.run`, start-up commands, module and sprite area, fast-load mode)
+- ✅ Discs with no `!` item, magazine discs and collections: the disc's window opens on the desktop
 - ⬜ JFD through JASPP's ADFFS inside RISC OS, as Archimedes Live does (check ADFFS licence first)
-- ⬜ `.m3u` multi-disc playlists and disc swapping (with hotkeys, M3)
-- ⬜ Spark/ArcFS archives (`.spk`, `,ddc`) unpacked to HostFS, as Archimedes Live and the libretro core do
+- ✅ Multi-disc games found by their disc numbers and swapped from the in-game menu; two-drive games get disc 2 in drive 1
+- ⬜ `.m3u` multi-disc playlists
+- ✅ Spark/ArcFS/RISC OS zip archives unpacked to HostFS, keeping file types
+- ✅ CD-ROM images (`.iso`, zipped too) played from a CD-ROM card's drive (needs the card's ROM, which holds CDFS)
 
-## Milestone 2: Zero-effort setup ⬜
+## Milestone 2: Zero-effort setup 🔨
 
 - ✅ ROM import: ROM files or .zip/.7z/.rar archives picked, dropped on the library
   or put in `roms\` are unpacked, identified from the ROM's version string and filed
 - ⬜ ROM identification by checksum (to tell apart A500/variant ROM sets)
 - ⬜ ROM status screen (installed, missing, which games need what)
-- ⬜ Game recognition using TOSEC checksum lists: proper titles and the right
-  machine and controls for each game, with user overrides
-- ⬜ Settings for each game remembered in the library
+- ✅ Game recognition by checksum (TOSEC, No-Intro, MAME, Redump, the Archimedes Archive),
+  by disc contents and by title: proper titles, the right machine, card and controls for each game, with user overrides
+- ✅ Settings for each game remembered in the library (machine, card, copy, layout)
+- ✅ Expansion-card ROMs recognised by name and filed in the card's folder
 
 ## Milestone 3: Controls 🔨
 
@@ -61,19 +64,20 @@ Legend: ✅ done · 🔨 in progress · ⬜ not started
 - ⬜ Hotkeys for disc swap and fast-forward; save states if Arculator can support them
 - 🔨 Game database with layouts for known games (format, matching and first sourced entries done;
   more entries from manuals and players' exports)
-- ⬜ Import TOSEC checksums so more discs are recognised exactly
+- ✅ TOSEC, No-Intro, MAME and Redump checksums imported; each copy judged (good, cracked, bad dump...)
 - ⬜ "Game instructions" in the in-game menu: the disc's own readme
 
-## Milestone 4: Looks ⬜
+## Milestone 4: Looks 🔨
 
-- ⬜ librashader: RetroArch slang shaders (CRT, Mega Bezel)
+- ✅ librashader: RetroArch slang shaders, with Archimedes CRT presets
 - ✅ Aspect modes: 4:3 (default), stretch, square pixels, integer; smoothing on/off
 - ✅ Choice of monitor for fullscreen
 - ⬜ Bezels, shader presets with previews
 
-## Milestone 5: Controller-first front end ⬜
+## Milestone 5: Controller-first front end 🔨
 
-- ⬜ Full-screen Dear ImGui interface usable entirely with a controller
+- ✅ The library, Options, Controls and every message work with a controller
+- ⬜ Full-screen interface usable entirely with a controller
   (library grid with box art, settings, mapping, first-run wizard)
 - ⬜ Box art and info from ScreenScraper or LaunchBox's games database
 
