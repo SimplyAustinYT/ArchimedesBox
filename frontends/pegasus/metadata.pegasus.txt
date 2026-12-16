@@ -2,5 +2,5 @@
 # Put this file in your Archimedes games folder and adjust the program path.
 collection: Acorn Archimedes
 shortname: archimedes
-extensions: adf, adl, apd, hfe, scp, fdi, zip
+extensions: adf, adl, apd, hfe, scp, fdi, jfd, iso, zip, m3u
 launch: "C:/ArchimedesBox/ArchimedesBox.exe" --fullscreen "{file.path}"
