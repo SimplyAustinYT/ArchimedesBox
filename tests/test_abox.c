@@ -315,6 +315,43 @@ static void test_autoboot(void)
 	CHECK(!abox_turbo_active());
 }
 
+/*A CD image too big to read at once is checked piece by piece, with the
+  same checksums as reading it whole*/
+static void test_big_cd_fingerprint(void)
+{
+	const size_t n = 65u * 1024u * 1024u + 1000u; /*over the 64 MB read limit*/
+	uint8_t *data = malloc(n);
+	abox_disc_info_t info, whole;
+	FILE *f;
+	size_t i;
+
+	CHECK(data != NULL);
+	if (!data)
+		return;
+	for (i = 0; i < n; i++)
+		data[i] = (uint8_t)(i * 7 + (i >> 13));
+	abox_mkdir_p("test_tmp");
+	f = fopen("test_tmp/Big Collection.iso", "wb");
+	CHECK(f && fwrite(data, 1, n, f) == n);
+	if (f)
+		fclose(f);
+	abox_disc_fingerprint_data(data, n, "test_tmp/Big Collection.iso", &whole);
+	CHECK(abox_disc_fingerprint("test_tmp/Big Collection.iso", &info) == 0);
+	CHECK(info.size == n);
+	CHECK(!strcmp(info.sha1, whole.sha1) && !strcmp(info.crc32, whole.crc32));
+	CHECK(!strcmp(info.file_name, "Big Collection.iso"));
+	f = fopen("test_tmp/Big floppy.adf", "wb"); /*a big non-CD file isn't read*/
+	if (f)
+	{
+		fwrite(data, 1, n, f);
+		fclose(f);
+	}
+	CHECK(abox_disc_fingerprint("test_tmp/Big floppy.adf", &info) == -1);
+	remove("test_tmp/Big Collection.iso");
+	remove("test_tmp/Big floppy.adf");
+	free(data);
+}
+
 static void test_zip(void)
 {
 	char out[ABOX_PATH_MAX], err[512], save[ABOX_PATH_MAX];
@@ -1423,6 +1460,7 @@ int main(void)
 	test_library();
 	test_autoboot();
 	test_zip();
+	test_big_cd_fingerprint();
 	test_rom_import();
 	test_boot_choice();
 	test_settings_and_controls();

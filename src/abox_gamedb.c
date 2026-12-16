@@ -88,6 +88,46 @@ void abox_sha1_hex(const uint8_t *data, size_t size, char out[41])
 	out[40] = 0;
 }
 
+/*SHA-1 of data that comes in pieces (a CD image too big to read at once)*/
+static void sha1_add(sha1_ctx *c, const uint8_t *data, size_t size)
+{
+	c->len += size;
+	while (size)
+	{
+		size_t n = 64 - c->used < size ? 64 - c->used : size;
+		memcpy(c->buf + c->used, data, n);
+		c->used += n;
+		data += n;
+		size -= n;
+		if (c->used == 64)
+		{
+			sha1_block(c, c->buf);
+			c->used = 0;
+		}
+	}
+}
+
+static void sha1_finish(sha1_ctx *c, char out[41])
+{
+	uint64_t bits = c->len * 8;
+	size_t n = c->used, i;
+
+	c->buf[n++] = 0x80;
+	if (n > 56)
+	{
+		memset(c->buf + n, 0, 64 - n);
+		sha1_block(c, c->buf);
+		n = 0;
+	}
+	memset(c->buf + n, 0, 56 - n);
+	for (i = 0; i < 8; i++)
+		c->buf[56 + i] = (uint8_t)(bits >> (56 - 8 * i));
+	sha1_block(c, c->buf);
+	for (i = 0; i < 5; i++)
+		sprintf(out + i * 8, "%08x", c->h[i]);
+	out[40] = 0;
+}
+
 /* ------------------------------------------------------------------ titles */
 
 static int ieq(const char *a, const char *b)
@@ -228,6 +268,33 @@ static int read_whole(const char *path, uint8_t **data, size_t *size)
 	return 0;
 }
 
+static int fingerprint_stream(const char *path, abox_disc_info_t *info)
+{
+	static uint8_t buf[1 << 16];
+	sha1_ctx c = { { 0x67452301, 0xefcdab89, 0x98badcfe, 0x10325476, 0xc3d2e1f0 }, 0, { 0 }, 0 };
+	uLong crc = crc32(0L, Z_NULL, 0);
+	uint64_t total = 0;
+	size_t got;
+	FILE *f = fopen(path, "rb");
+
+	if (!f)
+		return -1;
+	abox_disc_fingerprint_data((const uint8_t *)"", 0, path, info);
+	while ((got = fread(buf, 1, sizeof(buf), f)) > 0)
+	{
+		crc = crc32(crc, buf, (uInt)got);
+		sha1_add(&c, buf, got);
+		total += got;
+	}
+	fclose(f);
+	if (total > 0xffffffffu)
+		return -1;
+	info->size = (uint32_t)total;
+	snprintf(info->crc32, sizeof(info->crc32), "%08lx", (unsigned long)crc);
+	sha1_finish(&c, info->sha1);
+	return 0;
+}
+
 int abox_disc_fingerprint(const char *game_path, abox_disc_info_t *info)
 {
 	char image[ABOX_PATH_MAX], tmp_dir[ABOX_PATH_MAX], err[256];
@@ -266,7 +333,20 @@ int abox_disc_fingerprint(const char *game_path, abox_disc_info_t *info)
 		unzipped = 1;
 	}
 	if (read_whole(use, &data, &size))
-		return -1;
+	{
+		/*Too big to read at once: only a CD image is, and it is checked
+		  piece by piece (its checksums and name, no catalogue)*/
+		{
+			const char *dot = strrchr(use, '.');
+			r = dot && (ieq(dot, ".iso") || ieq(dot, ".cdr")) ? fingerprint_stream(use, info) : -1;
+		}
+		if (unzipped)
+		{
+			remove(image);
+			abox_title_key(game_path, info->title_key, sizeof(info->title_key));
+		}
+		return r;
+	}
 	r = abox_disc_fingerprint_data(data, size, use, info);
 	free(data);
 	if (unzipped)
