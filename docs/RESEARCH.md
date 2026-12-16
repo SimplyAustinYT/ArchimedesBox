@@ -66,9 +66,14 @@ when new findings change a decision.
 "Archimedes' Box" (*loculus Archimedius*) is a Latin name for the Stomachion,
 the 14-piece square dissection puzzle described in manuscripts attributed to
 Archimedes, with every corner on a 12×12 grid (Wolfram MathWorld,
-"Stomachion"). The icon is an original 14-piece square on that grid. The
-exact historical piece coordinates weren't found in a machine-readable source,
-so it is a tribute, not a reproduction. Its source is `assets/archimedesbox-icon.svg`.
+"Stomachion"). The icon and logo are the historical pieces: the construction
+in the Arabic manuscript, whose piece areas are 3, 3, 6, 6, 6, 6, 9, 12, 12,
+12, 12, 12, 21 and 24 out of 144 (NYU Courant Institute, "Stomachion:
+Construction"; coordinates as plotted in John Burkardt's `stomachion.plot`,
+checked against those areas by `tools/make_icon.py`). The puzzle is over
+2,000 years old, so the shape is free to use; the colours are our own. It is
+turned a quarter clockwise and has no background or frame. Its source is
+`assets/archimedesbox-icon.svg`, made by `tools/make_icon.py`.
 
 ## Front ends
 

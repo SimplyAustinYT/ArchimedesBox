@@ -1122,6 +1122,11 @@ int abox_write_launch_config(const abox_profile_t *profile, const char *game_pat
 	  podule, so no podule slot is needed.*/
 	fprintf(f, "support_rom_enabled = 1\n");
 	fprintf(f, "renderer_driver = auto\n");
+	/*Controller layouts off: Arculator's own joystick mapping reads the
+	  first two controllers into the emulated joysticks (a section, so
+	  it comes last)*/
+	if (!abox_settings.pad_layouts)
+		fprintf(f, "[Joysticks]\njoystick_0_nr = 1\njoystick_1_nr = 2\n");
 
 	if (fclose(f))
 	{

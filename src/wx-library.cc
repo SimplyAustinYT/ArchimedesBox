@@ -31,6 +31,7 @@
 #include "wx-launch.h"
 #include "wx-controls.h"
 #include "wx-riscos.h"
+#include "wx-padnav.h"
 #include "abox_gamedb.h"
 
 extern "C"
@@ -174,12 +175,12 @@ private:
 	void FirstStart();
 
 	void OnPlay(wxCommandEvent &event) { PlaySelected(); }
-	/*A controller drives the library too*/
-	wxTimer pad_timer;
-	SDL_GameController *lib_pads[4] = {};
-	int pad_prev[SDL_CONTROLLER_BUTTON_MAX] = {}, pad_hold = 0, pad_axis_prev = 0;
-	bool pad_ready = false;
-	void OnPadTimer(wxTimerEvent &event);
+	/*A controller drives the library too (wx-padnav.cc)*/
+	bool OnPad(const AboxPadPress &p);
+	void UpdateHints();
+	wxSizer *pad_hint_row = nullptr, *key_hint_row = nullptr;
+	AboxRoLabel *pad_hint = nullptr, *key_hint = nullptr;
+	wxSizer *hint_parent = nullptr;
 	void OnActivate(wxCommandEvent &event) { PlaySelected(); }
 	void OnAddFolder(wxCommandEvent &event);
 	void OnRemoveFolder(wxCommandEvent &event);
@@ -321,15 +322,19 @@ GameLibraryDialog::GameLibraryDialog(wxWindow *parent)
 	left->Add(list, 1, wxEXPAND);
 	/*How the controller works, with icons drawn in the RISC OS style*/
 	{
-		auto guide_row = [&](const char *sprite, const wxString &text) {
+		auto guide_row = [&](const char *sprite, const wxString &text, AboxRoLabel **label) {
 			wxBoxSizer *row = new wxBoxSizer(wxHORIZONTAL);
 			row->Add(new AboxRoLogo(this, sprite, 34), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, gap);
-			row->Add(new AboxRoLabel(this, text), 1, wxALIGN_CENTER_VERTICAL);
+			*label = new AboxRoLabel(this, text);
+			row->Add(*label, 1, wxALIGN_CENTER_VERTICAL);
 			left->Add(row, 0, wxEXPAND | wxTOP, gap / 2);
+			return row;
 		};
-		guide_row("pad", "Here: d-pad chooses, A plays, Y controls, X favourite, Start options. "
-				 "In a game: Guide (PS / Xbox button) opens the menu, hold Back + Start to quit.");
-		guide_row("keyboard", "In a game: Select / Back brings up the on-screen keyboard.");
+		/*filled in by UpdateHints: the controller's buttons when one is
+		  connected, else the keyboard's*/
+		pad_hint_row = guide_row("pad", "", &pad_hint);
+		key_hint_row = guide_row("keyboard", "", &key_hint);
+		hint_parent = left;
 	}
 	columns->Add(left, 3, wxEXPAND | wxRIGHT, 2 * gap);
 
@@ -431,12 +436,8 @@ GameLibraryDialog::GameLibraryDialog(wxWindow *parent)
 	list->SetDropTarget(new LibraryDropTarget(this));
 	Bind(wxEVT_CLOSE_WINDOW, &GameLibraryDialog::OnClose, this);
 	list->Bind(wxEVT_LISTBOX, &GameLibraryDialog::OnGameSelected, this);
-	SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
-	pad_ready = SDL_InitSubSystem(SDL_INIT_GAMECONTROLLER) == 0;
-	pad_timer.SetOwner(this);
-	Bind(wxEVT_TIMER, &GameLibraryDialog::OnPadTimer, this);
-	if (pad_ready)
-		pad_timer.Start(30);
+	AboxPadNav::SetHandler(this, [this](const AboxPadPress &p) { return OnPad(p); });
+	AboxPadNav::SetConnectionWatcher(this, [this]() { UpdateHints(); });
 	list->Bind(wxEVT_LISTBOX_DCLICK, &GameLibraryDialog::OnActivate, this);
 	search->Bind(wxEVT_TEXT, &GameLibraryDialog::OnSearch, this);
 	show_choice->Bind(wxEVT_CHOICE, [this](wxCommandEvent &) { ShowGames(); });
@@ -469,6 +470,7 @@ GameLibraryDialog::GameLibraryDialog(wxWindow *parent)
 	history_finish_playing();
 	LoadLibrary(false); /*scans only the first time in this run*/
 	ShowGames();
+	UpdateHints();
 	CentreOnScreen();
 	list->SetFocus();
 	CallAfter(&GameLibraryDialog::FirstStart);
@@ -476,15 +478,8 @@ GameLibraryDialog::GameLibraryDialog(wxWindow *parent)
 
 GameLibraryDialog::~GameLibraryDialog()
 {
-	pad_timer.Stop();
-	for (SDL_GameController *&c : lib_pads)
-		if (c)
-		{
-			SDL_GameControllerClose(c);
-			c = NULL;
-		}
-	if (pad_ready)
-		SDL_QuitSubSystem(SDL_INIT_GAMECONTROLLER);
+	AboxPadNav::SetHandler(this, nullptr);
+	AboxPadNav::SetConnectionWatcher(this, nullptr);
 	abox_game_list_free(&games);
 }
 
@@ -1104,6 +1099,18 @@ void GameLibraryDialog::OnOptions(wxCommandEvent &event)
 	fastload_check->SetValue(abox_settings.fast_load != 0);
 	content->Add(fastload_check, 0, wxBOTTOM, 3 * gap);
 
+	content->Add(heading(&dlg, "Controller"), 0, wxEXPAND | wxBOTTOM, gap);
+	AboxRoCheck *layouts_check = new AboxRoCheck(&dlg, "Controller layouts for each game");
+	layouts_check->SetValue(abox_settings.pad_layouts != 0);
+	layouts_check->SetToolTip("Ticked: the controller presses each game's keys and moves its mouse, "
+				  "using the layout made for that game.");
+	content->Add(layouts_check, 0, wxBOTTOM, gap / 2);
+	/*(broken into lines: a long label would make the window as wide)*/
+	content->Add(new AboxRoLabel(&dlg, "Untick to play with keyboard and mouse: a controller or\n"
+				      "joystick is then only the game's joystick, where it has one.\n"
+				      "The library and the in-game menu still work with a controller.", true),
+		     0, wxEXPAND | wxBOTTOM, 3 * gap);
+
 	content->Add(heading(&dlg, "RISC OS ROMs"), 0, wxEXPAND | wxBOTTOM, gap);
 	{
 		wxBoxSizer *row = new wxBoxSizer(wxHORIZONTAL);
@@ -1133,6 +1140,7 @@ void GameLibraryDialog::OnOptions(wxCommandEvent &event)
 	abox_settings.fullscreen = fullscreen_check->GetValue() ? 1 : 0;
 	abox_settings.autoboot = autoboot_check->GetValue() ? 1 : 0;
 	abox_settings.fast_load = fastload_check->GetValue() ? 1 : 0;
+	abox_settings.pad_layouts = layouts_check->GetValue() ? 1 : 0;
 	abox_settings.screen = screen_choice->GetSelection();
 	if (shader_choice->GetSelection() >= 0)
 		snprintf(abox_settings.shader, sizeof(abox_settings.shader), "%s",
@@ -1145,6 +1153,7 @@ void GameLibraryDialog::OnOptions(wxCommandEvent &event)
 			      wxArrayString(1, &size_note_ok));
 	}
 	abox_settings_save(&abox_settings);
+	UpdateHints(); /*controller layouts may have changed*/
 	ShowGames(); /*the ROM message may have changed*/
 	if (advanced)
 		EndModal(LIBRARY_ADVANCED);
@@ -1475,62 +1484,61 @@ int ShowGameLibrary(wxWindow *parent)
 	return dlg.ShowModal();
 }
 
-/*The library with a controller: the d-pad or left stick moves through the
-  games (held: repeats), A plays, Y opens Controls, X marks a favourite,
-  Start opens Options, LB/RB jump a page. Only while this window is the
-  active one, so dialogs on top aren't driven from under the player.*/
-void GameLibraryDialog::OnPadTimer(wxTimerEvent &)
+/*The library with a controller. In the game list: up/down (held: repeats)
+  and LB/RB (a page) choose a game, A plays it, right goes to its settings.
+  Anywhere: Y Controls, X favourite, Start Options, LT/RT what's shown. In
+  the settings, the controller moves round like any window (wx-padnav.cc)
+  and B goes back to the list.*/
+bool GameLibraryDialog::OnPad(const AboxPadPress &p)
 {
-	int now[SDL_CONTROLLER_BUTTON_MAX] = {}, axis = 0;
-	SDL_GameControllerUpdate();
-	for (int i = 0; i < SDL_NumJoysticks() && i < 4; i++)
-		if (!lib_pads[i] && SDL_IsGameController(i))
-			lib_pads[i] = SDL_GameControllerOpen(i);
-	for (SDL_GameController *&c : lib_pads)
+	wxWindow *focus = wxWindow::FindFocus();
+	bool in_list = !focus || focus == list || focus == search;
+	if (p.start)
 	{
-		if (!c)
-			continue;
-		if (!SDL_GameControllerGetAttached(c))
+		wxCommandEvent ev(wxEVT_BUTTON, ID_OPTIONS);
+		ProcessEvent(ev);
+		return true;
+	}
+	if (p.y)
+	{
+		wxCommandEvent ev(wxEVT_BUTTON, ID_CONTROLS);
+		ProcessEvent(ev);
+		return true;
+	}
+	if (p.x)
+	{
+		if (favourite_check->IsShown())
 		{
-			SDL_GameControllerClose(c);
-			c = NULL;
-			continue;
+			favourite_check->SetValue(!favourite_check->GetValue());
+			wxCommandEvent ev(wxEVT_CHECKBOX, favourite_check->GetId());
+			ev.SetEventObject(favourite_check);
+			favourite_check->GetEventHandler()->ProcessEvent(ev);
 		}
-		for (int b = 0; b < SDL_CONTROLLER_BUTTON_MAX; b++)
-			now[b] |= SDL_GameControllerGetButton(c, (SDL_GameControllerButton)b);
-		int y = SDL_GameControllerGetAxis(c, SDL_CONTROLLER_AXIS_LEFTY);
-		if (y < -16000) axis = -1;
-		if (y > 16000) axis = 1;
+		return true;
 	}
-	if (!IsActive())
+	if (p.lt || p.rt)
 	{
-		memcpy(pad_prev, now, sizeof(pad_prev));
-		pad_axis_prev = axis;
-		return;
+		show_choice->Step(p.lt ? -1 : 1, true);
+		return true;
 	}
-	auto pressed = [&](int b) { return now[b] && !pad_prev[b]; };
-	int move = 0;
-	if (now[SDL_CONTROLLER_BUTTON_DPAD_UP]) move = -1;
-	if (now[SDL_CONTROLLER_BUTTON_DPAD_DOWN]) move = 1;
-	if (!move)
-		move = axis;
-	if (pressed(SDL_CONTROLLER_BUTTON_LEFTSHOULDER)) move = -10;
-	if (pressed(SDL_CONTROLLER_BUTTON_RIGHTSHOULDER)) move = 10;
-	/*first press moves at once; held, it repeats after a moment*/
-	bool was = pad_prev[SDL_CONTROLLER_BUTTON_DPAD_UP] || pad_prev[SDL_CONTROLLER_BUTTON_DPAD_DOWN] || pad_axis_prev;
-	if (move == 1 || move == -1)
+	if (!in_list)
 	{
-		if (!was)
-			pad_hold = 0;
-		else if (++pad_hold < 12 || pad_hold % 3)
-			move = 0;
+		if (p.b)
+		{
+			list->SetFocus();
+			return true;
+		}
+		return false; /*moving round the settings*/
 	}
+	int move = p.up ? -1 : p.down ? 1 : p.lb ? -10 : p.rb ? 10 : 0;
 	if (move && list->GetItemCount() > 0)
 	{
 		int sel = list->GetSelection(), n = (int)list->GetItemCount();
 		sel = sel < 0 ? 0 : sel + move;
 		if (sel < 0) sel = 0;
 		if (sel >= n) sel = n - 1;
+		if (focus != list)
+			list->SetFocus();
 		if (sel != list->GetSelection())
 		{
 			list->SetSelection(sel);
@@ -1539,26 +1547,40 @@ void GameLibraryDialog::OnPadTimer(wxTimerEvent &)
 			ev.SetInt(sel);
 			list->GetEventHandler()->ProcessEvent(ev);
 		}
+		return true;
 	}
-	memcpy(pad_prev, now, sizeof(pad_prev));
-	pad_axis_prev = axis;
-	if (pressed(SDL_CONTROLLER_BUTTON_A))
+	if (p.right)
+	{
+		/*into the game's settings: the first one there is to change*/
+		AboxRoChoice *first = version_choice->IsShown() ? version_choice : profile_choice;
+		first->SetFocus();
+		return true;
+	}
+	if (p.a)
+	{
 		PlaySelected();
-	else if (pressed(SDL_CONTROLLER_BUTTON_Y))
-	{
-		wxCommandEvent ev(wxEVT_BUTTON, ID_CONTROLS);
-		ProcessEvent(ev);
+		return true;
 	}
-	else if (pressed(SDL_CONTROLLER_BUTTON_START))
-	{
-		wxCommandEvent ev(wxEVT_BUTTON, ID_OPTIONS);
-		ProcessEvent(ev);
-	}
-	else if (pressed(SDL_CONTROLLER_BUTTON_X) && favourite_check->IsShown())
-	{
-		favourite_check->SetValue(!favourite_check->GetValue());
-		wxCommandEvent ev(wxEVT_CHECKBOX, favourite_check->GetId());
-		ev.SetEventObject(favourite_check);
-		favourite_check->GetEventHandler()->ProcessEvent(ev);
-	}
+	return p.left || p.b; /*B in the list doesn't close the library*/
+}
+
+/*What the buttons do, for the controller when one is connected, else for
+  the keyboard and mouse*/
+void GameLibraryDialog::UpdateHints()
+{
+	if (!pad_hint)
+		return;
+	bool pad = AboxPadNav::Connected();
+	pad_hint->SetLabel(wxString("Here: d-pad chooses, A plays, right goes to the game's settings (B back), "
+				    "Y controls, X favourite, LT/RT what's shown, Start options. ") +
+			   (abox_settings.pad_layouts
+				? "In a game: Guide (PS / Xbox button) opens the menu, Back the on-screen keyboard, "
+				  "hold Back + Start to stop the game."
+				: "In a game: Guide opens the menu. Controller layouts are off (Options): the controller "
+				  "is only the game's joystick."));
+	key_hint->SetLabel("Here: Return plays, Tab moves to the game's settings. In a game: Ctrl+End opens the "
+			   "menu (arrow keys and Return, or the mouse), Escape goes back.");
+	hint_parent->Show(pad_hint_row, pad, true);
+	hint_parent->Show(key_hint_row, !pad, true);
+	Layout();
 }

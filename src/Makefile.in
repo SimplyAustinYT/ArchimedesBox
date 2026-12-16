@@ -131,7 +131,7 @@ am__archimedesbox_SOURCES_DIST = 82c711.c 82c711_fdc.c abox.c \
 	vidc.c wd1770.c wx-app.cc wx-config.cc wx-controls.cc \
 	wx-config_sel.cc wx-hd_conf.cc wx-console.cc wx-hd_new.cc \
 	wx-joystick-config.cc wx-launch.cc wx-library.cc wx-main.cc \
-	wx-riscos.cc wx-podule-config.cc wx-resources.cc \
+	wx-padnav.cc wx-riscos.cc wx-podule-config.cc wx-resources.cc \
 	wx-sdl2-joystick.c hostfs-win.c input_sdl2.c podules-win.c \
 	video_sdl2.c wx-win32.c input_wx.c video_wx.c wx-mainwindow.cc \
 	wx-sdl2.c hostfs-unix.c podules-unix.c
@@ -212,6 +212,7 @@ am_archimedesbox_OBJECTS = archimedesbox-82c711.$(OBJEXT) \
 	archimedesbox-wx-launch.$(OBJEXT) \
 	archimedesbox-wx-library.$(OBJEXT) \
 	archimedesbox-wx-main.$(OBJEXT) \
+	archimedesbox-wx-padnav.$(OBJEXT) \
 	archimedesbox-wx-riscos.$(OBJEXT) \
 	archimedesbox-wx-podule-config.$(OBJEXT) \
 	archimedesbox-wx-resources.$(OBJEXT) \
@@ -330,6 +331,7 @@ am__depfiles_remade = ./$(DEPDIR)/archimedesbox-82c711.Po \
 	./$(DEPDIR)/archimedesbox-wx-library.Po \
 	./$(DEPDIR)/archimedesbox-wx-main.Po \
 	./$(DEPDIR)/archimedesbox-wx-mainwindow.Po \
+	./$(DEPDIR)/archimedesbox-wx-padnav.Po \
 	./$(DEPDIR)/archimedesbox-wx-podule-config.Po \
 	./$(DEPDIR)/archimedesbox-wx-resources.Po \
 	./$(DEPDIR)/archimedesbox-wx-riscos.Po \
@@ -576,7 +578,7 @@ archimedesbox_SOURCES = 82c711.c 82c711_fdc.c abox.c abox_adfs.c \
 	vidc.c wd1770.c wx-app.cc wx-config.cc wx-controls.cc \
 	wx-config_sel.cc wx-hd_conf.cc wx-console.cc wx-hd_new.cc \
 	wx-joystick-config.cc wx-launch.cc wx-library.cc wx-main.cc \
-	wx-riscos.cc wx-podule-config.cc wx-resources.cc \
+	wx-padnav.cc wx-riscos.cc wx-podule-config.cc wx-resources.cc \
 	wx-sdl2-joystick.c $(am__append_5) $(am__append_7) \
 	$(am__append_8) $(am__append_9)
 archimedesbox_CFLAGS = $(WX_CFLAGS) $(SDL_CFLAGS) $(X_CFLAGS) -O0 -g3
@@ -782,6 +784,7 @@ distclean-compile:
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/archimedesbox-wx-library.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/archimedesbox-wx-main.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/archimedesbox-wx-mainwindow.Po@am__quote@ # am--include-marker
+@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/archimedesbox-wx-padnav.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/archimedesbox-wx-podule-config.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/archimedesbox-wx-resources.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/archimedesbox-wx-riscos.Po@am__quote@ # am--include-marker
@@ -2092,6 +2095,20 @@ archimedesbox-wx-main.obj: wx-main.cc
 @AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
 @am__fastdepCXX_FALSE@	$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(archimedesbox_CXXFLAGS) $(CXXFLAGS) -c -o archimedesbox-wx-main.obj `if test -f 'wx-main.cc'; then $(CYGPATH_W) 'wx-main.cc'; else $(CYGPATH_W) '$(srcdir)/wx-main.cc'; fi`
 
+archimedesbox-wx-padnav.o: wx-padnav.cc
+@am__fastdepCXX_TRUE@	$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(archimedesbox_CXXFLAGS) $(CXXFLAGS) -MT archimedesbox-wx-padnav.o -MD -MP -MF $(DEPDIR)/archimedesbox-wx-padnav.Tpo -c -o archimedesbox-wx-padnav.o `test -f 'wx-padnav.cc' || echo '$(srcdir)/'`wx-padnav.cc
+@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) $(DEPDIR)/archimedesbox-wx-padnav.Tpo $(DEPDIR)/archimedesbox-wx-padnav.Po
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_V_CXX)source='wx-padnav.cc' object='archimedesbox-wx-padnav.o' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCXX_FALSE@	$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(archimedesbox_CXXFLAGS) $(CXXFLAGS) -c -o archimedesbox-wx-padnav.o `test -f 'wx-padnav.cc' || echo '$(srcdir)/'`wx-padnav.cc
+
+archimedesbox-wx-padnav.obj: wx-padnav.cc
+@am__fastdepCXX_TRUE@	$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(archimedesbox_CXXFLAGS) $(CXXFLAGS) -MT archimedesbox-wx-padnav.obj -MD -MP -MF $(DEPDIR)/archimedesbox-wx-padnav.Tpo -c -o archimedesbox-wx-padnav.obj `if test -f 'wx-padnav.cc'; then $(CYGPATH_W) 'wx-padnav.cc'; else $(CYGPATH_W) '$(srcdir)/wx-padnav.cc'; fi`
+@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) $(DEPDIR)/archimedesbox-wx-padnav.Tpo $(DEPDIR)/archimedesbox-wx-padnav.Po
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_V_CXX)source='wx-padnav.cc' object='archimedesbox-wx-padnav.obj' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCXX_FALSE@	$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(archimedesbox_CXXFLAGS) $(CXXFLAGS) -c -o archimedesbox-wx-padnav.obj `if test -f 'wx-padnav.cc'; then $(CYGPATH_W) 'wx-padnav.cc'; else $(CYGPATH_W) '$(srcdir)/wx-padnav.cc'; fi`
+
 archimedesbox-wx-riscos.o: wx-riscos.cc
 @am__fastdepCXX_TRUE@	$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(archimedesbox_CXXFLAGS) $(CXXFLAGS) -MT archimedesbox-wx-riscos.o -MD -MP -MF $(DEPDIR)/archimedesbox-wx-riscos.Tpo -c -o archimedesbox-wx-riscos.o `test -f 'wx-riscos.cc' || echo '$(srcdir)/'`wx-riscos.cc
 @am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) $(DEPDIR)/archimedesbox-wx-riscos.Tpo $(DEPDIR)/archimedesbox-wx-riscos.Po
@@ -2369,6 +2386,7 @@ distclean: distclean-am
 	-rm -f ./$(DEPDIR)/archimedesbox-wx-library.Po
 	-rm -f ./$(DEPDIR)/archimedesbox-wx-main.Po
 	-rm -f ./$(DEPDIR)/archimedesbox-wx-mainwindow.Po
+	-rm -f ./$(DEPDIR)/archimedesbox-wx-padnav.Po
 	-rm -f ./$(DEPDIR)/archimedesbox-wx-podule-config.Po
 	-rm -f ./$(DEPDIR)/archimedesbox-wx-resources.Po
 	-rm -f ./$(DEPDIR)/archimedesbox-wx-riscos.Po
@@ -2507,6 +2525,7 @@ maintainer-clean: maintainer-clean-am
 	-rm -f ./$(DEPDIR)/archimedesbox-wx-library.Po
 	-rm -f ./$(DEPDIR)/archimedesbox-wx-main.Po
 	-rm -f ./$(DEPDIR)/archimedesbox-wx-mainwindow.Po
+	-rm -f ./$(DEPDIR)/archimedesbox-wx-padnav.Po
 	-rm -f ./$(DEPDIR)/archimedesbox-wx-podule-config.Po
 	-rm -f ./$(DEPDIR)/archimedesbox-wx-resources.Po
 	-rm -f ./$(DEPDIR)/archimedesbox-wx-riscos.Po

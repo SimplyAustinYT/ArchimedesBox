@@ -266,6 +266,12 @@ typedef struct abox_settings_t
 	int update_gamedb; /*fetch signed game database updates, at most daily*/
 	int share_auto;    /*share a game's controller layout when it's saved (opt-in)*/
 	char share_url[256]; /*layout relay; "" = use the GitHub form*/
+	/*Controller layouts (on by default): the controller presses the game's
+	  keys and moves its mouse, by the layout made for each game. Off: it
+	  only works as the game's emulated joystick (where the game has one),
+	  through Arculator's own joystick mapping - for playing with keyboard,
+	  mouse and a real joystick at a desk.*/
+	int pad_layouts;
 } abox_settings_t;
 
 extern abox_settings_t abox_settings; /*user/settings.cfg*/

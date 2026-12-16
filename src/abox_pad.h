@@ -30,6 +30,10 @@ typedef struct abox_overlay_t
 	int pads;            /*controllers connected*/
 	char toast[192];
 	uint32_t toast_until;
+	/*Where the menu was last drawn, in output pixels (video_sdl2.c), so
+	  the mouse can use it: the window, its title bar, the first item*/
+	int menu_by_desk; /*the menu was last used with keyboard or mouse: its help says so*/
+	int menu_x, menu_y, menu_w, menu_h, menu_title_h, menu_items_y, menu_line_h, out_w, out_h;
 } abox_overlay_t;
 
 extern abox_overlay_t abox_overlay;
@@ -39,11 +43,19 @@ enum { ABOX_FS_NONE = 0, ABOX_FS_ENTER, ABOX_FS_LEAVE, ABOX_FS_MOVE };
 extern volatile int abox_fullscreen_request;
 extern volatile int abox_quit_request;
 extern volatile int abox_reset_request;
+/*The in-game menu frees the mouse to click it, and takes it back after*/
+enum { ABOX_MOUSE_NONE = 0, ABOX_MOUSE_FREE, ABOX_MOUSE_CAPTURE };
+extern volatile int abox_mouse_request;
+/*The pointer over the game window: client pixels, the window's client
+  size and the left button; 0 if it isn't over the window (wx-win32.c,
+  wx-sdl2.c)*/
+int abox_window_pointer(int *x, int *y, int *w, int *h, int *left);
 
 void abox_pad_init(void);           /*after SDL_Init*/
 void abox_pad_debug_show(void);     /*ABOX_SHOW=menu|keyboard*/
 void abox_overlay_reset_font(void); /*video_sdl2.c: re-read the ROM font*/
 void abox_pad_apply_controls(void); /*after abox_controls changes*/
+void abox_pad_native_joysticks(void); /*after the controller layouts setting changes*/
 void abox_pad_poll(void);           /*every emulation slice*/
 int abox_pad_paused(void);          /*in-game menu open: don't run the machine*/
 void abox_pad_take_mouse(int *dx, int *dy);

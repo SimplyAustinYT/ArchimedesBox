@@ -4,6 +4,10 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 `changes.txt` and the git log.
 
 ## [Unreleased] - 0.2.0-dev
+- The whole program works with a controller: the library (A plays, right goes to the game's settings and B back, LT/RT change what's shown), Options, Controls and every message (up/down move, left/right change, A presses, B closes). The hints under the game list follow whether a controller is connected.
+- New **Controller layouts** switch for all games (Options and the in-game menu's Controls, on by default): turned off, the controller no longer presses keys or moves the mouse in games; it and any joystick are only the game's joystick, for people playing with keyboard and mouse.
+- The in-game menu works with keyboard and mouse: `Ctrl+End` opens it (it used to only leave fullscreen), arrow keys, Return and Esc, or point and click; a click outside closes it, as on RISC OS. Its help line follows what you used.
+- New icon: Archimedes' Stomachion with its real historical pieces, turned on its side, with no background. It's also on the game window now (it had Windows' blank icon).
 - Games packed as application archives now play: Spark (.spk, .arc), ArcFS and RISC OS zip archives (the way most freeware and public-domain games are shared, including most of the Archimedes Archive). The first time you play one it is unpacked into the hard disc's Games folder, keeping its RISC OS file types, and started from there with a blank save disc in the drive. Checked with Code Breaker (Spark), Flood (ArcFS) and Game On (an old "implode" zip).
 - Desktop games that wait on the icon bar are clicked reliably again: the helper that clicks them could have its memory overwritten by a Wimp message when the game started (seen as an address exception), so it gave up. Code Breaker and the Wavelength demo now start straight into the game.
 - Game database: the No-Intro Wavelength demo disc is now on the demo's entry, so it starts the demo game inside its ArcFS archive rather than opening its folder, with the full game's controls.

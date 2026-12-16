@@ -1,18 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16.4 16.4">
-<rect width="16.4" height="16.4" rx="2.6" fill="#1B2430"/>
-<g transform="translate(2.2,2.2)" stroke="#1B2430" stroke-width="0.32" stroke-linejoin="round">
-<polygon points="8,4 6,0 12,0" fill="#C8553D"/>
-<polygon points="3,6 0,0 6,0" fill="#F2A541"/>
-<polygon points="9,6 8,4 12,0" fill="#E8D5B5"/>
-<polygon points="0,0 3,6 0,6" fill="#5B8E7D"/>
-<polygon points="6,6 6,0 8,4 9,6" fill="#2E5266"/>
-<polygon points="9,6 12,0 12,6" fill="#D98E04"/>
-<polygon points="6,0 6,6 4,8 3,6" fill="#8C4A2F"/>
-<polygon points="3,6 4,8 0,12 0,6" fill="#F4E1C1"/>
-<polygon points="6,12 6,6 9,6" fill="#3F7CAC"/>
-<polygon points="12,12 9,6 12,6" fill="#B5651D"/>
-<polygon points="6,6 6,12 4,8" fill="#6E9887"/>
-<polygon points="6,12 9,6 9,12" fill="#E07A5F"/>
-<polygon points="9,6 12,12 9,12" fill="#264653"/>
-<polygon points="4,8 6,12 0,12" fill="#E9C46A"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.2 -0.2 12.4 12.4">
+<g stroke="#1B2430" stroke-width="0.18" stroke-linejoin="round">
+<polygon points="12,0 10,2 12,12" fill="#C8553D"/>
+<polygon points="10,2 8,4 12,12" fill="#F2A541"/>
+<polygon points="12,0 6,0 8,4" fill="#5B8E7D"/>
+<polygon points="6,0 6,6 8,4" fill="#E8D5B5"/>
+<polygon points="6,0 3,6 4,8 6,6" fill="#2E5266"/>
+<polygon points="6,0 0,0 0,4 3,6" fill="#D98E04"/>
+<polygon points="0,4 0,6 3,6" fill="#8C4A2F"/>
+<polygon points="3,6 0,6 0,12" fill="#F4E1C1"/>
+<polygon points="3,6 0,12 4,8" fill="#3F7CAC"/>
+<polygon points="4,8 0,12 6,12" fill="#B5651D"/>
+<polygon points="6,6 4,8 6,12" fill="#E9C46A"/>
+<polygon points="9,12 9,6 8,4 6,6 6,12" fill="#6E9887"/>
+<polygon points="9,6 9,12 10,8" fill="#E07A5F"/>
+<polygon points="10,8 9,12 12,12" fill="#264653"/>
 </g></svg>

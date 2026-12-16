@@ -713,6 +713,15 @@ static void ov_menu(void)
 	bh = title_h + line_h * n + ch + 3 * pad;
 	bx = (ov_w - bw) / 2;
 	by = (ov_h - bh) / 2;
+	abox_overlay.menu_x = bx;
+	abox_overlay.menu_y = by;
+	abox_overlay.menu_w = bw;
+	abox_overlay.menu_h = bh;
+	abox_overlay.menu_title_h = title_h;
+	abox_overlay.menu_items_y = by + title_h + pad / 2;
+	abox_overlay.menu_line_h = line_h;
+	abox_overlay.out_w = ov_w;
+	abox_overlay.out_h = ov_h;
 	ov_fill(0, 0, ov_w, ov_h, RO_BLACK, 110); /*dim the paused game*/
 	ov_box(bx, by, bw, bh, RO_GREY1);
 	ov_title_bar(bx, by, bw, title_h, title);

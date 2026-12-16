@@ -770,6 +770,18 @@ void AboxRoChoice::OnKey(wxKeyEvent &event)
 	}
 }
 
+void AboxRoChoice::Step(int dir, bool wrap)
+{
+	int n = (int)items.size(), next = sel + dir;
+	if (n <= 0 || !IsEnabled())
+		return;
+	if (next < 0)
+		next = wrap ? n - 1 : 0;
+	if (next >= n)
+		next = wrap ? 0 : n - 1;
+	Pick(next);
+}
+
 void AboxRoChoice::Pick(int n)
 {
 	if (n == sel)

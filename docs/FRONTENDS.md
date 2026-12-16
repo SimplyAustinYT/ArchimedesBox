@@ -11,7 +11,7 @@ ArchimedesBox.exe [--fullscreen] [--profile=<id>] "<path to game>"
 - **Closing the game window quits the program**, so the launcher knows the game has ended.
 - **Your original game files are never changed.** Each game runs from its own
   copy in `user\saves\`, where its saves are kept (see [USER-DATA.md](USER-DATA.md)).
-- `Ctrl+End` leaves fullscreen and releases the mouse.
+- `Ctrl+End` opens the in-game menu (pausing the game and freeing the mouse); **Full screen** and **Quit game** are there.
 - **Controller exit:** hold **Select + Start** for a second to quit back to
   the front end. The Guide/PS button opens the in-game menu (see
   [USING.md](USING.md#4-controllers)). Pads can be switched on after launch.

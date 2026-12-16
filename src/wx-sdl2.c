@@ -97,12 +97,12 @@ static int arc_main_thread(void *p)
 			}
 			if (e.type == SDL_MOUSEBUTTONUP)
 			{
-				if (e.button.button == SDL_BUTTON_LEFT && !mousecapture)
+				if (e.button.button == SDL_BUTTON_LEFT && !mousecapture && !abox_overlay.menu_open)
 				{
 					rpclog("Mouse click -- enabling mouse capture\n");
 					sdl_enable_mouse_capture();
 				}
-				else if (e.button.button == SDL_BUTTON_RIGHT && !mousecapture)
+				else if (e.button.button == SDL_BUTTON_RIGHT && !mousecapture && !abox_overlay.menu_open)
 				{
 					arc_popup_menu();
 				}
@@ -124,13 +124,6 @@ static int arc_main_thread(void *p)
 					default:
 					break;
 				}
-			}
-			if ((key[KEY_LCONTROL] || key[KEY_RCONTROL])
-			    && key[KEY_END]
-			    && !fullscreen && mousecapture)
-			{
-				rpclog("CTRL-END pressed -- disabling mouse capture\n");
-				sdl_disable_mouse_capture();
 			}
 		}
 
@@ -191,9 +184,8 @@ static int arc_main_thread(void *p)
 			SDL_SetWindowFullscreen(sdl_main_window, SDL_WINDOW_FULLSCREEN_DESKTOP);
 			sdl_enable_mouse_capture();
 			fullscreen = 1;
-		} else if (fullscreen && (abox_leave_fullscreen ||
-			/*Exit fullscreen with Ctrl-End*/
-			((key[KEY_LCONTROL] || key[KEY_RCONTROL]) && key[KEY_END])
+		} else if (fullscreen && (abox_leave_fullscreen
+			/*(Ctrl-End opens the in-game menu now: Full screen is there)*/
 			/*Toggle with RWIN-Enter*/
 			|| (key[KEY_RWIN] && key[KEY_ENTER])
 		))
@@ -204,6 +196,19 @@ static int arc_main_thread(void *p)
 			fullscreen=0;
 			if (fullborders) updatewindowsize(800,600);
 			else             updatewindowsize(672,544);
+		}
+		/*The in-game menu frees the mouse to be clicked, and takes it back*/
+		if (abox_mouse_request == ABOX_MOUSE_FREE)
+		{
+			abox_mouse_request = ABOX_MOUSE_NONE;
+			if (mousecapture)
+				sdl_disable_mouse_capture();
+		}
+		else if (abox_mouse_request == ABOX_MOUSE_CAPTURE)
+		{
+			abox_mouse_request = ABOX_MOUSE_NONE;
+			if (!mousecapture)
+				sdl_enable_mouse_capture();
 		}
 		if (abox_reenter_fullscreen && !fullscreen)
 		{
@@ -390,4 +395,16 @@ void arc_set_resizeable()
 void arc_enter_fullscreen()
 {
 	win_dofullscreen = 1;
+}
+
+/*The pointer over the game window, for the in-game menu*/
+int abox_window_pointer(int *x, int *y, int *w, int *h, int *left)
+{
+	Uint32 b;
+	if (!sdl_main_window || SDL_GetMouseFocus() != (SDL_Window *)sdl_main_window)
+		return 0;
+	b = SDL_GetMouseState(x, y);
+	SDL_GetWindowSize((SDL_Window *)sdl_main_window, w, h);
+	*left = (b & SDL_BUTTON(SDL_BUTTON_LEFT)) != 0;
+	return 1;
 }

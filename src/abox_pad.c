@@ -31,6 +31,7 @@
 #include "config.h"
 #include "joystick.h"
 #include "plat_joystick.h"
+#include "plat_input.h"
 #include "video.h"
 
 extern int key[512];
@@ -43,6 +44,7 @@ abox_overlay_t abox_overlay;
 volatile int abox_fullscreen_request = 0;
 volatile int abox_quit_request = 0;
 volatile int abox_reset_request = 0;
+volatile int abox_mouse_request = ABOX_MOUSE_NONE;
 
 static SDL_GameController *pads[MAX_PADS];
 static int pad_count_shown = -1;
@@ -234,6 +236,25 @@ void abox_pad_apply_controls(void)
 	}
 	resolve_layout();
 	game_polls = 0;
+	abox_pad_native_joysticks();
+}
+
+/*With controller layouts off, Arculator's own joystick code reads the
+  first two controllers (stick or d-pad axes, first buttons) into the
+  game's emulated joysticks; with them on, this file does it from the
+  layout, so Arculator's mapping is left unused.*/
+void abox_pad_native_joysticks(void)
+{
+	int c, d;
+	for (c = 0; c < 2; c++)
+	{
+		joystick_state[c].plat_joystick_nr = !abox_settings.pad_layouts && c < joysticks_present ? c + 1 : 0;
+		for (d = 0; d < 8; d++)
+		{
+			joystick_state[c].axis_mapping[d] = d;
+			joystick_state[c].button_mapping[d] = d;
+		}
+	}
 }
 
 /* -------------------------------------------------------------- controllers */
@@ -501,7 +522,7 @@ static const char *const pad_short[ABOX_PAD_COUNT] = { "A", "B", "X", "Y", "Back
   technical options, kept out of the way), and the button guide.*/
 enum { MI_RESUME, MI_LAYOUT, MI_GUIDE, MI_DISC, MI_SCREEN, MI_FULLSCREEN, MI_MONITOR, MI_SMOOTH, MI_VSYNC, MI_PICTURE_SAVE, MI_SHADER, MI_FASTLOAD,
        MI_PADSETTINGS, MI_KEYBOARD, MI_RESET, MI_QUIT, MI_CARD,
-       MI_BACK, MI_CONTROLLER, MI_MOUSE, MI_STICK, MI_STYLE, MI_NOTE, MI_PICTURE,
+       MI_BACK, MI_CONTROLLER, MI_MOUSE, MI_STICK, MI_STYLE, MI_NOTE, MI_PICTURE, MI_PADLAYOUTS, MI_PADNOTE,
        MI_LINE, /*guide lines: MI_LINE + n*/
        MI_DISCITEM = MI_LINE + 64 /*disc list: MI_DISCITEM + n*/ };
 
@@ -634,6 +655,14 @@ static int page_items(int *ids)
 	{
 		case PAGE_SETTINGS: /*Controls: which layout, the buttons, the sticks*/
 		ids[n++] = MI_BACK;
+		ids[n++] = MI_PADLAYOUTS;
+		if (!abox_settings.pad_layouts)
+		{
+			/*only the emulated joystick is left to choose*/
+			ids[n++] = MI_CONTROLLER;
+			ids[n++] = MI_PADNOTE;
+			break;
+		}
 		ids[n++] = MI_LAYOUT;
 		ids[n++] = MI_GUIDE;
 		ids[n++] = MI_CONTROLLER;
@@ -699,12 +728,12 @@ int abox_menu_selectable(int i)
 	int id = item_at(i);
 	if (id >= MI_LINE && id < MI_DISCITEM)
 		return id - MI_LINE < guide_lines && guide_button[id - MI_LINE] >= 0; /*a button you can change*/
-	return id >= 0 && id != MI_NOTE && (id < MI_LINE || id >= MI_DISCITEM);
+	return id >= 0 && id != MI_NOTE && id != MI_PADNOTE && (id < MI_LINE || id >= MI_DISCITEM);
 }
 
 int abox_menu_dim(int i)
 {
-	return item_at(i) == MI_NOTE;
+	return item_at(i) == MI_NOTE || item_at(i) == MI_PADNOTE;
 }
 
 int abox_menu_submenu(int i)
@@ -724,7 +753,7 @@ int abox_menu_separator(int i)
 	if (abox_overlay.menu_page == PAGE_MAIN)
 		return id == MI_KEYBOARD || id == MI_FASTLOAD;
 	if (abox_overlay.menu_page == PAGE_SETTINGS)
-		return id == MI_GUIDE || id == MI_MOUSE;
+		return id == MI_PADLAYOUTS || id == MI_GUIDE || id == MI_MOUSE;
 	return 0;
 }
 
@@ -758,6 +787,15 @@ const char *abox_osk_help(int wide)
 
 const char *abox_menu_help(void)
 {
+	if (abox_overlay.menu_by_desk)
+		switch (abox_overlay.menu_page)
+		{
+			case PAGE_SETTINGS:
+			case PAGE_PICTURE:  return "Left/Right change  Return select  Esc back";
+			case PAGE_DISCS:    return "Return put in the drive  Esc back";
+			case PAGE_GUIDE:    return "Return pick a key  Esc back";
+			default:            return "Left/Right change  Return select  Esc close";
+		}
 	switch (abox_overlay.menu_page)
 	{
 		case PAGE_SETTINGS:
@@ -847,6 +885,9 @@ void abox_menu_label(int i, char *out, size_t size)
 		case MI_STYLE:      snprintf(out, size, "Stick works as: < %s >", abox_controls.mouse_style == ABOX_MOUSE_STYLE_STEER
 					 ? "Steering (springs back)" : "Pointer"); break;
 		case MI_NOTE:       snprintf(out, size, "(Changing these makes your own layout)"); break;
+		case MI_PADLAYOUTS: snprintf(out, size, "Controller layouts: < %s > (all games)", abox_settings.pad_layouts ? "On" : "Off"); break;
+		case MI_PADNOTE:    snprintf(out, size, abox_controls.mode == ABOX_CTRL_KEYS
+					 ? "(Off: play with keyboard and mouse)" : "(Off: the controller is only the joystick)"); break;
 		default:
 		if (item >= MI_DISCITEM && item - MI_DISCITEM < abox_discs.count)
 		{
@@ -1091,6 +1132,15 @@ static void menu_change(int i, int dir)
 			abox_game_setting_set(abox_current_game_id, "card", opts[cur][0] ? opts[cur] : NULL);
 			break;
 		}
+		case MI_PADLAYOUTS:
+		/*For every game: on, the controller follows each game's layout;
+		  off, it's only the game's joystick (Arculator's own mapping)*/
+		abox_settings.pad_layouts = !abox_settings.pad_layouts;
+		abox_settings_save(&abox_settings);
+		abox_pad_native_joysticks();
+		abox_toast(abox_settings.pad_layouts ? "Controller layouts on, for all games"
+			   : "Controller layouts off, for all games: keyboard, mouse and joystick only");
+		break;
 		case MI_FASTLOAD:
 		/*Always -> Start-up only -> Off, remembered for this game*/
 		abox_game_fast_mode = (abox_game_fast_mode + (dir < 0 ? 1 : 2)) % 3;
@@ -1186,11 +1236,161 @@ static void release_osk_key(void)
 	kb_key_down = -1;
 }
 
+/* ------------------------------------------- the menu by keyboard and mouse */
+
+/*For playing at a desk: Ctrl+End opens and closes the in-game menu (the
+  Archimedes has no such key: End is its Copy key, and Ctrl+End is
+  Arculator's "free the mouse"). In the menu the arrow keys, Return and
+  Escape work like the d-pad, A and B; the mouse points and clicks, and a
+  click outside the menu closes it, as on RISC OS.*/
+static int desk_prev[512], desk_mask[512], desk_freed, desk_was_open, desk_left_prev;
+static int desk_last_mx = -1, desk_last_my = -1; /*the pointer only chooses once it moves*/
+
+static void menu_move(int up)
+{
+	int count = abox_menu_count(), k;
+	for (k = 0; k < count; k++) /*skip lines that can't be chosen*/
+	{
+		abox_overlay.menu_sel = (abox_overlay.menu_sel + (up ? count - 1 : 1)) % count;
+		if (abox_menu_selectable(abox_overlay.menu_sel))
+			break;
+	}
+}
+
+static void menu_back(void)
+{
+	if (abox_overlay.menu_page != PAGE_MAIN)
+		open_page(PAGE_MAIN);
+	else
+		abox_overlay.menu_open = 0;
+}
+
+static void desk_menu_input(void)
+{
+	int ctrl = key[SDL_SCANCODE_LCTRL] || key[SDL_SCANCODE_RCTRL], c;
+	int down[512];
+#define DESK_PRESSED(sc) (key[sc] && !desk_prev[sc])
+
+	for (c = 0; c < 512; c++)
+		down[c] = key[c];
+	if (ctrl && DESK_PRESSED(SDL_SCANCODE_END))
+	{
+		abox_overlay.menu_by_desk = 1;
+		abox_overlay.menu_open = !abox_overlay.menu_open;
+		if (abox_overlay.menu_open)
+			open_page(PAGE_MAIN);
+		abox_overlay.kb_open = 0;
+		release_osk_key();
+	}
+	else if (abox_overlay.menu_open && !abox_overlay.kb_assign)
+	{
+		static const int desk_keys[] = { SDL_SCANCODE_UP, SDL_SCANCODE_DOWN, SDL_SCANCODE_LEFT, SDL_SCANCODE_RIGHT,
+						 SDL_SCANCODE_RETURN, SDL_SCANCODE_KP_ENTER, SDL_SCANCODE_SPACE,
+						 SDL_SCANCODE_ESCAPE, SDL_SCANCODE_BACKSPACE };
+		size_t k;
+		for (k = 0; k < sizeof(desk_keys) / sizeof(desk_keys[0]); k++)
+			if (DESK_PRESSED(desk_keys[k]))
+				abox_overlay.menu_by_desk = 1;
+		if (DESK_PRESSED(SDL_SCANCODE_UP))
+			menu_move(1);
+		else if (DESK_PRESSED(SDL_SCANCODE_DOWN))
+			menu_move(0);
+		else if (DESK_PRESSED(SDL_SCANCODE_LEFT))
+			menu_change(abox_overlay.menu_sel, -1);
+		else if (DESK_PRESSED(SDL_SCANCODE_RIGHT))
+			menu_change(abox_overlay.menu_sel, 1);
+		else if (DESK_PRESSED(SDL_SCANCODE_RETURN) || DESK_PRESSED(SDL_SCANCODE_KP_ENTER) || DESK_PRESSED(SDL_SCANCODE_SPACE))
+			menu_change(abox_overlay.menu_sel, 0);
+		else if (DESK_PRESSED(SDL_SCANCODE_ESCAPE) || DESK_PRESSED(SDL_SCANCODE_BACKSPACE))
+			menu_back();
+	}
+
+	/*The mouse, once the menu has been drawn*/
+	if (abox_overlay.menu_open && !abox_overlay.kb_assign && abox_overlay.menu_w > 0)
+	{
+		int mx, my, ww, wh, left;
+		if (abox_window_pointer(&mx, &my, &ww, &wh, &left) && ww > 0 && wh > 0)
+		{
+			/*client pixels to output pixels (they differ on high-DPI screens)*/
+			int ox = (int)((long long)mx * abox_overlay.out_w / ww), oy = (int)((long long)my * abox_overlay.out_h / wh);
+			int inside = ox >= abox_overlay.menu_x && ox < abox_overlay.menu_x + abox_overlay.menu_w &&
+				     oy >= abox_overlay.menu_y && oy < abox_overlay.menu_y + abox_overlay.menu_h;
+			int line = abox_overlay.menu_line_h > 0 && oy >= abox_overlay.menu_items_y
+				   ? (oy - abox_overlay.menu_items_y) / abox_overlay.menu_line_h : -1;
+			int on_item = inside && line >= 0 && line < abox_menu_count() && abox_menu_selectable(line);
+			if (!desk_was_open)
+				desk_last_mx = mx, desk_last_my = my; /*where it was when the menu opened*/
+			if (on_item && (mx != desk_last_mx || my != desk_last_my))
+			{
+				abox_overlay.menu_sel = line; /*pointing chooses*/
+				abox_overlay.menu_by_desk = 1;
+			}
+			desk_last_mx = mx;
+			desk_last_my = my;
+			if (left && !desk_left_prev)
+			{
+				int tool = abox_overlay.menu_title_h;
+				if (!inside)
+					abox_overlay.menu_open = 0; /*click outside: back to the game*/
+				else if (oy < abox_overlay.menu_y + tool && ox < abox_overlay.menu_x + tool)
+					menu_back(); /*the title bar's back icon*/
+				else if (oy < abox_overlay.menu_y + tool && ox < abox_overlay.menu_x + 2 * tool)
+					abox_overlay.menu_open = 0; /*its close icon*/
+				else if (on_item)
+				{
+					/*a setting with < choices >: the click's side picks the way*/
+					char label[160];
+					abox_menu_label(line, label, sizeof(label));
+					if (strchr(label, '<') && ox < abox_overlay.menu_x + abox_overlay.menu_w / 2)
+						menu_change(line, -1);
+					else if (strchr(label, '<'))
+						menu_change(line, 1);
+					else
+						menu_change(line, 0);
+				}
+			}
+			desk_left_prev = left;
+		}
+	}
+	else
+		desk_left_prev = 1; /*a click that opened nothing doesn't count*/
+
+	/*The mouse: free while the menu is up (if the game had it), taken
+	  back after*/
+	if (abox_overlay.menu_open && !desk_was_open)
+	{
+		desk_freed = mouse_capture_active();
+		if (desk_freed)
+			abox_mouse_request = ABOX_MOUSE_FREE;
+	}
+	if (!abox_overlay.menu_open && desk_was_open)
+	{
+		if (desk_freed)
+			abox_mouse_request = ABOX_MOUSE_CAPTURE;
+		desk_freed = 0;
+		/*keys still held from the menu don't reach the game*/
+		for (c = 0; c < 512; c++)
+			desk_mask[c] = down[c];
+	}
+	desk_was_open = abox_overlay.menu_open;
+
+	memcpy(desk_prev, down, sizeof(desk_prev));
+	for (c = 0; c < 512; c++)
+	{
+		if (!down[c])
+			desk_mask[c] = 0;
+		if (desk_mask[c] || abox_overlay.menu_open || (ctrl && c == SDL_SCANCODE_END))
+			key[c] = 0;
+	}
+#undef DESK_PRESSED
+}
+
 void abox_pad_poll(void)
 {
 	int s[ABOX_PAD_COUNT], c, rx = 0, ry = 0, any_other = 0;
 	int joy_dir[2][4], joy_fire[2][8];
 
+	desk_menu_input();
 	if (!ready)
 		return;
 	if (poll_count++ % 50 == 0) /*every 0.5 s*/
@@ -1258,6 +1458,7 @@ void abox_pad_poll(void)
 	if (s[ABOX_PAD_SELECT] && pressed(s, ABOX_PAD_Y))
 	{
 		abox_overlay.menu_open = !abox_overlay.menu_open;
+		abox_overlay.menu_by_desk = 0;
 		if (abox_overlay.menu_open)
 			open_page(PAGE_MAIN);
 		abox_overlay.kb_open = 0;
@@ -1281,6 +1482,7 @@ void abox_pad_poll(void)
 	if (!s[ABOX_PAD_GUIDE] && prev[ABOX_PAD_GUIDE] && !guide_combo)
 	{
 		abox_overlay.menu_open = !abox_overlay.menu_open;
+		abox_overlay.menu_by_desk = 0;
 		if (abox_overlay.menu_open)
 			open_page(PAGE_MAIN);
 		abox_overlay.kb_open = 0;
@@ -1291,6 +1493,9 @@ void abox_pad_poll(void)
 	if (abox_overlay.menu_open)
 	{
 		int d = nav_dir(s), count = abox_menu_count(), k;
+		for (k = 0; k < ABOX_PAD_COUNT; k++)
+			if (s[k] && !prev[k])
+				abox_overlay.menu_by_desk = 0; /*the controller's help again*/
 		if (abox_overlay.menu_sel >= count)
 			abox_overlay.menu_sel = 0;
 		if (d == ABOX_PAD_UP || d == ABOX_PAD_DOWN)
@@ -1375,6 +1580,13 @@ void abox_pad_poll(void)
 	}
 
 	/* ---- the game ---- */
+	if (!abox_settings.pad_layouts)
+	{
+		/*Layouts off: the controller only opens the menu and keyboard
+		  (above); the game's joystick is read by Arculator's own code*/
+		memcpy(prev, s, sizeof(prev));
+		return;
+	}
 	for (c = 0; c < ABOX_PAD_COUNT; c++)
 	{
 		if (!s[c] || abox_pad_button_reserved(c))

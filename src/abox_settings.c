@@ -195,6 +195,7 @@ void abox_settings_defaults(abox_settings_t *s)
 	s->ui_scale = 0;
 	s->update_gamedb = 1;
 	s->share_auto = 0;
+	s->pad_layouts = 1;
 	strcpy(s->share_url, ABOX_SHARE_URL);
 }
 
@@ -239,6 +240,8 @@ int abox_settings_load(abox_settings_t *s)
 			snprintf(s->shader, sizeof(s->shader), "%s", !strcmp(value, "PS2 CRT.slangp") ? "CRT Beam.slangp" : value);
 		else if (!strcmp(name, "update_gamedb"))
 			s->update_gamedb = atoi(value) != 0;
+		else if (!strcmp(name, "pad_layouts"))
+			s->pad_layouts = atoi(value) != 0;
 		else if (!strcmp(name, "share_auto"))
 			s->share_auto = atoi(value) != 0;
 		else if (!strcmp(name, "share_url") && strlen(value) < sizeof(s->share_url) &&
@@ -278,6 +281,9 @@ int abox_settings_save(const abox_settings_t *s)
 	fprintf(f, "update_gamedb = %d\n", s->update_gamedb);
 	fprintf(f, "# share a game's controller layout when you save it (only the game name and buttons)\n");
 	fprintf(f, "share_auto = %d\n", s->share_auto);
+	fprintf(f, "# controller layouts: 1 = the controller presses each game's keys and moves its mouse,\n");
+	fprintf(f, "# 0 = it only works as the game's joystick (for keyboard and mouse players)\n");
+	fprintf(f, "pad_layouts = %d\n", s->pad_layouts);
 	fprintf(f, "# layout sharing service (https only); empty = open the GitHub form instead\n");
 	fprintf(f, "share_url = %s\n", s->share_url);
 	return fclose(f) ? -1 : 0;

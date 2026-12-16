@@ -76,8 +76,9 @@ static void window_create(void *wx_menu)
 	wincl.cbSize = sizeof(WNDCLASSEX);
 
 	/* Use default icon and mouse-pointer */
-	wincl.hIcon = LoadIcon(hinstance, "ArculatorIconName");
-	wincl.hIconSm = LoadIcon(hinstance, "ArculatorIconName");
+	/*Archimedes' Box: the program's icon on the game window too*/
+	wincl.hIcon = LoadIcon(hinstance, "ICON_ACORN");
+	wincl.hIconSm = LoadIcon(hinstance, "ICON_ACORN");
 	wincl.hCursor = NULL;//LoadCursor (NULL, IDC_ARROW);
 	wincl.lpszMenuName = NULL;                 /* No menu */
 	wincl.cbClsExtra = 0;                      /* No extra bytes after the window class */
@@ -142,6 +143,42 @@ static void abox_release_mouse(void)
 	ClipCursor(NULL);
 	SDL_ShowCursor(SDL_ENABLE);
 	updatemips = 1;
+}
+
+/*Takes the mouse for the game: kept inside the window (fullscreen: the
+  whole screen), hidden, moving the emulated mouse*/
+static void abox_capture_mouse(void)
+{
+	if (!fullscreen)
+	{
+		GetClipCursor(&oldclip);
+		GetWindowRect(ghwnd, &arcclip);
+		arcclip.left += GetSystemMetrics(SM_CXFIXEDFRAME) + 10;
+		arcclip.right -= GetSystemMetrics(SM_CXFIXEDFRAME) + 10;
+		arcclip.top += GetSystemMetrics(SM_CXFIXEDFRAME) + GetSystemMetrics(SM_CYMENUSIZE) + GetSystemMetrics(SM_CYCAPTION) + 10;
+		arcclip.bottom -= GetSystemMetrics(SM_CXFIXEDFRAME) + 10;
+		ClipCursor(&arcclip);
+		mousecapture = 1;
+	}
+	updatemips = 1;
+	mouse_capture_enable();
+}
+
+/*The pointer over the game window, for the in-game menu*/
+int abox_window_pointer(int *x, int *y, int *w, int *h, int *left)
+{
+	POINT pt;
+	RECT rc;
+	if (!ghwnd || !GetCursorPos(&pt) || !ScreenToClient(ghwnd, &pt) || !GetClientRect(ghwnd, &rc))
+		return 0;
+	if (pt.x < 0 || pt.y < 0 || pt.x >= rc.right || pt.y >= rc.bottom || GetForegroundWindow() != ghwnd)
+		return 0;
+	*x = pt.x;
+	*y = pt.y;
+	*w = rc.right;
+	*h = rc.bottom;
+	*left = (GetAsyncKeyState(GetSystemMetrics(SM_SWAPBUTTON) ? VK_RBUTTON : VK_LBUTTON) & 0x8000) != 0;
+	return 1;
 }
 
 /*Archimedes' Box: Windows normally wakes sleeping threads every 15.6 ms,
@@ -240,6 +277,21 @@ void mainthread(LPVOID param)
 				abox_release_mouse();
 		}
 
+		/*Archimedes' Box: the in-game menu frees the mouse to be clicked,
+		  and takes it back after*/
+		if (abox_mouse_request == ABOX_MOUSE_FREE)
+		{
+			abox_mouse_request = ABOX_MOUSE_NONE;
+			if (mouse_capture_active() || mousecapture)
+				abox_release_mouse();
+		}
+		else if (abox_mouse_request == ABOX_MOUSE_CAPTURE)
+		{
+			abox_mouse_request = ABOX_MOUSE_NONE;
+			if (!mousecapture && GetForegroundWindow() == ghwnd)
+				abox_capture_mouse();
+		}
+
 		/*Archimedes' Box: requests from the controller / in-game menu*/
 		if (abox_quit_request)
 		{
@@ -293,7 +345,8 @@ void mainthread(LPVOID param)
 			}
 		}
 
-		if (((key[KEY_LCONTROL] || key[KEY_RCONTROL]) && key[KEY_END] && fullscreen) || abox_leave_fullscreen)
+		/*(Ctrl-End opens the in-game menu now: Full screen is there)*/
+		if (abox_leave_fullscreen)
 		{
 			mouse_capture_disable();
 			SDL_SetWindowFullscreen(sdl_main_window, 0);
@@ -364,13 +417,6 @@ static void arc_main_thread(LPVOID wx_menu)
 		/* Send message to WindowProcedure */
 		DispatchMessage(&messages);
 
-		if ((key[KEY_LCONTROL] || key[KEY_RCONTROL]) && key[KEY_END] && !fullscreen && mousecapture)
-		{
-			ClipCursor(&oldclip);
-			mouse_capture_disable();
-			mousecapture=0;
-			updatemips=1;
-		}
 	}
 
 	arc_close();
@@ -527,19 +573,9 @@ LRESULT CALLBACK WindowProcedure(HWND hwnd, UINT message, WPARAM wParam, LPARAM 
 		abox_release_mouse_request = 1;
 		break;
 		case WM_LBUTTONUP:
-		if (!mousecapture && !fullscreen && !pause_main_thread && GetForegroundWindow() == hwnd)
-		{
-			GetClipCursor(&oldclip);
-			GetWindowRect(hwnd,&arcclip);
-			arcclip.left+=GetSystemMetrics(SM_CXFIXEDFRAME)+10;
-			arcclip.right-=GetSystemMetrics(SM_CXFIXEDFRAME)+10;
-			arcclip.top+=GetSystemMetrics(SM_CXFIXEDFRAME)+GetSystemMetrics(SM_CYMENUSIZE)+GetSystemMetrics(SM_CYCAPTION)+10;
-			arcclip.bottom-=GetSystemMetrics(SM_CXFIXEDFRAME)+10;
-			ClipCursor(&arcclip);
-			mousecapture=1;
-			updatemips=1;
-			mouse_capture_enable();
-		}
+		/*(not while the in-game menu is up: clicks are for it)*/
+		if (!mousecapture && !fullscreen && !pause_main_thread && GetForegroundWindow() == hwnd && !abox_overlay.menu_open)
+			abox_capture_mouse();
 		break;
 
 		case WM_TIMER:

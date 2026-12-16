@@ -154,6 +154,9 @@ public:
 	int GetSelection() const { return sel; }
 	void SetSelection(int n) { sel = n; Refresh(); }
 	bool AcceptsFocus() const override { return true; }
+	/*The next (dir 1) or previous (-1) choice, as if picked from the menu;
+	  wrap goes round from the last to the first (a controller's A)*/
+	void Step(int dir, bool wrap);
 private:
 	void OnPaint(wxPaintEvent &event);
 	void OnDown(wxMouseEvent &event);

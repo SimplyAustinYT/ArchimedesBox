@@ -106,8 +106,9 @@ that save to disc. Delete that folder to unpack the game afresh.
   `README.txt` there).
 - **Machine:** the A3000 suits most games. If one doesn't work, try the A5000
   or another machine.
-- **Play fullscreen** (on by default): start in fullscreen. `Ctrl+End`, or
-  **Select + X** on a controller, switches back to a window.
+- **Play fullscreen** (on by default): start in fullscreen. **Full screen**
+  in the in-game menu (`Ctrl+End`), or **Select + X** on a controller,
+  switches back to a window.
 - **Screen:** the shape of the fullscreen picture. **4:3** (the default) looks
   like a monitor of the time; **Stretch** fills the screen; **Square pixels**
   shows the pixels unstretched; **Sharp (integer)** scales by whole numbers for
@@ -118,6 +119,16 @@ that save to disc. Delete that folder to unpack the game afresh.
 - These choices are remembered (in `user\settings.cfg`).
 - **Close the game window** to go back to the library. The game you played
   stays selected.
+
+**Playing with keyboard and mouse:** click the game window to give the
+game the mouse. `Ctrl+End` opens the in-game menu and pauses the game (the
+Archimedes has no such key: its End is the Copy key). In the menu the
+arrow keys choose and change, `Return` selects and `Esc` goes back; the
+mouse works too: point at an item and click it, click either side of a
+`< choice >` to go back or forward, and click outside the menu to go back
+to the game, as on RISC OS. Closing the menu gives the game the mouse back.
+If you don't play with a controller, untick **Controller layouts for each
+game** in **Options...** (see below).
 
 **Starting the game:** with **Start games automatically** ticked (the
 default), the game runs by itself: RISC OS starts, then runs the game
@@ -149,7 +160,25 @@ loading** or use `--no-fast-load`.
 
 Any Xbox, PlayStation, Switch Pro, 8BitDo or similar pad works, wired or
 wireless, and you can **switch it on at any time**, even mid-game: a message
-at the top left says when it connects or disconnects. Most Archimedes games
+at the top left says when it connects or disconnects.
+
+**The whole program works with a controller.** In the library: the d-pad
+or left stick chooses a game (LB/RB a page at a time), **A** plays it,
+**right** goes to its settings (Version, Machine, Card, Play, Controls),
+**B** comes back to the list, **Y** opens Controls, **X** marks a
+favourite, **LT/RT** change what's shown and **Start** opens Options. In
+Options, Controls and every message: up/down moves between the settings
+and buttons, left/right changes a setting, **A** presses or ticks, **B**
+closes (Cancel). The hints under the game list are for the controller when
+one is connected, and for the keyboard when not.
+
+**Controller layouts** (on by default, **Options...** or the in-game
+menu's **Controls**, for all games): the pad presses each game's keys and
+moves its mouse by the layout made for that game, as below. Turned off,
+the pad and joysticks are only the game's joystick (for games that have a
+joystick interface, through Arculator's own joystick support), and you
+play with keyboard and mouse. The library and in-game menu still work
+with a controller either way. Most Archimedes games
 were played with the keyboard, so by default the pad presses keys:
 
 | Pad | Archimedes |
@@ -188,6 +217,7 @@ then reset and quit.
   if it asks). It's kept in the game's `user\saves` folder.
 - **On-screen keyboard.**
 - **Controls >**
+  - **Controller layouts:** on or off for every game (see above).
   - **Layout:** which layout the pad uses: *Made for this game* (from the
     game database), *Standard*, *Point and click* (left stick moves the
     pointer, A/B are the left/right buttons, Y both: Cannon Fodder style),

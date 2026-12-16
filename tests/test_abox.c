@@ -688,6 +688,8 @@ static void test_settings_and_controls(void)
 	/*Defaults: fullscreen, 4:3, automatic monitor*/
 	CHECK(abox_settings_load(&st) == -1);
 	CHECK(st.fullscreen == 1 && st.screen == ABOX_SCREEN_43 && st.monitor == -1 && st.fast_load == 1);
+	CHECK(st.pad_layouts == 1); /*controller layouts on by default*/
+	st.pad_layouts = 0;
 	st.screen = ABOX_SCREEN_INTEGER;
 	st.monitor = 1;
 	st.fullscreen = 0;
@@ -696,6 +698,7 @@ static void test_settings_and_controls(void)
 	memset(&st, 0, sizeof(st));
 	CHECK(abox_settings_load(&st) == 0);
 	CHECK(st.screen == ABOX_SCREEN_INTEGER && st.monitor == 1 && st.fullscreen == 0 && !strcmp(st.profile, "a5000"));
+	CHECK(st.pad_layouts == 0);
 	abox_user_path(path, sizeof(path), "settings.cfg");
 	CHECK(file_contains(path, "screen = integer"));
 	CHECK(file_contains(path, "monitor = 2")); /*1-based in the file*/
