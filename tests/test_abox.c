@@ -626,6 +626,34 @@ static void test_rom_import(void)
 	}
 }
 
+/*"Broken directory": a folder whose two sequence numbers differ (a write
+  that stopped half way) is mended in the game's copy*/
+static void test_repair_dirs(void)
+{
+	static uint8_t disc[819200], good[819200];
+	size_t i, at = 0;
+	FILE *f = fopen("discs/e_chess.adf", "rb");
+	size_t got = f ? fread(disc, 1, sizeof(disc), f) : 0;
+
+	if (f)
+		fclose(f);
+	CHECK(got == sizeof(disc));
+	abox_adf_repair_dirs(disc, got);           /*the made-up disc's check bytes*/
+	CHECK(abox_adf_repair_dirs(disc, got) == 0); /*nothing more to mend*/
+	memcpy(good, disc, sizeof(good));
+	for (i = 0; i + 2048 <= got && !at; i += 256)
+		if (!memcmp(disc + i + 1, "Nick", 4) && !memcmp(disc + i + 2043, "Nick", 4))
+			at = i;
+	CHECK(at != 0);
+	disc[at + 2042]++;                           /*the tail's sequence number*/
+	CHECK(abox_adf_repair_dirs(disc, got) == 1);
+	CHECK(!memcmp(disc, good, sizeof(good)));
+	{
+		static uint8_t blank[1024];              /*not a disc: left alone*/
+		CHECK(abox_adf_repair_dirs(blank, sizeof(blank)) == 0);
+	}
+}
+
 /*Synthetic discs made by tools/make_test_discs.py, one per way of starting*/
 static void test_boot_choice(void)
 {
@@ -1480,6 +1508,7 @@ int main(void)
 	test_library();
 	test_autoboot();
 	test_zip();
+	test_repair_dirs();
 	test_big_cd_fingerprint();
 	test_rom_import();
 	test_boot_choice();

@@ -738,3 +738,67 @@ int abox_adf_extract(const uint8_t *d, size_t size, const char *dest_dir)
 		return -1;
 	return extract_dir(&fs, fs.root, dest_dir, 0);
 }
+
+/* ----------------------------------------------------- broken directories */
+
+static uint32_t ror13(uint32_t x) { return (x >> 13) | (x << 19); }
+
+/*A new-format ("Nick") directory's check byte: the words, then the odd
+  bytes, of its entries up to the terminating zero; then the tail's words
+  from 40 bytes before the end, leaving out the last word (which holds the
+  check byte); folded to a byte. Worked out from good directories and
+  checked against FileCore, which says "Broken directory" when it differs.*/
+static uint8_t nick_check_byte(const uint8_t *dir, size_t dsize)
+{
+	size_t end = 5, p;
+	uint32_t r = 0;
+
+	while (end + 26 <= dsize - 41 && dir[end])
+		end += 26;
+	for (p = 0; p + 4 <= end; p += 4)
+		r = ror13(r) ^ rd32(dir + p);
+	for (; p < end; p++)
+		r = ror13(r) ^ dir[p];
+	for (p = dsize - 40; p + 4 <= dsize - 4; p += 4)
+		r = ror13(r) ^ rd32(dir + p);
+	r ^= r >> 16;
+	r ^= r >> 8;
+	return (uint8_t)r;
+}
+
+static int repair_dir(const adfs_t *fs, uint8_t *d, size_t base, int depth)
+{
+	adfs_entry_t e[ADFS_MAX_ENTRIES];
+	const size_t dsize = 2048;
+	int fixed = 0, n, i;
+
+	if (depth > 12 || base + dsize > fs->size || memcmp(d + base + 1, "Nick", 4) ||
+	    memcmp(d + base + dsize - 5, "Nick", 4))
+		return 0;
+	/*The start and end of a directory carry the same sequence number, so
+	  a directory written only half way shows; the check byte covers the
+	  rest. Either wrong and FileCore refuses the whole folder.*/
+	if (d[base] != d[base + dsize - 6] || nick_check_byte(d + base, dsize) != d[base + dsize - 1])
+	{
+		d[base + dsize - 6] = d[base];
+		d[base + dsize - 1] = nick_check_byte(d + base, dsize);
+		fixed++;
+	}
+	n = read_dir(fs, base, e, ADFS_MAX_ENTRIES);
+	for (i = 0; i < n; i++)
+		if (e[i].is_dir)
+		{
+			size_t sub = object_address(fs, e[i].indirect);
+			if (sub != (size_t)-1)
+				fixed += repair_dir(fs, d, sub, depth + 1);
+		}
+	return fixed;
+}
+
+int abox_adf_repair_dirs(uint8_t *d, size_t size)
+{
+	adfs_t fs;
+	if (adfs_open(&fs, d, size) || (fs.format != 'E' && fs.format != 'F'))
+		return 0;
+	return repair_dir(&fs, d, fs.root, 0);
+}

@@ -556,6 +556,39 @@ int abox_game_id(const char *game_path, char *id, size_t size)
 	return 0;
 }
 
+static int has_ext(const char *path, const char *ext);
+
+/*Mends "Broken directory" folders in the game's protected copy (never the
+  original): a dump taken from a disc whose last write stopped half way
+  (No-Intro's Xenon 2 demo) otherwise can't start. See abox_adf_repair_dirs.*/
+static void repair_copy(const char *path)
+{
+	static uint8_t disc[2 * 1024 * 1024];
+	size_t got;
+	int fixed;
+	FILE *f;
+
+	if (!has_ext(path, "adf"))
+		return;
+	f = fopen(path, "rb");
+	if (!f)
+		return;
+	got = fread(disc, 1, sizeof(disc), f);
+	fclose(f);
+	if (got == sizeof(disc))
+		return; /*not a floppy*/
+	fixed = abox_adf_repair_dirs(disc, got);
+	if (fixed <= 0)
+		return;
+	f = fopen(path, "r+b");
+	if (f)
+	{
+		if (fwrite(disc, 1, got, f) != got)
+			fixed = 0;
+		fclose(f);
+	}
+}
+
 int abox_prepare_save_disc(const char *game_path, char *out, size_t out_size,
 			   char *err, size_t err_size)
 {
@@ -591,9 +624,11 @@ int abox_prepare_save_disc(const char *game_path, char *out, size_t out_size,
 	if (abox_is_zip_file(game_path))
 	{
 		/*Unzip on first launch; afterwards reuse the unzipped copy (it holds the saves)*/
-		if (find_game_in_dir(dir, out, out_size) == 0)
-			return 0;
-		return abox_zip_extract_game(game_path, dir, out, out_size, err, err_size);
+		if (find_game_in_dir(dir, out, out_size) != 0 &&
+		    abox_zip_extract_game(game_path, dir, out, out_size, err, err_size))
+			return -1;
+		repair_copy(out);
+		return 0;
 	}
 
 	file_name = last_sep(game_path);
@@ -624,6 +659,7 @@ int abox_prepare_save_disc(const char *game_path, char *out, size_t out_size,
 			fclose(f);
 		}
 	}
+	repair_copy(out);
 	return 0;
 }
 

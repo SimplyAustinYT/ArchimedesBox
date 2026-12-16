@@ -203,6 +203,10 @@ int abox_adf_root_names(const uint8_t *data, size_t size, char names[][11], int 
   already are merged into, so the halves of a split game join up. Returns
   the number of files copied, or -1.*/
 int abox_adf_extract(const uint8_t *data, size_t size, const char *dest_dir);
+/*Mends new-format (E and F) directories that FileCore would call "Broken
+  directory": a sequence number or check byte that doesn't match, as left
+  by a write that stopped half way. Returns how many it mended.*/
+int abox_adf_repair_dirs(uint8_t *data, size_t size);
 /*Removes user/hostfs/!Boot,feb if (and only if) Archimedes' Box wrote it.*/
 void abox_remove_autoboot_file(void);
 

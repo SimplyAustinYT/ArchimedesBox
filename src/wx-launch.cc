@@ -200,6 +200,20 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 		AboxShowError("Can't find the game file:\n" + game_path, parent);
 		return false;
 	}
+	/*Started from a later disc of a set (a front end that lists every disc,
+	  or a file dropped on the program): games start from disc 1, and say
+	  so if you don't ("Please run Ixion from disc 1"). The others stay in
+	  the in-game menu to swap to.*/
+	if (!abox_is_cd_image(game_path.mb_str()))
+	{
+		static char first[ABOX_MAX_DISCS][ABOX_PATH_MAX];
+		int cur = 0, n = abox_disc_set(game_path.mb_str(), first, ABOX_MAX_DISCS, &cur);
+		if (n > 1 && cur > 0 && abox_file_exists(first[0]))
+		{
+			rpclog("Archimedes' Box: starting from the set's first disc, %s\n", first[0]);
+			game_path = wxString::FromUTF8(first[0]);
+		}
+	}
 	/*A CD-ROM needs a CD-ROM card (its ROM holds the CD filing system)*/
 	const bool cd_image = abox_is_cd_image(game_path.mb_str()) ||
 			      (abox_is_zip_file(game_path.mb_str()) && abox_zip_game_is_cd(game_path.mb_str()));
