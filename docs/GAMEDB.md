@@ -35,7 +35,7 @@ review process, signing key).
 
 The checksums come from MAME's, No-Intro's and TOSEC's lists of Archimedes
 disc images, the Archimedes Archive's images and the CD-ROMs on arcarc.nl
-(about 645 images of 277 games).
+(about 1,100 images and archives of 750 games).
 
 None of this is ever sent anywhere.
 
