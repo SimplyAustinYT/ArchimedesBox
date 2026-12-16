@@ -576,30 +576,88 @@ void GameLibraryDialog::LoadLibrary(bool rescan)
 	session_valid = !scan_cancelled;
 }
 
-/*Which database game a library file is, or -1. By name first (cheap); only
-  when several games share the name is the disc itself read (its checksum,
-  then the programs on it), and that answer is kept for this run.*/
-static std::map<std::string, int> identified_by_disc;
+/*Which database game a library file is, or -1. By name first (cheap).
+  When the name doesn't settle it (several games share it, or the database
+  doesn't know the name: a renamed file, a No-Intro name), the disc itself
+  is read: its checksum, then the programs on it. Those answers are kept in
+  user/library-ids.txt with the file's size and date, so each file is read
+  once, not on every scan.*/
+struct DiscId
+{
+	long long size, mtime;
+	std::string id; /*database id, or "-" for not in the database*/
+};
+static std::map<std::string, DiscId> disc_ids;
+static bool disc_ids_loaded = false, disc_ids_dirty = false;
+
+static void disc_ids_load()
+{
+	char path[ABOX_PATH_MAX], line[ABOX_PATH_MAX + 160];
+	disc_ids_loaded = true;
+	abox_user_path(path, sizeof(path), "library-ids.txt");
+	FILE *f = fopen(path, "rt");
+	if (!f)
+		return;
+	while (fgets(line, sizeof(line), f))
+	{
+		long long size, mtime;
+		char id[128];
+		int pos = 0;
+		if (sscanf(line, "%lld %lld %127s %n", &size, &mtime, id, &pos) < 3 || !pos)
+			continue;
+		std::string p(line + pos);
+		while (!p.empty() && (p.back() == '\n' || p.back() == '\r'))
+			p.pop_back();
+		if (!p.empty())
+			disc_ids[p] = DiscId{size, mtime, id};
+	}
+	fclose(f);
+}
+
+static void disc_ids_save()
+{
+	char path[ABOX_PATH_MAX];
+	if (!disc_ids_dirty)
+		return;
+	abox_user_path(path, sizeof(path), "library-ids.txt");
+	FILE *f = fopen(path, "wt");
+	if (!f)
+		return;
+	for (const auto &e : disc_ids)
+		if (e.first.find('\n') == std::string::npos)
+			fprintf(f, "%lld %lld %s %s\n", e.second.size, e.second.mtime, e.second.id.c_str(), e.first.c_str());
+	fclose(f);
+	disc_ids_dirty = false;
+}
 
 static int library_game_id(const abox_game_t &g)
 {
 	int ambiguous = 0;
 	int idx = abox_gamedb_identify_name(g.name, &ambiguous);
-	if (idx >= 0 || !ambiguous)
+	if (idx >= 0)
 		return idx;
-	auto hit = identified_by_disc.find(g.path);
-	if (hit != identified_by_disc.end())
-		return hit->second;
+	if (!disc_ids_loaded)
+		disc_ids_load();
+	wxFileName fn(wxString::FromUTF8(g.path));
+	long long size = fn.FileExists() ? (long long)fn.GetSize().GetValue() : -1;
+	long long mtime = fn.FileExists() ? (long long)fn.GetModificationTime().GetTicks() : -1;
+	auto hit = disc_ids.find(g.path);
+	if (hit != disc_ids.end() && hit->second.size == size && hit->second.mtime == mtime)
+		return hit->second.id == "-" ? -1 : abox_gamedb_find(hit->second.id.c_str());
 	abox_disc_info_t info;
 	idx = -1;
 	if (abox_disc_fingerprint(g.path, &info) == 0)
 	{
 		abox_match_t how;
 		idx = abox_gamedb_identify(&info, &how);
-		if (how == ABOX_MATCH_TITLE)
+		if (ambiguous && how == ABOX_MATCH_TITLE)
 			idx = -1; /*the name alone can't tell these apart*/
 	}
-	identified_by_disc[g.path] = idx;
+	if (size >= 0)
+	{
+		disc_ids[g.path] = DiscId{size, mtime, idx >= 0 ? std::string(abox_gamedb_id(idx)) : std::string("-")};
+		disc_ids_dirty = true;
+	}
 	return idx;
 }
 
@@ -699,6 +757,43 @@ void GameLibraryDialog::BuildGroups()
 			label = wxString::FromUTF8(title) + (label == "Standard" ? wxString() : " " + label);
 		g.versions.push_back(c);
 		g.labels.Add(label);
+	}
+	disc_ids_save();
+	/*A file the database didn't recognise whose title is a recognised game's
+	  name goes with that game ("Cycloids (1993) (Software 42) F1010301.jfd")*/
+	{
+		std::map<wxString, size_t> db_by_plain;
+		auto plain_of = [](const wxString &t) {
+			wxString k;
+			for (wxUniChar ch : t.Lower())
+				if (wxIsalnum(ch))
+					k += ch;
+			return k;
+		};
+		for (const auto &kv : by_title)
+			if (kv.first.StartsWith("db:"))
+				db_by_plain[plain_of(groups[kv.second].title)] = kv.second;
+		std::vector<bool> gone(groups.size(), false);
+		for (const auto &kv : by_title)
+		{
+			if (!kv.first.StartsWith("t:"))
+				continue;
+			auto to = db_by_plain.find(kv.first.Mid(2));
+			if (to == db_by_plain.end())
+				continue;
+			GameGroup &from = groups[kv.second], &into = groups[to->second];
+			for (size_t c = 0; c < from.versions.size(); c++)
+			{
+				into.versions.push_back(from.versions[c]);
+				into.labels.Add(from.labels[c]);
+			}
+			gone[kv.second] = true;
+		}
+		std::vector<GameGroup> kept;
+		for (size_t c = 0; c < groups.size(); c++)
+			if (!gone[c])
+				kept.push_back(groups[c]);
+		groups.swap(kept);
 	}
 	/*Bad dumps marked; the best copy first (it's the default): clean dumps,
 	  then alternates and fixes, demos and bad dumps last*/
