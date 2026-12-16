@@ -4,6 +4,8 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 `changes.txt` and the git log.
 
 ## [Unreleased] - 0.2.0-dev
+- CD-ROM images (.iso) play, from a CD-ROM card's drive: Arculator's cards could only use a real CD drive on your PC. They need a CD-ROM card's ROM (Acorn SCSI, Oak SCSI or HCCS Ultimate CD-ROM), because that's where an Archimedes' CD filing system lived; without one, Play says which files to add. The machine is set up for one CD-ROM drive and the CD's window opens on the desktop.
+- The Oak SCSI card counted as installed without its ROM, then failed to start; it now needs `OAK 91 SCSI 1V16 - 128.BIN` like the card itself does.
 - Discs whose catalogue can't be read before they start (.jfd, .hfe and the like) run the game's own program when the database names it, not the first one on the disc: Cycloids' JFD copy started its key changer and showed a black screen.
 - Games whose original asks for something from the box (a word from the manual, a code wheel, colour codes: Zool, Elite, Dune II, Flashback and 8 more) say so as they start and in the library, so the question isn't taken for a hang. Cracked copies don't.
 - Controls: Starch's pick-up and drop key is Space and P/O pause and carry on (Start and B on the pad); Talisman's fourth key is Space, not / or Return. Found by logging the keys each game reads, a new developer option (`ABOX_LOG_KEYS=1`, see docs/GAMEDB.md).

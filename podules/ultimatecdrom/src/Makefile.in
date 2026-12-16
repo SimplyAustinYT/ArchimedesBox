@@ -139,6 +139,7 @@ LTLIBRARIES = $(lib_LTLIBRARIES)
 libultimatecdrom_la_DEPENDENCIES =
 am__libultimatecdrom_la_SOURCES_DIST = mitsumi.c ultimatecdrom.c \
 	../../common/sound/sound_out_sdl2.c \
+	../../common/cdrom/cdrom-image.c \
 	../../common/cdrom/cdrom-windows-ioctl.c \
 	../../common/cdrom/cdrom-linux-ioctl.c \
 	../../common/cdrom/cdrom-osx-ioctl.c
@@ -150,6 +151,7 @@ am__dirstamp = $(am__leading_dot)dirstamp
 @BUILD_PODULES_TRUE@	libultimatecdrom_la-mitsumi.lo \
 @BUILD_PODULES_TRUE@	libultimatecdrom_la-ultimatecdrom.lo \
 @BUILD_PODULES_TRUE@	../../common/sound/libultimatecdrom_la-sound_out_sdl2.lo \
+@BUILD_PODULES_TRUE@	../../common/cdrom/libultimatecdrom_la-cdrom-image.lo \
 @BUILD_PODULES_TRUE@	$(am__objects_1) $(am__objects_2) \
 @BUILD_PODULES_TRUE@	$(am__objects_3)
 libultimatecdrom_la_OBJECTS = $(am_libultimatecdrom_la_OBJECTS)
@@ -178,7 +180,8 @@ am__v_at_1 =
 DEFAULT_INCLUDES = -I.@am__isrc@
 depcomp = $(SHELL) $(top_srcdir)/depcomp
 am__maybe_remake_depfiles = depfiles
-am__depfiles_remade = ../../common/cdrom/$(DEPDIR)/libultimatecdrom_la-cdrom-linux-ioctl.Plo \
+am__depfiles_remade = ../../common/cdrom/$(DEPDIR)/libultimatecdrom_la-cdrom-image.Plo \
+	../../common/cdrom/$(DEPDIR)/libultimatecdrom_la-cdrom-linux-ioctl.Plo \
 	../../common/cdrom/$(DEPDIR)/libultimatecdrom_la-cdrom-osx-ioctl.Plo \
 	../../common/cdrom/$(DEPDIR)/libultimatecdrom_la-cdrom-windows-ioctl.Plo \
 	../../common/sound/$(DEPDIR)/libultimatecdrom_la-sound_out_sdl2.Plo \
@@ -388,6 +391,7 @@ AUTOMAKE_OPTIONS = subdir-objects
 @BUILD_PODULES_TRUE@libultimatecdrom_la_SOURCES = mitsumi.c \
 @BUILD_PODULES_TRUE@	ultimatecdrom.c \
 @BUILD_PODULES_TRUE@	../../common/sound/sound_out_sdl2.c \
+@BUILD_PODULES_TRUE@	../../common/cdrom/cdrom-image.c \
 @BUILD_PODULES_TRUE@	$(am__append_5) $(am__append_6) \
 @BUILD_PODULES_TRUE@	$(am__append_7)
 @BUILD_PODULES_TRUE@libultimatecdrom_la_CFLAGS = $(SDL_CFLAGS) -I../../../src -I../../common/cdrom -I../../common/sound
@@ -475,6 +479,9 @@ clean-libLTLIBRARIES:
 ../../common/cdrom/$(DEPDIR)/$(am__dirstamp):
 	@$(MKDIR_P) ../../common/cdrom/$(DEPDIR)
 	@: > ../../common/cdrom/$(DEPDIR)/$(am__dirstamp)
+../../common/cdrom/libultimatecdrom_la-cdrom-image.lo:  \
+	../../common/cdrom/$(am__dirstamp) \
+	../../common/cdrom/$(DEPDIR)/$(am__dirstamp)
 ../../common/cdrom/libultimatecdrom_la-cdrom-windows-ioctl.lo:  \
 	../../common/cdrom/$(am__dirstamp) \
 	../../common/cdrom/$(DEPDIR)/$(am__dirstamp)
@@ -498,6 +505,7 @@ mostlyclean-compile:
 distclean-compile:
 	-rm -f *.tab.c
 
+@AMDEP_TRUE@@am__include@ @am__quote@../../common/cdrom/$(DEPDIR)/libultimatecdrom_la-cdrom-image.Plo@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@../../common/cdrom/$(DEPDIR)/libultimatecdrom_la-cdrom-linux-ioctl.Plo@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@../../common/cdrom/$(DEPDIR)/libultimatecdrom_la-cdrom-osx-ioctl.Plo@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@../../common/cdrom/$(DEPDIR)/libultimatecdrom_la-cdrom-windows-ioctl.Plo@am__quote@ # am--include-marker
@@ -555,6 +563,13 @@ libultimatecdrom_la-ultimatecdrom.lo: ultimatecdrom.c
 @AMDEP_TRUE@@am__fastdepCC_FALSE@	$(AM_V_CC)source='../../common/sound/sound_out_sdl2.c' object='../../common/sound/libultimatecdrom_la-sound_out_sdl2.lo' libtool=yes @AMDEPBACKSLASH@
 @AMDEP_TRUE@@am__fastdepCC_FALSE@	DEPDIR=$(DEPDIR) $(CCDEPMODE) $(depcomp) @AMDEPBACKSLASH@
 @am__fastdepCC_FALSE@	$(AM_V_CC@am__nodep@)$(LIBTOOL) $(AM_V_lt) --tag=CC $(AM_LIBTOOLFLAGS) $(LIBTOOLFLAGS) --mode=compile $(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(libultimatecdrom_la_CFLAGS) $(CFLAGS) -c -o ../../common/sound/libultimatecdrom_la-sound_out_sdl2.lo `test -f '../../common/sound/sound_out_sdl2.c' || echo '$(srcdir)/'`../../common/sound/sound_out_sdl2.c
+
+../../common/cdrom/libultimatecdrom_la-cdrom-image.lo: ../../common/cdrom/cdrom-image.c
+@am__fastdepCC_TRUE@	$(AM_V_CC)$(LIBTOOL) $(AM_V_lt) --tag=CC $(AM_LIBTOOLFLAGS) $(LIBTOOLFLAGS) --mode=compile $(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(libultimatecdrom_la_CFLAGS) $(CFLAGS) -MT ../../common/cdrom/libultimatecdrom_la-cdrom-image.lo -MD -MP -MF ../../common/cdrom/$(DEPDIR)/libultimatecdrom_la-cdrom-image.Tpo -c -o ../../common/cdrom/libultimatecdrom_la-cdrom-image.lo `test -f '../../common/cdrom/cdrom-image.c' || echo '$(srcdir)/'`../../common/cdrom/cdrom-image.c
+@am__fastdepCC_TRUE@	$(AM_V_at)$(am__mv) ../../common/cdrom/$(DEPDIR)/libultimatecdrom_la-cdrom-image.Tpo ../../common/cdrom/$(DEPDIR)/libultimatecdrom_la-cdrom-image.Plo
+@AMDEP_TRUE@@am__fastdepCC_FALSE@	$(AM_V_CC)source='../../common/cdrom/cdrom-image.c' object='../../common/cdrom/libultimatecdrom_la-cdrom-image.lo' libtool=yes @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCC_FALSE@	DEPDIR=$(DEPDIR) $(CCDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCC_FALSE@	$(AM_V_CC@am__nodep@)$(LIBTOOL) $(AM_V_lt) --tag=CC $(AM_LIBTOOLFLAGS) $(LIBTOOLFLAGS) --mode=compile $(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(libultimatecdrom_la_CFLAGS) $(CFLAGS) -c -o ../../common/cdrom/libultimatecdrom_la-cdrom-image.lo `test -f '../../common/cdrom/cdrom-image.c' || echo '$(srcdir)/'`../../common/cdrom/cdrom-image.c
 
 ../../common/cdrom/libultimatecdrom_la-cdrom-windows-ioctl.lo: ../../common/cdrom/cdrom-windows-ioctl.c
 @am__fastdepCC_TRUE@	$(AM_V_CC)$(LIBTOOL) $(AM_V_lt) --tag=CC $(AM_LIBTOOLFLAGS) $(LIBTOOLFLAGS) --mode=compile $(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(libultimatecdrom_la_CFLAGS) $(CFLAGS) -MT ../../common/cdrom/libultimatecdrom_la-cdrom-windows-ioctl.lo -MD -MP -MF ../../common/cdrom/$(DEPDIR)/libultimatecdrom_la-cdrom-windows-ioctl.Tpo -c -o ../../common/cdrom/libultimatecdrom_la-cdrom-windows-ioctl.lo `test -f '../../common/cdrom/cdrom-windows-ioctl.c' || echo '$(srcdir)/'`../../common/cdrom/cdrom-windows-ioctl.c
@@ -717,7 +732,8 @@ clean-am: clean-generic clean-libLTLIBRARIES clean-libtool \
 	mostlyclean-am
 
 distclean: distclean-am
-		-rm -f ../../common/cdrom/$(DEPDIR)/libultimatecdrom_la-cdrom-linux-ioctl.Plo
+		-rm -f ../../common/cdrom/$(DEPDIR)/libultimatecdrom_la-cdrom-image.Plo
+	-rm -f ../../common/cdrom/$(DEPDIR)/libultimatecdrom_la-cdrom-linux-ioctl.Plo
 	-rm -f ../../common/cdrom/$(DEPDIR)/libultimatecdrom_la-cdrom-osx-ioctl.Plo
 	-rm -f ../../common/cdrom/$(DEPDIR)/libultimatecdrom_la-cdrom-windows-ioctl.Plo
 	-rm -f ../../common/sound/$(DEPDIR)/libultimatecdrom_la-sound_out_sdl2.Plo
@@ -768,7 +784,8 @@ install-ps-am:
 installcheck-am:
 
 maintainer-clean: maintainer-clean-am
-		-rm -f ../../common/cdrom/$(DEPDIR)/libultimatecdrom_la-cdrom-linux-ioctl.Plo
+		-rm -f ../../common/cdrom/$(DEPDIR)/libultimatecdrom_la-cdrom-image.Plo
+	-rm -f ../../common/cdrom/$(DEPDIR)/libultimatecdrom_la-cdrom-linux-ioctl.Plo
 	-rm -f ../../common/cdrom/$(DEPDIR)/libultimatecdrom_la-cdrom-osx-ioctl.Plo
 	-rm -f ../../common/cdrom/$(DEPDIR)/libultimatecdrom_la-cdrom-windows-ioctl.Plo
 	-rm -f ../../common/sound/$(DEPDIR)/libultimatecdrom_la-sound_out_sdl2.Plo

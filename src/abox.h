@@ -175,6 +175,11 @@ const char *abox_card_label(int i);
 const char *abox_card_rom(int i);
 int abox_card_find(const char *id);
 int abox_card_installed(const char *program_dir, int i);
+/*CD-ROM images (.iso, .cdr) and the cards that read them*/
+int abox_is_cd_image(const char *path);
+int abox_card_is_cd(const char *id);
+const char *abox_cd_card(const char *program_dir, const char *wanted);
+void abox_cd_card_needed(char *out, size_t size);
 const char *abox_card_for_game(const char *player_choice, const char *db_card);
 extern int abox_rma_kb;
 int abox_gamedb_drives(int i); /*2 if the game wants its second disc in drive 1*/

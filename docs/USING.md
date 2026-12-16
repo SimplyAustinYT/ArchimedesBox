@@ -344,6 +344,25 @@ configuration picker, for building custom machines (hard discs, expansion
 cards and so on). Saved configurations can also be started by name:
 `ArchimedesBox.exe "My A3000"`.
 
+## CD-ROMs
+
+CD-ROM images (`.iso`) in your library play too, but only if you have a
+CD-ROM expansion card's ROM. On a real Archimedes the CD filing system
+(CDFS) came in the ROM of the card the CD-ROM drive was plugged into, so
+Archimedes' Box needs one of these, copied into the card's folder:
+
+| Card | ROM file |
+| --- | --- |
+| Acorn SCSI podule (AKA31/32) | `podules/aka31/aka32.rom` |
+| Oak 16 bit SCSI | `podules/oak_scsi/OAK 91 SCSI 1V16 - 128.BIN` |
+| HCCS Ultimate CD-ROM | `podules/ultimatecdrom/ultimatecdrom.rom` |
+
+With one in place, Play fits that card with the CD in its drive, sets the
+machine up for one CD-ROM drive and opens the CD's window on the desktop,
+where you start what you want from it. The floppy drive starts empty, with a
+blank save disc ready in the in-game menu. Zipped CD images aren't read yet:
+unzip them first. CD audio tracks aren't supported (an `.iso` file has none).
+
 ## Experimental: JFD discs
 
 Many games preserved by the JASPP project come as `.jfd` files. Arculator

@@ -44,6 +44,10 @@ void ioctl_set_drive(const char *path);
 void ioctl_audio_callback(int16_t *output, int len);
 void ioctl_audio_stop();
 
+/*cdrom-image.c: an ISO image file used as the disc*/
+int cdrom_image_is_image(const char *path);
+int cdrom_image_attach(const char *path);
+
 struct podule_config_selection_t;
 struct podule_config_selection_t *cdrom_devices_config(void);
 

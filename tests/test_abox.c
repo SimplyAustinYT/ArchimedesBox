@@ -74,6 +74,22 @@ static void test_game_file_detection(void)
 	CHECK(!abox_is_game_file("folder.adf\\readme"));
 	CHECK(!abox_is_game_file("game."));
 	CHECK(!abox_is_game_file(NULL));
+
+	/*CD-ROM images play in a CD-ROM card's drive*/
+	CHECK(abox_is_game_file("Other Worlds.iso"));
+	CHECK(abox_is_cd_image("C:\\CDs\\APDL Maze Games.ISO"));
+	CHECK(abox_is_cd_image("disc.cdr"));
+	CHECK(!abox_is_cd_image("Zarch.adf"));
+	CHECK(!abox_is_cd_image("folder.iso/readme"));
+	CHECK(!abox_is_cd_image(NULL));
+	CHECK(abox_card_is_cd("aka31") && abox_card_is_cd("oak_scsi") && abox_card_is_cd("ultimatecdrom"));
+	CHECK(!abox_card_is_cd("lark") && !abox_card_is_cd(""));
+	CHECK(!strcmp(abox_cd_card("no_such_dir/", "aka31"), "")); /*none installed*/
+	{
+		char need[1024];
+		abox_cd_card_needed(need, sizeof(need));
+		CHECK(strstr(need, "aka32.rom") && strstr(need, "OAK 91 SCSI 1V16 - 128.BIN") && strstr(need, "ultimatecdrom.rom"));
+	}
 }
 
 static void test_display_name(void)
@@ -268,6 +284,17 @@ static void test_autoboot(void)
 	CHECK((cmos[abox_cmos_physical(0x92)] & 127) >= 16);
 	CHECK(abox_cmos_checksum(cmos) == cmos[63]);
 
+	/*A CD-ROM: CDFS is told there is one drive (it doesn't start with
+	  none), the buffer is kept, and the CD's top folder opens*/
+	CHECK(abox_prepare_autoboot(a3000, "../", "Other Worlds.iso", err, sizeof(err)) == 0);
+	abox_user_path(path, sizeof(path), "cmos/a3000-autoboot.riscos3_old.cmos.bin");
+	CHECK(read_bytes(path, cmos, 256) == 0);
+	CHECK((cmos[abox_cmos_physical(0x8a)] & 0x1f) == 1);
+	CHECK((cmos[abox_cmos_physical(0x8a)] & 0xe0) != 0);
+	CHECK(abox_cmos_checksum(cmos) == cmos[63]);
+	abox_user_path(path, sizeof(path), "hostfs/AboxStart,feb");
+	CHECK(file_contains(path, "Filer_OpenDir CDFS::0.$"));
+
 	/*Unsupported OS and missing defaults fail cleanly*/
 	CHECK(abox_prepare_autoboot(abox_profile_find("a310-arthur"), "../", NULL, err, sizeof(err)) == -1);
 	CHECK(abox_prepare_autoboot(a5000, "no_such_dir/", NULL, err, sizeof(err)) == -1);
@@ -410,6 +437,19 @@ static void test_write_config(void)
 	long_path[sizeof(long_path) - 1] = 0;
 	CHECK(abox_write_launch_config(p, long_path, cfg, err, sizeof(err)) == -1);
 	CHECK(strstr(err, "too long") != NULL);
+
+	/*A CD image: in the card's CD-ROM drive (the A3010's mini-podule slot
+	  is 1), not in floppy drive 0*/
+	snprintf(abox_card, sizeof(abox_card), "aka31");
+	CHECK(abox_write_launch_config(p, "C:\\CDs\\Other Worlds.iso", cfg, err, sizeof(err)) == 0);
+	CHECK(!file_contains(cfg, "disc_name_0"));
+	CHECK(file_contains(cfg, "podule_1 = aka31\n"));
+	CHECK(file_contains(cfg, "[aka31.1]\ndevice4_type = cd\ndevice4_fn = C:\\CDs\\Other Worlds.iso\n"));
+	snprintf(abox_card, sizeof(abox_card), "ultimatecdrom");
+	CHECK(abox_write_launch_config(abox_profile_find("a3000"), "Games.iso", cfg, err, sizeof(err)) == 0);
+	CHECK(file_contains(cfg, "podule_0 = ultimatecdrom\n"));
+	CHECK(file_contains(cfg, "[ultimatecdrom.0]\ndrive_path = Games.iso\n"));
+	abox_card[0] = 0;
 
 	CHECK(abox_write_launch_config(p, "bad\nname.adf", cfg, err, sizeof(err)) == -1);
 	CHECK(abox_write_launch_config(p, "ok.adf", "no_such_dir/x.cfg", err, sizeof(err)) == -1);

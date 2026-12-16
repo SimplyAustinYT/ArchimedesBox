@@ -1199,7 +1199,7 @@ void GameLibraryDialog::UpdateStatus()
 		status->SetLabel(rom_note + "No game folders yet. Click \"Add folder...\" or drag a folder of Archimedes "
 				 "disc images (.adf, .apd, .hfe, .scp, or zipped) onto this window.");
 	else if (!games.count)
-		status->SetLabel(rom_note + wxString::Format("No games found in your %d folder(s). Supported files: .adf, .adl, .apd, .hfe, .scp, .fdi, .jfd, or a .zip holding one.", folder_count));
+		status->SetLabel(rom_note + wxString::Format("No games found in your %d folder(s). Supported files: .adf, .adl, .apd, .hfe, .scp, .fdi, .jfd, a .zip holding one, or a CD-ROM image (.iso).", folder_count));
 	else
 	{
 		wxString label = wxString::Format("%d game(s) in %d folder(s)", (int)groups.size(), folder_count);

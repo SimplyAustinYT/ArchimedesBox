@@ -19,11 +19,16 @@ pad: test_pad
 	rm -rf test_tmp
 	SDL_VIDEODRIVER=dummy ./test_pad
 
-check: test_abox
+# CD-ROM image drive (podules/common/cdrom/cdrom-image.c)
+test_cdimage: test_cdimage.c ../podules/common/cdrom/cdrom-image.c ../podules/common/cdrom/cdrom.h
+	$(CC) $(CFLAGS) -I../podules/common/cdrom -o $@ test_cdimage.c ../podules/common/cdrom/cdrom-image.c
+
+check: test_abox test_cdimage
 	rm -rf test_tmp
 	./test_abox
+	./test_cdimage
 
 clean:
-	rm -rf test_abox test_abox.exe test_pad test_pad.exe test_tmp
+	rm -rf test_abox test_abox.exe test_pad test_pad.exe test_cdimage test_cdimage.exe test_cd.iso test_tmp
 
 .PHONY: check pad clean

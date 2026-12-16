@@ -23,7 +23,7 @@ endif
 
 amrefresh:
 
-libultimatecdrom_la_SOURCES = mitsumi.c ultimatecdrom.c ../../common/sound/sound_out_sdl2.c
+libultimatecdrom_la_SOURCES = mitsumi.c ultimatecdrom.c ../../common/sound/sound_out_sdl2.c ../../common/cdrom/cdrom-image.c
 
 if OS_WINDOWS
 libultimatecdrom_la_SOURCES += ../../common/cdrom/cdrom-windows-ioctl.c

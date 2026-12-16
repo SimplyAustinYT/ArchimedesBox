@@ -180,9 +180,20 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 		AboxShowError("Can't find the game file:\n" + game_path, parent);
 		return false;
 	}
+	/*A CD-ROM needs a CD-ROM card (its ROM holds the CD filing system)*/
+	const bool cd_image = abox_is_cd_image(game_path.mb_str()) != 0;
+	if (cd_image && !abox_cd_card(exname, "")[0])
+	{
+		abox_cd_card_needed(err, sizeof(err));
+		AboxShowError(wxString::FromUTF8(err), parent);
+		return false;
+	}
 	/*Run the game from its protected copy in user/saves so the original
-	  file is never modified and saves can be backed up.*/
-	if (abox_prepare_save_disc(game_path.mb_str(), save_path, sizeof(save_path), err, sizeof(err)))
+	  file is never modified and saves can be backed up. A CD-ROM can't be
+	  written to, so it's played from where it is.*/
+	if (cd_image)
+		snprintf(save_path, sizeof(save_path), "%s", (const char *)game_path.mb_str());
+	else if (abox_prepare_save_disc(game_path.mb_str(), save_path, sizeof(save_path), err, sizeof(err)))
 	{
 		AboxShowError(wxString(err), parent);
 		return false;
@@ -191,7 +202,22 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 	/*Multi-disc games: the other discs (same name, another disc number)
 	  get their own protected copies, ready to swap in from the menu*/
 	const bool app_archive = abox_archive_is_app_game(game_path.mb_str()) != 0;
-	if (app_archive)
+	if (cd_image)
+	{
+		/*The CD stays in the CD-ROM drive; the floppy drive starts empty,
+		  with a blank save disc ready to put in from the menu*/
+		char dir[ABOX_PATH_MAX], id[ABOX_GAME_ID_MAX], rel[ABOX_GAME_ID_MAX + 8];
+		if (abox_game_id(game_path.mb_str(), id, sizeof(id)))
+			snprintf(id, sizeof(id), "cd");
+		snprintf(rel, sizeof(rel), "saves/%s", id);
+		abox_user_path(dir, sizeof(dir), rel);
+		abox_mkdir_p(dir);
+		abox_discs.count = 1;
+		abox_discs.current = 0;
+		snprintf(abox_discs.path[0], ABOX_PATH_MAX, "%s%c%s", dir, ABOX_SEP, ABOX_SAVE_DISC_NAME);
+		abox_insert_disc_hook = insert_disc;
+	}
+	else if (app_archive)
 	{
 		/*Played from HostFS: the only disc is the game's save disc*/
 		abox_discs.count = 1;
@@ -363,6 +389,10 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 				 abox_card_for_game(card_choice, entry >= 0 ? abox_gamedb_card(entry) : ""));
 			if (abox_card[0] && !abox_card_installed(exname, abox_card_find(abox_card)))
 				abox_card[0] = 0; /*not installed (or its ROM is missing): play without*/
+			/*A CD-ROM goes in a CD-ROM card's drive: the one chosen for the
+			  game if it reads CDs, else the first installed*/
+			if (abox_is_cd_image(game_path.mb_str()))
+				snprintf(abox_card, sizeof(abox_card), "%s", abox_cd_card(exname, abox_card));
 		}
 		if (ch->current == ABOX_LAYOUT_OWN)
 			snprintf(abox_launch_note, sizeof(abox_launch_note), "Controls: your layout for %s",

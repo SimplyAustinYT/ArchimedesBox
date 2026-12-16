@@ -614,6 +614,8 @@ void mitsumi_reset(mitsumi_t *mitsumi, const char *drive_path)
 {
 	mitsumi->status = STATUS_DISC_READY;
 
+	if (cdrom_image_attach(drive_path)) /*an .iso file, or else a real drive*/
+		return;
 	ioctl_set_drive(drive_path);
 	ioctl_reset();
 	ioctl_open(0);

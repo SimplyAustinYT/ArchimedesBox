@@ -24,6 +24,26 @@ when new findings change a decision.
 - Arculator's loaders: SSD, DSD, ADF (three sizes), ADL, FDI, APD, HFE, SCP.
   `disc_jfd.c` exists but **its loader entry is commented out** in `disc.c`.
 
+## CD-ROMs
+
+- RISC OS before 3.6 has no CD support of its own: CDFS "was typically
+  supplied in a ROM on the SCSI card used to interface to a SCSI-based
+  CD-ROM drive" (PRM 5a, chapter 113). So a CD needs a card *and* its ROM.
+- CDFS reads Mode 1 / Mode 2 Form 1 data sectors of an ISO 9660 disc
+  (Acorn's CDFS 3.00 specification). An `.iso` file is exactly that data
+  track as 2048-byte sectors, so `podules/common/cdrom/cdrom-image.c`
+  presents it as a disc with one data track from sector 0 and a lead-out
+  after the last sector (addresses in MSF start 2 seconds, 150 frames, in).
+  Arculator's cards only read real host drives before this.
+- CDFS does not start if no drives are configured. The number of drives is
+  CMOS byte &8A (`CDROMFSCMOS`) bits 0-4, with the buffer size in bits 5-7
+  (0 none, then 8K doubling to 512K); RISC OS's own default is &60, no
+  drives and 32K (RISC OS 3.71 `Kernel/s/NewReset`; Acorn's &A1 for "1 CD
+  drive, 128K buffer"). Auto-start sets the drive count to 1.
+- Arculator's SCSI cards read each device from `deviceN_type` (`cd`) and
+  `deviceN_fn` in a section named after the card and slot (`[aka31.0]`);
+  the Ultimate CD-ROM card reads `drive_path`. The CD is put on SCSI ID 4.
+
 ## ROMs
 
 - Archimedes' Box cannot ship RISC OS ROMs; users supply their own (as Arculator,

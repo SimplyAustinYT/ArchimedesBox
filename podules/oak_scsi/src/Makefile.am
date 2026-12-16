@@ -22,7 +22,7 @@ noinst_SCRIPTS += ../oak_scsi$(SO_EXT)
 endif
 amrefresh:
 
-liboak_scsi_la_SOURCES = oak_scsi.c ncr5380.c ../../common/scsi/hdd_file.c ../../common/scsi/scsi.c ../../common/scsi/scsi_cd.c ../../common/scsi/scsi_config.c ../../common/scsi/scsi_hd.c ../../common/sound/sound_out_sdl2.c ../../common/eeprom/93c06.c
+liboak_scsi_la_SOURCES = oak_scsi.c ncr5380.c ../../common/scsi/hdd_file.c ../../common/scsi/scsi.c ../../common/scsi/scsi_cd.c ../../common/scsi/scsi_config.c ../../common/scsi/scsi_hd.c ../../common/sound/sound_out_sdl2.c ../../common/eeprom/93c06.c ../../common/cdrom/cdrom-image.c
 
 if OS_WINDOWS
 liboak_scsi_la_SOURCES += ../../common/cdrom/cdrom-windows-ioctl.c
