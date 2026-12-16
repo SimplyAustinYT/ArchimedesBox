@@ -680,11 +680,17 @@ int abox_gamedb_identify_name(const char *file_name, int *ambiguous)
 			base--;
 		snprintf(trimmed, sizeof(trimmed), "%s", base);
 		cut = strcspn(trimmed, "([");
-		/*find " v<digit>" in the title part*/
+		/*find " v<digit>" or " - <digit>" (AMCOG: "Cyborg - 2.20") in the title part*/
 		for (k = 0; k + 2 < cut; k++)
+		{
+			size_t at = 0;
 			if (trimmed[k] == ' ' && (trimmed[k + 1] == 'v' || trimmed[k + 1] == 'V') && isdigit((unsigned char)trimmed[k + 2]))
+				at = k + 2;
+			else if (k + 3 < cut && !strncmp(trimmed + k, " - ", 3) && isdigit((unsigned char)trimmed[k + 3]))
+				at = k + 3;
+			if (at)
 			{
-				size_t e = k + 2;
+				size_t e = at;
 				while (e < cut && (isdigit((unsigned char)trimmed[e]) || trimmed[e] == '.' || isalpha((unsigned char)trimmed[e])))
 					e++;
 				if (e == cut || trimmed[e] == ' ')
@@ -694,6 +700,7 @@ int abox_gamedb_identify_name(const char *file_name, int *ambiguous)
 				}
 				break;
 			}
+		}
 	}
 	for (c = 0; c < entry_count && n < 16; c++)
 	{
