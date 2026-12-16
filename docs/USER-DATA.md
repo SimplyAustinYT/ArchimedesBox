@@ -21,6 +21,7 @@ and you have everything. The program, ROMs and your games stay separate.
 | `user\gamedb-cache\` | Downloaded, signature-checked game database updates (and the previous copy). |
 | `user\shared-layouts\` | Layouts you saved from the Share window (game name and controls only). |
 | `user\library-cache.txt` | What's in each zip (so rescans are quick). Safe to delete; it's rebuilt on the next scan. No need to back it up. |
+| `user\library-ids.txt` | Which game each file is, for files whose name alone didn't say (read from the disc once, kept with the file's size and date). Safe to delete; rebuilt on the next scan. No need to back it up. |
 
 ## Why games run from a copy
 

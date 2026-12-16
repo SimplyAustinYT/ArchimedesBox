@@ -256,17 +256,17 @@ am__define_uniq_tagged_files = \
   done | $(am__uniquify_input)`
 am__DIST_COMMON = $(srcdir)/Makefile.in $(top_srcdir)/depcomp
 DISTFILES = $(DIST_COMMON) $(DIST_SOURCES) $(TEXINFOS) $(EXTRA_DIST)
-ACLOCAL = ${SHELL} '/home/claude/arcplay/missing' aclocal-1.16
+ACLOCAL = ${SHELL} '/home/claude/archimedesbox/missing' aclocal-1.16
 AMTAR = $${TAR-tar}
 AM_DEFAULT_VERBOSITY = 1
 AR = ar
-AUTOCONF = ${SHELL} '/home/claude/arcplay/missing' autoconf
-AUTOHEADER = ${SHELL} '/home/claude/arcplay/missing' autoheader
-AUTOMAKE = ${SHELL} '/home/claude/arcplay/missing' automake-1.16
+AUTOCONF = ${SHELL} '/home/claude/archimedesbox/missing' autoconf
+AUTOHEADER = ${SHELL} '/home/claude/archimedesbox/missing' autoheader
+AUTOMAKE = ${SHELL} '/home/claude/archimedesbox/missing' automake-1.16
 AWK = mawk
 CC = gcc
 CCDEPMODE = depmode=gcc3
-CFLAGS = -O3   -g -O2
+CFLAGS = -O3  -DRELEASE_BUILD  -g -O2
 CPP = gcc -E
 CPPFLAGS = 
 CSCOPE = cscope
@@ -274,9 +274,9 @@ CTAGS = ctags
 CXX = g++
 CXXCPP = g++ -E
 CXXDEPMODE = depmode=gcc3
-CXXFLAGS = -O3   -g -O2
+CXXFLAGS = -O3  -DRELEASE_BUILD  -g -O2
 CYGPATH_W = echo
-DEFS = -DPACKAGE_NAME=\"Arculator\" -DPACKAGE_TARNAME=\"arculator\" -DPACKAGE_VERSION=\"v2.2\" -DPACKAGE_STRING=\"Arculator\ v2.2\" -DPACKAGE_BUGREPORT=\"Sarah\ Walker\ \<b-em@bbcmicro.com\>\" -DPACKAGE_URL=\"\" -DPACKAGE=\"arculator\" -DVERSION=\"v2.2\" -DHAVE_STDIO_H=1 -DHAVE_STDLIB_H=1 -DHAVE_STRING_H=1 -DHAVE_INTTYPES_H=1 -DHAVE_STDINT_H=1 -DHAVE_STRINGS_H=1 -DHAVE_SYS_STAT_H=1 -DHAVE_SYS_TYPES_H=1 -DHAVE_UNISTD_H=1 -DSTDC_HEADERS=1 -DHAVE_DLFCN_H=1 -DLT_OBJDIR=\".libs/\" -DSO_EXT=\".so\" -DHAVE_LIBARCHIVE=1 -DHAVE_LIBCURL=1 -DHAVE_LIBZ=1 -DHAVE_LIBPTHREAD=1 -DHAVE_LIBASOUND=1
+DEFS = -DPACKAGE_NAME=\"Arculator\" -DPACKAGE_TARNAME=\"arculator\" -DPACKAGE_VERSION=\"v2.2\" -DPACKAGE_STRING=\"Arculator\ v2.2\" -DPACKAGE_BUGREPORT=\"Sarah\ Walker\ \<b-em@bbcmicro.com\>\" -DPACKAGE_URL=\"\" -DPACKAGE=\"arculator\" -DVERSION=\"v2.2\" -DHAVE_STDIO_H=1 -DHAVE_STDLIB_H=1 -DHAVE_STRING_H=1 -DHAVE_INTTYPES_H=1 -DHAVE_STDINT_H=1 -DHAVE_STRINGS_H=1 -DHAVE_SYS_STAT_H=1 -DHAVE_SYS_TYPES_H=1 -DHAVE_UNISTD_H=1 -DSTDC_HEADERS=1 -DHAVE_DLFCN_H=1 -DLT_OBJDIR=\".libs/\" -DSO_EXT=\".so\" -DHAVE_LIBARCHIVE=1 -DHAVE_LIBZ=1 -DHAVE_LIBPTHREAD=1 -DHAVE_LIBASOUND=1
 DEPDIR = .deps
 DLLTOOL = false
 DSYMUTIL = 
@@ -298,13 +298,13 @@ INSTALL_STRIP_PROGRAM = $(install_sh) -c -s
 LD = /usr/bin/ld -m elf_x86_64
 LDFLAGS = 
 LIBOBJS = 
-LIBS = -lasound -lpthread -lz -larchive  -lcurl -L/usr/lib/x86_64-linux-gnu -pthread   -lwx_gtk3u_xrc-3.2 -lwx_gtk3u_html-3.2 -lwx_gtk3u_qa-3.2 -lwx_gtk3u_core-3.2 -lwx_baseu_xml-3.2 -lwx_baseu_net-3.2 -lwx_baseu-3.2  -lSDL2  
+LIBS = -lasound -lpthread -lz -larchive  -L/usr/lib/x86_64-linux-gnu -pthread   -lwx_gtk3u_xrc-3.2 -lwx_gtk3u_html-3.2 -lwx_gtk3u_qa-3.2 -lwx_gtk3u_core-3.2 -lwx_baseu_xml-3.2 -lwx_baseu_net-3.2 -lwx_baseu-3.2  -lSDL2  
 LIBTOOL = $(SHELL) $(top_builddir)/libtool
 LIPO = 
 LN_S = ln -s
 LTLIBOBJS = 
 LT_SYS_LIBRARY_PATH = 
-MAKEINFO = ${SHELL} '/home/claude/arcplay/missing' makeinfo
+MAKEINFO = ${SHELL} '/home/claude/archimedesbox/missing' makeinfo
 MANIFEST_TOOL = :
 MKDIR_P = /usr/bin/mkdir -p
 NM = /usr/bin/nm -B
@@ -353,10 +353,10 @@ X_CFLAGS =
 X_EXTRA_LIBS = 
 X_LIBS = 
 X_PRE_LIBS =  -lSM -lICE
-abs_builddir = /home/claude/arcplay/podules/pccard/src
-abs_srcdir = /home/claude/arcplay/podules/pccard/src
-abs_top_builddir = /home/claude/arcplay
-abs_top_srcdir = /home/claude/arcplay
+abs_builddir = /home/claude/archimedesbox/podules/pccard/src
+abs_srcdir = /home/claude/archimedesbox/podules/pccard/src
+abs_top_builddir = /home/claude/archimedesbox
+abs_top_srcdir = /home/claude/archimedesbox
 ac_ct_AR = ar
 ac_ct_CC = gcc
 ac_ct_CXX = g++
@@ -386,7 +386,7 @@ host_vendor = pc
 htmldir = ${docdir}
 includedir = ${prefix}/include
 infodir = ${datarootdir}/info
-install_sh = ${SHELL} /home/claude/arcplay/install-sh
+install_sh = ${SHELL} /home/claude/archimedesbox/install-sh
 libdir = ${exec_prefix}/lib
 libexecdir = ${exec_prefix}/libexec
 localedir = ${datarootdir}/locale
@@ -422,7 +422,7 @@ AUTOMAKE_OPTIONS = subdir-objects
 #	pcem/x87.c pcem/x87_timings.c \
 #	libco/libco.c
 #libpccard_la_CFLAGS = -I../../../src
-#libpccard_la_LIBADD = -lasound -lpthread -lz -larchive  -lcurl -L/usr/lib/x86_64-linux-gnu -pthread   -lwx_gtk3u_xrc-3.2 -lwx_gtk3u_html-3.2 -lwx_gtk3u_qa-3.2 -lwx_gtk3u_core-3.2 -lwx_baseu_xml-3.2 -lwx_baseu_net-3.2 -lwx_baseu-3.2  -lSDL2  
+#libpccard_la_LIBADD = -lasound -lpthread -lz -larchive  -L/usr/lib/x86_64-linux-gnu -pthread   -lwx_gtk3u_xrc-3.2 -lwx_gtk3u_html-3.2 -lwx_gtk3u_qa-3.2 -lwx_gtk3u_core-3.2 -lwx_baseu_xml-3.2 -lwx_baseu_net-3.2 -lwx_baseu-3.2  -lSDL2  
 all: all-am
 
 .SUFFIXES:
