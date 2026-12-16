@@ -505,6 +505,8 @@ int abox_gamedb_find(const char *id)
 	return -1;
 }
 
+static void fill_dump_info(const cJSON *d, abox_dump_info_t *info);
+
 /* ---------------------------------------------------------------- matching */
 
 static int match_hash(const cJSON *e, const abox_disc_info_t *info)
@@ -630,8 +632,163 @@ int abox_gamedb_dump_is_demo(int index, const char *sha1)
 	dumps = match ? cJSON_GetObjectItemCaseSensitive(match, "dumps") : NULL;
 	cJSON_ArrayForEach(d, dumps)
 		if (ieq(str(d, "sha1"), sha1))
-			return cJSON_IsTrue(cJSON_GetObjectItemCaseSensitive(d, "demo"));
+		{
+			abox_dump_info_t info;
+			fill_dump_info(d, &info);
+			return (info.flags & (ABOX_DUMP_DEMO | ABOX_DUMP_PREVIEW)) != 0;
+		}
 	return 0;
+}
+
+const char *abox_gamedb_category(int index)
+{
+	const char *c;
+	if (index < 0 || index >= entry_count)
+		return "game";
+	c = str(entries[index], "category");
+	return c[0] ? c : "game";
+}
+
+int abox_gamedb_year(int index)
+{
+	const cJSON *v = index >= 0 && index < entry_count ? cJSON_GetObjectItemCaseSensitive(entries[index], "year") : NULL;
+	return cJSON_IsNumber(v) ? (int)v->valuedouble : 0;
+}
+
+const char *abox_gamedb_publisher(int index)
+{
+	return index >= 0 && index < entry_count ? str(entries[index], "publisher") : "";
+}
+
+int abox_gamedb_has_tag(int index, const char *tag)
+{
+	const cJSON *tags, *t;
+	if (index < 0 || index >= entry_count || !tag)
+		return 0;
+	tags = cJSON_GetObjectItemCaseSensitive(entries[index], "tags");
+	cJSON_ArrayForEach(t, tags)
+		if (cJSON_IsString(t) && ieq(t->valuestring, tag))
+			return 1;
+	return 0;
+}
+
+static const char *const dump_flag_names[] = {
+	"good", "verified", "bad", "alternate", "cracked", "hacked", "trained", "fixed", "modified", "pirated",
+	"overdump", "underdump", "virus", "demo", "preview", "beta", "prototype", "public-domain", "freeware",
+	"unlicensed", "unlisted", "maintainer-copy", NULL
+};
+
+static void fill_dump_info(const cJSON *d, abox_dump_info_t *info)
+{
+	const cJSON *v, *x;
+	int k;
+	memset(info, 0, sizeof(*info));
+	snprintf(info->name, sizeof(info->name), "%s", str(d, "name"));
+	v = cJSON_GetObjectItemCaseSensitive(d, "disc");
+	if (cJSON_IsNumber(v))
+		info->disc = (int)v->valuedouble;
+	v = cJSON_GetObjectItemCaseSensitive(d, "lists");
+	cJSON_ArrayForEach(x, v)
+		if (cJSON_IsString(x))
+			info->lists |= ieq(x->valuestring, "TOSEC") ? ABOX_LIST_TOSEC : ieq(x->valuestring, "No-Intro") ? ABOX_LIST_NOINTRO
+				     : ieq(x->valuestring, "MAME") ? ABOX_LIST_MAME : ieq(x->valuestring, "Redump") ? ABOX_LIST_REDUMP : 0;
+	v = cJSON_GetObjectItemCaseSensitive(d, "flags");
+	cJSON_ArrayForEach(x, v)
+		for (k = 0; cJSON_IsString(x) && dump_flag_names[k]; k++)
+			if (ieq(x->valuestring, dump_flag_names[k]))
+				info->flags |= 1 << k;
+	/*older entries: "status": "bad", "demo": true*/
+	if (ieq(str(d, "status"), "bad"))
+		info->flags |= ABOX_DUMP_BAD;
+	if (cJSON_IsTrue(cJSON_GetObjectItemCaseSensitive(d, "demo")))
+		info->flags |= ABOX_DUMP_DEMO;
+	if (!info->lists)
+		info->flags |= ABOX_DUMP_UNLISTED;
+}
+
+int abox_gamedb_dump_info(int index, const char *sha1, abox_dump_info_t *info)
+{
+	int i, from = index < 0 ? 0 : index, to = index < 0 ? entry_count : index + 1;
+	if (!sha1 || !sha1[0] || index >= entry_count)
+		return -1;
+	for (i = from; i < to; i++)
+	{
+		const cJSON *match = cJSON_GetObjectItemCaseSensitive(entries[i], "match");
+		const cJSON *dumps = match ? cJSON_GetObjectItemCaseSensitive(match, "dumps") : NULL, *d;
+		cJSON_ArrayForEach(d, dumps)
+			if (ieq(str(d, "sha1"), sha1))
+			{
+				if (info)
+					fill_dump_info(d, info);
+				return i;
+			}
+	}
+	return -1;
+}
+
+const char *abox_gamedb_dump_listed_as(int index, const char *sha1, const char *list)
+{
+	const cJSON *match, *dumps, *d;
+	if (index < 0 || index >= entry_count || !sha1 || !sha1[0] || !list)
+		return "";
+	match = cJSON_GetObjectItemCaseSensitive(entries[index], "match");
+	dumps = match ? cJSON_GetObjectItemCaseSensitive(match, "dumps") : NULL;
+	cJSON_ArrayForEach(d, dumps)
+		if (ieq(str(d, "sha1"), sha1))
+			return str(cJSON_GetObjectItemCaseSensitive(d, "listed_as"), list);
+	return "";
+}
+
+int abox_dump_rank(const abox_dump_info_t *info, int unknown)
+{
+	int f = info ? info->flags : 0;
+	if (unknown || !info)
+		return 60;
+	if (f & (ABOX_DUMP_BAD | ABOX_DUMP_OVERDUMP | ABOX_DUMP_UNDERDUMP | ABOX_DUMP_VIRUS))
+		return 90;
+	if (f & (ABOX_DUMP_DEMO | ABOX_DUMP_PREVIEW | ABOX_DUMP_BETA | ABOX_DUMP_PROTOTYPE))
+		return 70;
+	if (f & ABOX_DUMP_UNLISTED)
+		return 50;
+	if (f & (ABOX_DUMP_HACKED | ABOX_DUMP_MODIFIED | ABOX_DUMP_TRAINED | ABOX_DUMP_PIRATED))
+		return 30;
+	if (f & (ABOX_DUMP_CRACKED | ABOX_DUMP_FIXED))
+		return 20;
+	if (f & ABOX_DUMP_ALTERNATE)
+		return 10;
+	return f & ABOX_DUMP_VERIFIED ? 0 : 1;
+}
+
+const char *abox_dump_verdict(const abox_dump_info_t *info, int unknown)
+{
+	int f = info ? info->flags : 0;
+	if (unknown || !info)
+		return "Unknown";
+	if (f & (ABOX_DUMP_BAD | ABOX_DUMP_OVERDUMP | ABOX_DUMP_UNDERDUMP | ABOX_DUMP_VIRUS))
+		return "Bad dump";
+	if (f & (ABOX_DUMP_DEMO | ABOX_DUMP_PREVIEW))
+		return "Demo";
+	if (f & ABOX_DUMP_UNLISTED)
+		return "Unlisted";
+	if (f & (ABOX_DUMP_HACKED | ABOX_DUMP_MODIFIED | ABOX_DUMP_TRAINED | ABOX_DUMP_PIRATED))
+		return "Changed";
+	if (f & (ABOX_DUMP_CRACKED | ABOX_DUMP_FIXED))
+		return "Cracked";
+	if (f & ABOX_DUMP_ALTERNATE)
+		return "Alternate";
+	return f & ABOX_DUMP_VERIFIED ? "Verified" : "Good";
+}
+
+void abox_dump_lists_text(int lists, char *out, size_t size)
+{
+	static const char *const names[] = { "TOSEC", "No-Intro", "MAME", "Redump" };
+	size_t k, o = 0;
+	if (!size)
+		return;
+	out[0] = 0;
+	for (k = 0; k < 4; k++)
+		if (lists & (1 << k))
+			o += (size_t)snprintf(out + o, o < size ? size - o : 0, "%s%s", o ? ", " : "", names[k]);
 }
 
 /*Is this file a demo? "(Demo)", "(demo-playable)", "(Preview)"*/

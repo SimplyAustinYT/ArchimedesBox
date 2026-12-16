@@ -55,16 +55,37 @@ RISC OS 3 window, in the RISC OS system font from your own ROM: drag the
 title bar to move it, the toggle-size icon (top right) or a double-click on
 the title fills the screen, and the icon at the bottom right resizes it.
 
-- **One line per game.** Each game is listed once by its name. Files the
-  game database recognises are listed under that game, so different games
-  that happen to share a name (three different "Invaders") get a line each,
-  and copies with different file names come together. If you have more than
-  one copy or version (different releases, a cracked copy, a demo, the same
-  file in two folders), a **Version** list appears next to the game's name:
-  pick which one to play. The one picked for you is the best copy: a clean
-  dump before alternates ([a]), fixes and cracks, with demos and bad dumps
-  ([b]) last. Games on more than one disc are listed once and start from
-  disc 1; the other discs are in the in-game menu.
+- **Show** (on the left, under the information icon): what kind of disc
+  to list, with how many you have of each: **Games**, **Playable demos**,
+  **Demos**, **Applications**, **Educational**, **Magazine discs**, **Other
+  discs** or **Everything**, then **Favourites**, **Recently played**, **Not
+  in any list** (copies no published list knows) and **Bad dumps only**. The
+  kind comes from the game database. LT/RT on a controller go through them.
+  The information icon shows what Archimedes' Box is and whose work it uses.
+- **One line per game**, with its year and **Your copy**: how good your best
+  copy is, checked by its checksum against the published lists (TOSEC,
+  No-Intro, MAME, Redump). **Good** is a clean copy in a list; **Alternate**,
+  **Cracked** or **Changed** are listed but altered; **Demo**; **Unlisted**
+  or **Unknown** are in no list; **Bad dump** was damaged when it was copied.
+  Each file is read once for this (a window shows progress the first time a
+  big library is checked); the answers are kept in `user\library-ids.txt`.
+  Files the database recognises are listed under that game, so different
+  games that share a name get a line each, and copies with different file
+  names come together. Games on more than one disc are listed once and
+  start from disc 1 (by the disc numbers in the lists where they have
+  them); the other discs are in the in-game menu.
+- **Copy to play** (on the right): every copy you have of the chosen game,
+  best first, each with its verdict, and under it which lists hold the one
+  picked. The best is picked for you; pick another and it's remembered.
+  Playing a bad dump when you have a better copy asks first, with **Play the
+  good copy** ready to press.
+- **Magazine discs and collections** open on the desktop with the disc's
+  window showing, so you choose what to run (**Open disc**), and the right
+  side lists the **programs on the disc**: pick one and **Run** it straight
+  away.
+- With no picture of a game yet, the picture box shows a start-up box like
+  RISC OS 3's own, with the Archimedes' Box logo. A picture is taken by
+  itself the first time you play.
 
 - **Add folder...**: pick a folder that holds Archimedes games. All
   subfolders are searched too. Add as many folders as you like.
@@ -239,9 +260,10 @@ then reset and quit.
 - **Fast loading** for this game: *Always*, *Start-up only* (skips RISC OS
   starting, then runs at real speed so loading music and animations play
   normally) or *Off*. Remembered per game.
+- **About this copy:** what the published lists say about the copy you're playing: whether it's a good dump, which lists hold it and their names for it, its disc number and its checksum.
 - **Reset the machine**, **Quit game.**
 
-In the library (the right side is only about the chosen game: its picture, play time, Favourite, Version and Machine; settings for every game are under **Options...**: picture, starting games, RISC OS ROMs and Arculator's own settings):
+In the library (the right side is only about the chosen game: its picture, play time, Favourite, Copy to play and Machine; settings for every game are under **Options...**: picture, starting games, RISC OS ROMs and Arculator's own settings):
 
 - **Machine for this game:** leave it on **Automatic** unless a game
   misbehaves. Automatic picks the A3010 for joystick-port games such as

@@ -159,6 +159,14 @@ int abox_installed_app(char *app, size_t size);
 /*If set (from the game database), auto-boot runs this application instead,
   when it exists on the disc.*/
 extern char abox_boot_run_override[96];
+/*The library's choice for a magazine disc or collection, for the next start
+  only: "*disc" opens the disc on the desktop, else a program on it to run
+  ("!Gyrinus"); "" for the usual start*/
+extern char abox_launch_choice[96];
+/*What the game database knows about the copy being played, for the in-game
+  menu's "About this copy" (lines of text; empty when nothing is known)*/
+#define ABOX_COPY_LINES 8
+extern char abox_copy_about[ABOX_COPY_LINES][72];
 /*Expansion cards (Arculator podules)*/
 extern char abox_card[32];
 int abox_card_count(void);

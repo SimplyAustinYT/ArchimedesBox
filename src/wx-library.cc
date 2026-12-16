@@ -45,13 +45,69 @@ extern "C"
 /*One entry per game: its copies and versions are picked from a list next
   to Play. Later discs of a multi-disc set aren't listed (disc 1 starts it;
   the others are swapped in from the in-game menu).*/
+/*What the game database says about one copy (by its checksum)*/
+struct CopyInfo
+{
+	bool known = false;     /*its checksum is in the database*/
+	abox_dump_info_t dump;  /*if known*/
+	int rank = 60;          /*abox_dump_rank: lower is better*/
+	wxString verdict;       /*"Good", "Cracked", "Bad dump", "Unknown"...*/
+	int mark = AboxRoMarkUnknown;
+};
+
 struct GameGroup
 {
 	wxString title;
 	std::vector<int> versions; /*indexes into games*/
 	wxArrayString labels;      /*one per version*/
+	std::vector<CopyInfo> copies; /*one per version*/
 	bool all_bad = false;      /*every copy is a bad dump*/
+	int entry = -1;            /*game database entry*/
+	int show = 0;              /*SHOW_GAMES... (what kind of disc)*/
 };
+
+/*The kinds of disc the library can show (the left-hand list)*/
+enum
+{
+	SHOW_GAMES, SHOW_PLAYABLE_DEMOS, SHOW_DEMOS, SHOW_APPS, SHOW_EDUCATIONAL, SHOW_MAGAZINES, SHOW_OTHER,
+	SHOW_ALL, SHOW_FAVOURITES, SHOW_RECENT, SHOW_UNLISTED, SHOW_BAD, SHOW_COUNT
+};
+static const char *const show_names[SHOW_COUNT] = {
+	"Games", "Playable demos", "Demos", "Applications", "Educational", "Magazine discs", "Other discs",
+	"Everything", "* Favourites", "Recently played", "Not in any list", "Bad dumps only"
+};
+
+static int show_for_category(const char *c)
+{
+	if (!strcmp(c, "game"))             return SHOW_GAMES;
+	if (!strcmp(c, "game-demo"))        return SHOW_PLAYABLE_DEMOS;
+	if (!strcmp(c, "demo"))             return SHOW_DEMOS;
+	if (!strcmp(c, "application") || !strcmp(c, "utility")) return SHOW_APPS;
+	if (!strcmp(c, "educational"))      return SHOW_EDUCATIONAL;
+	if (!strcmp(c, "magazine"))         return SHOW_MAGAZINES;
+	return SHOW_OTHER;
+}
+
+/*The words for a kind of disc under its name ("1993 - Gremlin - Game")*/
+static const char *category_label(const char *c)
+{
+	static const char *const names[][2] = {
+		{ "game", "Game" }, { "game-demo", "Playable demo" }, { "demo", "Demo" }, { "application", "Application" },
+		{ "utility", "Utility" }, { "educational", "Educational" }, { "magazine", "Magazine disc" },
+		{ "collection", "Collection" }, { "operating-system", "Operating system" }, { "data", "Data disc" },
+		{ "blank", "Blank disc" }, { "unknown", "Disc" } };
+	for (const auto &n : names)
+		if (!strcmp(c, n[0]))
+			return n[1];
+	return "Disc";
+}
+
+/*Magazine discs and collections open on the desktop, with a choice of what
+  to run on them*/
+static bool opens_as_disc(const GameGroup &g)
+{
+	return g.show == SHOW_MAGAZINES || (g.entry >= 0 && !strcmp(abox_gamedb_category(g.entry), "collection"));
+}
 
 /*TOSEC marks bad dumps "[b]", "[b1]", "[b2]"...: they usually don't load*/
 static bool is_bad_dump(const char *name)
@@ -168,7 +224,7 @@ private:
 	void LoadLibrary(bool rescan = true);
 	void BuildGroups();
 	void ShowGames();
-	void PlaySelected();
+	void PlaySelected(const wxString &run_program = wxString());
 	int SelectedGame();
 	int SelectedGroup();
 	void ShowGameDetails();
@@ -219,15 +275,22 @@ private:
 	wxString rom_message; /*ROMs just installed, or problems found*/
 
 	wxTextCtrl *search;
-	AboxRoChoice *show_choice; /*All, Favourites, Recently played*/
+	AboxRoList *show_list;     /*what kind of disc is shown (SHOW_*)*/
+	int show_counts[SHOW_COUNT] = {};
+	AboxRoList *copy_list;     /*the copies of the chosen game*/
+	AboxRoLabel *copy_heading, *copy_detail, *copy_note, *meta_label, *programs_heading;
+	AboxRoList *program_list;  /*magazine discs: the programs on the disc*/
+	wxArrayString programs;
+	AboxRoButton *play_button, *controls_button;
+	void ShowCopy();
+	void ShowAbout();
+	int ShowMode() { int s = show_list->GetSelection(); return s < 0 ? SHOW_GAMES : s; }
 	AboxRoCheck *favourite_check;
 	AboxRoLabel *played_label;
 	AboxRoPicture *picture;
 	AboxRoList *list;
 	AboxRoLabel *status;
 	AboxRoLabel *game_title;
-	AboxRoLabel *version_label;
-	AboxRoChoice *version_choice;
 	AboxRoChoice *profile_choice;
 	AboxRoChoice *card_choice;
 };
@@ -295,20 +358,39 @@ GameLibraryDialog::GameLibraryDialog(wxWindow *parent)
 	wxBoxSizer *content = new wxBoxSizer(wxVERTICAL);
 	wxBoxSizer *columns = new wxBoxSizer(wxHORIZONTAL);
 
-	/*Left: find, and the games*/
-	wxBoxSizer *left = new wxBoxSizer(wxVERTICAL);
+	/*Left: what kind of disc to show, under the information icon*/
+	wxBoxSizer *side = new wxBoxSizer(wxVERTICAL);
 	search = new wxTextCtrl(this, wxID_ANY, "", wxDefaultPosition, wxDefaultSize, wxBORDER_SIMPLE);
 	search->SetBackgroundColour(AboxRo::white);
-	search->SetHint("Type part of a game's name");
+	search->SetHint("Name, publisher or year");
+	int find_h = search->GetBestSize().y > AboxRo::LineHeight() + 8 * AboxRo::Scale()
+		     ? search->GetBestSize().y : AboxRo::LineHeight() + 8 * AboxRo::Scale();
+	{
+		AboxRoLogo *info = new AboxRoLogo(this, "info", 20);
+		info->SetMinSize(wxSize(42 * AboxRo::Scale() / 2 * 2, find_h > 20 * AboxRo::Scale() ? find_h : 20 * AboxRo::Scale()));
+		info->SetToolTip("About Archimedes' Box");
+		info->SetCursor(wxCursor(wxCURSOR_HAND));
+		info->Bind(wxEVT_LEFT_UP, [this](wxMouseEvent &) { CallAfter([this]() { ShowAbout(); }); });
+		side->Add(info, 0, wxALIGN_LEFT | wxBOTTOM, gap);
+	}
+	side->Add(new AboxRoLabel(this, "Show"), 0, wxBOTTOM | wxTOP, gap / 2);
+	show_list = new AboxRoList(this, [this](size_t row) -> wxString {
+		if (row >= SHOW_COUNT)
+			return wxString();
+		return wxString::Format("%s\t%d", show_names[row], show_counts[row]);
+	});
+	show_list->SetColumns({ 5 });
+	show_list->SetRows(SHOW_COUNT);
+	show_list->SetSelection(SHOW_GAMES);
+	show_list->SetMinSize(wxSize(26 * AboxRo::CharWidth(), -1));
+	show_list->SetToolTip("What kind of disc to list. LT/RT on a controller.");
+	side->Add(show_list, 1, wxEXPAND);
+	columns->Add(side, 0, wxEXPAND | wxRIGHT, 2 * gap);
+
+	/*Middle: find, and the games*/
+	wxBoxSizer *left = new wxBoxSizer(wxVERTICAL);
 	{
 		wxBoxSizer *find_row = labelled(this, "Find:", search, 6);
-		show_choice = new AboxRoChoice(this, 16);
-		show_choice->Append("All games");
-		show_choice->Append("Favourites");
-		show_choice->Append("Recently played");
-		show_choice->SetSelection(0);
-		show_choice->SetToolTip("Show every game, only your favourites, or the games you've played, latest first.");
-		find_row->Add(show_choice, 0, wxALIGN_CENTER_VERTICAL | wxLEFT, gap);
 		left->Add(find_row, 0, wxEXPAND | wxBOTTOM, gap);
 	}
 	list = new AboxRoList(this, [this](size_t row) -> wxString {
@@ -317,8 +399,33 @@ GameLibraryDialog::GameLibraryDialog(wxWindow *parent)
 		const GameGroup &g = groups[shown[row]];
 		auto h = history.find(g.title.Lower());
 		bool fav = h != history.end() && h->second.favourite;
-		return (fav ? "* " : "  ") + g.title + (g.all_bad ? " (bad dump)" : "");
+		wxString name = (fav ? "* " : "") + g.title;
+		if (g.versions.size() > 1)
+			name += wxString::Format(" - %d copies", (int)g.versions.size());
+		int year = g.entry >= 0 ? abox_gamedb_year(g.entry) : 0;
+		return name + "\t" + (year ? wxString::Format("%d", year) : wxString()) + "\t" +
+		       (g.copies.empty() ? wxString() : g.copies[0].verdict);
 	});
+	list->SetColumns({ 4, 11 });
+	list->SetRowStyle([this](size_t row, int col) -> wxColour {
+		if (col != 2 || row >= shown.size() || list->IsSelected(row))
+			return AboxRo::black;
+		const GameGroup &g = groups[shown[row]];
+		int m = g.copies.empty() ? AboxRoMarkUnknown : g.copies[0].mark;
+		return m == AboxRoMarkGood ? wxColour(0x16, 0x70, 0x1a) : m == AboxRoMarkBad ? wxColour(0xb0, 0x20, 0x2a)
+		       : m == AboxRoMarkPartly ? wxColour(0x9a, 0x5b, 0x00) : AboxRo::grey5;
+	}, [this](size_t row) -> int {
+		if (row >= shown.size() || groups[shown[row]].copies.empty())
+			return AboxRoMarkNone;
+		return groups[shown[row]].copies[0].mark;
+	});
+	{
+		AboxRoListHeader *header = new AboxRoListHeader(this, list, "Name\tYear\tYour copy");
+		header->SetToolTip("Your copy: Good is a clean copy in a published list (TOSEC, No-Intro, MAME, Redump). "
+				   "Alternate or Cracked: changed, but listed. Unlisted or Unknown: in no list. "
+				   "Bad dump: damaged when it was copied.");
+		left->Add(header, 0, wxEXPAND);
+	}
 	left->Add(list, 1, wxEXPAND);
 	/*How the controller works, with icons drawn in the RISC OS style*/
 	{
@@ -344,9 +451,14 @@ GameLibraryDialog::GameLibraryDialog(wxWindow *parent)
 	picture = new AboxRoPicture(this);
 	picture->SetToolTip("A picture of the game, taken 20 seconds in the first time you play it. "
 			    "To use another screen, choose Picture > Take library picture in the in-game menu.");
-	right->Add(picture, 0, wxEXPAND | wxBOTTOM, 2 * gap);
+	/*the picture takes the room the rest leaves (it stays 4:3 inside)*/
+	picture->SetKeepShape(false);
+	picture->SetMinSize(wxSize(-1, 140 * AboxRo::Scale()));
+	right->Add(picture, 1, wxEXPAND | wxBOTTOM, 2 * gap);
 	game_title = new AboxRoLabel(this, "");
-	right->Add(game_title, 0, wxEXPAND | wxBOTTOM, gap / 2);
+	right->Add(game_title, 0, wxEXPAND);
+	meta_label = new AboxRoLabel(this, "", true);
+	right->Add(meta_label, 0, wxEXPAND | wxBOTTOM, gap / 2);
 	{
 		wxBoxSizer *fav_row = new wxBoxSizer(wxHORIZONTAL);
 		played_label = new AboxRoLabel(this, "");
@@ -356,11 +468,34 @@ GameLibraryDialog::GameLibraryDialog(wxWindow *parent)
 		fav_row->Add(favourite_check, 0, wxALIGN_CENTER_VERTICAL);
 		right->Add(fav_row, 0, wxEXPAND | wxBOTTOM, 2 * gap);
 	}
-	version_choice = new AboxRoChoice(this, 20);
-	version_choice->SetToolTip("This game has more than one copy or version: pick the one to play. Remembered while the program runs.");
-	wxBoxSizer *version_row = labelled(this, "Version:", version_choice, 9);
-	version_label = (AboxRoLabel *)version_row->GetItem((size_t)0)->GetWindow();
-	right->Add(version_row, 0, wxEXPAND | wxBOTTOM, gap);
+	/*The copies of this game, best first: the first is picked for you*/
+	copy_heading = new AboxRoLabel(this, "Copy to play");
+	right->Add(copy_heading, 0, wxEXPAND | wxBOTTOM, gap / 2);
+	copy_list = new AboxRoList(this, [this](size_t row) -> wxString {
+		int g = SelectedGroup();
+		if (g < 0 || row >= groups[g].labels.size())
+			return wxString();
+		return groups[g].labels[row] + "\t" + groups[g].copies[row].verdict;
+	});
+	copy_list->SetColumns({ 11 });
+	copy_list->SetRowStyle([](size_t, int) { return AboxRo::black; }, [this](size_t row) -> int {
+		int g = SelectedGroup();
+		return g < 0 || row >= groups[g].copies.size() ? AboxRoMarkNone : groups[g].copies[row].mark;
+	});
+	copy_list->SetToolTip("Each copy of this game you have, best first. Pick one to play it; the choice is remembered while the program runs.");
+	right->Add(copy_list, 0, wxEXPAND);
+	copy_detail = new AboxRoLabel(this, "", true);
+	right->Add(copy_detail, 0, wxEXPAND | wxTOP, gap / 2);
+	copy_note = new AboxRoLabel(this, "The best copy is picked for you; pick another and it's remembered.", true);
+	right->Add(copy_note, 0, wxEXPAND | wxBOTTOM, gap);
+	/*Magazine discs and collections: the programs on the disc*/
+	programs_heading = new AboxRoLabel(this, "Programs on this disc");
+	right->Add(programs_heading, 0, wxEXPAND | wxBOTTOM, gap / 2);
+	program_list = new AboxRoList(this, [this](size_t row) -> wxString {
+		return row < programs.size() ? programs[row] : wxString();
+	});
+	program_list->SetMinSize(wxSize(-1, 4 * (AboxRo::LineHeight() + 6 * AboxRo::Scale()) + 2));
+	right->Add(program_list, 0, wxEXPAND | wxBOTTOM, gap);
 	profile_choice = new AboxRoChoice(this, 20);
 	profile_choice->Append("Automatic (best for this game)");
 	for (int c = 0; c < abox_profile_count(); c++)
@@ -384,11 +519,12 @@ GameLibraryDialog::GameLibraryDialog(wxWindow *parent)
 				"game database asks for (almost every game needs none). Cards that need their own ROM say so: copy the ROM "
 				"into that card's folder in the podules folder.");
 	right->Add(labelled(this, "Card:", card_choice, 9), 0, wxEXPAND | wxBOTTOM, 2 * gap);
-	right->AddStretchSpacer(1);
 	{
 		wxBoxSizer *play_row = new wxBoxSizer(wxHORIZONTAL);
-		play_row->Add(new AboxRoButton(this, wxID_OK, "Play", true), 1, wxRIGHT, gap);
-		play_row->Add(new AboxRoButton(this, ID_CONTROLS, "Controls..."), 1, wxALIGN_CENTER_VERTICAL);
+		play_button = new AboxRoButton(this, wxID_OK, "Play", true);
+		controls_button = new AboxRoButton(this, ID_CONTROLS, "Controls...");
+		play_row->Add(play_button, 1, wxRIGHT, gap);
+		play_row->Add(controls_button, 1, wxALIGN_CENTER_VERTICAL);
 		right->Add(play_row, 0, wxEXPAND);
 	}
 	columns->Add(right, 2, wxEXPAND);
@@ -440,14 +576,21 @@ GameLibraryDialog::GameLibraryDialog(wxWindow *parent)
 	AboxPadNav::SetConnectionWatcher(this, [this]() { UpdateHints(); });
 	list->Bind(wxEVT_LISTBOX_DCLICK, &GameLibraryDialog::OnActivate, this);
 	search->Bind(wxEVT_TEXT, &GameLibraryDialog::OnSearch, this);
-	show_choice->Bind(wxEVT_CHOICE, [this](wxCommandEvent &) { ShowGames(); });
+	show_list->Bind(wxEVT_LISTBOX, [this](wxCommandEvent &) { ShowGames(); });
+	copy_list->Bind(wxEVT_LISTBOX, &GameLibraryDialog::OnVersion, this);
+	copy_list->Bind(wxEVT_LISTBOX_DCLICK, [this](wxCommandEvent &) { PlaySelected(); });
+	program_list->Bind(wxEVT_LISTBOX, [this](wxCommandEvent &) { ShowCopy(); });
+	program_list->Bind(wxEVT_LISTBOX_DCLICK, [this](wxCommandEvent &) {
+		wxCommandEvent ev(wxEVT_BUTTON, ID_CONTROLS);
+		ProcessEvent(ev);
+	});
 	favourite_check->Bind(wxEVT_CHECKBOX, [this](wxCommandEvent &) {
 		int g = SelectedGroup();
 		if (g < 0)
 			return;
 		history[groups[g].title.Lower()].favourite = favourite_check->GetValue();
 		history_save();
-		if (show_choice->GetSelection() == 1)
+		if (ShowMode() == SHOW_FAVOURITES)
 			ShowGames();
 		else
 			list->Refresh();
@@ -460,7 +603,6 @@ GameLibraryDialog::GameLibraryDialog(wxWindow *parent)
 	});
 	profile_choice->Bind(wxEVT_CHOICE, &GameLibraryDialog::OnMachine, this);
 	card_choice->Bind(wxEVT_CHOICE, &GameLibraryDialog::OnCard, this);
-	version_choice->Bind(wxEVT_CHOICE, &GameLibraryDialog::OnVersion, this);
 	Bind(wxEVT_CHAR_HOOK, [this](wxKeyEvent &e) {
 		if (e.GetKeyCode() == WXK_ESCAPE) { SaveOptions(); EndModal(LIBRARY_QUIT); }
 		else e.Skip();
@@ -571,23 +713,32 @@ void GameLibraryDialog::LoadLibrary(bool rescan)
 	session_valid = !scan_cancelled;
 }
 
-/*Which database game a library file is, or -1. By name first (cheap).
-  When the name doesn't settle it (several games share it, or the database
-  doesn't know the name: a renamed file, a No-Intro name), the disc itself
-  is read: its checksum, then the programs on it. Those answers are kept in
-  user/library-ids.txt with the file's size and date, so each file is read
-  once, not on every scan.*/
+/*Which database game a library file is, or -1, and its checksum. Every
+  file is read once (its disc image's SHA-1), so its copy can be judged
+  against the published lists: a known checksum settles which game it is.
+  Otherwise its name, then the programs on the disc. The answers are kept
+  in user/library-ids.txt with the file's size and date, so a file is only
+  read again when it changes.*/
 struct DiscId
 {
 	long long size, mtime;
-	std::string id; /*database id, or "-" for not in the database*/
+	std::string id;   /*database id, or "-" for not in the database*/
+	std::string sha1; /*"" if the file couldn't be read*/
 };
 static std::map<std::string, DiscId> disc_ids;
 static bool disc_ids_loaded = false, disc_ids_dirty = false;
 
+static bool is_sha1(const char *s)
+{
+	for (int k = 0; k < 40; k++)
+		if (!isxdigit((unsigned char)s[k]))
+			return false;
+	return s[40] == 0;
+}
+
 static void disc_ids_load()
 {
-	char path[ABOX_PATH_MAX], line[ABOX_PATH_MAX + 160];
+	char path[ABOX_PATH_MAX], line[ABOX_PATH_MAX + 200];
 	disc_ids_loaded = true;
 	abox_user_path(path, sizeof(path), "library-ids.txt");
 	FILE *f = fopen(path, "rt");
@@ -596,15 +747,19 @@ static void disc_ids_load()
 	while (fgets(line, sizeof(line), f))
 	{
 		long long size, mtime;
-		char id[128];
+		char id[128], sum[64];
 		int pos = 0;
-		if (sscanf(line, "%lld %lld %127s %n", &size, &mtime, id, &pos) < 3 || !pos)
+		/*"size date id sha1 path"; files from before checksums ("size date
+		  id path") are read again*/
+		if (sscanf(line, "%lld %lld %127s %63s %n", &size, &mtime, id, sum, &pos) < 4 || !pos)
+			continue;
+		if (!is_sha1(sum) && strcmp(sum, "-"))
 			continue;
 		std::string p(line + pos);
 		while (!p.empty() && (p.back() == '\n' || p.back() == '\r'))
 			p.pop_back();
 		if (!p.empty())
-			disc_ids[p] = DiscId{size, mtime, id};
+			disc_ids[p] = DiscId{size, mtime, id, strcmp(sum, "-") ? std::string(sum) : std::string()};
 	}
 	fclose(f);
 }
@@ -620,40 +775,99 @@ static void disc_ids_save()
 		return;
 	for (const auto &e : disc_ids)
 		if (e.first.find('\n') == std::string::npos)
-			fprintf(f, "%lld %lld %s %s\n", e.second.size, e.second.mtime, e.second.id.c_str(), e.first.c_str());
+			fprintf(f, "%lld %lld %s %s %s\n", e.second.size, e.second.mtime, e.second.id.c_str(),
+				e.second.sha1.empty() ? "-" : e.second.sha1.c_str(), e.first.c_str());
 	fclose(f);
 	disc_ids_dirty = false;
 }
 
-static int library_game_id(const abox_game_t &g)
+/*The file's size and date, for the cache*/
+static void file_stamp(const char *path, long long *size, long long *mtime)
 {
-	int ambiguous = 0;
-	int idx = abox_gamedb_identify_name(g.name, &ambiguous);
-	if (idx >= 0)
-		return idx;
+	wxFileName fn(wxString::FromUTF8(path));
+	*size = fn.FileExists() ? (long long)fn.GetSize().GetValue() : -1;
+	*mtime = fn.FileExists() ? (long long)fn.GetModificationTime().GetTicks() : -1;
+}
+
+static bool disc_id_cached(const abox_game_t &g)
+{
 	if (!disc_ids_loaded)
 		disc_ids_load();
-	wxFileName fn(wxString::FromUTF8(g.path));
-	long long size = fn.FileExists() ? (long long)fn.GetSize().GetValue() : -1;
-	long long mtime = fn.FileExists() ? (long long)fn.GetModificationTime().GetTicks() : -1;
+	long long size, mtime;
+	file_stamp(g.path, &size, &mtime);
+	auto hit = disc_ids.find(g.path);
+	return hit != disc_ids.end() && hit->second.size == size && hit->second.mtime == mtime;
+}
+
+static int library_game_id(const abox_game_t &g, std::string *sha1)
+{
+	if (!disc_ids_loaded)
+		disc_ids_load();
+	long long size, mtime;
+	file_stamp(g.path, &size, &mtime);
 	auto hit = disc_ids.find(g.path);
 	if (hit != disc_ids.end() && hit->second.size == size && hit->second.mtime == mtime)
+	{
+		*sha1 = hit->second.sha1;
+		/*a known checksum wins (the database may have learnt it since)*/
+		int by_sum = sha1->empty() ? -1 : abox_gamedb_dump_info(-1, sha1->c_str(), NULL);
+		if (by_sum >= 0)
+			return by_sum;
 		return hit->second.id == "-" ? -1 : abox_gamedb_find(hit->second.id.c_str());
+	}
+	int ambiguous = 0, idx = abox_gamedb_identify_name(g.name, &ambiguous);
 	abox_disc_info_t info;
-	idx = -1;
+	sha1->clear();
 	if (abox_disc_fingerprint(g.path, &info) == 0)
 	{
-		abox_match_t how;
-		idx = abox_gamedb_identify(&info, &how);
-		if (ambiguous && how == ABOX_MATCH_TITLE)
-			idx = -1; /*the name alone can't tell these apart*/
+		*sha1 = info.sha1;
+		int by_sum = abox_gamedb_dump_info(-1, info.sha1, NULL);
+		if (by_sum >= 0)
+			idx = by_sum;
+		else if (idx < 0)
+		{
+			abox_match_t how;
+			idx = abox_gamedb_identify(&info, &how);
+			if (ambiguous && how == ABOX_MATCH_TITLE)
+				idx = -1; /*the name alone can't tell these apart*/
+		}
 	}
 	if (size >= 0)
 	{
-		disc_ids[g.path] = DiscId{size, mtime, idx >= 0 ? std::string(abox_gamedb_id(idx)) : std::string("-")};
+		disc_ids[g.path] = DiscId{size, mtime, idx >= 0 ? std::string(abox_gamedb_id(idx)) : std::string("-"), *sha1};
 		disc_ids_dirty = true;
 	}
 	return idx;
+}
+
+/*What's known about a copy: from its checksum, else its file name*/
+static CopyInfo copy_info(int entry, const std::string &sha1, const char *name)
+{
+	CopyInfo c;
+	memset(&c.dump, 0, sizeof(c.dump));
+	c.known = !sha1.empty() && abox_gamedb_dump_info(entry, sha1.c_str(), &c.dump) >= 0;
+	if (!c.known && !sha1.empty())
+		c.known = abox_gamedb_dump_info(-1, sha1.c_str(), &c.dump) >= 0;
+	if (c.known)
+	{
+		c.rank = abox_dump_rank(&c.dump, 0);
+		c.verdict = abox_dump_verdict(&c.dump, 0);
+	}
+	else
+	{
+		/*not in the database: the name's TOSEC flags are all there is*/
+		c.rank = abox_dump_rank(NULL, 1);
+		c.verdict = "Unknown";
+		if (is_bad_dump(name))
+		{
+			c.rank = 90;
+			c.verdict = "Bad dump";
+		}
+	}
+	c.mark = c.verdict == "Good" || c.verdict == "Verified" ? AboxRoMarkGood
+		 : c.verdict == "Bad dump" ? AboxRoMarkBad
+		 : c.verdict == "Unknown" || c.verdict == "Unlisted" ? AboxRoMarkUnknown : AboxRoMarkPartly;
+	return c;
 }
 
 /*How good a copy is, for choosing the one to play: a clean dump first,
@@ -691,18 +905,53 @@ void GameLibraryDialog::BuildGroups()
 		if (n && (!first_disc.count(key) || first_disc[key] > n))
 			first_disc[key] = n;
 	}
+	/*Each file's checksum (read once, then kept): a window shows progress
+	  when there are many new files*/
+	std::vector<int> ids(games.count, -1);
+	std::vector<std::string> sums(games.count);
+	{
+		int fresh = 0;
+		for (int c = 0; c < games.count; c++)
+			fresh += !disc_id_cached(games.games[c]);
+		wxProgressDialog *checking = NULL;
+		if (fresh > 25 && IsShownOnScreen())
+			checking = new wxProgressDialog(wxString::FromUTF8(ABOX_NAME), "Checking your discs against the game database...",
+							games.count, this, wxPD_APP_MODAL | wxPD_AUTO_HIDE | wxPD_SMOOTH);
+		for (int c = 0; c < games.count; c++)
+		{
+			ids[c] = library_game_id(games.games[c], &sums[c]);
+			if (checking && c % 10 == 0)
+				checking->Update(c);
+		}
+		delete checking;
+	}
+	/*Discs the database numbers: only the first disc of each set is listed*/
+	std::map<int, int> entry_first_disc;
+	std::vector<int> disc_no(games.count, 0);
+	for (int c = 0; c < games.count; c++)
+	{
+		abox_dump_info_t d;
+		if (ids[c] >= 0 && !sums[c].empty() && abox_gamedb_dump_info(ids[c], sums[c].c_str(), &d) >= 0 && d.disc > 0)
+		{
+			disc_no[c] = d.disc;
+			if (!entry_first_disc.count(ids[c]) || entry_first_disc[ids[c]] > d.disc)
+				entry_first_disc[ids[c]] = d.disc;
+		}
+	}
 	for (int c = 0; c < games.count; c++)
 	{
 		const char *base = strrchr(games.games[c].path, ABOX_SEP);
 		int n = abox_game_disc_key(base ? base + 1 : games.games[c].path, key, sizeof(key));
 		if (n && first_disc[key] != n)
 			continue; /*disc 2 and on: swapped in from the in-game menu*/
+		if (disc_no[c] > 1 && entry_first_disc[ids[c]] < disc_no[c])
+			continue; /*the same, by the database's disc numbers*/
 		abox_game_title(games.games[c].name, title, sizeof(title));
 		wxString t = wxString::FromUTF8(title);
 		if (t.empty())
 			t = wxString(title);
 		wxString k;
-		int idx = library_game_id(games.games[c]);
+		int idx = ids[c];
 		if (idx >= 0)
 		{
 			/*the database's game: its own name, so "Invaders" by different
@@ -742,6 +991,8 @@ void GameLibraryDialog::BuildGroups()
 			by_title[k] = groups.size();
 			GameGroup g;
 			g.title = t;
+			g.entry = idx;
+			g.show = show_for_category(idx >= 0 ? abox_gamedb_category(idx) : "game");
 			groups.push_back(g);
 		}
 		GameGroup &g = groups[by_title[k]];
@@ -752,6 +1003,7 @@ void GameLibraryDialog::BuildGroups()
 			label = wxString::FromUTF8(title) + (label == "Standard" ? wxString() : " " + label);
 		g.versions.push_back(c);
 		g.labels.Add(label);
+		g.copies.push_back(copy_info(idx, sums[c], games.games[c].name));
 	}
 	disc_ids_save();
 	/*A file the database didn't recognise whose title is a recognised game's
@@ -781,6 +1033,7 @@ void GameLibraryDialog::BuildGroups()
 			{
 				into.versions.push_back(from.versions[c]);
 				into.labels.Add(from.labels[c]);
+				into.copies.push_back(from.copies[c]);
 			}
 			gone[kv.second] = true;
 		}
@@ -797,21 +1050,35 @@ void GameLibraryDialog::BuildGroups()
 		std::vector<size_t> order(g.versions.size());
 		for (size_t c = 0; c < order.size(); c++)
 			order[c] = c;
+		/*by what the database knows of each copy, then by its name's flags*/
 		std::stable_sort(order.begin(), order.end(), [&](size_t a, size_t b) {
+			if (g.copies[a].rank != g.copies[b].rank)
+				return g.copies[a].rank < g.copies[b].rank;
 			return copy_rank(games.games[g.versions[a]].name) < copy_rank(games.games[g.versions[b]].name);
 		});
 		std::vector<int> v;
 		wxArrayString l;
+		std::vector<CopyInfo> ci;
 		g.all_bad = true;
 		for (size_t c : order)
 		{
-			bool bad = is_bad_dump(games.games[g.versions[c]].name);
 			v.push_back(g.versions[c]);
-			l.Add(g.labels[c] + (bad ? " (bad dump)" : ""));
-			g.all_bad = g.all_bad && bad;
+			l.Add(g.labels[c]);
+			ci.push_back(g.copies[c]);
+			g.all_bad = g.all_bad && g.copies[c].verdict == "Bad dump";
 		}
 		g.versions = v;
 		g.labels = l;
+		g.copies = ci;
+	}
+	/*A game you only have demos of is a playable demo*/
+	for (GameGroup &g : groups)
+	{
+		bool demos = !g.copies.empty();
+		for (const CopyInfo &c : g.copies)
+			demos = demos && c.verdict == "Demo";
+		if (demos && g.show == SHOW_GAMES)
+			g.show = SHOW_PLAYABLE_DEMOS;
 	}
 	/*Versions with the same label: tell them apart by their folder*/
 	for (GameGroup &g : groups)
@@ -832,29 +1099,67 @@ void GameLibraryDialog::BuildGroups()
 	});
 }
 
+/*Is this game in what the left-hand list shows?*/
+static bool in_show(const GameGroup &g, int mode)
+{
+	switch (mode)
+	{
+		case SHOW_ALL: return true;
+		case SHOW_FAVOURITES:
+		{
+			auto h = history.find(g.title.Lower());
+			return h != history.end() && h->second.favourite;
+		}
+		case SHOW_RECENT:
+		{
+			auto h = history.find(g.title.Lower());
+			return h != history.end() && h->second.last_played;
+		}
+		case SHOW_UNLISTED:
+			/*no copy is in a published list (or the database doesn't know it)*/
+			for (const CopyInfo &c : g.copies)
+				if (c.known && !(c.dump.flags & ABOX_DUMP_UNLISTED))
+					return false;
+			return true;
+		case SHOW_BAD: return g.all_bad;
+		default: return g.show == mode;
+	}
+}
+
 void GameLibraryDialog::ShowGames()
 {
 	wxString filter = search->GetValue().Lower();
 	int select = -1;
 
-	int mode = show_choice->GetSelection();
+	int mode = ShowMode();
+	for (int m = 0; m < SHOW_COUNT; m++)
+		show_counts[m] = 0;
+	for (const GameGroup &g : groups)
+		for (int m = 0; m < SHOW_COUNT; m++)
+			show_counts[m] += in_show(g, m);
+	show_list->Refresh();
 	shown.clear();
 	for (size_t c = 0; c < groups.size(); c++)
 	{
-		if (!filter.empty() && !groups[c].title.Lower().Contains(filter))
-			continue;
-		if (mode > 0)
+		const GameGroup &g = groups[c];
+		if (!filter.empty() && !g.title.Lower().Contains(filter))
 		{
-			auto h = history.find(groups[c].title.Lower());
-			if (h == history.end() || (mode == 1 && !h->second.favourite) || (mode == 2 && !h->second.last_played))
+			/*the publisher and the year find it too*/
+			wxString more;
+			if (g.entry >= 0)
+				more = wxString::FromUTF8(abox_gamedb_publisher(g.entry)).Lower() + " " +
+				       wxString::Format("%d", abox_gamedb_year(g.entry));
+			if (!more.Contains(filter))
 				continue;
 		}
-		for (int v : groups[c].versions)
+		if (!in_show(g, mode))
+			continue;
+		for (int v : g.versions)
 			if (select < 0 && wxString(games.games[v].path) == last_game)
 				select = (int)shown.size();
 		shown.push_back((int)c);
 	}
-	if (mode == 2)
+	if (mode == SHOW_RECENT)
 	{
 		/*latest first*/
 		int sel_group = select >= 0 ? shown[select] : -1;
@@ -931,46 +1236,132 @@ int GameLibraryDialog::SelectedGame()
 	return groups[g].versions[v];
 }
 
-/*The chosen game's name, its versions (only if there's a choice) and machine*/
+/*The chosen game: its picture, name, copies (best first) and machine*/
 void GameLibraryDialog::ShowGameDetails()
 {
 	int g = SelectedGroup();
-	version_choice->Clear();
 	if (g < 0)
 	{
 		game_title->SetLabel(games.count ? "" : "No games yet");
+		meta_label->SetLabel("");
 		played_label->SetLabel("");
 		favourite_check->Show(false);
 		picture->SetPicture("");
-		version_choice->Show(false);
-		version_label->Show(false);
+		picture->SetEmptyText("No game chosen", "Add a folder of games to start . . .");
+		copy_list->SetRows(0);
+		for (wxWindow *w : { (wxWindow *)copy_heading, (wxWindow *)copy_list, (wxWindow *)copy_detail, (wxWindow *)copy_note,
+				     (wxWindow *)programs_heading, (wxWindow *)program_list })
+			w->Show(false);
 		LoadGameMachine();
 		Layout();
 		return;
 	}
-	game_title->SetLabel(groups[g].title);
+	const GameGroup &gr = groups[g];
+	game_title->SetLabel(gr.title);
 	{
-		auto h = history.find(groups[g].title.Lower());
+		wxString meta;
+		if (gr.entry >= 0)
+		{
+			int year = abox_gamedb_year(gr.entry);
+			wxString pub = wxString::FromUTF8(abox_gamedb_publisher(gr.entry));
+			if (year)
+				meta = wxString::Format("%d", year);
+			if (!pub.empty())
+				meta += (meta.empty() ? "" : " - ") + pub;
+			meta += (meta.empty() ? "" : " - ") + wxString(category_label(abox_gamedb_category(gr.entry)));
+		}
+		else
+			meta = "Not in the game database";
+		meta_label->SetLabel(meta);
+	}
+	{
+		auto h = history.find(gr.title.Lower());
 		GameHistory none;
 		const GameHistory &gh = h != history.end() ? h->second : none;
 		played_label->SetLabel(played_text(gh));
 		char pic[ABOX_PATH_MAX];
-		abox_picture_file(groups[g].title.utf8_str(), pic, sizeof(pic));
+		abox_picture_file(gr.title.utf8_str(), pic, sizeof(pic));
 		picture->SetPicture(wxString(pic));
+		if (opens_as_disc(gr))
+			picture->SetEmptyText("No picture of this disc yet", "Open the disc to take one . . .");
+		else
+			picture->SetEmptyText("No picture of this game yet", "Play it to take one . . .");
 		favourite_check->Show(true);
 		favourite_check->SetValue(gh.favourite);
 	}
 	int game = SelectedGame();
-	for (size_t c = 0; c < groups[g].labels.size(); c++)
+	size_t rows = gr.versions.size();
+	copy_list->SetRows(rows);
+	for (size_t c = 0; c < rows; c++)
+		if (gr.versions[c] == game)
+			copy_list->SetSelection((int)c);
+	int row_h = AboxRo::LineHeight() + 6 * AboxRo::Scale();
+	copy_list->SetMinSize(wxSize(-1, (int)(rows < 4 ? rows : 4) * row_h + 2));
+	copy_heading->Show(true);
+	copy_list->Show(true);
+	copy_detail->Show(true);
+	copy_note->Show(rows > 1);
+	/*Magazine discs and collections: what's on the disc, to run one*/
+	bool disc = opens_as_disc(gr);
+	programs.Clear();
+	if (disc && game >= 0)
 	{
-		version_choice->Append(groups[g].labels[c]);
-		if (groups[g].versions[c] == game)
-			version_choice->SetSelection((int)c);
+		abox_disc_info_t info;
+		if (abox_disc_fingerprint(games.games[game].path, &info) == 0)
+			for (int n = 0; n < info.name_count; n++)
+				if (info.names[n][0] == '!' && strcasecmp(info.names[n], "!Boot") && strcasecmp(info.names[n], "!System"))
+					programs.Add(wxString::FromUTF8(info.names[n]));
 	}
-	bool many = groups[g].versions.size() > 1;
-	version_choice->Show(many);
-	version_label->Show(many);
+	program_list->SetRows(programs.size());
+	if (!programs.empty())
+		program_list->SetSelection(0);
+	programs_heading->Show(disc && !programs.empty());
+	program_list->Show(disc && !programs.empty());
+	ShowCopy();
 	LoadGameMachine();
+	Layout();
+}
+
+/*The chosen copy's details under the list, and what the buttons do*/
+void GameLibraryDialog::ShowCopy()
+{
+	int g = SelectedGroup(), row = copy_list->GetSelection();
+	if (g < 0)
+		return;
+	const GameGroup &gr = groups[g];
+	if (row >= 0 && row < (int)gr.copies.size())
+	{
+		const CopyInfo &c = gr.copies[row];
+		char lists[64] = "";
+		wxString text;
+		if (c.known)
+			abox_dump_lists_text(c.dump.lists, lists, sizeof(lists));
+		if (c.verdict == "Bad dump")
+			text = "Bad dump: damaged when it was copied, it may not load";
+		else if (!c.known)
+			text = "Its checksum isn't in any published list";
+		else if (c.dump.flags & ABOX_DUMP_UNLISTED)
+			text = c.dump.flags & ABOX_DUMP_MAINTAINER ? "In no published list: a checked copy" : "In no published list";
+		else
+			text = c.verdict + " dump - " + wxString::FromUTF8(lists);
+		if (c.known && c.dump.disc > 0)
+			text += wxString::Format(" - disc %d", c.dump.disc);
+		copy_detail->SetLabel(text);
+	}
+	if (opens_as_disc(gr))
+	{
+		/*open the disc on the desktop, or run one of its programs*/
+		play_button->SetLabel("Open disc");
+		int p = program_list->GetSelection();
+		controls_button->SetLabel(p >= 0 && p < (int)programs.size() ? "Run " + programs[p] : wxString("Controls..."));
+	}
+	else
+	{
+		play_button->SetLabel("Play");
+		controls_button->SetLabel("Controls...");
+	}
+	play_button->InvalidateBestSize();
+	controls_button->InvalidateBestSize();
 	Layout();
 }
 
@@ -978,12 +1369,13 @@ void GameLibraryDialog::OnVersion(wxCommandEvent &event)
 {
 	int g = SelectedGroup();
 	if (g >= 0)
-		version_pick[groups[g].title] = version_choice->GetSelection();
+		version_pick[groups[g].title] = copy_list->GetSelection();
+	ShowCopy();
 	LoadGameMachine();
 	UpdateStatus();
 }
 
-void GameLibraryDialog::PlaySelected()
+void GameLibraryDialog::PlaySelected(const wxString &run_program)
 {
 	int index = SelectedGame();
 	if (index < 0)
@@ -991,11 +1383,38 @@ void GameLibraryDialog::PlaySelected()
 		wxBell();
 		return;
 	}
-	if (is_bad_dump(games.games[index].name) &&
-	    !AboxRoAsk(this, "This copy is marked as a bad dump ([b] in its name): it was damaged when it was copied, "
-		       "so it may not load or may crash part-way through. If you have another copy, pick it under Version.",
-		       "Play anyway", "Cancel"))
-		return;
+	int g = SelectedGroup(), row = copy_list->GetSelection();
+	if (g >= 0 && row >= 0 && row < (int)groups[g].copies.size() && groups[g].copies[row].verdict == "Bad dump")
+	{
+		/*A bad dump: offer the best copy that isn't one*/
+		int good = -1;
+		for (size_t c = 0; c < groups[g].copies.size() && good < 0; c++)
+			if (groups[g].copies[c].verdict != "Bad dump")
+				good = (int)c;
+		wxArrayString buttons;
+		if (good >= 0)
+			buttons.Add("Play the " + groups[g].copies[good].verdict.Lower() + " copy");
+		buttons.Add("Play this one");
+		buttons.Add("Cancel");
+		int pick = AboxRoMessage(this, groups[g].title,
+					 "This copy is a bad dump: it was damaged when it was copied, so it may not load, "
+					 "or may crash part-way through." +
+					 (good >= 0 ? wxString(" You have a better copy of this game.") : wxString(" You have no other copy.")),
+					 buttons, nullptr, "error");
+		if (pick < 0 || buttons[pick] == "Cancel")
+			return;
+		if (good >= 0 && pick == 0)
+		{
+			copy_list->SetSelection(good);
+			version_pick[groups[g].title] = good;
+			index = groups[g].versions[good];
+		}
+	}
+	/*Magazine discs and collections: Play opens the disc on the desktop*/
+	abox_launch_choice[0] = 0;
+	if (g >= 0 && opens_as_disc(groups[g]))
+		snprintf(abox_launch_choice, sizeof(abox_launch_choice), "%s",
+			 run_program.empty() ? "*disc" : (const char *)run_program.utf8_str());
 	SaveOptions();
 	abox_autoboot = abox_settings.autoboot;
 	abox_fast_load = abox_settings.fast_load;
@@ -1231,6 +1650,15 @@ void GameLibraryDialog::OnMachine(wxCommandEvent &event)
 
 void GameLibraryDialog::OnControls(wxCommandEvent &event)
 {
+	/*On a magazine disc this button runs the program chosen on it*/
+	{
+		int g = SelectedGroup(), p = program_list->GetSelection();
+		if (g >= 0 && opens_as_disc(groups[g]) && p >= 0 && p < (int)programs.size() && program_list->IsShown())
+		{
+			PlaySelected(programs[p]);
+			return;
+		}
+	}
 	int index = SelectedGame();
 	char id[ABOX_GAME_ID_MAX] = "";
 	wxString name;
@@ -1492,7 +1920,7 @@ int ShowGameLibrary(wxWindow *parent)
 bool GameLibraryDialog::OnPad(const AboxPadPress &p)
 {
 	wxWindow *focus = wxWindow::FindFocus();
-	bool in_list = !focus || focus == list || focus == search;
+	bool in_list = !focus || focus == list || focus == search || focus == show_list;
 	if (p.start)
 	{
 		wxCommandEvent ev(wxEVT_BUTTON, ID_OPTIONS);
@@ -1518,7 +1946,9 @@ bool GameLibraryDialog::OnPad(const AboxPadPress &p)
 	}
 	if (p.lt || p.rt)
 	{
-		show_choice->Step(p.lt ? -1 : 1, true);
+		int s = (ShowMode() + (p.lt ? SHOW_COUNT - 1 : 1)) % SHOW_COUNT;
+		show_list->SetSelection(s);
+		ShowGames();
 		return true;
 	}
 	if (!in_list)
@@ -1552,7 +1982,8 @@ bool GameLibraryDialog::OnPad(const AboxPadPress &p)
 	if (p.right)
 	{
 		/*into the game's settings: the first one there is to change*/
-		AboxRoChoice *first = version_choice->IsShown() ? version_choice : profile_choice;
+		wxWindow *first = copy_list->IsShown() && copy_list->GetItemCount() > 1 ? (wxWindow *)copy_list
+				  : program_list->IsShown() ? (wxWindow *)program_list : (wxWindow *)profile_choice;
 		first->SetFocus();
 		return true;
 	}
@@ -1562,6 +1993,22 @@ bool GameLibraryDialog::OnPad(const AboxPadPress &p)
 		return true;
 	}
 	return p.left || p.b; /*B in the list doesn't close the library*/
+}
+
+/*The information icon: what Archimedes' Box is, and whose work it uses*/
+void GameLibraryDialog::ShowAbout()
+{
+	wxArrayString ok;
+	ok.Add("OK");
+	AboxRoMessage(this, "About Archimedes' Box",
+		      wxString::FromUTF8("Archimedes' Box " ABOX_VERSION "\n"
+		      "Acorn Archimedes games, ready to play.\n\n") +
+		      wxString::Format("Game database: %d entries, ", abox_gamedb_count()) +
+		      "checked against TOSEC, No-Intro, MAME and Redump.\n\n"
+		      "Emulation by Arculator (Sarah Walker and contributors). RISC OS desktop look and icons from "
+		      "RISC OS (Apache 2.0, RISC OS Developments). Licensed under the GPL v2.\n\n"
+		      "The logo is Archimedes' Stomachion, the 14-piece puzzle the Romans called "
+		      "\"Archimedes' box\".", ok, nullptr, "info");
 }
 
 /*What the buttons do, for the controller when one is connected, else for

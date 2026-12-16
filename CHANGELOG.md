@@ -4,6 +4,12 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 `changes.txt` and the git log.
 
 ## [Unreleased] - 0.2.0-dev
+- New game library: a **Show** list on the left (Games, Playable demos, Demos, Applications, Educational, Magazine discs, Other discs, Everything, Favourites, Recently played, Not in any list, Bad dumps only, each with a count); the game list has Year and **Your copy** columns (Good, Alternate, Cracked, Demo, Unlisted, Unknown, Bad dump), judged by each file's checksum against TOSEC, No-Intro, MAME and Redump; **Copy to play** lists every copy, best first, and says which lists hold it.
+- Playing a bad dump when you have a better copy asks first, with "Play the good copy" ready.
+- Magazine discs and collections open on the desktop with the disc's window open; the library lists the programs on the disc to run one straight away.
+- Games on more than one disc are listed once by the database's disc numbers too, not only the file names.
+- No picture yet: a start-up box like RISC OS 3's, with the new logo. An information icon above the Show list opens About Archimedes' Box.
+- In-game menu: **About this copy** shows what the lists say about the copy being played. Dimmed menu lines were drawn dark red instead of grey.
 - The whole program works with a controller: the library (A plays, right goes to the game's settings and B back, LT/RT change what's shown), Options, Controls and every message (up/down move, left/right change, A presses, B closes). The hints under the game list follow whether a controller is connected.
 - New **Controller layouts** switch for all games (Options and the in-game menu's Controls, on by default): turned off, the controller no longer presses keys or moves the mouse in games; it and any joystick are only the game's joystick, for people playing with keyboard and mouse.
 - The in-game menu works with keyboard and mouse: `Ctrl+End` opens it (it used to only leave fullscreen), arrow keys, Return and Esc, or point and click; a click outside closes it, as on RISC OS. Its help line follows what you used.

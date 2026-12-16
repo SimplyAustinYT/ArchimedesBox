@@ -2,6 +2,7 @@
   See wx-riscos.h. Licensed under GPL v2.0, see COPYING.*/
 #include "wx-riscos.h"
 #include <wx/display.h>
+#include <wx/dcgraph.h>
 #include <wx/dcbuffer.h>
 #include <wx/dnd.h>
 #include <cstring>
@@ -269,6 +270,41 @@ wxSize AboxRoLogo::DoGetBestSize() const
 
 /* --------------------------------------------------------------- picture */
 
+/*The Archimedes' Box logo: Archimedes' Stomachion ("Archimedes' box"), the
+  14 historical pieces on a 12x12 grid, turned a quarter clockwise, as in
+  assets/archimedesbox-icon.svg (made by tools/make_icon.py)*/
+static const struct { int n; int pt[5][2]; unsigned colour; } logo_pieces[] = {
+	{ 3, { { 12, 0 }, { 10, 2 }, { 12, 12 } }, 0xC8553D },
+	{ 3, { { 10, 2 }, { 8, 4 }, { 12, 12 } }, 0xF2A541 },
+	{ 3, { { 12, 0 }, { 6, 0 }, { 8, 4 } }, 0x5B8E7D },
+	{ 3, { { 6, 0 }, { 6, 6 }, { 8, 4 } }, 0xE8D5B5 },
+	{ 4, { { 6, 0 }, { 3, 6 }, { 4, 8 }, { 6, 6 } }, 0x2E5266 },
+	{ 4, { { 6, 0 }, { 0, 0 }, { 0, 4 }, { 3, 6 } }, 0xD98E04 },
+	{ 3, { { 0, 4 }, { 0, 6 }, { 3, 6 } }, 0x8C4A2F },
+	{ 3, { { 3, 6 }, { 0, 6 }, { 0, 12 } }, 0xF4E1C1 },
+	{ 3, { { 3, 6 }, { 0, 12 }, { 4, 8 } }, 0x3F7CAC },
+	{ 3, { { 4, 8 }, { 0, 12 }, { 6, 12 } }, 0xB5651D },
+	{ 3, { { 6, 6 }, { 4, 8 }, { 6, 12 } }, 0xE9C46A },
+	{ 5, { { 9, 12 }, { 9, 6 }, { 8, 4 }, { 6, 6 }, { 6, 12 } }, 0x6E9887 },
+	{ 3, { { 9, 6 }, { 9, 12 }, { 10, 8 } }, 0xE07A5F },
+	{ 3, { { 10, 8 }, { 9, 12 }, { 12, 12 } }, 0x264653 },
+};
+
+/*Draws the logo in a size x size square at (x, y)*/
+void AboxRoDrawLogo(wxWindowDC &dc, int x, int y, int size)
+{
+	wxGCDC gc(dc);
+	for (const auto &piece : logo_pieces)
+	{
+		wxPoint pts[5];
+		for (int k = 0; k < piece.n; k++)
+			pts[k] = wxPoint(x + piece.pt[k][0] * size / 12, y + piece.pt[k][1] * size / 12);
+		gc.SetBrush(wxBrush(wxColour((piece.colour >> 16) & 255, (piece.colour >> 8) & 255, piece.colour & 255)));
+		gc.SetPen(wxPen(wxColour(0x1B, 0x24, 0x30), size >= 48 ? 2 : 1));
+		gc.DrawPolygon(piece.n, pts);
+	}
+}
+
 AboxRoPicture::AboxRoPicture(wxWindow *parent)
 	: wxWindow(parent, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxFULL_REPAINT_ON_RESIZE)
 {
@@ -276,7 +312,7 @@ AboxRoPicture::AboxRoPicture(wxWindow *parent)
 	/*as tall as a 4:3 picture of its width (plus the frame)*/
 	Bind(wxEVT_SIZE, [this](wxSizeEvent &e) {
 		int want = (e.GetSize().x - 4 * Scale()) * 3 / 4 + 4 * Scale();
-		if (want > 0 && GetMinSize().y != want)
+		if (keep_shape && want > 0 && GetMinSize().y != want)
 		{
 			SetMinSize(wxSize(-1, want));
 			CallAfter([this]() { if (GetParent()) GetParent()->Layout(); });
@@ -301,15 +337,34 @@ AboxRoPicture::AboxRoPicture(wxWindow *parent)
 		wxRect frame((sz.x - w) / 2 - 2 * p, 0, w + 4 * p, h + 4 * p);
 		if (!image.IsOk())
 		{
-			/*no picture yet: the acorn and a line saying how to get one*/
-			DrawBevel(dc, frame, grey2, false);
-			int ah = 40 * p, lh = LineHeight();
-			int top = frame.y + (frame.height - ah - 2 * lh - 8 * p) / 2;
-			DrawSprite(dc, "switcher", frame.x + (frame.width - SpriteWidth("switcher", ah)) / 2, top, ah);
-			wxString l1 = "No picture yet", l2 = "Play the game to take one";
-			DrawText(dc, frame.x + (frame.width - TextWidth(l1)) / 2, top + ah + 8 * p, l1, grey5);
-			if (TextWidth(l2) < frame.width - 8 * p)
-				DrawText(dc, frame.x + (frame.width - TextWidth(l2)) / 2, top + ah + 8 * p + lh, l2, grey5);
+			/*No picture yet: a box like RISC OS 3's start-up one ("RISC OS 3,
+			  Initialising..."), with the program's logo and name in it*/
+			DrawBevel(dc, frame, grey5, false);
+			int bw = frame.width * 62 / 100, bh = frame.height * 62 / 100;
+			wxRect box(frame.x + (frame.width - bw) / 2, frame.y + (frame.height - bh) / 2, bw, bh);
+			int shadow = 4 * p;
+			dc.SetPen(*wxTRANSPARENT_PEN);
+			dc.SetBrush(wxBrush(black));
+			dc.DrawRectangle(box.x + shadow, box.y + shadow, box.width, box.height);
+			dc.SetBrush(wxBrush(grey1));
+			dc.SetPen(wxPen(black, p));
+			dc.DrawRectangle(box);
+			int logo = bh * 30 / 100;
+			int y = box.y + bh * 9 / 100;
+			AboxRoDrawLogo(dc, box.x + (bw - logo) / 2, y, logo);
+			y += logo + bh * 5 / 100;
+			auto centred = [&](const wxString &text, int px, bool bold) {
+				wxFont f(wxFontInfo(wxSize(0, px)).Family(wxFONTFAMILY_ROMAN).FaceName("Times New Roman").Bold(bold));
+				dc.SetFont(f);
+				dc.SetTextForeground(black);
+				wxSize ts = dc.GetTextExtent(text);
+				dc.DrawText(text, box.x + (bw - ts.x) / 2, y);
+				y += ts.y;
+			};
+			centred(wxString::FromUTF8("Archimedes\u2019 Box"), bh * 15 / 100, false);
+			centred(empty_line1, bh * 8 / 100, false);
+			y += bh * 7 / 100;
+			centred(empty_line2, bh * 7 / 100, true);
 			return;
 		}
 		DrawBevel(dc, frame, black, false);
@@ -320,6 +375,15 @@ AboxRoPicture::AboxRoPicture(wxWindow *parent)
 		}
 		dc.DrawBitmap(scaled, frame.x + 2 * p, frame.y + 2 * p);
 	});
+}
+
+void AboxRoPicture::SetEmptyText(const wxString &line1, const wxString &line2)
+{
+	if (line1 == empty_line1 && line2 == empty_line2)
+		return;
+	empty_line1 = line1;
+	empty_line2 = line2;
+	Refresh();
 }
 
 void AboxRoPicture::SetPicture(const wxString &path)
@@ -905,7 +969,80 @@ void AboxRoList::OnDrawBackground(wxDC &dc, const wxRect &rect, size_t n) const
 
 void AboxRoList::OnDrawItem(wxDC &dc, const wxRect &rect, size_t n) const
 {
-	DrawText(dc, rect.x + 8 * Scale(), rect.y + (rect.height - LineHeight()) / 2, row_text(n), black);
+	DrawColumns(dc, rect, row_text(n), columns, [this, n](int col) { return colour ? colour(n, col) : black; },
+		    mark ? mark(n) : AboxRoMarkNone);
+}
+
+/*A row's columns: the first takes what the others leave; each of the rest
+  is so many characters wide. In the last column a mark (a coloured dot,
+  half dot, cross or question mark) can come before the text.*/
+void AboxRoList::DrawColumns(wxDC &dc, const wxRect &rect, const wxString &text, const std::vector<int> &widths,
+			     std::function<wxColour(int)> colour, int mark)
+{
+	int p = Scale(), x = rect.x + 8 * p, y = rect.y + (rect.height - LineHeight()) / 2;
+	wxArrayString cols = wxSplit(text, '\t', 0);
+	int rest = 0;
+	for (int w : widths)
+		rest += (w + 1) * CharWidth();
+	int first = rect.width - 16 * p - rest;
+	for (size_t c = 0; c < cols.size(); c++)
+	{
+		int w = c == 0 ? first : (c - 1 < widths.size() ? widths[c - 1] * CharWidth() : rect.width);
+		wxString s = cols[c];
+		int room = w / CharWidth();
+		if (c == cols.size() - 1 && c > 0 && mark != AboxRoMarkNone)
+		{
+			/*the mark, 2 characters wide*/
+			int ms = LineHeight() * 2 / 3, mx = x + p, my = y + (LineHeight() - ms) / 2;
+			wxColour mc = mark == AboxRoMarkGood ? wxColour(0x16, 0x70, 0x1a) : mark == AboxRoMarkPartly ? wxColour(0x9a, 0x5b, 0x00)
+				     : mark == AboxRoMarkBad ? wxColour(0xb0, 0x20, 0x2a) : grey5;
+			dc.SetPen(wxPen(mc, p));
+			dc.SetBrush(mark == AboxRoMarkGood ? wxBrush(mc) : *wxTRANSPARENT_BRUSH);
+			if (mark == AboxRoMarkGood || mark == AboxRoMarkPartly)
+				dc.DrawEllipse(mx, my, ms, ms);
+			if (mark == AboxRoMarkPartly)
+			{
+				dc.SetBrush(wxBrush(mc));
+				dc.DrawEllipticArc(mx, my, ms, ms, 90, 270);
+			}
+			if (mark == AboxRoMarkBad)
+			{
+				dc.SetPen(wxPen(mc, 2 * p));
+				dc.DrawLine(mx, my, mx + ms, my + ms);
+				dc.DrawLine(mx + ms, my, mx, my + ms);
+			}
+			if (mark == AboxRoMarkUnknown)
+				DrawText(dc, mx, y, "?", mc);
+			x += 2 * CharWidth();
+			room -= 2;
+		}
+		if (room > 0 && (int)s.length() > room)
+			s = s.Left(room > 3 ? room - 3 : room) + (room > 3 ? "..." : "");
+		DrawText(dc, x, y, s, colour(c));
+		x += (c == cols.size() - 1 && c > 0 && mark != AboxRoMarkNone ? w - 2 * CharWidth() : w) + CharWidth();
+	}
+}
+
+/* ------------------------------------------------------------ list header */
+
+AboxRoListHeader::AboxRoListHeader(wxWindow *parent, AboxRoList *list, const wxString &text)
+	: wxWindow(parent, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxFULL_REPAINT_ON_RESIZE), list(list), text(text)
+{
+	SetBackgroundColour(white);
+	SetMinSize(wxSize(-1, LineHeight() + 8 * Scale()));
+	Bind(wxEVT_PAINT, [this](wxPaintEvent &) {
+		wxPaintDC dc(this);
+		wxSize sz = GetClientSize();
+		int p = Scale();
+		dc.SetBackground(wxBrush(white));
+		dc.Clear();
+		/*the same columns as the list's rows (it has a 1-pixel border)*/
+		wxRect r(p, 0, this->list->GetClientSize().x, sz.y - p);
+		AboxRoList::DrawColumns(dc, r, this->text, this->list->Columns(), [](int) { return black; }, AboxRoMarkNone);
+		dc.SetPen(wxPen(grey3, p));
+		dc.DrawLine(0, sz.y - p, sz.x, sz.y - p);
+	});
+	list->Bind(wxEVT_SIZE, [this](wxSizeEvent &e) { Refresh(); e.Skip(); });
 }
 
 void AboxRoList::OnKey(wxKeyEvent &event)

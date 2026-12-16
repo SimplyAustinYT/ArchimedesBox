@@ -87,6 +87,54 @@ int abox_gamedb_identify_name(const char *file_name, int *ambiguous);
 /*1 if a known disc image of this entry is marked as a demo*/
 int abox_gamedb_dump_is_demo(int index, const char *sha1);
 
+/*What kind of disc an entry is: "game", "game-demo", "demo", "application",
+  "utility", "educational", "magazine", "collection", "operating-system",
+  "data", "blank" or "unknown" ("game" when the entry doesn't say)*/
+const char *abox_gamedb_category(int index);
+int abox_gamedb_year(int index);              /*0 if not known*/
+const char *abox_gamedb_publisher(int index); /*"" if not known*/
+/*1 if the entry has this tag ("compilation", "cd-rom", "public-domain"...)*/
+int abox_gamedb_has_tag(int index, const char *tag);
+
+/*A known disc image: which published lists hold it and how they describe it*/
+enum
+{
+	ABOX_LIST_TOSEC = 1, ABOX_LIST_NOINTRO = 2, ABOX_LIST_MAME = 4, ABOX_LIST_REDUMP = 8
+};
+enum
+{
+	ABOX_DUMP_GOOD = 1 << 0, ABOX_DUMP_VERIFIED = 1 << 1, ABOX_DUMP_BAD = 1 << 2, ABOX_DUMP_ALTERNATE = 1 << 3,
+	ABOX_DUMP_CRACKED = 1 << 4, ABOX_DUMP_HACKED = 1 << 5, ABOX_DUMP_TRAINED = 1 << 6, ABOX_DUMP_FIXED = 1 << 7,
+	ABOX_DUMP_MODIFIED = 1 << 8, ABOX_DUMP_PIRATED = 1 << 9, ABOX_DUMP_OVERDUMP = 1 << 10, ABOX_DUMP_UNDERDUMP = 1 << 11,
+	ABOX_DUMP_VIRUS = 1 << 12, ABOX_DUMP_DEMO = 1 << 13, ABOX_DUMP_PREVIEW = 1 << 14, ABOX_DUMP_BETA = 1 << 15,
+	ABOX_DUMP_PROTOTYPE = 1 << 16, ABOX_DUMP_PUBLIC_DOMAIN = 1 << 17, ABOX_DUMP_FREEWARE = 1 << 18,
+	ABOX_DUMP_UNLICENSED = 1 << 19, ABOX_DUMP_UNLISTED = 1 << 20, ABOX_DUMP_MAINTAINER = 1 << 21
+};
+typedef struct abox_dump_info_t
+{
+	int lists;       /*ABOX_LIST_* bits*/
+	int flags;       /*ABOX_DUMP_* bits*/
+	int disc;        /*disc number in its set, 0 if not given*/
+	char name[160];  /*the dump's own name in the database*/
+} abox_dump_info_t;
+/*Looks up a disc image (by SHA-1) among an entry's known dumps, or among
+  every entry's when index is -1. Returns the entry index (0 or more) and
+  fills info, or -1 if the image isn't known.*/
+int abox_gamedb_dump_info(int index, const char *sha1, abox_dump_info_t *info);
+/*The name a published list ("TOSEC", "No-Intro", "MAME", "Redump") gives
+  this disc image; "" if it isn't in that list*/
+const char *abox_gamedb_dump_listed_as(int index, const char *sha1, const char *list);
+/*How good a copy is to play, best first: 0 a good dump in a published list,
+  then alternates and fixes, then changed copies, copies in no list, demos,
+  and bad dumps last. unknown is a copy the database has no checksum for.*/
+int abox_dump_rank(const abox_dump_info_t *info, int unknown);
+/*The one-word verdict on a copy for the library: "Good", "Verified",
+  "Alternate", "Cracked", "Changed", "Unlisted", "Demo", "Bad dump" or
+  "Unknown"*/
+const char *abox_dump_verdict(const abox_dump_info_t *info, int unknown);
+/*"TOSEC, No-Intro, MAME": the lists holding it ("" for none)*/
+void abox_dump_lists_text(int lists, char *out, size_t size);
+
 /*The database's controller layout for a game (on top of the defaults for
   its mode). Returns 0, or -1 if the entry has none.*/
 int abox_gamedb_controls(int index, abox_controls_t *c);

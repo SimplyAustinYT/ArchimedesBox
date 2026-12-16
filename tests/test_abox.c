@@ -967,6 +967,51 @@ static void test_gamedb(void)
 		CHECK(abox_gamedb_identify_name("Nothing Like It (1990)(-).adf", &amb) == -1 && amb == 0);
 	}
 	abox_gamedb_free();
+
+	/*Categories, tags and what's known about each copy*/
+	CHECK(write_file("test_tmp/dumps.json",
+		"{\"games\":["
+		"{\"id\":\"zool\",\"title\":\"Zool\",\"sources\":[{\"what\":\"x\"}],\"match\":{\"dumps\":["
+		"{\"name\":\"Zool disc 2\",\"sha1\":\"2222222222222222222222222222222222222222\",\"disc\":2,"
+		"\"lists\":[\"TOSEC\",\"No-Intro\"],\"flags\":[\"good\"]},"
+		"{\"name\":\"Zool cracked\",\"sha1\":\"3333333333333333333333333333333333333333\",\"lists\":[\"TOSEC\"],\"flags\":[\"cracked\"]},"
+		"{\"name\":\"Zool bad\",\"sha1\":\"4444444444444444444444444444444444444444\",\"status\":\"bad\",\"lists\":[\"TOSEC\"]},"
+		"{\"name\":\"Zool mine\",\"sha1\":\"5555555555555555555555555555555555555555\",\"flags\":[\"maintainer-copy\"]}]}},"
+		"{\"id\":\"au\",\"title\":\"Acorn User 145\",\"category\":\"magazine\",\"tags\":[\"cd-rom\"],"
+		"\"sources\":[{\"what\":\"x\"}],\"match\":{\"dumps\":["
+		"{\"name\":\"AU demo\",\"sha1\":\"6666666666666666666666666666666666666666\",\"lists\":[\"MAME\",\"Redump\"],\"flags\":[\"good\",\"demo\"]}]}}]}") == 0);
+	CHECK(abox_gamedb_load_file("test_tmp/dumps.json") == 2);
+	{
+		int zool = abox_gamedb_find("zool"), au = abox_gamedb_find("au");
+		abox_dump_info_t d, bad, crack, mine, demo;
+		char lists[64];
+		CHECK(!strcmp(abox_gamedb_category(zool), "game") && !strcmp(abox_gamedb_category(au), "magazine"));
+		CHECK(abox_gamedb_has_tag(au, "CD-ROM") && !abox_gamedb_has_tag(zool, "cd-rom"));
+		CHECK(abox_gamedb_dump_info(-1, "2222222222222222222222222222222222222222", &d) == zool);
+		CHECK(d.disc == 2 && d.lists == (ABOX_LIST_TOSEC | ABOX_LIST_NOINTRO) && d.flags == ABOX_DUMP_GOOD);
+		abox_dump_lists_text(d.lists, lists, sizeof(lists));
+		CHECK(!strcmp(lists, "TOSEC, No-Intro"));
+		CHECK(abox_gamedb_dump_info(au, "2222222222222222222222222222222222222222", &d) == -1); /*not that entry's*/
+		CHECK(abox_gamedb_dump_info(-1, "abcd", &d) == -1);
+		abox_gamedb_dump_info(zool, "3333333333333333333333333333333333333333", &crack);
+		abox_gamedb_dump_info(zool, "4444444444444444444444444444444444444444", &bad);
+		abox_gamedb_dump_info(zool, "5555555555555555555555555555555555555555", &mine);
+		abox_gamedb_dump_info(au, "6666666666666666666666666666666666666666", &demo);
+		abox_gamedb_dump_info(zool, "2222222222222222222222222222222222222222", &d);
+		CHECK((bad.flags & ABOX_DUMP_BAD) && (mine.flags & ABOX_DUMP_UNLISTED) && (mine.flags & ABOX_DUMP_MAINTAINER));
+		/*good, then cracked, then in no list, then unknown, then demo, bad last*/
+		CHECK(abox_dump_rank(&d, 0) < abox_dump_rank(&crack, 0));
+		CHECK(abox_dump_rank(&crack, 0) < abox_dump_rank(&mine, 0));
+		CHECK(abox_dump_rank(&mine, 0) < abox_dump_rank(NULL, 1));
+		CHECK(abox_dump_rank(NULL, 1) < abox_dump_rank(&demo, 0));
+		CHECK(abox_dump_rank(&demo, 0) < abox_dump_rank(&bad, 0));
+		CHECK(!strcmp(abox_dump_verdict(&d, 0), "Good") && !strcmp(abox_dump_verdict(&crack, 0), "Cracked"));
+		CHECK(!strcmp(abox_dump_verdict(&bad, 0), "Bad dump") && !strcmp(abox_dump_verdict(&mine, 0), "Unlisted"));
+		CHECK(!strcmp(abox_dump_verdict(&demo, 0), "Demo") && !strcmp(abox_dump_verdict(NULL, 1), "Unknown"));
+		CHECK(abox_gamedb_dump_is_demo(au, "6666666666666666666666666666666666666666"));
+		CHECK(!abox_gamedb_dump_is_demo(zool, "2222222222222222222222222222222222222222"));
+	}
+	abox_gamedb_free();
 }
 
 static int fake_fetch_count;

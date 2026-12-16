@@ -1854,6 +1854,8 @@ static int desktop_boot_and_run(const char *app, char *cmd, size_t size)
 
 /*Builds the auto-boot commands (Obey lines) for a disc image file.*/
 char abox_boot_run_override[96];
+char abox_launch_choice[96];
+char abox_copy_about[ABOX_COPY_LINES][72];
 int abox_no_icon_click;
 char abox_boot_commands[1024];
 
@@ -2152,6 +2154,38 @@ void abox_autoboot_command(const char *disc_path, char *cmd, size_t size)
 				}
 			}
 		}
+	}
+
+	/*The library's choice for a magazine disc: open the disc's window on
+	  the desktop (so you choose what to run), or run the program chosen*/
+	if (!strcmp(abox_launch_choice, "*disc"))
+	{
+		/*a Desktop start-up file, run once the Filer is going (a command
+		  given to *Desktop itself runs before the Filer can open anything)*/
+		char start[ABOX_PATH_MAX];
+		FILE *f;
+		abox_user_path(start, sizeof(start), "hostfs/AboxStart,feb");
+		f = fopen(start, "wb");
+		if (f)
+		{
+			fprintf(f, "| %s: open the disc to choose what to run\nFiler_OpenDir adfs::0.$\n", ABOX_NAME);
+			if (!fclose(f))
+			{
+				snprintf(cmd, size, "desktop -file HostFS:$.AboxStart");
+				return;
+			}
+		}
+		snprintf(cmd, size, "desktop filer_opendir adfs::0.$");
+		return;
+	}
+	if (abox_launch_choice[0] && strspn(abox_launch_choice, "!_-abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789")
+				     == strlen(abox_launch_choice))
+	{
+		char app[160];
+		snprintf(app, sizeof(app), "adfs::0.$.%s", abox_launch_choice);
+		if (desktop_boot_and_run(app, cmd, size))
+			snprintf(cmd, size, "desktop filer_run %s", app);
+		return;
 	}
 
 	/*The game database can give the start-up lines itself*/

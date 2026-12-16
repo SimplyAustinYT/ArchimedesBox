@@ -12,6 +12,7 @@
 #include <wx/wx.h>
 #include <wx/vlbox.h>
 #include <functional>
+#include <vector>
 
 namespace AboxRo
 {
@@ -53,12 +54,19 @@ class AboxRoPicture : public wxWindow
 {
 public:
 	AboxRoPicture(wxWindow *parent);
-	void SetPicture(const wxString &path); /*"" or a missing file: the acorn*/
+	void SetPicture(const wxString &path); /*"" or a missing file: the start-up box*/
+	/*The two lines under the name in the start-up box shown when there's
+	  no picture ("No picture of this game yet", "Play it to take one...")*/
+	void SetEmptyText(const wxString &line1, const wxString &line2);
+	/*false: takes the height it's given (the picture stays 4:3 inside it)
+	  rather than asking to be as tall as 4:3 of its width*/
+	void SetKeepShape(bool keep) { keep_shape = keep; }
 protected:
 	wxSize DoGetBestSize() const override;
 private:
 	wxImage image;
-	wxString shown;
+	bool keep_shape = true;
+	wxString shown, empty_line1 = "No picture of this game yet", empty_line2 = "Play it to take one . . .";
 	wxBitmap scaled;
 	wxSize scaled_for;
 };
@@ -188,18 +196,48 @@ private:
 /*List of rows (text given by a function), green highlight on the selected
   row. Sends wxEVT_LISTBOX when the selection changes and
   wxEVT_LISTBOX_DCLICK on double-click or Return.*/
+enum { AboxRoMarkNone = 0, AboxRoMarkGood, AboxRoMarkPartly, AboxRoMarkBad, AboxRoMarkUnknown };
+
 class AboxRoList : public wxVListBox
 {
 public:
 	AboxRoList(wxWindow *parent, std::function<wxString(size_t)> row_text);
 	void SetRows(size_t count) { SetItemCount(count); Refresh(); }
+	/*Rows with tab-separated columns: the first takes the room the others
+	  (so many characters each) leave. colour gives each column's colour,
+	  mark the mark before the last column's text (AboxRoMark*).*/
+	void SetColumns(const std::vector<int> &widths) { columns = widths; Refresh(); }
+	const std::vector<int> &Columns() const { return columns; }
+	void SetRowStyle(std::function<wxColour(size_t, int)> row_colour, std::function<int(size_t)> row_mark)
+	{
+		colour = row_colour;
+		mark = row_mark;
+	}
+	static void DrawColumns(wxDC &dc, const wxRect &rect, const wxString &text, const std::vector<int> &widths,
+				std::function<wxColour(int)> colour, int mark);
 private:
+	std::vector<int> columns;
+	std::function<wxColour(size_t, int)> colour;
+	std::function<int(size_t)> mark;
 	void OnDrawItem(wxDC &dc, const wxRect &rect, size_t n) const override;
 	void OnDrawBackground(wxDC &dc, const wxRect &rect, size_t n) const override;
 	wxCoord OnMeasureItem(size_t n) const override;
 	void OnKey(wxKeyEvent &event);
 	std::function<wxString(size_t)> row_text;
 };
+
+/*Column headings for an AboxRoList, lined up with its columns*/
+class AboxRoListHeader : public wxWindow
+{
+public:
+	AboxRoListHeader(wxWindow *parent, AboxRoList *list, const wxString &text);
+private:
+	AboxRoList *list;
+	wxString text;
+};
+
+/*The Archimedes' Box logo (the Stomachion), size x size*/
+void AboxRoDrawLogo(wxWindowDC &dc, int x, int y, int size);
 
 /*Puts content in a RISC OS window: the dialog gets no system frame, a
   title bar on top and the adjust-size icon in the corner. Returns the

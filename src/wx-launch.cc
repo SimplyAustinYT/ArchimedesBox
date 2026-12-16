@@ -277,6 +277,37 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 					fclose(pf);
 			}
 		}
+		/*About this copy (the in-game menu): what the lists say about it*/
+		{
+			abox_dump_info_t d;
+			int n = 0;
+			memset(abox_copy_about, 0, sizeof(abox_copy_about));
+			if (entry >= 0)
+				snprintf(abox_copy_about[n++], sizeof(abox_copy_about[0]), "%.70s", abox_gamedb_title(entry));
+			if (entry >= 0 && info.sha1[0] && abox_gamedb_dump_info(entry, info.sha1, &d) >= 0)
+			{
+				char lists[64];
+				static const char *const names[] = { "TOSEC", "No-Intro", "MAME", "Redump" };
+				abox_dump_lists_text(d.lists, lists, sizeof(lists));
+				snprintf(abox_copy_about[n++], sizeof(abox_copy_about[0]), "This copy: %s%s%s", abox_dump_verdict(&d, 0),
+					 strcmp(abox_dump_verdict(&d, 0), "Bad dump") ? " dump" : "",
+					 d.disc > 0 ? (d.disc == 1 ? ", disc 1" : ", a later disc") : "");
+				snprintf(abox_copy_about[n++], sizeof(abox_copy_about[0]), "%s%s", lists[0] ? "In: " : "In no published list",
+					 lists);
+				for (int k = 0; k < 4 && n < ABOX_COPY_LINES; k++)
+				{
+					const char *as = abox_gamedb_dump_listed_as(entry, info.sha1, names[k]);
+					if (as[0])
+						snprintf(abox_copy_about[n++], sizeof(abox_copy_about[0]), "%s: %.58s", names[k], as);
+				}
+			}
+			else if (entry >= 0)
+				snprintf(abox_copy_about[n++], sizeof(abox_copy_about[0]), "This copy's checksum is in no published list");
+			else
+				snprintf(abox_copy_about[n++], sizeof(abox_copy_about[0]), "Not in the game database");
+			if (n < ABOX_COPY_LINES && info.sha1[0])
+				snprintf(abox_copy_about[n++], sizeof(abox_copy_about[0]), "SHA-1 %.40s", info.sha1);
+		}
 		if (entry < 0 || abox_gamedb_player2(entry, &abox_player2))
 			memset(&abox_player2, 0, sizeof(abox_player2));
 		ch->current = ch->have[ABOX_LAYOUT_OWN] ? ABOX_LAYOUT_OWN
@@ -315,6 +346,8 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 		if (entry >= 0)
 			abox_gamedb_boot_commands(entry, abox_boot_commands, sizeof(abox_boot_commands));
 		abox_no_icon_click = entry >= 0 && !abox_gamedb_click_icon(entry);
+		if (!strcmp(abox_launch_choice, "*disc"))
+			abox_no_icon_click = 1; /*the disc is opened for you to choose*/
 		abox_rma_kb = entry >= 0 ? abox_gamedb_rma_kb(entry) : 0;
 		abox_sprite_kb = entry >= 0 ? abox_gamedb_sprite_kb(entry) : 0;
 		abox_two_drives = entry >= 0 && abox_gamedb_drives(entry) == 2;

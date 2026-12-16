@@ -224,6 +224,21 @@ void PadNav::Drive(wxDialog *dialog, const AboxPadPress &p)
 		ev.SetEventObject(w);
 		w->GetEventHandler()->ProcessEvent(ev);
 	};
+	AboxRoList *rows = dynamic_cast<AboxRoList *>(focus);
+	if (rows && (p.up || p.down) && rows->GetItemCount() > 1)
+	{
+		/*a list: up/down move through it, and on past its ends*/
+		int sel = rows->GetSelection(), next = sel + (p.up ? -1 : 1);
+		if (next >= 0 && next < (int)rows->GetItemCount())
+		{
+			rows->SetSelection(next);
+			wxCommandEvent ev(wxEVT_LISTBOX, rows->GetId());
+			ev.SetEventObject(rows);
+			ev.SetInt(next);
+			rows->GetEventHandler()->ProcessEvent(ev);
+			return;
+		}
+	}
 	if (p.up || p.down || ((p.left || p.right) && !choice))
 	{
 		if (focus)

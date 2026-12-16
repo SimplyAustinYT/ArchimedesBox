@@ -731,7 +731,12 @@ static void ov_menu(void)
 		abox_menu_label(i, label, sizeof(label));
 		if (i == abox_overlay.menu_sel)
 			ov_fill(bx + 2 * ov_px, y, bw - 4 * ov_px, line_h, RO_GREEN, 255);
-		ov_text(bx + pad, y + 2 * ov_px, label, abox_menu_dim(i) ? RO_GREY5 : RO_BLACK);
+		/*(not "dim ? RO_GREY5 : RO_BLACK": the colours are three arguments
+		  each, and that made dim lines dark red)*/
+		if (abox_menu_dim(i))
+			ov_text(bx + pad, y + 2 * ov_px, label, RO_GREY5);
+		else
+			ov_text(bx + pad, y + 2 * ov_px, label, RO_BLACK);
 		if (abox_menu_submenu(i))
 		{
 			/*the RISC OS submenu arrow: a small right-pointing triangle*/
