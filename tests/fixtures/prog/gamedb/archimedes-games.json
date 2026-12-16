@@ -2703,7 +2703,10 @@
    "publisher": "Skullsoft",
    "aliases": [
     "Arya - The Dragons Quest - Reduced Graphics version"
-   ]
+   ],
+   "requires": {
+    "riscos": "3+"
+   }
   },
   {
    "id": "askekva-alyedin",
@@ -9969,7 +9972,7 @@
     "disc_apps": [],
     "dumps": []
    },
-   "notes": "Listed by LaunchBox; uses the standard layout until its own keys are checked.",
+   "notes": "Listed by LaunchBox; uses the standard layout until its own keys are checked. Needs a Risc PC (StrongARM), which this emulator does not cover yet.",
    "sources": [
     {
      "what": "LaunchBox Games Database: Destiny",
@@ -9986,7 +9989,10 @@
    "year": 1999,
    "aliases": [
     "Eternal Destiny"
-   ]
+   ],
+   "requires": {
+    "cpu": "risc-pc"
+   }
   },
   {
    "id": "detritus-demo",
@@ -11699,7 +11705,10 @@
    ],
    "status": "unverified",
    "year": 1998,
-   "publisher": "Artex Software"
+   "publisher": "Artex Software",
+   "requires": {
+    "riscos": "3+"
+   }
   },
   {
    "id": "exodus",
@@ -12721,7 +12730,10 @@
    ],
    "status": "unverified",
    "year": 1993,
-   "publisher": "Soft Rock Software"
+   "publisher": "Soft Rock Software",
+   "requires": {
+    "riscos": "3"
+   }
   },
   {
    "id": "flying-high",
@@ -14592,7 +14604,10 @@
    ],
    "status": "unverified",
    "year": 1999,
-   "publisher": "The Fourth Dimension"
+   "publisher": "The Fourth Dimension",
+   "requires": {
+    "riscos": "3+"
+   }
   },
   {
    "id": "hawkridge-labyrinth-demo",
@@ -14787,7 +14802,7 @@
     "disc_apps": [],
     "dumps": []
    },
-   "notes": "Uses the standard layout until its own keys are checked.",
+   "notes": "Uses the standard layout until its own keys are checked. Needs a Risc PC (StrongARM), which this emulator does not cover yet.",
    "sources": [
     {
      "what": "Archimedes Archive game list: Heretic 1.3 (1999)(R-Comp Interactive).zip",
@@ -14796,7 +14811,10 @@
    ],
    "status": "unverified",
    "year": 1999,
-   "publisher": "R-Comp Interactive"
+   "publisher": "R-Comp Interactive",
+   "requires": {
+    "cpu": "risc-pc"
+   }
   },
   {
    "id": "hermes-the-gods-messenger-pd-version",
@@ -15002,7 +15020,7 @@
     "disc_apps": [],
     "dumps": []
    },
-   "notes": "Uses the standard layout until its own keys are checked.",
+   "notes": "Uses the standard layout until its own keys are checked. Needs a Risc PC (StrongARM), which this emulator does not cover yet.",
    "sources": [
     {
      "what": "Archimedes Archive game list: Hexen (1999) (RCI).zip",
@@ -15011,7 +15029,10 @@
    ],
    "status": "unverified",
    "year": 1999,
-   "publisher": "RCI"
+   "publisher": "RCI",
+   "requires": {
+    "cpu": "risc-pc"
+   }
   },
   {
    "id": "hextris",
@@ -16492,7 +16513,10 @@
    },
    "aliases": [
     "James Pond 2: RoboCod"
-   ]
+   ],
+   "requires": {
+    "riscos": "2+"
+   }
   },
   {
    "id": "james-pond-underwater-agent-and-running-water",
@@ -16714,7 +16738,10 @@
      "url": "https://arcarc.nl/games.html"
     }
    ],
-   "status": "unverified"
+   "status": "unverified",
+   "requires": {
+    "riscos": "3+"
+   }
   },
   {
    "id": "jump-n-bump",
@@ -17975,7 +18002,10 @@
      "url": "https://forums.jaspp.org.uk/forum/viewtopic.php?t=399"
     }
    ],
-   "status": "unverified"
+   "status": "unverified",
+   "requires": {
+    "riscos": "3+"
+   }
   },
   {
    "id": "logic-mania-gloop",
@@ -18024,7 +18054,10 @@
      "url": "https://forums.jaspp.org.uk/forum/viewtopic.php?t=399"
     }
    ],
-   "status": "unverified"
+   "status": "unverified",
+   "requires": {
+    "riscos": "3+"
+   }
   },
   {
    "id": "logic-mania-tilt",
@@ -18073,7 +18106,10 @@
      "url": "https://forums.jaspp.org.uk/forum/viewtopic.php?t=399"
     }
    ],
-   "status": "unverified"
+   "status": "unverified",
+   "requires": {
+    "riscos": "3+"
+   }
   },
   {
    "id": "loopz",
@@ -18100,7 +18136,10 @@
    ],
    "status": "unverified",
    "year": 1991,
-   "publisher": "Audiogenic Software"
+   "publisher": "Audiogenic Software",
+   "requires": {
+    "riscos": "3+"
+   }
   },
   {
    "id": "loshang",
@@ -26988,6 +27027,9 @@
      "id": 81678,
      "title": "Sim City 2000"
     }
+   },
+   "requires": {
+    "riscos": "3+"
    }
   },
   {
@@ -29179,7 +29221,10 @@
    ],
    "status": "unverified",
    "year": 1998,
-   "publisher": "VOTI"
+   "publisher": "VOTI",
+   "requires": {
+    "riscos": "3+"
+   }
   },
   {
    "id": "sunburst",
@@ -33554,7 +33599,7 @@
     "disc_apps": [],
     "dumps": []
    },
-   "notes": "Uses the standard layout until its own keys are checked.",
+   "notes": "Uses the standard layout until its own keys are checked. Needs a Risc PC (StrongARM), which this emulator does not cover yet.",
    "sources": [
     {
      "what": "Archimedes Archive game list: Wizard Apprentice (1997)(Fantasia).iso.zip",
@@ -33563,7 +33608,10 @@
    ],
    "status": "unverified",
    "year": 1997,
-   "publisher": "Fantasia"
+   "publisher": "Fantasia",
+   "requires": {
+    "cpu": "risc-pc"
+   }
   },
   {
    "id": "wizards-apprentice-demo",
