@@ -4,6 +4,7 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 `changes.txt` and the git log.
 
 ## [Unreleased] - 0.2.0-dev
+- A game that is an ordinary folder on its disc no longer has the disc's SparkFS or ArcFS started first: an unregistered SparkFS stops with "Press a key to continue", and Guile's 1600K disc never got past it. Games packed inside an archive still get it.
 - Starting a game from the command line or a front end that can't be played (a missing file, missing ROMs, a CD without a CD-ROM card, a mistyped option) now explains why: the message came before the window system started, so on Linux nothing appeared and the program just ended.
 - CD-ROM images (.iso) play, from a CD-ROM card's drive: Arculator's cards could only use a real CD drive on your PC. They need a CD-ROM card's ROM (Acorn SCSI, Oak SCSI or HCCS Ultimate CD-ROM), because that's where an Archimedes' CD filing system lived; without one, Play says which files to add. The machine is set up for one CD-ROM drive and the CD's window opens on the desktop. Zipped CD images (as the Archimedes Archive shares them) are unzipped the first time. CDs bigger than 64 MB are recognised by checksum too (checked piece by piece rather than read whole).
 - The Oak SCSI card counted as installed without its ROM, then failed to start; it now needs `OAK 91 SCSI 1V16 - 128.BIN` like the card itself does.

@@ -1902,6 +1902,10 @@ static int desktop_boot_and_run(const char *app, char *cmd, size_t size)
 		  a decompressor such as !Cfs), as on a real Archimedes*/
 		static const char *const sys[] = {"!System", "!Scrap"};
 		char names[32][11];
+		/*...but only when the game is inside an archive: a game that is an
+		  ordinary folder on the disc doesn't need it, and an unregistered
+		  SparkFS stops with "Press a key to continue" (Guile's 1600K disc)*/
+		const int app_is_folder = abox_adf_path_exists(boot_disc, boot_disc_size, app + 10) == 2;
 		int k, n = abox_adf_root_names(boot_disc, boot_disc_size, names, 32);
 		for (k = 0; k < 2; k++)
 			if (abox_adf_path_exists(boot_disc, boot_disc_size, sys[k]) > 0)
@@ -1916,8 +1920,8 @@ static int desktop_boot_and_run(const char *app, char *cmd, size_t size)
 				  running before the game: games packed in an archive, such
 				  as cover-disc demos, open the archive as a folder. Run
 				  starts it straight away; Filer_Run would only queue it.*/
-				if (!strcasecmp(names[k], "!ArcFS") || !strcasecmp(names[k], "!SparkFS") ||
-				    !strcasecmp(names[k], "!SparkPlug"))
+				if ((!strcasecmp(names[k], "!ArcFS") || !strcasecmp(names[k], "!SparkFS") ||
+				     !strcasecmp(names[k], "!SparkPlug")) && !app_is_folder)
 					fprintf(f, "Run adfs::0.$.%s\n", names[k]);
 			}
 	}
