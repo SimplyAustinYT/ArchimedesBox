@@ -18,6 +18,17 @@ int video_linear_filtering = 0;
 char joystick_if[16] = "none";
 int joystick_type = 0;
 joystick_t joystick_state[4];
+int joysticks_present = 1;
+static int captured, ptr_x = -1, ptr_y, ptr_left;
+int mouse_capture_active(void) { return captured; }
+/*the game window is 640x512 here*/
+int abox_window_pointer(int *x, int *y, int *w, int *h, int *left)
+{
+	if (ptr_x < 0)
+		return 0;
+	*x = ptr_x; *y = ptr_y; *w = 640; *h = 512; *left = ptr_left;
+	return 1;
+}
 static int renderer_resets;
 void arc_renderer_reset(void) { renderer_resets++; }
 /*Shaders: the test has none installed*/
@@ -41,6 +52,15 @@ static void slice(void)
 }
 
 static void slices(int n) { while (n--) slice(); }
+
+/*A slice with these keys held on the PC keyboard (0-terminated)*/
+static void kslice(const int *held)
+{
+	memset(key, 0, sizeof(key));
+	while (held && *held)
+		key[*held++] = 1;
+	abox_pad_poll();
+}
 static void press(int button, int down);
 
 static char inserted[64];
@@ -176,8 +196,8 @@ int main(void)
 	CHECK(go_to("Controls"));
 	press(SDL_CONTROLLER_BUTTON_A, 1); slice(); press(SDL_CONTROLLER_BUTTON_A, 0); slice();
 	CHECK(abox_overlay.menu_page == 1 && !strcmp(abox_menu_title(), "Controls"));
-	press(SDL_CONTROLLER_BUTTON_DPAD_DOWN, 1); slice(); press(SDL_CONTROLLER_BUTTON_DPAD_DOWN, 0); slice();
-	CHECK(abox_overlay.menu_sel == 1);
+	CHECK(go_to("Layout:"));
+	CHECK(abox_overlay.menu_sel == 2); /*after Back and the all-games switch*/
 	press(SDL_CONTROLLER_BUTTON_DPAD_LEFT, 1); slice(); press(SDL_CONTROLLER_BUTTON_DPAD_LEFT, 0); slice();
 	CHECK(abox_layout_choice.current == ABOX_LAYOUT_DATABASE && abox_controls.mouse_speed == 8);
 	press(SDL_CONTROLLER_BUTTON_DPAD_RIGHT, 1); slice(); press(SDL_CONTROLLER_BUTTON_DPAD_RIGHT, 0); slice();
@@ -318,6 +338,76 @@ int main(void)
 	CHECK(joystick_state[0].axis[0] == 0 && joystick_state[0].button[0] == 0);
 	abox_controls_defaults(&abox_controls, ABOX_CTRL_KEYS);
 	abox_pad_apply_controls();
+
+	/*Controller layouts off (all games): the pad presses no keys and the
+	  game's joystick is left to Arculator's own mapping*/
+	abox_overlay.menu_open = 1;
+	abox_overlay.menu_page = 0;
+	abox_overlay.menu_sel = 0;
+	CHECK(go_to("Controls"));
+	press(SDL_CONTROLLER_BUTTON_A, 1); slice(); press(SDL_CONTROLLER_BUTTON_A, 0); slice();
+	CHECK(go_to("Controller layouts: < On >"));
+	press(SDL_CONTROLLER_BUTTON_DPAD_RIGHT, 1); slice(); press(SDL_CONTROLLER_BUTTON_DPAD_RIGHT, 0); slice();
+	CHECK(!abox_settings.pad_layouts);
+	CHECK(joystick_state[0].plat_joystick_nr == 1 && joystick_state[1].plat_joystick_nr == 0);
+	CHECK(abox_menu_count() == 4); /*Back, the switch, Controller acts as, a note*/
+	abox_overlay.menu_open = 0;
+	press(SDL_CONTROLLER_BUTTON_A, 1); slice();
+	CHECK(!key[SDL_SCANCODE_SPACE]);
+	press(SDL_CONTROLLER_BUTTON_A, 0); slice();
+	press(SDL_CONTROLLER_BUTTON_GUIDE, 1); slice(); press(SDL_CONTROLLER_BUTTON_GUIDE, 0); slice();
+	CHECK(abox_overlay.menu_open); /*the menu still opens*/
+	abox_overlay.menu_open = 0;
+	abox_settings.pad_layouts = 1;
+	abox_pad_apply_controls();
+	CHECK(joystick_state[0].plat_joystick_nr == 0);
+	press(SDL_CONTROLLER_BUTTON_A, 1); slice();
+	CHECK(key[SDL_SCANCODE_SPACE]);
+	press(SDL_CONTROLLER_BUTTON_A, 0); slice();
+
+	/*The menu by keyboard: Ctrl+End opens it (and frees the mouse), arrows
+	  move, Escape closes, and the keys don't reach the game*/
+	{
+		const int ctrl_end[] = { SDL_SCANCODE_LCTRL, SDL_SCANCODE_END, 0 }, down[] = { SDL_SCANCODE_DOWN, 0 },
+			  esc[] = { SDL_SCANCODE_ESCAPE, 0 };
+		captured = 1;
+		kslice(ctrl_end);
+		CHECK(abox_overlay.menu_open && abox_overlay.menu_sel == 0 && abox_overlay.menu_by_desk);
+		CHECK(!key[SDL_SCANCODE_END] && abox_mouse_request == ABOX_MOUSE_FREE);
+		abox_mouse_request = ABOX_MOUSE_NONE;
+		captured = 0;
+		kslice(NULL);
+		kslice(down);
+		CHECK(abox_overlay.menu_sel == 1 && !key[SDL_SCANCODE_DOWN]);
+		kslice(NULL);
+		kslice(esc);
+		CHECK(!abox_overlay.menu_open && abox_mouse_request == ABOX_MOUSE_CAPTURE);
+		CHECK(!key[SDL_SCANCODE_ESCAPE]); /*held from the menu: not the game's*/
+		kslice(esc);
+		CHECK(!key[SDL_SCANCODE_ESCAPE]);
+		kslice(NULL);
+		kslice(esc);
+		CHECK(key[SDL_SCANCODE_ESCAPE]); /*a new press is the game's again*/
+		abox_mouse_request = ABOX_MOUSE_NONE;
+
+		/*and by mouse: pointing chooses, a click outside closes it*/
+		kslice(NULL);
+		ptr_x = 5; ptr_y = 5; ptr_left = 0;
+		kslice(ctrl_end);
+		kslice(NULL); /*drawn by the video code in the program: here, by hand*/
+		abox_overlay.menu_x = 200; abox_overlay.menu_y = 100; abox_overlay.menu_w = 240; abox_overlay.menu_h = 300;
+		abox_overlay.menu_title_h = 20; abox_overlay.menu_items_y = 124; abox_overlay.menu_line_h = 20;
+		abox_overlay.out_w = 640; abox_overlay.out_h = 512;
+		CHECK(abox_overlay.menu_sel == 0); /*not moved yet: nothing chosen*/
+		ptr_x = 300; ptr_y = 124 + 20 * 2 + 5;
+		kslice(NULL);
+		CHECK(abox_overlay.menu_sel == 2);
+		ptr_x = 5; ptr_y = 5; ptr_left = 1;
+		kslice(NULL);
+		CHECK(!abox_overlay.menu_open);
+		ptr_left = 0; ptr_x = -1;
+		kslice(NULL);
+	}
 
 	/*Select tap: on-screen keyboard; d-pad moves, A types*/
 	press(SDL_CONTROLLER_BUTTON_BACK, 1); slice(); press(SDL_CONTROLLER_BUTTON_BACK, 0); slice();
