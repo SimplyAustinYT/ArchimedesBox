@@ -324,6 +324,28 @@ static void test_zip(void)
 	CHECK(!abox_is_zip_file("Game.adf"));
 	CHECK(abox_zip_contains_game("fixtures/stored.zip"));
 	CHECK(abox_zip_contains_game("fixtures/deflated.zip"));
+	/*A zipped CD image is a game, and unpacks whole (CDs are bigger than
+	  the floppy-sized limit)*/
+	CHECK(abox_zip_contains_game("fixtures/cd.zip"));
+	CHECK(abox_zip_game_is_cd("fixtures/cd.zip"));
+	CHECK(!abox_zip_game_is_cd("fixtures/deflated.zip"));
+	{
+		char cdout[ABOX_PATH_MAX], cderr[256];
+		CHECK(abox_mkdir_p("test_tmp/unzipcd") == 0);
+		CHECK(abox_zip_extract_game("fixtures/cd.zip", "test_tmp/unzipcd/", cdout, sizeof(cdout), cderr, sizeof(cderr)) == 0);
+		CHECK(abox_is_cd_image(cdout));
+		{
+			FILE *cf = fopen(cdout, "rb");
+			long cdsize = -1;
+			if (cf)
+			{
+				fseek(cf, 0, SEEK_END);
+				cdsize = ftell(cf);
+				fclose(cf);
+			}
+			CHECK(cdsize == 2048 * 20);
+		}
+	}
 	CHECK(!abox_zip_contains_game("fixtures/nogame.zip"));
 	CHECK(!abox_zip_contains_game("fixtures/missing.zip"));
 	CHECK(abox_is_launchable_file("fixtures/deflated.zip"));
@@ -358,7 +380,7 @@ static void test_zip(void)
 	/*The library lists zips that hold a game*/
 	{
 		abox_game_list_t list = {0};
-		CHECK(abox_scan_folder("fixtures", &list) == 4); /*stored, deflated, slip, corrupt*/
+		CHECK(abox_scan_folder("fixtures", &list) == 5); /*stored, deflated, slip, corrupt, cd*/
 		abox_game_list_free(&list);
 	}
 
@@ -373,14 +395,14 @@ static void test_zip(void)
 		abox_user_path(cache, sizeof(cache), "library-cache.txt");
 		remove(cache);
 		CHECK(abox_scan_folders(folders, 1, &list, count_progress, &calls) == 0);
-		CHECK(list.count == 4);
+		CHECK(list.count == 5);
 		CHECK(calls > 0);
 		CHECK(abox_file_exists(cache));
 		CHECK(file_contains(cache, "nogame.zip")); /*remembers zips without games too*/
 		abox_game_list_free(&list);
 
 		CHECK(abox_scan_folders(folders, 1, &list, NULL, NULL) == 0);
-		CHECK(list.count == 4);
+		CHECK(list.count == 5);
 		abox_game_list_free(&list);
 
 		/*A cache entry that matches the file's size and date is trusted*/
@@ -402,7 +424,7 @@ static void test_zip(void)
 			CHECK(write_file(cache, body) == 0);
 		}
 		CHECK(abox_scan_folders(folders, 1, &list, NULL, NULL) == 0);
-		CHECK(list.count == 5);
+		CHECK(list.count == 6);
 		abox_game_list_free(&list);
 
 		CHECK(abox_scan_folders(folders, 1, &list, cancel_progress, NULL) == 1);

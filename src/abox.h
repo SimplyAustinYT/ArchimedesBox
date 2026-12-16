@@ -448,6 +448,7 @@ extern int abox_experimental_jfd;
 
 int abox_is_zip_file(const char *path);
 int abox_zip_contains_game(const char *zip_path);
+int abox_zip_game_is_cd(const char *zip_path);
 /*Extracts the game disc image from a zip (the supported image whose name
   sorts first) into dest_dir. Returns 0 and the extracted file's path, or
   -1 with a user-facing message.*/

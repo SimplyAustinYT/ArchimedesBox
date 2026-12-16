@@ -360,8 +360,9 @@ Archimedes' Box needs one of these, copied into the card's folder:
 With one in place, Play fits that card with the CD in its drive, sets the
 machine up for one CD-ROM drive and opens the CD's window on the desktop,
 where you start what you want from it. The floppy drive starts empty, with a
-blank save disc ready in the in-game menu. Zipped CD images aren't read yet:
-unzip them first. CD audio tracks aren't supported (an `.iso` file has none).
+blank save disc ready in the in-game menu. A zipped CD image (the way the
+Archimedes Archive shares them) is unzipped once, the first time you play it.
+CD audio tracks aren't supported (an `.iso` file has none).
 
 ## Experimental: JFD discs
 

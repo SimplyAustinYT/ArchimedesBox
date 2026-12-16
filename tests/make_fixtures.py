@@ -14,6 +14,9 @@ with zipfile.ZipFile("fixtures/nogame.zip", "w", zipfile.ZIP_DEFLATED) as z:
     z.writestr("readme.txt", "no disc here")
 with zipfile.ZipFile("fixtures/slip.zip", "w", zipfile.ZIP_DEFLATED) as z:
     z.writestr("../../escape.adf", disc1)
+# A zipped CD-ROM image (as the Archimedes Archive shares them): 20 sectors
+with zipfile.ZipFile("fixtures/cd.zip", "w", zipfile.ZIP_DEFLATED) as z:
+    z.writestr("Collection.iso", (b"\0" * 2048 * 16) + b"\1CD001" + b"\0" * (2048 * 4 - 6))
 # A zip whose stored data no longer matches its CRC
 with zipfile.ZipFile("fixtures/corrupt.zip", "w", zipfile.ZIP_STORED) as z:
     z.writestr("Game.adf", disc1)

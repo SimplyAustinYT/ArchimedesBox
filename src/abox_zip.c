@@ -14,6 +14,7 @@
 #include "abox.h"
 
 #define ZIP_MAX_UNCOMPRESSED (64u * 1024u * 1024u) /*floppy images are ~1 MB*/
+#define ZIP_MAX_CD (900u * 1024u * 1024u)          /*a CD holds up to ~700 MB*/
 #define ZIP_EOCD_SIG  0x06054b50u
 #define ZIP_CDIR_SIG  0x02014b50u
 #define ZIP_LOCAL_SIG 0x04034b50u
@@ -134,6 +135,20 @@ static int find_game_entry(FILE *f, zip_entry_t *best)
 	return found ? 0 : -1;
 }
 
+/*1 if the zip's game is a CD-ROM image (.iso)*/
+int abox_zip_game_is_cd(const char *zip_path)
+{
+	zip_entry_t entry;
+	int r;
+	FILE *f = fopen(zip_path, "rb");
+
+	if (!f)
+		return 0;
+	r = find_game_entry(f, &entry);
+	fclose(f);
+	return r == 0 && abox_is_cd_image(entry.name);
+}
+
 int abox_zip_contains_game(const char *zip_path)
 {
 	zip_entry_t entry;
@@ -186,7 +201,8 @@ int abox_zip_extract_game(const char *zip_path, const char *dest_dir, char *out,
 		snprintf(err, err_size, "The zip file is password-protected, which isn't supported:\n%s", zip_path);
 		return -1;
 	}
-	if ((entry.method != 0 && entry.method != 8) || entry.size > ZIP_MAX_UNCOMPRESSED)
+	const uint32_t max_size = abox_is_cd_image(entry.name) ? ZIP_MAX_CD : ZIP_MAX_UNCOMPRESSED;
+	if ((entry.method != 0 && entry.method != 8) || entry.size > max_size)
 	{
 		fclose(in);
 		snprintf(err, err_size, "The game in this zip uses an unsupported compression method or is too large:\n%s", zip_path);
@@ -266,7 +282,7 @@ int abox_zip_extract_game(const char *zip_path, const char *dest_dir, char *out,
 				goto done;
 			produced = sizeof(out_buf) - zs.avail_out;
 			written += (uint32_t)produced;
-			if (written > ZIP_MAX_UNCOMPRESSED || fwrite(out_buf, 1, produced, outf) != produced)
+			if (written > max_size || fwrite(out_buf, 1, produced, outf) != produced)
 				goto done;
 			crc = crc32(crc, out_buf, (uInt)produced);
 			if (r == Z_STREAM_END)

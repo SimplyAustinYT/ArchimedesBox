@@ -181,7 +181,8 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 		return false;
 	}
 	/*A CD-ROM needs a CD-ROM card (its ROM holds the CD filing system)*/
-	const bool cd_image = abox_is_cd_image(game_path.mb_str()) != 0;
+	const bool cd_image = abox_is_cd_image(game_path.mb_str()) ||
+			      (abox_is_zip_file(game_path.mb_str()) && abox_zip_game_is_cd(game_path.mb_str()));
 	if (cd_image && !abox_cd_card(exname, "")[0])
 	{
 		abox_cd_card_needed(err, sizeof(err));
@@ -191,7 +192,7 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 	/*Run the game from its protected copy in user/saves so the original
 	  file is never modified and saves can be backed up. A CD-ROM can't be
 	  written to, so it's played from where it is.*/
-	if (cd_image)
+	if (cd_image && !abox_is_zip_file(game_path.mb_str()))
 		snprintf(save_path, sizeof(save_path), "%s", (const char *)game_path.mb_str());
 	else if (abox_prepare_save_disc(game_path.mb_str(), save_path, sizeof(save_path), err, sizeof(err)))
 	{
@@ -391,7 +392,7 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 				abox_card[0] = 0; /*not installed (or its ROM is missing): play without*/
 			/*A CD-ROM goes in a CD-ROM card's drive: the one chosen for the
 			  game if it reads CDs, else the first installed*/
-			if (abox_is_cd_image(game_path.mb_str()))
+			if (cd_image)
 				snprintf(abox_card, sizeof(abox_card), "%s", abox_cd_card(exname, abox_card));
 		}
 		if (ch->current == ABOX_LAYOUT_OWN)
