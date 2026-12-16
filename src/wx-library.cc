@@ -416,7 +416,7 @@ private:
 	bool scan_cancelled = false;
 	wxString rom_message; /*ROMs just installed, or problems found*/
 
-	wxTextCtrl *search;
+	AboxRoTextField *search;
 	AboxRoList *show_list;     /*what kind of disc is shown (SHOW_*)*/
 	int show_counts[SHOW_COUNT] = {};
 	CopyChoiceList *copy_list; /*the copies of the chosen game*/
@@ -506,8 +506,7 @@ GameLibraryDialog::GameLibraryDialog(wxWindow *parent)
 
 	/*Left: what kind of disc to show, under the information icon*/
 	wxBoxSizer *side = new wxBoxSizer(wxVERTICAL);
-	search = new wxTextCtrl(this, wxID_ANY, "", wxDefaultPosition, wxDefaultSize, wxBORDER_SIMPLE);
-	search->SetBackgroundColour(AboxRo::white);
+	search = new AboxRoTextField(this, 20);
 	search->SetHint("Name, publisher or year");
 	{
 		/*the Archimedes logo, pixelated like the desktop icons, its left edge

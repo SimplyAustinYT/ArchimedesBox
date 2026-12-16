@@ -179,6 +179,29 @@ private:
 	int sel = -1, min_chars;
 };
 
+/*A writable field (RISC OS's writable icon) in the system font: white,
+  sunk, with RISC OS's red caret; the hint in grey while it's empty.
+  Sends wxEVT_TEXT when the text changes. Keys it doesn't use (Return,
+  Up, Down...) go on to the window's own handlers.*/
+class AboxRoTextField : public wxControl
+{
+public:
+	AboxRoTextField(wxWindow *parent, int min_chars = 16);
+	wxString GetValue() const { return text; }
+	void SetValue(const wxString &t);
+	void SetHint(const wxString &h) { hint = h; Refresh(); }
+	bool AcceptsFocus() const override { return true; }
+private:
+	void OnPaint(wxPaintEvent &event);
+	void OnKey(wxKeyEvent &event);
+	void OnChar(wxKeyEvent &event);
+	void Changed();
+	wxSize DoGetBestSize() const override;
+	wxString text, hint;
+	size_t caret = 0;
+	int min_chars;
+};
+
 /*Text in the system font, wrapped to the width it's given*/
 class AboxRoLabel : public wxWindow
 {

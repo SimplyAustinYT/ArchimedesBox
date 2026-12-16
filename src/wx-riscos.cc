@@ -5,6 +5,7 @@
 #include <wx/dcgraph.h>
 #include <wx/dcbuffer.h>
 #include <wx/dnd.h>
+#include <wx/clipbrd.h>
 #include <cstring>
 #include <map>
 #include <wx/log.h>
@@ -980,6 +981,150 @@ void AboxRoLabel::OnPaint(wxPaintEvent &)
 			DrawText(dc, Scale(), y, line, c);
 		y += LineHeight();
 	}
+}
+
+/* ------------------------------------------------------------ text field */
+
+AboxRoTextField::AboxRoTextField(wxWindow *parent, int min_chars)
+	: wxControl(parent, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxBORDER_NONE | wxWANTS_CHARS | wxFULL_REPAINT_ON_RESIZE),
+	  min_chars(min_chars)
+{
+	SetBackgroundStyle(wxBG_STYLE_PAINT);
+	SetCursor(wxCursor(wxCURSOR_IBEAM));
+	Bind(wxEVT_PAINT, &AboxRoTextField::OnPaint, this);
+	Bind(wxEVT_KEY_DOWN, &AboxRoTextField::OnKey, this);
+	Bind(wxEVT_CHAR, &AboxRoTextField::OnChar, this);
+	Bind(wxEVT_LEFT_DOWN, [this](wxMouseEvent &e) {
+		/*click: the caret goes to the nearest letter*/
+		SetFocus();
+		int first = 0, room = (GetClientSize().x - 12 * Scale()) / CharWidth();
+		if (room > 0 && (int)text.length() > room)
+			first = (int)text.length() - room;
+		int at = first + (e.GetX() - 6 * Scale() + CharWidth() / 2) / CharWidth();
+		caret = at < 0 ? 0 : at > (int)text.length() ? text.length() : (size_t)at;
+		Refresh();
+	});
+	Bind(wxEVT_SET_FOCUS, [this](wxFocusEvent &e) { Refresh(); e.Skip(); });
+	Bind(wxEVT_KILL_FOCUS, [this](wxFocusEvent &e) { Refresh(); e.Skip(); });
+}
+
+wxSize AboxRoTextField::DoGetBestSize() const
+{
+	return wxSize(min_chars * CharWidth() + 12 * Scale(), LineHeight() + 10 * Scale());
+}
+
+void AboxRoTextField::SetValue(const wxString &t)
+{
+	text = t;
+	caret = text.length();
+	Changed();
+}
+
+void AboxRoTextField::Changed()
+{
+	Refresh();
+	wxCommandEvent e(wxEVT_TEXT, GetId());
+	e.SetEventObject(this);
+	e.SetString(text);
+	ProcessWindowEvent(e);
+}
+
+void AboxRoTextField::OnKey(wxKeyEvent &event)
+{
+	int k = event.GetKeyCode();
+	bool ctrl = event.ControlDown();
+	if (k == WXK_BACK && caret > 0)
+	{
+		text.erase(caret - 1, 1);
+		caret--;
+		Changed();
+	}
+	else if (k == WXK_DELETE && caret < text.length())
+	{
+		text.erase(caret, 1);
+		Changed();
+	}
+	else if (k == WXK_LEFT && caret > 0)
+		caret--, Refresh();
+	else if (k == WXK_RIGHT && caret < text.length())
+		caret++, Refresh();
+	else if (k == WXK_HOME)
+		caret = 0, Refresh();
+	else if (k == WXK_END)
+		caret = text.length(), Refresh();
+	else if (ctrl && k == 'U')
+		SetValue(""); /*RISC OS: Ctrl+U clears a writable icon*/
+	else if (ctrl && k == 'V')
+	{
+		/*paste the first line of the clipboard*/
+		wxString pasted;
+		if (wxTheClipboard->Open())
+		{
+			if (wxTheClipboard->IsSupported(wxDF_TEXT))
+			{
+				wxTextDataObject data;
+				wxTheClipboard->GetData(data);
+				pasted = data.GetText().BeforeFirst('\n').BeforeFirst('\r');
+			}
+			wxTheClipboard->Close();
+		}
+		if (!pasted.empty())
+		{
+			text.insert(caret, pasted);
+			caret += pasted.length();
+			Changed();
+		}
+	}
+	else
+		event.Skip(); /*letters arrive as characters; Return, Up, Down... go on*/
+}
+
+void AboxRoTextField::OnChar(wxKeyEvent &event)
+{
+	wxChar ch = event.GetUnicodeKey();
+	if (ch >= 32 && ch != 127 && !event.ControlDown() && !event.AltDown())
+	{
+		text.insert(caret, 1, ch);
+		caret++;
+		Changed();
+	}
+	else
+		event.Skip();
+}
+
+void AboxRoTextField::OnPaint(wxPaintEvent &)
+{
+	wxAutoBufferedPaintDC dc(this);
+	wxSize sz = GetClientSize();
+	int p = Scale();
+	dc.SetBackground(wxBrush(GetParent()->GetBackgroundColour()));
+	dc.Clear();
+	DrawBevel(dc, wxRect(0, 0, sz.x, sz.y), white, false);
+	int x = 6 * p, y = (sz.y - LineHeight()) / 2;
+	int room = (sz.x - 12 * p) / CharWidth();
+	wxString shown = text;
+	size_t first = 0;
+	if (room > 0 && (int)shown.length() > room)
+	{
+		first = shown.length() - room;
+		shown = shown.Mid(first);
+	}
+	dc.SetClippingRegion(3 * p, 3 * p, sz.x - 6 * p, sz.y - 6 * p);
+	if (text.empty())
+		DrawText(dc, x, y, hint, grey3);
+	else
+		DrawText(dc, x, y, shown, black);
+	if (HasFocus())
+	{
+		/*RISC OS's caret: a red upright with little serifs*/
+		int cx = x + (int)(caret - first) * CharWidth() - p;
+		dc.SetPen(*wxTRANSPARENT_PEN);
+		dc.SetBrush(wxBrush(wxColour(0xdd, 0x00, 0x00)));
+		dc.DrawRectangle(cx, y, 2 * p, LineHeight());
+		dc.DrawRectangle(cx - 2 * p, y, 6 * p, p);
+		dc.DrawRectangle(cx - 2 * p, y + LineHeight() - p, 6 * p, p);
+	}
+	dc.DestroyClippingRegion();
 }
 
 /* ------------------------------------------------------------------ list */
