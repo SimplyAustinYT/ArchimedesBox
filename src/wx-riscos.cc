@@ -462,7 +462,7 @@ AboxRoTitleBar::AboxRoTitleBar(wxWindow *parent, const wxString &title)
 
 wxSize AboxRoTitleBar::DoGetBestSize() const
 {
-	return wxSize(200, 22 * Scale() + 2);
+	return wxSize(200, 32 * Scale() + 2);
 }
 
 int AboxRoTitleBar::ToolAt(int x) const
@@ -496,10 +496,20 @@ void AboxRoTitleBar::OnPaint(wxPaintEvent &)
 		dc.DrawRectangle(tool / 3 + k, h / 3 + k, p, p);
 		dc.DrawRectangle(tool / 3 + tool / 3 - k - p, h / 3 + k, p, p);
 	}
+	/*toggle size: a small box over a bigger one, as on RISC OS*/
+	{
+		int bx = w - tool + tool / 4, by = h / 4, bs = tool / 2;
+		dc.SetBrush(*wxTRANSPARENT_BRUSH);
+		dc.SetPen(wxPen(black, p));
+		dc.DrawRectangle(bx + p / 2, by + p / 2, bs, bs);
+		dc.SetBrush(wxBrush(cream));
+		dc.DrawRectangle(bx + p / 2, by + p / 2, bs / 2 + p, bs / 2 + p);
+		dc.SetPen(*wxTRANSPARENT_PEN);
+	}
 	/*title, with the acorn*/
 	dc.SetBrush(wxBrush(cream));
 	dc.DrawRectangle(tool + p, p, w - 2 * tool - 2 * p, h - 2 * p);
-	int ah = h - 4 * p, aw = AcornWidth(ah);
+	int ah = h - 10 * p, aw = AcornWidth(ah);
 	int tw = TextWidth(title) + aw + 2 * p;
 	int x = tool + (w - 2 * tool - tw) / 2;
 	DrawAcorn(dc, x, (h - ah) / 2, ah);

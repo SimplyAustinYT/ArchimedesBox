@@ -8,6 +8,7 @@
 #include <wx/init.h>
 #include "wx-launch.h"
 #include "wx-riscos.h"
+#include "wx-padnav.h"
 #include "abox_archive.h"
 extern "C"
 {
@@ -194,6 +195,11 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 	wxFileName game_file(game_path_in);
 	game_file.MakeAbsolute();
 	wxString game_path = game_file.GetFullPath();
+
+	/*the test scripts' virtual controller (ABOX_TEST_PAD) also plays
+	  games started straight from the command line*/
+	if (getenv("ABOX_TEST_PAD"))
+		AboxPadNav::Start();
 
 	if (!abox_file_exists(game_path.mb_str()))
 	{

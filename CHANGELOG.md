@@ -4,6 +4,8 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 `changes.txt` and the git log.
 
 ## [Unreleased] - 0.2.0-dev
+- Windows' title bars are taller, so the title isn't squashed, and the toggle-size icon is drawn.
+- The test scripts' virtual controller also drives games started straight from the command line.
 - Every build that passes its tests is published as the latest release, for Windows (.zip) and Linux (.tar.gz), with direct download links in the README.
 - JFD discs' catalogues are read before they start (their sectors laid out as a plain ADFS disc), so they start like any other disc: the game's own program, or the disc's !Boot as Shift-Break would. Cascade opened its ReadMe, and Fireball II, Caverns and others relied on guesses.
 - JFD discs can be written to, as the original floppies could: writes are kept while the game runs (the .jfd itself never changes). Games that stopped at "Unprotect the disc and push a key" (Eterna's Ballarena and Tactic) now get past it, though those two then need JASPP's ADFFS, which Archimedes' Box doesn't have, so they still don't play.
