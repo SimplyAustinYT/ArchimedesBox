@@ -6,6 +6,7 @@
 #include <wx/utils.h>
 #include "wx-launch.h"
 #include "wx-riscos.h"
+#include "abox_archive.h"
 extern "C"
 {
 	#include "abox_gamedb.h"
@@ -189,6 +190,16 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 
 	/*Multi-disc games: the other discs (same name, another disc number)
 	  get their own protected copies, ready to swap in from the menu*/
+	const bool app_archive = abox_archive_is_app_game(game_path.mb_str()) != 0;
+	if (app_archive)
+	{
+		/*Played from HostFS: the only disc is the game's save disc*/
+		abox_discs.count = 1;
+		abox_discs.current = 0;
+		snprintf(abox_discs.path[0], ABOX_PATH_MAX, "%s", save_path);
+		abox_insert_disc_hook = insert_disc;
+	}
+	else
 	{
 		static char set[ABOX_MAX_DISCS][ABOX_PATH_MAX];
 		int n = abox_disc_set(game_path.mb_str(), set, ABOX_MAX_DISCS, &abox_discs.current), c;
@@ -330,6 +341,16 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 		abox_install_wanted = entry >= 0 ? abox_gamedb_install(entry) : 0;
 		{
 			char app[16];
+			/*An archive of application folders: unpack it into the game's
+			  hard disc folder the first time, then run it from there*/
+			if (app_archive && !abox_installed_app(app, sizeof(app)))
+			{
+				char aerr[256] = "";
+				int n = abox_install_from_archive(game_path.mb_str(), aerr, sizeof(aerr));
+				rpclog("Archimedes' Box: unpacked %d files from %s %s\n", n, (const char *)game_path.mb_str(), aerr);
+				if (n < 0)
+					snprintf(abox_launch_note, sizeof(abox_launch_note), "Couldn't unpack the game: %s", aerr);
+			}
 			/*A game split over several discs: copy them all into its hard
 			  disc folder, where the halves join up, then run it from there*/
 			if (abox_install_wanted == ABOX_INSTALL_FROM_DISCS && !abox_installed_app(app, sizeof(app)))

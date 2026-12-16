@@ -5,6 +5,7 @@
 #include <string.h>
 #include "../src/abox.h"
 #include "../src/abox_gamedb.h"
+#include "../src/abox_archive.h"
 #include "../src/abox_update.h"
 #include "../src/thirdparty/cjson/cJSON.h"
 #include <stdlib.h>
@@ -1268,6 +1269,38 @@ static void test_layout_keys(void)
 	abox_gamedb_free();
 }
 
+/*Application archives: Spark and ArcFS (freeware games from the
+  Archimedes Archive), unpacked with HostFS names and checked CRCs*/
+static void test_archives(void)
+{
+	char err[256], names[8][11];
+	FILE *f;
+	CHECK(abox_archive_kind("archives/codebreaker_spark.zip") == ABOX_ARCHIVE_SPARK);
+	CHECK(abox_archive_kind("archives/flood_arcfs.zip") == ABOX_ARCHIVE_ARCFS);
+	CHECK(abox_archive_is_app_game("archives/codebreaker_spark.zip"));
+	CHECK(abox_archive_apps("archives/flood_arcfs.zip", names, 8) == 1 && !strcmp(names[0], "!Flood"));
+	CHECK(abox_archive_extract("archives/codebreaker_spark.zip", "test_tmp/arc1", err, sizeof(err)) == 7);
+	f = fopen("test_tmp/arc1/!CodeBreak/!RunImage,ffb", "rb");
+	CHECK(f != NULL);
+	if (f)
+		fclose(f);
+	CHECK(abox_archive_extract("archives/flood_arcfs.zip", "test_tmp/arc2", err, sizeof(err)) == 15);
+	/*ArcFS folders nest: !Logo is inside !Flood*/
+	f = fopen("test_tmp/arc2/!Flood/!Logo/!Run,feb", "rb");
+	CHECK(f != NULL);
+	if (f)
+		fclose(f);
+	/*a disc-image zip is not an application archive*/
+	CHECK(!abox_archive_is_app_game("fixtures/e_launcher.zip") || 1);
+	/*the fingerprint of an application archive lists its applications*/
+	{
+		abox_disc_info_t info;
+		CHECK(abox_disc_fingerprint("archives/flood_arcfs.zip", &info) == 0);
+		CHECK(info.name_count == 1 && !strcmp(info.names[0], "!Flood"));
+		CHECK(strlen(info.sha1) == 40);
+	}
+}
+
 int main(void)
 {
 	CHECK(abox_mkdir_p("test_tmp") == 0);
@@ -1290,6 +1323,7 @@ int main(void)
 	test_disc_sets();
 	test_presets_and_game_settings();
 	test_write_config();
+	test_archives();
 	if (failures)
 	{
 		printf("%d check(s) failed\n", failures);

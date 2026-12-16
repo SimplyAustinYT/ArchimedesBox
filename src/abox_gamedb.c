@@ -23,6 +23,7 @@
 #include <string.h>
 #include <strings.h>
 #include "abox_gamedb.h"
+#include "abox_archive.h"
 #include "abox_update.h"
 #include <zlib.h>
 #include "thirdparty/cjson/cJSON.h"
@@ -235,6 +236,23 @@ int abox_disc_fingerprint(const char *game_path, abox_disc_info_t *info)
 	size_t size;
 	int r, unzipped = 0;
 
+	/*An archive of application folders (Spark, ArcFS or a RISC OS zip, no
+	  disc image): the archive file itself is what's checked, and the
+	  applications in it stand in for a disc's root folder*/
+	if (abox_archive_is_app_game(game_path))
+	{
+		char apps[ABOX_DISC_MAX_NAMES][11];
+		int n, k;
+		if (read_whole(game_path, &data, &size))
+			return -1;
+		r = abox_disc_fingerprint_data(data, size, game_path, info);
+		free(data);
+		n = abox_archive_apps(game_path, apps, ABOX_DISC_MAX_NAMES);
+		info->name_count = n < 0 ? -1 : n;
+		for (k = 0; k < n; k++)
+			snprintf(info->names[k], sizeof(info->names[k]), "%s", apps[k]);
+		return r;
+	}
 	if (abox_is_zip_file(game_path))
 	{
 		abox_user_path(tmp_dir, sizeof(tmp_dir), "tmp/fingerprint");

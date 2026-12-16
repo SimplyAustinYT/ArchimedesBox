@@ -21,6 +21,7 @@
 #define abox_getcwd getcwd
 #endif
 #include "abox.h"
+#include "abox_archive.h"
 
 abox_launch_mode_t abox_launch_mode = ABOX_LAUNCH_NONE;
 int abox_start_fullscreen = 0;
@@ -257,7 +258,8 @@ int abox_is_game_file(const char *path)
 
 int abox_is_launchable_file(const char *path)
 {
-	return abox_is_game_file(path) || (abox_is_zip_file(path) && abox_zip_contains_game(path));
+	return abox_is_game_file(path) || (abox_is_zip_file(path) && abox_zip_contains_game(path)) ||
+	       abox_archive_is_app_game(path);
 }
 
 /*Returns 0 and the path of the first game disc image in dir, if any.*/
@@ -511,6 +513,19 @@ int abox_prepare_save_disc(const char *game_path, char *out, size_t out_size,
 		return -1;
 	}
 
+	if (abox_archive_is_app_game(game_path))
+	{
+		/*An archive of application folders is played from HostFS: the floppy
+		  drive just gets the game's blank save disc*/
+		if (snprintf(out, out_size, "%s%c%s", dir, ABOX_SEP, ABOX_SAVE_DISC_NAME) >= (int)out_size)
+			return -1;
+		if (!abox_file_exists(out) && abox_make_blank_disc(out))
+		{
+			snprintf(err, err_size, "Could not make the save disc in:\n%s", dir);
+			return -1;
+		}
+		return 0;
+	}
 	if (abox_is_zip_file(game_path))
 	{
 		/*Unzip on first launch; afterwards reuse the unzipped copy (it holds the saves)*/
@@ -678,7 +693,10 @@ static int list_add(abox_game_list_t *list, const char *path)
 /* Scan cache: user/library-cache.txt remembers, for each zip seen, its size,
    modification time and whether it holds a game, so a rescan does not open
    every zip again (slow on network drives and with antivirus scanning). One
-   line per zip: "<size> <mtime> <0|1> <path>". */
+   line per zip: "<size> <mtime> <0|1|2> <path>": 1 holds a disc image, 2 is
+   an archive of application folders (played from HostFS). The first line
+   "# 2" marks this version; in older caches a 0 may be an application
+   archive, so those zips are looked at again. */
 typedef struct scan_cache_entry_t
 {
 	char *path;
@@ -715,14 +733,22 @@ static void cache_load(scan_state_t *st)
 	f = fopen(path, "rt");
 	if (!f)
 		return;
+	int v2 = 0;
 	while (fgets(line, sizeof(line), f))
 	{
 		long long size, mtime;
 		int is_game, pos = 0;
 		size_t len;
 
+		if (!strncmp(line, "# 2", 3))
+		{
+			v2 = 1;
+			continue;
+		}
 		if (sscanf(line, "%lld %lld %d %n", &size, &mtime, &is_game, &pos) < 3 || !pos)
 			continue;
+		if (!v2 && !is_game)
+			continue; /*may be an application archive: look again*/
 		len = strlen(line + pos);
 		while (len && (line[pos + len - 1] == '\n' || line[pos + len - 1] == '\r'))
 			line[pos + --len] = 0;
@@ -742,7 +768,7 @@ static void cache_load(scan_state_t *st)
 			break;
 		st->old_entries[st->old_count].size = size;
 		st->old_entries[st->old_count].mtime = mtime;
-		st->old_entries[st->old_count].is_game = is_game ? 1 : 0;
+		st->old_entries[st->old_count].is_game = is_game;
 		st->old_entries[st->old_count].used = 0;
 		st->old_count++;
 	}
@@ -762,6 +788,7 @@ static void cache_save(scan_state_t *st)
 	f = fopen(path, "wt");
 	if (!f)
 		return;
+	fprintf(f, "# 2\n");
 	for (c = 0; c < st->old_count; c++)
 		if (st->old_entries[c].used)
 			fprintf(f, "%lld %lld %d %s\n", st->old_entries[c].size, st->old_entries[c].mtime,
@@ -801,7 +828,7 @@ static int zip_has_game_cached(scan_state_t *st, const char *path, long long siz
 		return hit->is_game;
 	}
 
-	is_game = abox_zip_contains_game(path);
+	is_game = abox_is_zip_file(path) && abox_zip_contains_game(path) ? 1 : abox_archive_is_app_game(path) ? 2 : 0;
 	if (strchr(path, '\n') || strchr(path, '\r'))
 		return is_game;
 	if (st->new_count == st->new_cap)
@@ -890,6 +917,22 @@ static void scan_dir(scan_state_t *st, const char *dir, int depth)
 #endif
 }
 
+/*Spark and ArcFS archives, as the archive sites name them (.spk, .arc) or
+  as RISC OS file types on a PC (",ddc", ",3fb", ",a91")*/
+static int archive_extension(const char *path)
+{
+	static const char *const ext[] = { ".spk", ".arc", ",ddc", ",3fb", ",a91", NULL };
+	size_t l = strlen(path);
+	int k;
+	for (k = 0; ext[k]; k++)
+	{
+		size_t e = strlen(ext[k]);
+		if (l > e && !strcasecmp(path + l - e, ext[k]))
+			return 1;
+	}
+	return 0;
+}
+
 static void scan_entry(scan_state_t *st, const char *path, int is_dir, long long size, long long mtime, int depth)
 {
 	if (is_dir)
@@ -900,7 +943,7 @@ static void scan_entry(scan_state_t *st, const char *path, int is_dir, long long
 	st->files_checked++;
 	if (abox_is_game_file(path))
 		list_add(st->list, path);
-	else if (abox_is_zip_file(path) && zip_has_game_cached(st, path, size, mtime))
+	else if ((abox_is_zip_file(path) || archive_extension(path)) && zip_has_game_cached(st, path, size, mtime))
 		list_add(st->list, path);
 	if ((st->files_checked & 31) == 0)
 		scan_report(st, NULL);
@@ -1591,6 +1634,15 @@ int abox_installed_app(char *app, size_t size)
 	return found != 0;
 }
 
+int abox_install_from_archive(const char *archive, char *err, size_t err_size)
+{
+	char dir[ABOX_PATH_MAX];
+	if (!abox_install_name[0])
+		return -1;
+	install_dir(dir, sizeof(dir));
+	return abox_archive_extract(archive, dir, err, err_size);
+}
+
 int abox_install_from_discs(void)
 {
 	static uint8_t disc[2 * 1024 * 1024];
@@ -1652,10 +1704,12 @@ static void write_scratch_lines(FILE *f)
   loads). It checks twice a second so it doesn't slow the loading.*/
 static const char click_helper[] =
 "REM Archimedes' Box: start a game and click its icon-bar icon\n"
-"DIM b% 64, old%(255), new%(255), cur%(255), bad%(255), odd%(255)\n"
+"REM Wimp_Poll writes up to 256 bytes (a message such as the one the Wimp\n"
+"REM sends when the game's task starts), so b% must hold that much\n"
+"DIM b% 256, w% 16384, old%(255), cur%(255)\n"
 "ON ERROR ON ERROR OFF:SYS \"XWimp_CloseDown\":END\n"
 "SYS \"Wimp_Initialise\",200,&4B534154,\"AboxStart\"\n"
-"scan%=FALSE:PROClist(old%()):scan%=TRUE\n"
+"PROClist(old%())\n"
 "OSCLI \"Filer_Run \"+app$\n"
 "start%=TIME:last%=0:seen%=-1:done%=FALSE:errs%=0\n"
 "SYS \"OS_ReadModeVariable\",-1,11 TO ,,xw%:SYS \"OS_ReadModeVariable\",-1,4 TO ,,xe%\n"
@@ -1663,8 +1717,8 @@ static const char click_helper[] =
 "PROCwait\n"
 "SYS \"Wimp_CloseDown\"\n"
 "END\n"
-"REM some games (Wavelength's loader) leave the Wimp to raise an address\n"
-"REM exception in whichever task polls next; that must not end the wait\n"
+"REM an error while waiting (a game's loader upsetting the Wimp) must not\n"
+"REM end the wait\n"
 "DEF PROCwait\n"
 "LOCAL ERROR\n"
 "ON ERROR LOCAL errs%+=1:IF errs%>100 THEN ENDPROC\n"
@@ -1673,44 +1727,35 @@ static const char click_helper[] =
 "IF TIME-start%<30000 AND TIME-last%>=50 THEN last%=TIME:PROCscan\n"
 "UNTIL done% OR TIME-start%>=30000\n"
 "ENDPROC\n"
-"REM look at each icon-bar icon number in turn. On RISC OS 3.11 the Wimp can\n"
-"REM stop with an address exception for some numbers (seen with ArcFS on the\n"
-"REM icon bar), so such a number is skipped from then on instead of ending\n"
-"REM this helper. (Wimp_WhichIcon can't list icon-bar icons: it returns none.)\n"
+"REM read the whole icon bar in one call: Wimp_GetWindowInfo copies every\n"
+"REM icon block, in icon-number order (deleted ones are flagged)\n"
 "DEF PROClist(a%())\n"
-"LOCAL i%\n"
-"FOR i%=0 TO 255:a%(i%)=FNexists(i%):NEXT\n"
+"LOCAL i%,n%,f%\n"
+"FOR i%=0 TO 255:a%(i%)=FALSE:NEXT\n"
+"!w%=-2:SYS \"XWimp_GetWindowInfo\",,w% TO ;f%\n"
+"IF f% AND 1 THEN ENDPROC\n"
+"n%=w%!88:IF n%>256 THEN n%=256\n"
+"FOR i%=0 TO n%-1:a%(i%)=(w%!(92+32*i%+16) AND &800000)=0:NEXT\n"
 "ENDPROC\n"
-"DEF FNexists(i%)\n"
-"LOCAL f%\n"
-"IF bad%(i%) THEN =FALSE\n"
-"IF odd%(i%) THEN =TRUE\n"
-"LOCAL ERROR\n"
-"ON ERROR LOCAL odd%(i%)=scan%:bad%(i%)=NOT scan%:=scan%\n"
-"b%!0=-2:b%!4=i%\n"
-"SYS \"XWimp_GetIconState\",,b% TO ;f%\n"
-"IF f% AND 1 THEN =FALSE\n"
-"=(b%!24 AND &800000)=0\n"
-"DEF FNname\n"
+"REM the name of icon i% if it's held in the icon itself (an indirected\n"
+"REM name lives in the other program's memory, which isn't paged in)\n"
+"DEF FNname(i%)\n"
 "LOCAL a%,n$,m%\n"
-"IF (b%!24 AND 2)=0 THEN =\"\"\n"
-"REM an indirected name lives in the other program's memory, which isn't\n"
-"REM paged in while this one runs: reading it is an address exception\n"
-"IF (b%!24 AND &101)=0 THEN a%=b%+28:m%=12 ELSE =\"\"\n"
+"a%=w%+92+32*i%\n"
+"IF (a%!16 AND 3)=0 OR (a%!16 AND &100)<>0 THEN =\"\"\n"
+"m%=12:a%+=20\n"
 "WHILE m%>0 AND ?a%>32:n$+=CHR$(?a% OR 32):a%+=1:m%-=1:ENDWHILE\n"
 "=n$\n"
 "DEF PROCscan\n"
-"LOCAL i%,n%,pick%,x%\n"
+"LOCAL i%,n%,pick%,x%,a%\n"
 "n%=0:pick%=-1:PROClist(cur%())\n"
 "FOR i%=0 TO 255\n"
-"new%(i%)=FALSE\n"
-"IF NOT old%(i%) AND FNexists(i%) THEN\n"
+"IF cur%(i%) AND NOT old%(i%) THEN\n"
 "REM only application icons (right half): the left half holds discs and\n"
-"REM filing systems, such as an unpacker the game loads first (ArcFS).\n"
-"REM An icon the Wimp can't describe can only be the game's own.\n"
-"IF odd%(i%) THEN x%=mid%+1:nm$=\"\" ELSE x%=(b%!8+b%!16) DIV 2:nm$=FNname\n"
+"REM filing systems, such as an unpacker the game loads first (ArcFS)\n"
+"a%=w%+92+32*i%:x%=(a%!0+a%!8) DIV 2\n"
 "IF x%>mid% THEN\n"
-"new%(i%)=TRUE:n%+=1\n"
+"n%+=1:nm$=FNname(i%)\n"
 "IF pick%<0 THEN pick%=i%\n"
 "IF nm$=leaf$ OR (LEN(want$)>2 AND INSTR(nm$,want$)>0) THEN pick%=i%\n"
 "ENDIF\n"
@@ -1718,8 +1763,8 @@ static const char click_helper[] =
 "NEXT\n"
 "REM wait until no more icons appear for a second, then click\n"
 "IF n%=0 OR n%<>seen% THEN seen%=n%:ENDPROC\n"
-"IF NOT FNexists(pick%) THEN seen%=-1:ENDPROC\n"
-"IF odd%(pick%) THEN SYS \"Wimp_GetPointerInfo\",,b% ELSE b%!0=(b%!8+b%!16) DIV 2:b%!4=(b%!12+b%!20) DIV 2\n"
+"a%=w%+92+32*pick%\n"
+"b%!0=(a%!0+a%!8) DIV 2:b%!4=(a%!4+a%!12) DIV 2\n"
 "b%!8=4:b%!12=-2:b%!16=pick%\n"
 "SYS \"Wimp_SendMessage\",6,b%,-2,pick%\n"
 "done%=TRUE\n"

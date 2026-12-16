@@ -10,7 +10,7 @@ and you have everything. The program, ROMs and your games stay separate.
 |---|---|
 | `user\saves\<Game>-<code>\` | Your copy of each game you've played. Games save onto their disc, so **your saved games are here.** `source.txt` records which original file it came from. |
 | `user\cmos\` | The emulated machines' battery-backed settings (one file per machine profile). `*-autoboot.*` files are rebuilt from these at each launch with "boot from HostFS" switched on. |
-| `user\hostfs\` | The emulated machine's HostFS drive. Holds the generated `!Boot` that starts games, and anything a game or you save there. |
+| `user\hostfs\` | The emulated machine's HostFS drive. Holds the generated `!Boot` that starts games, and anything a game or you save there. `Games\` holds games installed to the hard disc: multi-disc games copied there, and application archives unpacked there (with their high scores and settings, so back it up). |
 | `user\configs\` | Settings generated for the last game launch. Rebuilt every launch; nothing to back up. |
 | `user\library.cfg` | The game folders shown in the library. |
 | `user\logs\` | Emulator log and crash dump (`arclog.txt`, `modules.dmp`), for bug reports. Safe to delete. |
@@ -20,7 +20,7 @@ and you have everything. The program, ROMs and your games stay separate.
 | `user\gamedb\` | Your own game database entries (optional). |
 | `user\gamedb-cache\` | Downloaded, signature-checked game database updates (and the previous copy). |
 | `user\shared-layouts\` | Layouts you saved from the Share window (game name and controls only). |
-| `user\library-cache.txt` | What's in each zip (so rescans are quick). Safe to delete; it's rebuilt on the next scan. No need to back it up. |
+| `user\library-cache.txt` | What's in each zip and archive: a disc image, a game's application folder, or neither (so rescans are quick). Safe to delete; it's rebuilt on the next scan. No need to back it up. |
 | `user\library-ids.txt` | Which game each file is, for files whose name alone didn't say (read from the disc once, kept with the file's size and date). Safe to delete; rebuilt on the next scan. No need to back it up. |
 
 ## Why games run from a copy

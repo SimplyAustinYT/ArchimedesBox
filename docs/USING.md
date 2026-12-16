@@ -83,6 +83,14 @@ the title fills the screen, and the icon at the bottom right resizes it.
 (plus BBC-style `.ssd`/`.dsd`), and **`.zip` files** holding one of these.
 A zip is unzipped into the game's save folder the first time you play it; if
 it holds several discs, the one whose name sorts first ("Disc 1") is used.
+
+**Application archives** also play: a Spark (`.spk`, `.arc`), ArcFS or
+RISC OS `.zip` archive holding a game's application folder (such as
+`!Flood`), which is how most freeware and public-domain games were shared.
+The first time you play one, it is unpacked into the hard disc's `Games`
+folder (`user\hostfs\Games\<name>`), keeping its RISC OS file types, and
+started from there. A blank save disc goes in the floppy drive for games
+that save to disc. Delete that folder to unpack the game afresh.
 `.jfd` discs: see "Experimental: JFD" below.
 
 ## 3. Play

@@ -115,8 +115,8 @@ CONFIG_CLEAN_VPATH_FILES =
 am__installdirs = "$(DESTDIR)$(bindir)"
 PROGRAMS = $(bin_PROGRAMS)
 am__archimedesbox_SOURCES_DIST = 82c711.c 82c711_fdc.c abox.c \
-	abox_adfs.c abox_gamedb.c abox_net.c abox_update.c \
-	thirdparty/monocypher/monocypher.c \
+	abox_adfs.c abox_archive.c abox_gamedb.c abox_net.c \
+	abox_update.c thirdparty/monocypher/monocypher.c \
 	thirdparty/monocypher/monocypher-ed25519.c abox_pad.c \
 	abox_rom.c abox_settings.c abox_shader.c abox_zip.c \
 	thirdparty/cjson/cJSON.c arm.c bmu.c cmos.c colourcard.c \
@@ -152,6 +152,7 @@ am__dirstamp = $(am__leading_dot)dirstamp
 am_archimedesbox_OBJECTS = archimedesbox-82c711.$(OBJEXT) \
 	archimedesbox-82c711_fdc.$(OBJEXT) \
 	archimedesbox-abox.$(OBJEXT) archimedesbox-abox_adfs.$(OBJEXT) \
+	archimedesbox-abox_archive.$(OBJEXT) \
 	archimedesbox-abox_gamedb.$(OBJEXT) \
 	archimedesbox-abox_net.$(OBJEXT) \
 	archimedesbox-abox_update.$(OBJEXT) \
@@ -249,6 +250,7 @@ am__depfiles_remade = ./$(DEPDIR)/archimedesbox-82c711.Po \
 	./$(DEPDIR)/archimedesbox-82c711_fdc.Po \
 	./$(DEPDIR)/archimedesbox-abox.Po \
 	./$(DEPDIR)/archimedesbox-abox_adfs.Po \
+	./$(DEPDIR)/archimedesbox-abox_archive.Po \
 	./$(DEPDIR)/archimedesbox-abox_gamedb.Po \
 	./$(DEPDIR)/archimedesbox-abox_net.Po \
 	./$(DEPDIR)/archimedesbox-abox_pad.Po \
@@ -558,7 +560,7 @@ EXTRA_DIST = archimedesbox.rc archimedesbox.ico
 
 # Arculator
 archimedesbox_SOURCES = 82c711.c 82c711_fdc.c abox.c abox_adfs.c \
-	abox_gamedb.c abox_net.c abox_update.c \
+	abox_archive.c abox_gamedb.c abox_net.c abox_update.c \
 	thirdparty/monocypher/monocypher.c \
 	thirdparty/monocypher/monocypher-ed25519.c abox_pad.c \
 	abox_rom.c abox_settings.c abox_shader.c abox_zip.c \
@@ -700,6 +702,7 @@ distclean-compile:
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/archimedesbox-82c711_fdc.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/archimedesbox-abox.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/archimedesbox-abox_adfs.Po@am__quote@ # am--include-marker
+@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/archimedesbox-abox_archive.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/archimedesbox-abox_gamedb.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/archimedesbox-abox_net.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/archimedesbox-abox_pad.Po@am__quote@ # am--include-marker
@@ -874,6 +877,20 @@ archimedesbox-abox_adfs.obj: abox_adfs.c
 @AMDEP_TRUE@@am__fastdepCC_FALSE@	$(AM_V_CC)source='abox_adfs.c' object='archimedesbox-abox_adfs.obj' libtool=no @AMDEPBACKSLASH@
 @AMDEP_TRUE@@am__fastdepCC_FALSE@	DEPDIR=$(DEPDIR) $(CCDEPMODE) $(depcomp) @AMDEPBACKSLASH@
 @am__fastdepCC_FALSE@	$(AM_V_CC@am__nodep@)$(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(archimedesbox_CFLAGS) $(CFLAGS) -c -o archimedesbox-abox_adfs.obj `if test -f 'abox_adfs.c'; then $(CYGPATH_W) 'abox_adfs.c'; else $(CYGPATH_W) '$(srcdir)/abox_adfs.c'; fi`
+
+archimedesbox-abox_archive.o: abox_archive.c
+@am__fastdepCC_TRUE@	$(AM_V_CC)$(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(archimedesbox_CFLAGS) $(CFLAGS) -MT archimedesbox-abox_archive.o -MD -MP -MF $(DEPDIR)/archimedesbox-abox_archive.Tpo -c -o archimedesbox-abox_archive.o `test -f 'abox_archive.c' || echo '$(srcdir)/'`abox_archive.c
+@am__fastdepCC_TRUE@	$(AM_V_at)$(am__mv) $(DEPDIR)/archimedesbox-abox_archive.Tpo $(DEPDIR)/archimedesbox-abox_archive.Po
+@AMDEP_TRUE@@am__fastdepCC_FALSE@	$(AM_V_CC)source='abox_archive.c' object='archimedesbox-abox_archive.o' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCC_FALSE@	DEPDIR=$(DEPDIR) $(CCDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCC_FALSE@	$(AM_V_CC@am__nodep@)$(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(archimedesbox_CFLAGS) $(CFLAGS) -c -o archimedesbox-abox_archive.o `test -f 'abox_archive.c' || echo '$(srcdir)/'`abox_archive.c
+
+archimedesbox-abox_archive.obj: abox_archive.c
+@am__fastdepCC_TRUE@	$(AM_V_CC)$(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(archimedesbox_CFLAGS) $(CFLAGS) -MT archimedesbox-abox_archive.obj -MD -MP -MF $(DEPDIR)/archimedesbox-abox_archive.Tpo -c -o archimedesbox-abox_archive.obj `if test -f 'abox_archive.c'; then $(CYGPATH_W) 'abox_archive.c'; else $(CYGPATH_W) '$(srcdir)/abox_archive.c'; fi`
+@am__fastdepCC_TRUE@	$(AM_V_at)$(am__mv) $(DEPDIR)/archimedesbox-abox_archive.Tpo $(DEPDIR)/archimedesbox-abox_archive.Po
+@AMDEP_TRUE@@am__fastdepCC_FALSE@	$(AM_V_CC)source='abox_archive.c' object='archimedesbox-abox_archive.obj' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCC_FALSE@	DEPDIR=$(DEPDIR) $(CCDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCC_FALSE@	$(AM_V_CC@am__nodep@)$(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(archimedesbox_CFLAGS) $(CFLAGS) -c -o archimedesbox-abox_archive.obj `if test -f 'abox_archive.c'; then $(CYGPATH_W) 'abox_archive.c'; else $(CYGPATH_W) '$(srcdir)/abox_archive.c'; fi`
 
 archimedesbox-abox_gamedb.o: abox_gamedb.c
 @am__fastdepCC_TRUE@	$(AM_V_CC)$(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(archimedesbox_CFLAGS) $(CFLAGS) -MT archimedesbox-abox_gamedb.o -MD -MP -MF $(DEPDIR)/archimedesbox-abox_gamedb.Tpo -c -o archimedesbox-abox_gamedb.o `test -f 'abox_gamedb.c' || echo '$(srcdir)/'`abox_gamedb.c
@@ -2272,6 +2289,7 @@ distclean: distclean-am
 	-rm -f ./$(DEPDIR)/archimedesbox-82c711_fdc.Po
 	-rm -f ./$(DEPDIR)/archimedesbox-abox.Po
 	-rm -f ./$(DEPDIR)/archimedesbox-abox_adfs.Po
+	-rm -f ./$(DEPDIR)/archimedesbox-abox_archive.Po
 	-rm -f ./$(DEPDIR)/archimedesbox-abox_gamedb.Po
 	-rm -f ./$(DEPDIR)/archimedesbox-abox_net.Po
 	-rm -f ./$(DEPDIR)/archimedesbox-abox_pad.Po
@@ -2409,6 +2427,7 @@ maintainer-clean: maintainer-clean-am
 	-rm -f ./$(DEPDIR)/archimedesbox-82c711_fdc.Po
 	-rm -f ./$(DEPDIR)/archimedesbox-abox.Po
 	-rm -f ./$(DEPDIR)/archimedesbox-abox_adfs.Po
+	-rm -f ./$(DEPDIR)/archimedesbox-abox_archive.Po
 	-rm -f ./$(DEPDIR)/archimedesbox-abox_gamedb.Po
 	-rm -f ./$(DEPDIR)/archimedesbox-abox_net.Po
 	-rm -f ./$(DEPDIR)/archimedesbox-abox_pad.Po

@@ -150,6 +150,9 @@ extern int abox_install_wanted;
 /*Copies the running game's discs (abox_discs) into its HostFS folder.
   Returns the number of files copied, or -1.*/
 int abox_install_from_discs(void);
+/*Unpacks an archive of application folders into the game's hard disc
+  folder (HostFS:$.Games.<name>); returns the files written or -1*/
+int abox_install_from_archive(const char *archive, char *err, size_t err_size);
 void abox_install_name_for(const char *title, char *out, size_t size);
 /*The installed application's name in the game's HostFS folder, or ""*/
 int abox_installed_app(char *app, size_t size);
