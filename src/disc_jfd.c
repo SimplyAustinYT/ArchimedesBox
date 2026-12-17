@@ -42,6 +42,7 @@ static struct
 	} header;
 
 	int num_tracks;
+	int sequenced; /*old ADFS L-format capture: side 0's tracks, then side 1's*/
 
 	uint32_t track_offset[166]; /*Unlikely to be more than 83 tracks*/
 
@@ -143,6 +144,19 @@ void jfd_load(int drive, char *fn)
 	gzseek(jfd_f[drive], jfd[drive].header.offset_track, SEEK_SET);
 	gzread(jfd_f[drive], jfd[drive].track_offset, jfd[drive].num_tracks * 4);
 
+	/*Old ADFS L-format discs (16 sectors of 256 bytes) are used side by
+	  side: tracks 0-79 on side 0, then 80-159 on side 1, and their JFDs
+	  keep the tracks in that order. Read as alternating sides, RISC OS
+	  found nothing where it looked (Minotaur: "FileCore in use").*/
+	jfd[drive].sequenced = 0;
+	if (jfd[drive].track_offset[0] != 0xffffffff)
+	{
+		uint32_t first[2];
+		gzseek(jfd_f[drive], jfd[drive].track_offset[0] + jfd[drive].header.offset_sector, SEEK_SET);
+		if (gzread(jfd_f[drive], first, 8) == 8 && first[0] != 0xffffffff && (first[0] & 3) == 1)
+			jfd[drive].sequenced = 1;
+	}
+
 	drive_funcs[drive] = &jfd_disc_funcs;
 	rpclog("Loaded as jfd\n");
 }
@@ -169,21 +183,25 @@ static void jfd_seek(int drive, int track)
 	if (track < 0 || track * 2 + 1 >= 166)
 		return;
 	jfd_cur_track[drive] = track;
-	if (jfd[drive].track_offset[track * 2] != 0xffffffff)
 	{
-		gzseek(jfd_f[drive], jfd[drive].track_offset[track * 2] + jfd[drive].header.offset_sector, SEEK_SET);
-		gzread(jfd_f[drive], jfd[drive].sector_table[0], 256 * 8);
-	}
-	else
-		jfd[drive].sector_table[0][0].header = 0xffffffff;  /*Track empty*/
+		int t0 = jfd[drive].sequenced ? track : track * 2;
+		int t1 = jfd[drive].sequenced ? track + 80 : track * 2 + 1;
+		if (t0 < jfd[drive].num_tracks && jfd[drive].track_offset[t0] != 0xffffffff)
+		{
+			gzseek(jfd_f[drive], jfd[drive].track_offset[t0] + jfd[drive].header.offset_sector, SEEK_SET);
+			gzread(jfd_f[drive], jfd[drive].sector_table[0], 256 * 8);
+		}
+		else
+			jfd[drive].sector_table[0][0].header = 0xffffffff;  /*Track empty*/
 
-	if (jfd[drive].track_offset[(track * 2) + 1] != 0xffffffff)
-	{
-		gzseek(jfd_f[drive], jfd[drive].track_offset[(track * 2) + 1] + jfd[drive].header.offset_sector, SEEK_SET);
-		gzread(jfd_f[drive], jfd[drive].sector_table[1], 256 * 8);
+		if (t1 < jfd[drive].num_tracks && jfd[drive].track_offset[t1] != 0xffffffff)
+		{
+			gzseek(jfd_f[drive], jfd[drive].track_offset[t1] + jfd[drive].header.offset_sector, SEEK_SET);
+			gzread(jfd_f[drive], jfd[drive].sector_table[1], 256 * 8);
+		}
+		else
+			jfd[drive].sector_table[1][0].header = 0xffffffff;  /*Track empty*/
 	}
-	else
-		jfd[drive].sector_table[1][0].header = 0xffffffff;  /*Track empty*/
 
 	/*Calculate timing*/
 	/*Track is approx 6.5kb - 6656 bytes, which is 200 ms

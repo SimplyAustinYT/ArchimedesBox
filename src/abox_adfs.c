@@ -1306,24 +1306,9 @@ static void adffs_command(jfd_ctx_t *ctx, const char *cmd, char *out, size_t out
 	if (ctx && ctx->typed[0] && strncasecmp(cmd, "FX 225", 6) && strncasecmp(cmd, "FX225", 5) &&
 	    strncasecmp(cmd, "ECHO", 4))
 	{
-		/*GOS then a typed "BASIC -load MINOM": RISC OS 3 drops typed-ahead
-		  input when BASIC starts, so the first line runs from here as a
-		  command and BASIC reads the rest*/
-		char *cr = strchr(ctx->typed, '\r');
-		if (!strncasecmp(cmd, "GOS", 3) && (!cmd[3] || cmd[3] == ' ') && cr && cr - ctx->typed < 200)
-		{
-			char first[200];
-			size_t fl = (size_t)(cr - ctx->typed);
-			memcpy(first, ctx->typed, fl);
-			first[fl] = 0;
-			memmove(ctx->typed, cr + 1, strlen(cr + 1) + 1);
-			if (ctx->typed[0])
-				jfd_flush_typed(ctx, out, out_size, o);
-			n = (size_t)snprintf(out + *o, out_size - *o, "%s\n", first);
-			if (*o + n < out_size)
-				*o += n;
-			return;
-		}
+		/*GOS then a typed "BASIC -load MINOM": every line, that one too, is
+		  read from the file at the Supervisor prompt, as ADFFS typed them
+		  there (Minotaur)*/
 		jfd_flush_typed(ctx, out, out_size, o);
 	}
 	/*a newer floating point emulator from the disc (for later machines):
