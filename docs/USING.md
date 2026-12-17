@@ -383,7 +383,9 @@ plugged into, so Archimedes' Box needs one of these:
 | HCCS Ultimate CD-ROM | 128KB, `ultimatecdrom.rom` | `podules/ultimatecdrom` |
 
 The easiest way: drag the ROM file onto the library window, or use **Add
-ROM...**. It's recognised by what's inside it, whatever it's called, checked
+ROM...**. If it's in the folder of games you add (a collection with its
+ROMS folder, say), it's found and installed when you add the folder, along
+with any RISC OS ROMs there that you don't have yet. It's recognised by what's inside it, whatever it's called, checked
 and put in the right place. For the Acorn card any good CDFS ROM in
 `podules/aka31` is used, whatever its name.
 

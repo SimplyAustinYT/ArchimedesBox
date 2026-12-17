@@ -659,19 +659,32 @@ static void test_rom_import(void)
 		CHECK(strstr(report, "No RISC OS ROM") != NULL);
 	}
 
-	/*An expansion card's ROM, known by its file name, goes into that
-	  card's folder: from "Add ROM..." (copied) or the roms folder (moved)*/
+	/*A CD-ROM card's ROM is known by what's in it, whatever it's called,
+	  and goes into that card's folder: from "Add ROM..." (copied) or the
+	  roms folder (moved). A file that only has a card ROM's name isn't one.*/
 	{
-		const char *card[] = { "test_tmp/AKA32.ROM" };
-		CHECK(write_file("test_tmp/AKA32.ROM", "not a real card ROM") == 0);
+		static unsigned char rom[0x10000];
+		const char *card[] = { "test_tmp/aka35_scsi_cdfs.bin" };
+		const char *fake[] = { "test_tmp/AKA32.ROM" };
+		FILE *f;
+		int k;
+		for (k = 0; k < (int)sizeof(rom); k++)
+			rom[k] = (unsigned char)(k * 7 + (k >> 11));
+		memcpy(rom + 0x100, "CDFS & SCSI Expansion Card", 26);
+		memcpy(rom + 0x3000, "CDFS\0", 5);
+		f = fopen("test_tmp/aka35_scsi_cdfs.bin", "wb"); fwrite(rom, sizeof(rom), 1, f); fclose(f);
 		CHECK(abox_rom_import_files("test_tmp/romprog2/", card, 1, report, sizeof(report)) == 1);
 		CHECK(abox_file_exists("test_tmp/romprog2/podules/aka31/aka32.rom"));
 		CHECK(strstr(report, "Acorn SCSI podule (AKA32)") != NULL);
-		CHECK(abox_file_exists("test_tmp/AKA32.ROM"));
-		CHECK(write_file("test_tmp/romprog2/roms/ultimatecdrom.rom", "not a real card ROM") == 0);
-		CHECK(abox_rom_import_folder("test_tmp/romprog2/", report, sizeof(report)) == 1);
-		CHECK(abox_file_exists("test_tmp/romprog2/podules/ultimatecdrom/ultimatecdrom.rom"));
-		CHECK(!abox_file_exists("test_tmp/romprog2/roms/ultimatecdrom.rom"));
+		CHECK(abox_file_exists("test_tmp/aka35_scsi_cdfs.bin"));
+		CHECK(write_file("test_tmp/AKA32.ROM", "not a real card ROM") == 0);
+		CHECK(abox_rom_import_files("test_tmp/romprog2/", fake, 1, report, sizeof(report)) == 0);
+		/*a bad dump (every other 2K page repeated) is refused with the reason*/
+		for (k = 0x800; k < (int)sizeof(rom); k += 0x1000)
+			memcpy(rom + k, rom + k - 0x800, 0x800);
+		f = fopen("test_tmp/romprog2/roms/AKA32.ROM", "wb"); fwrite(rom, sizeof(rom), 1, f); fclose(f);
+		CHECK(abox_rom_import_folder("test_tmp/romprog2/", report, sizeof(report)) == 0);
+		CHECK(strstr(report, "bad copy") != NULL);
 	}
 }
 

@@ -39,7 +39,8 @@ wxString AboxRefreshRoms();
 wxString AboxTakeRomReport();
 /*Installs ROMs from files the player picked or dropped. Returns a message.*/
 wxString AboxImportRomFiles(const wxArrayString &paths, int *installed = NULL);
-void AboxCdRomNeeded(wxWindow *parent); /*popup: a CD game but no working CD-ROM card ROM*/
+void AboxCdRomNeeded(wxWindow *parent);
+wxString AboxImportRomsFromFolder(const wxString &folder); /*ROMs found in a games folder, installed*/ /*popup: a CD game but no working CD-ROM card ROM*/
 
 /*True if the profile's ROM set is installed and valid (uses the result of
   the last AboxRefreshRoms / rom_establish_availability).*/

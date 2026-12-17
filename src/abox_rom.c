@@ -134,17 +134,37 @@ const char *abox_rom_detect_set(const uint8_t *data, size_t size)
 	};
 	const uint8_t *p;
 	size_t from = 0;
+	char kernel[5] = "", highest[5] = "";
+	const char *pick;
+	size_t c;
 
+	/*The ROM's own version is the kernel's help string, written with tabs
+	  ("RISC OS<tab><tab>3.11"). Other "RISC OS 3.10" texts can be anywhere
+	  (RISC OS 3.50, for the Risc PC, mentions 3.10), so they only count if
+	  there's no kernel string, and then the highest wins.*/
 	while ((p = find_bytes(data, size, "RISC OS", from)) != NULL)
 	{
 		const uint8_t *v = p + 7, *end = data + size;
-		size_t c;
+		int tab = v < end && *v == '\t';
 		while (v < end && (*v == ' ' || *v == '\t'))
 			v++;
-		for (c = 0; c < sizeof(risc_os) / sizeof(risc_os[0]); c++)
-			if (end - v >= 4 && !memcmp(v, risc_os[c].version, 4))
-				return risc_os[c].set;
+		if (end - v >= 4 && v[0] >= '0' && v[0] <= '9' && v[1] == '.' && v[2] >= '0' && v[2] <= '9' && v[3] >= '0' && v[3] <= '9')
+		{
+			char ver[5] = { (char)v[0], '.', (char)v[2], (char)v[3], 0 };
+			if (tab && !kernel[0])
+				memcpy(kernel, ver, 5);
+			if (strcmp(ver, highest) > 0)
+				memcpy(highest, ver, 5);
+		}
 		from = (size_t)(p - data) + 1;
+	}
+	pick = kernel[0] ? kernel : highest;
+	if (pick[0])
+	{
+		for (c = 0; c < sizeof(risc_os) / sizeof(risc_os[0]); c++)
+			if (!strcmp(pick, risc_os[c].version))
+				return risc_os[c].set;
+		return NULL; /*a RISC OS this emulator doesn't run (3.50 and later: Risc PC)*/
 	}
 	from = 0;
 	while ((p = find_bytes(data, size, "Arthur", from)) != NULL)
@@ -439,16 +459,27 @@ static void move_aside(const char *roms_dir, const char *path)
   Ultimate CD-ROM's ultimatecdrom.rom...), known by the file name the card
   loads it by: copied into that card's folder in podules. Returns 1 if the
   file was one.*/
+/*An expansion card's ROM: a CD-ROM card's is recognised by what's in it
+  (whatever it's called) and checked (a bad dump, or one without CDFS,
+  isn't installed); other cards' by their file name. Returns 1 if
+  installed, -1 if it's a card ROM that can't be used, 0 if not a card ROM.*/
 static int install_card_rom(const char *program_dir, const char *path, char *report, size_t report_size)
 {
 	const char *name = base_name(path);
-	int i;
+	char cd_report[600];
+	int i, r;
 
+	r = abox_card_rom_import(program_dir, path, cd_report, sizeof(cd_report));
+	if (r)
+	{
+		report_add(report, report_size, "%s\n", cd_report, "");
+		return r;
+	}
 	for (i = 0; i < abox_card_count(); i++)
 	{
 		const char *rom = abox_card_rom(i);
 		char dir[ABOX_PATH_MAX], dest[ABOX_PATH_MAX];
-		if (!rom[0] || ci_compare(rom, name))
+		if (!rom[0] || ci_compare(rom, name) || abox_card_is_cd(abox_card_id(i)))
 			continue;
 		snprintf(dir, sizeof(dir), "%spodules%c%s", program_dir, ABOX_SEP, abox_card_dir(i));
 		snprintf(dest, sizeof(dest), "%s%c%s", dir, ABOX_SEP, rom);
@@ -511,7 +542,7 @@ int abox_rom_import_folder(const char *program_dir, char *report, size_t report_
 {
 	char roms_dir[ABOX_PATH_MAX], root[ABOX_PATH_MAX];
 	char (*names)[256];
-	int n, c, installed = 0;
+	int n, c, r, installed = 0;
 	DIR *d;
 	struct dirent *e;
 	rom_group_t loose;
@@ -535,8 +566,11 @@ int abox_rom_import_folder(const char *program_dir, char *report, size_t report_
 		snprintf(path, sizeof(path), "%s%s", roms_dir, names[c]);
 		if (abox_rom_is_archive(names[c]))
 			installed += import_archive(roms_dir, path, NULL, 1, report, report_size) == 1;
-		else if (install_card_rom(program_dir, path, report, report_size))
-			move_aside(roms_dir, path), installed++;
+		else if ((r = install_card_rom(program_dir, path, report, report_size)) != 0)
+		{
+			if (r > 0)
+				move_aside(roms_dir, path), installed++;
+		}
 		else if (!abox_rom_is_ignored_file(names[c]))
 			group_add_file(&loose, path);
 	}
@@ -590,7 +624,7 @@ int abox_rom_import_files(const char *program_dir, const char *const *paths, int
 {
 	char roms_dir[ABOX_PATH_MAX];
 	rom_group_t loose;
-	int c, installed = 0;
+	int c, r, installed = 0;
 
 	if (report && report_size)
 		report[0] = 0;
@@ -603,8 +637,8 @@ int abox_rom_import_files(const char *program_dir, const char *const *paths, int
 			if (import_archive(roms_dir, paths[c], NULL, 0, report, report_size) == 1)
 				installed++;
 		}
-		else if (install_card_rom(program_dir, paths[c], report, report_size))
-			installed++;
+		else if ((r = install_card_rom(program_dir, paths[c], report, report_size)) != 0)
+			installed += r > 0;
 		else if (!abox_rom_is_ignored_file(paths[c]))
 			group_add_file(&loose, paths[c]);
 	}
@@ -685,3 +719,86 @@ int abox_rom_load_system_font(const char *program_dir, const char *set, uint8_t 
 	free(data);
 	return off >= 0 ? 0 : -1;
 }
+
+/* ------------------------------------------------- ROMs in a games folder */
+
+/*Disc images and other game files are never ROMs: they aren't opened*/
+static int game_file_ext(const char *name)
+{
+	static const char *const exts[] = { "adf", "adl", "apd", "hfe", "scp", "fdi", "jfd", "ssd", "dsd",
+					    "iso", "cdr", "cue", "m3u", "txt", "pdf", "jpg", "png", "nfo", "dat", NULL };
+	return ext_in(name, exts);
+}
+
+static void find_roms(const char *dir, int depth, abox_found_rom_t *out, int max, int *n)
+{
+	DIR *d;
+	struct dirent *e;
+
+	if (depth > 10 || *n >= max || !(d = opendir(dir)))
+		return;
+	while ((e = readdir(d)) != NULL && *n < max)
+	{
+		char path[ABOX_PATH_MAX];
+		struct stat st;
+
+		if (e->d_name[0] == '.')
+			continue;
+		if (snprintf(path, sizeof(path), "%s%c%s", dir, ABOX_SEP, e->d_name) >= (int)sizeof(path) || stat(path, &st))
+			continue;
+		if (S_ISDIR(st.st_mode))
+		{
+			find_roms(path, depth + 1, out, max, n);
+			continue;
+		}
+		if (!S_ISREG(st.st_mode) || game_file_ext(e->d_name))
+			continue;
+		/*a RISC OS or Arthur ROM: one file of 512KB (RISC OS 2, Arthur) or
+		  2MB (RISC OS 3), sometimes with a stray byte on the end*/
+		if (st.st_size == 512 * 1024 || st.st_size == 512 * 1024 + 1 ||
+		    st.st_size == 2048 * 1024 || st.st_size == 2048 * 1024 + 1)
+		{
+			FILE *f = fopen(path, "rb");
+			uint8_t *data = f ? (uint8_t *)malloc((size_t)st.st_size) : NULL;
+			if (data && fread(data, 1, (size_t)st.st_size, f) == (size_t)st.st_size && abox_rom_data_valid(data, (size_t)st.st_size))
+			{
+				const char *set = abox_rom_detect_set(data, (size_t)st.st_size);
+				if (set)
+				{
+					snprintf(out[*n].path, sizeof(out[*n].path), "%s", path);
+					snprintf(out[*n].set, sizeof(out[*n].set), "%s", set);
+					(*n)++;
+				}
+			}
+			free(data);
+			if (f)
+				fclose(f);
+		}
+		/*a CD-ROM card's ROM (it holds the CD filing system)*/
+		else if (st.st_size == 64 * 1024 || st.st_size == 128 * 1024)
+		{
+			FILE *f = fopen(path, "rb");
+			uint8_t *data = f ? (uint8_t *)malloc((size_t)st.st_size) : NULL;
+			if (data && fread(data, 1, (size_t)st.st_size, f) == (size_t)st.st_size &&
+			    ((st.st_size == 64 * 1024 && find_bytes(data, (size_t)st.st_size, "CDFS & SCSI Expansion Card", 0)) ||
+			     (st.st_size == 128 * 1024 && find_bytes(data, (size_t)st.st_size, "Ultimate CD", 0))))
+			{
+				snprintf(out[*n].path, sizeof(out[*n].path), "%s", path);
+				snprintf(out[*n].set, sizeof(out[*n].set), "cd-card");
+				(*n)++;
+			}
+			free(data);
+			if (f)
+				fclose(f);
+		}
+	}
+	closedir(d);
+}
+
+int abox_rom_find_in_folder(const char *dir, abox_found_rom_t *out, int max)
+{
+	int n = 0;
+	find_roms(dir, 0, out, max, &n);
+	return n;
+}
+

@@ -824,6 +824,7 @@ static std::vector<abox_game_t> session_games;
 static wxString session_folders;
 static bool session_valid = false;
 static bool cd_check_after_scan = false; /*set when a folder is added*/
+static std::vector<wxString> rom_check_folders; /*folders just added, to look in for ROMs*/
 
 static wxString folder_signature(char folders[][ABOX_PATH_MAX], int count)
 {
@@ -880,6 +881,35 @@ void GameLibraryDialog::LoadLibrary(bool rescan)
 	session_valid = !scan_cancelled;
 	/*Games just added include a CD-ROM, but no CD-ROM card ROM works yet:
 	  say so now rather than when Play is pressed*/
+	/*ROMs in the folders just added (RISC OS, CD-ROM cards) are installed
+	  first, so a CD-ROM in the same folder as its card's ROM just works*/
+	if (!rom_check_folders.empty())
+	{
+		wxString added;
+		{
+			wxBusyCursor busy;
+			for (const wxString &f : rom_check_folders)
+			{
+				wxString r = AboxImportRomsFromFolder(f);
+				if (!r.empty())
+					added += r + "\n";
+			}
+		}
+		rom_check_folders.clear();
+		added.Trim();
+		if (!added.empty())
+		{
+			AboxRo::ReloadFont();
+			Refresh();
+			UpdateStatus();
+			CallAfter([this, added]() {
+				wxArrayString ok;
+				ok.Add("OK");
+				AboxRoMessage(this, "ROMs found in your folder",
+					      "ROMS FOUND IN YOUR GAMES FOLDER, AND INSTALLED.\n\n" + added, ok);
+			});
+		}
+	}
 	if (cd_check_after_scan)
 	{
 		cd_check_after_scan = false;
@@ -2077,6 +2107,7 @@ bool GameLibraryDialog::AddFolder(const wxString &path)
 	if (abox_library_save_folders(folders, folder_count))
 		AboxShowError("Could not save the library settings. Check that the user folder is not read-only.", this);
 	cd_check_after_scan = true; /*the scan that follows checks for CD-ROMs*/
+	rom_check_folders.push_back(path); /*...and installs any ROMs in the folder*/
 	return true;
 }
 

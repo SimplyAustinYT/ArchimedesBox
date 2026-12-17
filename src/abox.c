@@ -568,6 +568,11 @@ int abox_card_rom_import(const char *program_dir, const char *path, char *report
 		snprintf(report, size, "%s: a working %s ROM is already installed.", name, cards[card].label);
 		return 1;
 	}
+	{
+		char dir[ABOX_PATH_MAX + 300];
+		snprintf(dir, sizeof(dir), "%spodules%c%s", program_dir, ABOX_SEP, cards[card].dir);
+		abox_mkdir_p(dir);
+	}
 	if (abox_copy_file(path, dst))
 	{
 		snprintf(report, size, "Couldn't copy %s into the program folder (podules%c%s). Check it isn't read-only.",

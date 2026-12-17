@@ -6,6 +6,7 @@
 #include <wx/utils.h>
 #include <wx/app.h>
 #include <wx/init.h>
+#include <algorithm>
 #include "wx-launch.h"
 #include "wx-riscos.h"
 #include "wx-padnav.h"
@@ -157,6 +158,55 @@ wxString AboxImportRomFiles(const wxArrayString &paths, int *installed)
 	romset_available_mask = 0;
 	rom_establish_availability();
 	return (cards + wxString(report)).Trim();
+}
+
+/*ROMs in a games folder just added: RISC OS ROMs not installed yet, and a
+  CD-ROM card ROM when no working one is, are installed (recognised by
+  their contents, whatever they're called). Returns what happened, for a
+  message, or "" if nothing was found to add.*/
+wxString AboxImportRomsFromFolder(const wxString &folder)
+{
+	static abox_found_rom_t found[64];
+	int n = abox_rom_find_in_folder(folder.utf8_str(), found, 64);
+	wxString done, problems;
+	std::vector<std::string> sets_done;
+	bool card_done = abox_cd_card(exname, "")[0] != 0;
+
+	for (int k = 0; k < n; k++)
+	{
+		wxArrayString one;
+		one.Add(wxString::FromUTF8(found[k].path));
+		if (!strcmp(found[k].set, "cd-card"))
+		{
+			if (card_done)
+				continue;
+			int installed = 0;
+			wxString r = AboxImportRomFiles(one, &installed);
+			if (installed)
+			{
+				card_done = true;
+				done += r + "\n";
+			}
+			else
+				problems += r + "\n";
+			continue;
+		}
+		int set = RomSetIndex(found[k].set);
+		if (set < 0 || (romset_available_mask & (1 << set)) ||
+		    std::find(sets_done.begin(), sets_done.end(), std::string(found[k].set)) != sets_done.end())
+			continue;
+		int installed = 0;
+		wxString r = AboxImportRomFiles(one, &installed);
+		if (installed)
+		{
+			sets_done.push_back(found[k].set);
+			done += r + "\n";
+		}
+	}
+	/*a bad CD ROM only matters if no good one turned up*/
+	if (!card_done && !problems.empty())
+		done += problems;
+	return done.Trim();
 }
 
 bool AboxRomsInstalled(const abox_profile_t *profile)

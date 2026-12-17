@@ -490,6 +490,10 @@ int abox_zip_game_is_cd(const char *zip_path);
   sorts first) into dest_dir. Returns 0 and the extracted file's path, or
   -1 with a user-facing message.*/
 /*The game in a zip, unzipped into memory (free *data); name: its name in the zip*/
+/*ROMs found in a games folder (recognised by their contents): set is the
+  ROM set ("riscos311"...) or "cd-card" for a CD-ROM card's ROM*/
+typedef struct { char path[1024]; char set[16]; } abox_found_rom_t;
+int abox_rom_find_in_folder(const char *dir, abox_found_rom_t *out, int max);
 int abox_zip_read_game(const char *zip_path, uint8_t **data, size_t *size, char *name, size_t name_size,
 		       char *err, size_t err_size);
 int abox_zip_extract_game(const char *zip_path, const char *dest_dir, char *out, size_t out_size,
