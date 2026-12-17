@@ -448,8 +448,50 @@ static const char *str(const cJSON *obj, const char *name)
 	return cJSON_IsString(v) && v->valuestring ? v->valuestring : "";
 }
 
+
+/*Lookup indexes, built on first use and dropped whenever the entries
+  change: the library looks up every file's checksum and game id each time
+  it is shown (back from a game too), and a walk through every entry for
+  each of 2000+ files took several seconds*/
+typedef struct { char sha1[41]; int entry; const cJSON *dump; } sha_ix_t;
+typedef struct { const char *id; int entry; } id_ix_t;
+static sha_ix_t *sha_ix;
+static int sha_ix_count = -1;
+static id_ix_t *id_ix;
+static int id_ix_count = -1;
+
+static void index_drop(void)
+{
+	free(sha_ix);
+	free(id_ix);
+	sha_ix = NULL;
+	id_ix = NULL;
+	sha_ix_count = id_ix_count = -1;
+}
+
+static int sha_ix_cmp(const void *a, const void *b)
+{
+	const sha_ix_t *x = a, *y = b;
+	int r = strcmp(x->sha1, y->sha1);
+	return r ? r : x->entry - y->entry; /*the first entry holding it first*/
+}
+
+static int id_ix_cmp(const void *a, const void *b)
+{
+	return strcmp(((const id_ix_t *)a)->id, ((const id_ix_t *)b)->id);
+}
+
+static void sha_lower(const char *in, char out[41])
+{
+	int k;
+	for (k = 0; k < 40 && in[k]; k++)
+		out[k] = (char)tolower((unsigned char)in[k]);
+	out[k] = 0;
+}
+
 static void add_entry(cJSON *e)
 {
+	index_drop();
 	cJSON **n;
 	if (!cJSON_IsObject(e) || !str(e, "id")[0] || !str(e, "title")[0])
 		return;
@@ -509,6 +551,7 @@ int abox_gamedb_load_file(const char *path)
 void abox_gamedb_free(void)
 {
 	int c;
+	index_drop();
 	for (c = 0; c < root_count; c++)
 		cJSON_Delete(roots[c]);
 	free(roots);
@@ -674,13 +717,96 @@ void abox_gamedb_boot_commands(int i, char *out, size_t size)
 	}
 }
 
+
+static void sha_ix_build(void)
+{
+	int i, n = 0, cap = 0;
+	sha_ix_count = 0;
+	for (i = 0; i < entry_count; i++)
+	{
+		const cJSON *match = cJSON_GetObjectItemCaseSensitive(entries[i], "match");
+		const cJSON *dumps = match ? cJSON_GetObjectItemCaseSensitive(match, "dumps") : NULL, *d;
+		cJSON_ArrayForEach(d, dumps)
+		{
+			const char *h = str(d, "sha1");
+			if (!h[0])
+				continue;
+			if (n == cap)
+			{
+				sha_ix_t *g = realloc(sha_ix, (size_t)(cap = cap ? cap * 2 : 1024) * sizeof(*g));
+				if (!g)
+					return;
+				sha_ix = g;
+			}
+			sha_lower(h, sha_ix[n].sha1);
+			sha_ix[n].entry = i;
+			sha_ix[n++].dump = d;
+		}
+	}
+	qsort(sha_ix, (size_t)n, sizeof(*sha_ix), sha_ix_cmp);
+	sha_ix_count = n;
+}
+
+/*The first entry (and its dump) holding this checksum, or -1*/
+static int sha_ix_find(const char *sha1, const cJSON **dump)
+{
+	char key[41];
+	int lo = 0, hi;
+	if (sha_ix_count < 0)
+		sha_ix_build();
+	sha_lower(sha1, key);
+	hi = sha_ix_count;
+	while (lo < hi)
+	{
+		int mid = (lo + hi) / 2;
+		if (strcmp(sha_ix[mid].sha1, key) < 0)
+			lo = mid + 1;
+		else
+			hi = mid;
+	}
+	if (lo < sha_ix_count && !strcmp(sha_ix[lo].sha1, key))
+	{
+		if (dump)
+			*dump = sha_ix[lo].dump;
+		return sha_ix[lo].entry;
+	}
+	return -1;
+}
+
 int abox_gamedb_find(const char *id)
 {
-	int c;
-	for (c = 0; id && c < entry_count; c++)
-		if (!strcmp(str(entries[c], "id"), id))
-			return c;
-	return -1;
+	int lo = 0, hi;
+	if (!id)
+		return -1;
+	if (id_ix_count < 0)
+	{
+		int c;
+		id_ix = malloc((size_t)(entry_count ? entry_count : 1) * sizeof(*id_ix));
+		if (!id_ix)
+		{
+			for (c = 0; c < entry_count; c++)
+				if (!strcmp(str(entries[c], "id"), id))
+					return c;
+			return -1;
+		}
+		for (c = 0; c < entry_count; c++)
+		{
+			id_ix[c].id = str(entries[c], "id");
+			id_ix[c].entry = c;
+		}
+		qsort(id_ix, (size_t)entry_count, sizeof(*id_ix), id_ix_cmp);
+		id_ix_count = entry_count;
+	}
+	hi = id_ix_count;
+	while (lo < hi)
+	{
+		int mid = (lo + hi) / 2;
+		if (strcmp(id_ix[mid].id, id) < 0)
+			lo = mid + 1;
+		else
+			hi = mid;
+	}
+	return lo < id_ix_count && !strcmp(id_ix[lo].id, id) ? id_ix[lo].entry : -1;
 }
 
 static void fill_dump_info(const cJSON *d, abox_dump_info_t *info);
@@ -913,6 +1039,14 @@ int abox_gamedb_dump_info(int index, const char *sha1, abox_dump_info_t *info)
 	int i, from = index < 0 ? 0 : index, to = index < 0 ? entry_count : index + 1;
 	if (!sha1 || !sha1[0] || index >= entry_count)
 		return -1;
+	if (index < 0)
+	{
+		const cJSON *d = NULL;
+		i = sha_ix_find(sha1, &d);
+		if (i >= 0 && info)
+			fill_dump_info(d, info);
+		return i;
+	}
 	for (i = from; i < to; i++)
 	{
 		const cJSON *match = cJSON_GetObjectItemCaseSensitive(entries[i], "match");

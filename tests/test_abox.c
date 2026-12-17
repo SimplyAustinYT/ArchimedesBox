@@ -1015,6 +1015,12 @@ static void test_gamedb(void)
 	CHECK(abox_init_user_dir("test_tmp/dbprog/") == 0);
 	CHECK(abox_gamedb_load_all("fixtures/prog/") >= 5);
 	CHECK(abox_gamedb_find("star-fighter-3000") >= 0);
+	/*indexed lookups: by id, by checksum in either case, and misses*/
+	CHECK(abox_gamedb_find("no-such-game-at-all") < 0);
+	CHECK(abox_gamedb_dump_info(-1, "3303889188d1920fc3c2ee29395015143c26a490", NULL) == abox_gamedb_find("alerion"));
+	CHECK(abox_gamedb_dump_info(-1, "3303889188D1920FC3C2EE29395015143C26A490", NULL) == abox_gamedb_find("alerion"));
+	CHECK(abox_gamedb_dump_info(-1, "0000000000000000000000000000000000000000", NULL) < 0);
+	CHECK(abox_gamedb_dump_info(abox_gamedb_find("alerion"), "3303889188d1920fc3c2ee29395015143c26a490", NULL) == abox_gamedb_find("alerion"));
 
 	/*Recognised by title (any naming style)*/
 	memset(img, 0, sizeof(img));

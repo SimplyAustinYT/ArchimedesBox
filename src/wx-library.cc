@@ -867,6 +867,12 @@ static int scan_progress(void *user, int files_checked, int games_found, const c
 static std::vector<abox_game_t> session_games;
 static wxString session_folders;
 static bool session_valid = false;
+/*Files whose size and date were checked earlier in this run. Back from a
+  game the folders aren't scanned again, so they aren't re-checked either:
+  on a network share asking for 2000+ files' dates took 15-20 seconds*/
+static std::set<std::string> stamped_this_run;
+static bool trust_stamps = false;
+
 static bool cd_check_after_scan = false; /*set when a folder is added*/
 static std::vector<wxString> rom_check_folders; /*folders just added, to look in for ROMs*/
 
@@ -904,11 +910,14 @@ void GameLibraryDialog::LoadLibrary(bool rescan)
 		scan_cancelled = false;
 		wxLongLong t0 = wxGetLocalTimeMillis();
 		abox_game_list_sort(&games);
+		trust_stamps = true;
 		BuildGroups();
+		trust_stamps = false;
 		rpclog("Archimedes' Box: library: %d files grouped in %d ms (no rescan)\n", games.count,
 		       (int)(wxGetLocalTimeMillis() - t0).GetValue());
 		return;
 	}
+	stamped_this_run.clear(); /*a scan looks at every file's date again*/
 	progress.parent = IsShown() ? (wxWindow *)this : NULL;
 	progress.dlg = NULL;
 	progress.last_update = 0;
@@ -1091,6 +1100,7 @@ static int identify_from_info(const abox_game_t &g, bool read_ok, const abox_dis
 	if (size >= 0)
 	{
 		disc_ids[g.path] = DiscId{size, mtime, idx >= 0 ? std::string(abox_gamedb_id(idx)) : std::string("-"), *sha1};
+		stamped_this_run.insert(g.path);
 		disc_ids_dirty = true;
 	}
 	return idx;
@@ -1102,11 +1112,17 @@ static bool cached_game_id(const abox_game_t &g, std::string *sha1, int *idx)
 {
 	if (!disc_ids_loaded)
 		disc_ids_load();
-	long long size, mtime;
-	file_stamp(g.path, &size, &mtime);
 	auto hit = disc_ids.find(g.path);
-	if (hit == disc_ids.end() || hit->second.size != size || hit->second.mtime != mtime)
+	if (hit == disc_ids.end())
 		return false;
+	if (!(trust_stamps && stamped_this_run.count(g.path)))
+	{
+		long long size, mtime;
+		file_stamp(g.path, &size, &mtime);
+		if (hit->second.size != size || hit->second.mtime != mtime)
+			return false;
+		stamped_this_run.insert(g.path);
+	}
 	*sha1 = hit->second.sha1;
 	/*a known checksum wins (the database may have learnt it since)*/
 	int by_sum = sha1->empty() ? -1 : abox_gamedb_dump_info(-1, sha1->c_str(), NULL);
