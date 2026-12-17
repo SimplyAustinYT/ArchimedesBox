@@ -4,6 +4,8 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 `changes.txt` and the git log.
 
 ## [Unreleased] - 0.2.0-dev
+- Games that close the desktop to take over the machine (Zelanites) now start: Archimedes' Box's own start-up helper leaves when the desktop asks every program to quit, instead of keeping the desktop open.
+- "install": "discs" now also unpacks an ArcFS or Spark archive found on the disc into the game's hard disc folder, so a game packed in one (Zelanites on Play It Again Sam 3) runs from there.
 - Old ADFS L-format JFD discs (256-byte sectors) are now read the way RISC OS uses them, side 0's tracks first and then side 1's. Files past the first few tracks couldn't be found before ("FileCore in use"). Minotaur now starts and plays.
 - JFD start-up files that type into the Supervisor prompt (GOS) now have every typed line read there, as ADFFS did.
 - JFD discs: reading a sector that isn't on the track now ends with "not found" after five turns of the disc, as on a real drive, instead of waiting for ever (Formula 2000 now reaches its desktop icon).

@@ -2259,6 +2259,30 @@ int abox_install_from_discs(void)
 			return -1;
 		total += n;
 	}
+	/*A game packed in an ArcFS or Spark archive on its disc (Zelanites on
+	  Play It Again Sam 3): early ArcFS can't open it as a folder for the
+	  game to run from, so the archive is unpacked into the same folder and
+	  the game runs from the hard disc like any other*/
+	{
+		DIR *d = opendir(dir);
+		struct dirent *e;
+		while (d && (e = readdir(d)) != NULL)
+		{
+			char path[ABOX_PATH_MAX], err[96];
+			int kind, n;
+			if (e->d_name[0] == '.' || snprintf(path, sizeof(path), "%s%c%s", dir, ABOX_SEP, e->d_name) >= (int)sizeof(path) ||
+			    is_dir_path(path))
+				continue;
+			kind = abox_archive_kind(path);
+			if (kind != ABOX_ARCHIVE_ARCFS && kind != ABOX_ARCHIVE_SPARK)
+				continue;
+			n = abox_archive_extract(path, dir, err, sizeof(err));
+			if (n > 0)
+				total += n;
+		}
+		if (d)
+			closedir(d);
+	}
 	return total;
 }
 
@@ -2434,8 +2458,11 @@ static const char click_helper[] =
 "LOCAL ERROR\n"
 "ON ERROR LOCAL errs%+=1:IF errs%>100 THEN ENDPROC\n"
 "REPEAT\n"
-"SYS \"Wimp_PollIdle\",0,b%,TIME+50\n"
-"IF TIME-start%<30000 AND TIME-last%>=50 THEN last%=TIME:PROCscan\n"
+"SYS \"Wimp_PollIdle\",0,b%,TIME+50 TO r%\n"
+"REM a game that closes the desktop (Zelanites) asks every task to quit:\n"
+"REM leave, or the desktop can't close and the game never starts\n"
+"IF (r%=17 OR r%=18) AND b%!16=0 THEN done%=TRUE\n"
+"IF NOT done% AND TIME-start%<30000 AND TIME-last%>=50 THEN last%=TIME:PROCscan\n"
 "UNTIL done% OR TIME-start%>=30000\n"
 "ENDPROC\n"
 "REM read the whole icon bar in one call: Wimp_GetWindowInfo copies every\n"
