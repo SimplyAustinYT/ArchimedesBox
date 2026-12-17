@@ -4,6 +4,7 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 `changes.txt` and the git log.
 
 ## [Unreleased] - 0.2.0-dev
+- Games packed with Computer Concepts' CFS (Moria and many public-domain discs) get a small RAM disc for CFS's scratch files, instead of stopping with "Cfs has no temp directory".
 - Starting a game and going back to the library no longer flashes the Windows Start menu or opens the window behind everything: the game window and the library take the foreground when they open.
 - CRT Beam has its intentional interlace flicker back (switching it off left faint light stripes on bright screens).
 - In-game disc menu: "Find manually..." lists the disc images in the folder the game was started from (the one in the drive marked), a screenful at a time, for a disc the library couldn't match (a game missing from the database, or named some other way). The one picked goes in the drive, as a protected copy, and stays in the disc list to swap back to.

@@ -2218,6 +2218,9 @@ int abox_install_from_discs(void)
 /*A scratch folder for programs that unpack themselves (CFS-packed games
   such as Moria and Guile stop with "Cfs has no temp directory" without
   one). A disc's own !Scrap, booted afterwards, still takes over.*/
+static const uint8_t *boot_disc;
+static size_t boot_disc_size;
+int abox_disc_wants_ramdisc(const uint8_t *d, size_t size);
 static void write_scratch_lines(FILE *f)
 {
 	char dir[ABOX_PATH_MAX];
@@ -2233,6 +2236,33 @@ static void write_scratch_lines(FILE *f)
 	abox_mkdir_p(dir);
 	fprintf(f, "If \"<System$Path>\" = \"\" Then Set System$Path HostFS:$.!System.\n");
 	fprintf(f, "If \"<System$Dir>\" = \"\" Then Set System$Dir HostFS:$.!System\n");
+	if (abox_disc_wants_ramdisc(boot_disc, boot_disc_size))
+		fprintf(f, "ChangeDynamicArea -RamFsSize 128K\n");
+}
+
+/*Archimedes' Box: Computer Concepts' compressed filing system (CFS), used
+  to pack many public-domain games, sets its scratch folder on the RAM disc
+  (its !Config ends "%RAM::RamDisc0.$"). With no RAM disc configured it
+  stops with "Cfs has no temp directory", so a disc that sets CFS up that way
+  gets a small RAM disc. Other games keep all their memory.*/
+static int disc_has_text(const uint8_t *d, size_t size, const char *text)
+{
+	size_t n = strlen(text), i, k;
+	if (!d || size < n)
+		return 0;
+	for (i = 0; i + n <= size; i++)
+	{
+		for (k = 0; k < n; k++)
+			if (tolower(d[i + k]) != tolower((unsigned char)text[k]))
+				break;
+		if (k == n)
+			return 1;
+	}
+	return 0;
+}
+int abox_disc_wants_ramdisc(const uint8_t *d, size_t size)
+{
+	return disc_has_text(d, size, "Cfssetup") && disc_has_text(d, size, "%RAM:");
 }
 
 /*A small BASIC program (RISC OS 3's BASIC reads it as text) that starts
@@ -2336,7 +2366,6 @@ int abox_write_click_helper(const char *path, const char *app)
 
 /*Path variables some games need from the disc's own !System and !Scrap:
   the Filer would have booted them when the disc was opened.*/
-static const uint8_t *boot_disc;
 /*Only names that are safe to put on a command line*/
 static int plain_name(const char *n)
 {
@@ -2345,7 +2374,6 @@ static int plain_name(const char *n)
 			return 0;
 	return 1;
 }
-static size_t boot_disc_size;
 
 static int desktop_boot_and_run(const char *app, char *cmd, size_t size)
 {
