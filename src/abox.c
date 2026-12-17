@@ -2332,7 +2332,8 @@ static void write_scratch_lines(FILE *f)
 	if (abox_disc_wants_ramdisc(boot_disc, boot_disc_size))
 		fprintf(f, "ChangeDynamicArea -RamFsSize 128K\n");
 	if (abox_disc_wants_sprite_area(boot_disc, boot_disc_size) ||
-	    (!boot_disc && abox_install_name[0] && installed_files_say("SLOAD ")))
+	    (!boot_disc && abox_install_name[0] && (installed_files_say("SLOAD ") || installed_files_say("*SGET ") ||
+	                                                installed_files_say("*SNEW"))))
 		fprintf(f, "ChangeDynamicArea -SpriteSize 96K\n");
 }
 
@@ -2391,7 +2392,8 @@ int abox_disc_wants_ramdisc(const uint8_t *d, size_t size)
   memory in system sprite area"): give them one.*/
 int abox_disc_wants_sprite_area(const uint8_t *d, size_t size)
 {
-	return disc_has_text(d, size, "SLOAD ") || disc_has_text(d, size, "SpriteLoad ");
+	return disc_has_text(d, size, "SLOAD ") || disc_has_text(d, size, "SpriteLoad ") ||
+	       disc_has_text(d, size, "*SGET ") || disc_has_text(d, size, "*SNEW");
 }
 
 /*A small BASIC program (RISC OS 3's BASIC reads it as text) that starts
@@ -2559,7 +2561,7 @@ static int desktop_boot_and_run(const char *app, char *cmd, size_t size)
 			if (rel[k] == '.')
 				rel[k] = '/';
 		abox_user_path(dir, sizeof(dir), rel);
-		if (folder_says(dir, "SLOAD ", 2))
+		if (folder_says(dir, "SLOAD ", 2) || folder_says(dir, "*SGET ", 2) || folder_says(dir, "*SNEW", 2))
 			fprintf(f, "ChangeDynamicArea -SpriteSize 96K\n");
 	}
 	if (boot_disc && !strncasecmp(app, "adfs::0.$.", 10))
