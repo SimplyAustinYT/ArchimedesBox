@@ -214,6 +214,7 @@ extern int abox_two_drives; /*set per launch: put the set's next disc in drive 1
 extern int abox_sprite_kb; /*game database: system sprite area to reserve, in KB*/ /*game database: module area to reserve, in KB*/
 extern int abox_no_icon_click; /*game database: don't click the icon-bar icon*/
 extern int abox_no_jfd_obey;   /*start JFDs the usual way, not with their own start-up file*/
+extern int abox_jfd_startup;   /*game database: start this JFD with its own start-up file*/
 extern int abox_os_version;    /*the ROM's RISC OS version as ADFFS gives it (&31100)*/
 int abox_write_click_helper(const char *path, const char *app);
 /*If set (from the game database), auto-boot runs these start-up lines from
@@ -578,6 +579,8 @@ typedef struct abox_disc_set_t
 	char path[ABOX_MAX_DISCS + 1][ABOX_PATH_MAX]; /*the last one is the save disc*/
 	int game_count;   /*the game's own discs (0: all but the save disc); add-on discs follow them*/
 	char addon_name[ABOX_MAX_DISCS + 1][40]; /*an add-on disc's name for the menu ("Extra Tracks")*/
+	char found[ABOX_MAX_DISCS + 1];          /*picked with "Find manually..."*/
+	char source_dir[ABOX_PATH_MAX];          /*the folder the game was started from*/
 } abox_disc_set_t;
 extern abox_disc_set_t abox_discs;
 /*Set by the main program: puts a disc in drive 0 (as if swapped by hand)*/

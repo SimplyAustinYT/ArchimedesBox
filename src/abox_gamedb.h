@@ -68,6 +68,7 @@ int abox_gamedb_player2(int index, abox_player2_t *p2);
 /*The entry's boot.commands joined with newlines into out ("" if none or
   too long)*/
 int abox_gamedb_click_icon(int i);
+int abox_gamedb_jfd_startup(int i);
 int abox_gamedb_rma_kb(int i);
 int abox_gamedb_sprite_kb(int i);
 const char *abox_gamedb_card(int i);

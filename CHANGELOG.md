@@ -4,6 +4,8 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 `changes.txt` and the git log.
 
 ## [Unreleased] - 0.2.0-dev
+- In-game disc menu: "Find manually..." lists the disc images in the folder the game was started from (the one in the drive marked), a screenful at a time, for a disc the library couldn't match (a game missing from the database, or named some other way). The one picked goes in the drive, as a protected copy, and stays in the disc list to swap back to.
+- The game database can turn on a JFD's own start-up file for a game ("boot": {"jfd_startup": true}), for games it's checked to help.
 - Memory: every game started from the library and quit left 35-40 MB behind (Arculator never freed the machine's memory and made a new 32 MB screen buffer each time), so a long session got slower. Now about 3 MB, checked over five games in a row.
 - The library no longer stops responding while a controller's up or down is held: the game's details (picture, copies) wait until the list stops moving, instead of loading for every row passed.
 - Changing the shader, smoothing or vsync in the in-game menu no longer makes a new renderer, which blanked the screen for several seconds in fullscreen (and hid the menu): OpenGL is used from the start where shaders can run, and smoothing and vsync change on the renderer as it is.

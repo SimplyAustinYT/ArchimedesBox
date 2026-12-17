@@ -22,6 +22,7 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
+#include <dirent.h>
 #include <strings.h>
 #include <SDL.h>
 #include "abox.h"
@@ -279,7 +280,7 @@ void abox_pad_init(void)
 	ready = 1;
 }
 
-enum { PAGE_MAIN, PAGE_SETTINGS, PAGE_GUIDE, PAGE_DISCS, PAGE_PICTURE, PAGE_ABOUT };
+enum { PAGE_MAIN, PAGE_SETTINGS, PAGE_GUIDE, PAGE_DISCS, PAGE_PICTURE, PAGE_ABOUT, PAGE_FIND };
 static void open_page(int page);
 
 /*For screenshots and testing without a pad: ABOX_SHOW=menu or keyboard
@@ -525,11 +526,12 @@ static const char *const pad_short[ABOX_PAD_COUNT] = { "A", "B", "X", "Y", "Back
 /*The menu has three pages: the main one, controller settings (the
   technical options, kept out of the way), and the button guide.*/
 enum { MI_RESUME, MI_LAYOUT, MI_GUIDE, MI_DISC, MI_SCREEN, MI_FULLSCREEN, MI_MONITOR, MI_SMOOTH, MI_VSYNC, MI_PICTURE_SAVE, MI_SHADER, MI_BEZEL, MI_BEZEL_PICK, MI_FASTLOAD,
-       MI_PADSETTINGS, MI_KEYBOARD, MI_RESET, MI_QUIT, MI_CARD,
+       MI_PADSETTINGS, MI_KEYBOARD, MI_RESET, MI_QUIT, MI_CARD, MI_DISCFIND, MI_FIND_PREV, MI_FIND_NEXT,
        MI_BACK, MI_CONTROLLER, MI_MOUSE, MI_STICK, MI_STYLE, MI_NOTE, MI_PICTURE, MI_PADLAYOUTS, MI_PADNOTE, MI_ABOUT,
        MI_LINE, /*guide lines: MI_LINE + n*/
        MI_DISCITEM = MI_LINE + 64, /*disc list: MI_DISCITEM + n*/
-       MI_ABOUTLINE = MI_DISCITEM + 64 /*about this copy: MI_ABOUTLINE + n*/ };
+       MI_ABOUTLINE = MI_DISCITEM + 64, /*about this copy: MI_ABOUTLINE + n*/
+       MI_FINDITEM = MI_ABOUTLINE + 64 /*Find manually: MI_FINDITEM + n*/ };
 
 #define GUIDE_MAX 32
 static char guide[GUIDE_MAX][96];
@@ -638,6 +640,8 @@ static void disc_name(int k, char *out, size_t size)
 	int own = abox_discs.game_count > 0 && abox_discs.game_count < game_discs() ? abox_discs.game_count : game_discs();
 	if (k >= game_discs())
 		snprintf(out, size, "Save disc");
+	else if (abox_discs.found[k])
+		snprintf(out, size, "The disc you found");
 	else if (k >= own)
 		snprintf(out, size, "Add-on: %s", abox_discs.addon_name[k][0] ? abox_discs.addon_name[k] : "extra disc");
 	else if (own == 1)
@@ -653,6 +657,44 @@ static void disc_inserted(void)
 	snprintf(msg, sizeof(msg), "%s is in the drive%s", name,
 		 abox_discs.current >= game_discs() ? " (blank: let the game format it if it asks)" : "");
 	abox_toast(msg);
+}
+
+/*"Find manually...": the disc images in the folder the game came from,
+  for discs the library couldn't match to this game. Shown a screenful at
+  a time.*/
+#define FIND_MAX 256
+#define FIND_PAGE 12
+static char find_names[FIND_MAX][96];
+static int find_count, find_offset;
+
+static int find_cmp(const void *a, const void *b) { return SDL_strcasecmp((const char *)a, (const char *)b); }
+
+static void find_scan(void)
+{
+	DIR *d = abox_discs.source_dir[0] ? opendir(abox_discs.source_dir) : NULL;
+	struct dirent *e;
+	find_count = 0;
+	if (!d)
+		return;
+	while ((e = readdir(d)) != NULL && find_count < FIND_MAX)
+	{
+		size_t l = strlen(e->d_name);
+		if (e->d_name[0] == '.' || l >= sizeof(find_names[0]) ||
+		    (!abox_is_game_file(e->d_name) && !abox_is_zip_file(e->d_name)))
+			continue;
+		memcpy(find_names[find_count++], e->d_name, l + 1);
+	}
+	closedir(d);
+	qsort(find_names, (size_t)find_count, sizeof(find_names[0]), find_cmp);
+}
+
+/*Is this name the disc now in the drive (the copy is named after it)?*/
+static int find_is_current(int k)
+{
+	const char *cur = abox_discs.path[abox_discs.current], *base = cur + strlen(cur);
+	while (base > cur && base[-1] != '/' && base[-1] != '\\')
+		base--;
+	return !strcmp(base, find_names[k]);
 }
 
 /*The items on the current page*/
@@ -706,6 +748,17 @@ static int page_items(int *ids)
 		ids[n++] = MI_BACK;
 		for (i = 0; i < abox_discs.count && i <= ABOX_MAX_DISCS; i++)
 			ids[n++] = MI_DISCITEM + i;
+		if (abox_discs.source_dir[0])
+			ids[n++] = MI_DISCFIND;
+		break;
+		case PAGE_FIND:
+		ids[n++] = MI_BACK;
+		if (find_offset > 0)
+			ids[n++] = MI_FIND_PREV;
+		for (i = find_offset; i < find_count && i < find_offset + FIND_PAGE; i++)
+			ids[n++] = MI_FINDITEM + i;
+		if (find_offset + FIND_PAGE < find_count)
+			ids[n++] = MI_FIND_NEXT;
 		break;
 		default:
 		/*playing the game, then settings (submenus), then stopping*/
@@ -746,18 +799,19 @@ int abox_menu_selectable(int i)
 	int id = item_at(i);
 	if (id >= MI_LINE && id < MI_DISCITEM)
 		return id - MI_LINE < guide_lines && guide_button[id - MI_LINE] >= 0; /*a button you can change*/
-	return id >= 0 && id != MI_NOTE && id != MI_PADNOTE && (id < MI_LINE || (id >= MI_DISCITEM && id < MI_ABOUTLINE));
+	return id >= 0 && id != MI_NOTE && id != MI_PADNOTE &&
+	       (id < MI_LINE || (id >= MI_DISCITEM && id < MI_ABOUTLINE) || id >= MI_FINDITEM);
 }
 
 int abox_menu_dim(int i)
 {
-	return item_at(i) == MI_NOTE || item_at(i) == MI_PADNOTE || item_at(i) >= MI_ABOUTLINE;
+	return item_at(i) == MI_NOTE || item_at(i) == MI_PADNOTE || (item_at(i) >= MI_ABOUTLINE && item_at(i) < MI_FINDITEM);
 }
 
 int abox_menu_submenu(int i)
 {
 	int id = item_at(i);
-	return id == MI_PADSETTINGS || id == MI_PICTURE || id == MI_GUIDE || id == MI_ABOUT || id == MI_DISC;
+	return id == MI_PADSETTINGS || id == MI_PICTURE || id == MI_GUIDE || id == MI_ABOUT || id == MI_DISC || id == MI_DISCFIND;
 }
 
 /*a dotted line under this item, between groups (RISC OS menus have these)*/
@@ -784,6 +838,8 @@ const char *abox_menu_title(void)
 		return "Picture";
 	if (abox_overlay.menu_page == PAGE_DISCS)
 		return "Change disc";
+	if (abox_overlay.menu_page == PAGE_FIND)
+		return "Find a disc in the game's folder";
 	if (abox_overlay.menu_page == PAGE_ABOUT)
 		return "About this copy";
 	if (abox_overlay.menu_page == PAGE_GUIDE)
@@ -819,6 +875,7 @@ const char *abox_menu_help(void)
 			case PAGE_SETTINGS:
 			case PAGE_PICTURE:  return "Up/Down choose \xb7 Return select \xb7 Left/Right change \xb7 Esc back";
 			case PAGE_DISCS:    return "Return put in the drive \xb7 Esc back";
+			case PAGE_FIND:     return "Return put in the drive \xb7 Esc back";
 			case PAGE_ABOUT:    return "Esc back";
 			case PAGE_GUIDE:    return "Return pick a key \xb7 Esc back";
 			default:            return "Up/Down choose \xb7 Return select \xb7 Left/Right change \xb7 Esc resume";
@@ -828,6 +885,7 @@ const char *abox_menu_help(void)
 		case PAGE_SETTINGS:
 		case PAGE_PICTURE:  return "Up/Down choose \xb7 A select \xb7 Left/Right change \xb7 B back";
 		case PAGE_DISCS:    return "A put in the drive \xb7 B back";
+		case PAGE_FIND:     return "A put in the drive \xb7 B back";
 		case PAGE_ABOUT:    return "B back";
 		case PAGE_GUIDE:    return "A pick a key \xb7 Left/Right other choices \xb7 B back";
 		default:            return "Up/Down choose \xb7 A select \xb7 Left/Right change \xb7 B resume";
@@ -961,12 +1019,22 @@ void abox_menu_label(int i, char *out, size_t size)
 				base--;
 			if (k >= game_discs())
 				snprintf(out, size, "%s Save disc (blank, for games that save to disc)", k == abox_discs.current ? ">" : " ");
+			else if (abox_discs.found[k])
+				snprintf(out, size, "%s Found: %.44s", k == abox_discs.current ? ">" : " ", base);
 			else if (abox_discs.game_count > 0 && k >= abox_discs.game_count)
 				snprintf(out, size, "%s Add-on: %.40s", k == abox_discs.current ? ">" : " ",
 					 abox_discs.addon_name[k][0] ? abox_discs.addon_name[k] : base);
 			else
 				snprintf(out, size, "%s Disc %d: %.48s", k == abox_discs.current ? ">" : " ", k + 1, base);
 		}
+		else if (item >= MI_FINDITEM && item - MI_FINDITEM < find_count)
+			snprintf(out, size, "%s %.56s", find_is_current(item - MI_FINDITEM) ? ">" : " ", find_names[item - MI_FINDITEM]);
+		else if (item == MI_DISCFIND)
+			snprintf(out, size, "  Find manually...");
+		else if (item == MI_FIND_PREV)
+			snprintf(out, size, "  ^ Earlier ones");
+		else if (item == MI_FIND_NEXT)
+			snprintf(out, size, "  v More (%d of %d shown)", find_offset + FIND_PAGE, find_count);
 		else if (item >= MI_LINE && item - MI_LINE < guide_lines)
 			snprintf(out, size, "%s", guide[item - MI_LINE]);
 		else
@@ -1013,9 +1081,11 @@ static void menu_change(int i, int dir)
 			int back_to = abox_overlay.menu_page == PAGE_SETTINGS ? MI_PADSETTINGS
 				    : abox_overlay.menu_page == PAGE_PICTURE ? MI_PICTURE
 				    : abox_overlay.menu_page == PAGE_DISCS ? MI_DISC
+				    : abox_overlay.menu_page == PAGE_FIND ? MI_DISCFIND
 				    : abox_overlay.menu_page == PAGE_ABOUT ? MI_ABOUT : MI_GUIDE, k, ids[64], cnt;
 			/*the button guide is inside Controls*/
-			open_page(abox_overlay.menu_page == PAGE_GUIDE ? PAGE_SETTINGS : PAGE_MAIN);
+			open_page(abox_overlay.menu_page == PAGE_GUIDE ? PAGE_SETTINGS
+				  : abox_overlay.menu_page == PAGE_FIND ? PAGE_DISCS : PAGE_MAIN);
 			cnt = page_items(ids);
 			for (k = 0; k < cnt; k++)
 				if (ids[k] == back_to)
@@ -1274,6 +1344,34 @@ static void menu_change(int i, int dir)
 			abox_overlay.kb_open = 1;
 		}
 		break;
+		case MI_DISCFIND:
+		if (!dir)
+		{
+			int k;
+			find_scan();
+			find_offset = 0;
+			for (k = 0; k < find_count; k++)
+				if (find_is_current(k))
+					find_offset = k - k % FIND_PAGE;
+			open_page(PAGE_FIND);
+			abox_overlay.menu_sel = 1;
+			for (k = 0; k < find_count; k++)
+				if (find_is_current(k))
+					abox_overlay.menu_sel = 1 + (find_offset > 0) + (k - find_offset);
+			if (!find_count)
+				abox_toast("No disc images in the game's folder");
+		}
+		break;
+		case MI_FIND_PREV:
+		case MI_FIND_NEXT:
+		if (!dir)
+		{
+			find_offset += item == MI_FIND_NEXT ? FIND_PAGE : -FIND_PAGE;
+			if (find_offset < 0)
+				find_offset = 0;
+			abox_overlay.menu_sel = item == MI_FIND_NEXT ? 2 : 1;
+		}
+		break;
 		case MI_RESET:
 		if (!dir)
 		{
@@ -1302,6 +1400,60 @@ static void menu_change(int i, int dir)
 				abox_overlay.kb_open = 1;
 				abox_overlay.menu_open = 0;
 			}
+			break;
+		}
+		if (item >= MI_FINDITEM && item - MI_FINDITEM < find_count && !dir)
+		{
+			/*put it in: a protected copy like the game's own discs, added to
+			  the disc list (before the save disc) so it stays to swap back*/
+			char src[ABOX_PATH_MAX], copy[ABOX_PATH_MAX], err[256];
+			int k = item - MI_FINDITEM, at = -1, c;
+			if (strlen(abox_discs.source_dir) + strlen(find_names[k]) + 2 > sizeof(src))
+				break;
+			{
+				size_t dl = strlen(abox_discs.source_dir), nl = strlen(find_names[k]);
+				memcpy(src, abox_discs.source_dir, dl);
+				src[dl] = ABOX_SEP;
+				memcpy(src + dl + 1, find_names[k], nl + 1);
+			}
+			for (c = 0; c < abox_discs.count; c++)
+			{
+				const char *p = abox_discs.path[c], *b = p + strlen(p);
+				while (b > p && b[-1] != '/' && b[-1] != '\\')
+					b--;
+				if (!strcmp(b, find_names[k]))
+					at = c;
+			}
+			if (at < 0)
+			{
+				if (abox_prepare_save_disc(src, copy, sizeof(copy), err, sizeof(err)))
+				{
+					abox_toast(err);
+					break;
+				}
+				/*the save disc is last: the new one goes before it*/
+				int save = abox_discs.count > 0 && abox_is_save_disc(abox_discs.path[abox_discs.count - 1]);
+				if (abox_discs.count >= ABOX_MAX_DISCS + 1)
+					at = abox_discs.count - 1 - save; /*full: replaces the last game disc slot*/
+				else
+				{
+					at = abox_discs.count - save;
+					if (save)
+					{
+						memcpy(abox_discs.path[at + 1], abox_discs.path[at], ABOX_PATH_MAX);
+						abox_discs.found[at + 1] = 0;
+					}
+					abox_discs.count++;
+				}
+				snprintf(abox_discs.path[at], ABOX_PATH_MAX, "%s", copy);
+				abox_discs.found[at] = 1;
+				abox_discs.addon_name[at][0] = 0;
+			}
+			abox_discs.current = at;
+			if (abox_insert_disc_hook)
+				abox_insert_disc_hook(abox_discs.path[at]);
+			disc_inserted();
+			abox_overlay.menu_open = 0;
 			break;
 		}
 		if (item >= MI_DISCITEM && item - MI_DISCITEM < abox_discs.count && !dir)

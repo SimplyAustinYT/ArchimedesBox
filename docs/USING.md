@@ -82,6 +82,9 @@ bottom right resizes it.
   many are missing), and Play asks before starting it.
   Add-on discs (extra tracks, missions, courses) in the same folder or a
   folder beside the game's are added to its disc menu as **Add-on: ...**.
+  If a disc of a game isn't found at all (a game not in the database yet,
+  or named some other way), **Find manually...** at the end of the disc menu
+  lists every disc in the game's folder: pick one to put it in the drive.
 - **The chosen game** (on the right): its picture, its name, then year,
   publisher, kind of disc and how long you've played it, and where its
   controller layout comes from (**Controls: own layout, from the manual**,

@@ -2407,6 +2407,7 @@ char abox_cmdline_card[32];
 char abox_copy_about[ABOX_COPY_LINES][72];
 int abox_no_icon_click;
 int abox_no_jfd_obey;
+int abox_jfd_startup;
 int abox_os_version = 0x31100;
 char abox_boot_commands[1024];
 
@@ -2711,8 +2712,9 @@ void abox_autoboot_command(const char *disc_path, char *cmd, size_t size)
 			uint8_t *adf;
 			fclose(f);
 			adf = n ? abox_jfd_to_adf(raw, n, &adf_size) : NULL;
-			/*(still being checked game by game: on for tests only for now)*/
-			if (n && !abox_no_jfd_obey && getenv("ABOX_JFD_OBEY"))
+			/*for the games the database says it works better for (or every
+			  JFD, for test scripts)*/
+			if (n && !abox_no_jfd_obey && (abox_jfd_startup || getenv("ABOX_JFD_OBEY")))
 				abox_jfd_boot_obey(raw, n, abox_os_version, jfd_obey, sizeof(jfd_obey));
 			if (adf && adf_size <= sizeof(disc))
 			{

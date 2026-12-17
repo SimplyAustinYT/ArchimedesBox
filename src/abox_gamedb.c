@@ -623,6 +623,14 @@ const char *abox_gamedb_boot_run(int i)
 	return boot ? str(boot, "run") : "";
 }
 
+/*"boot": {"jfd_startup": true}: start a JFD copy with the start-up file
+  JASPP put in it (checked to work better than the usual start)*/
+int abox_gamedb_jfd_startup(int i)
+{
+	const cJSON *boot = (i >= 0 && i < entry_count) ? cJSON_GetObjectItemCaseSensitive(entries[i], "boot") : NULL;
+	return boot && cJSON_IsTrue(cJSON_GetObjectItemCaseSensitive(boot, "jfd_startup"));
+}
+
 /*"boot": {"click_icon": false} for programs whose icon-bar icon shouldn't
   be clicked for the player*/
 int abox_gamedb_click_icon(int i)

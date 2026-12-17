@@ -1345,6 +1345,12 @@ size_t abox_jfd_boot_obey(const uint8_t *data, size_t size, int os_version, char
 	memcpy(text, raw + raw_size - len, len);
 	text[len] = 0;
 	free(raw);
+	/*some discs carry an empty (zeroed) one*/
+	if (!text[0])
+	{
+		free(text);
+		return 0;
+	}
 	memset(&ctx, 0, sizeof(ctx));
 	ctx.adf = abox_jfd_to_adf(data, size, &ctx.adf_size);
 	/*Calls into ADFFS itself (its SWIs, such as its decompressor at &CD100)

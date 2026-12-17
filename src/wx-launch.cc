@@ -353,6 +353,12 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 	  get their own protected copies, ready to swap in from the menu*/
 	const bool app_archive = abox_archive_is_app_game(game_path.mb_str()) != 0;
 	abox_discs.game_count = 0;
+	memset(abox_discs.found, 0, sizeof(abox_discs.found));
+	{
+		/*the folder it came from, for "Find manually..." in the disc menu*/
+		wxString dir = wxFileName(game_path).GetPath();
+		snprintf(abox_discs.source_dir, sizeof(abox_discs.source_dir), "%s", (const char *)dir.mb_str());
+	}
 	if (cd_image)
 	{
 		/*The CD stays in the CD-ROM drive; the floppy drive starts empty,
@@ -588,6 +594,7 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 		if (entry >= 0)
 			abox_gamedb_boot_commands(entry, abox_boot_commands, sizeof(abox_boot_commands));
 		abox_no_icon_click = entry >= 0 && !abox_gamedb_click_icon(entry);
+		abox_jfd_startup = entry >= 0 && abox_gamedb_jfd_startup(entry);
 		/*Started by a front end: magazine discs and collections open on the
 		  desktop with the disc's window, as Play does in the library*/
 		if (mode == ABOX_LAUNCH_DIRECT && !abox_launch_choice[0] && entry >= 0 &&
