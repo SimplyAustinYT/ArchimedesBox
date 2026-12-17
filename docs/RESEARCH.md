@@ -189,3 +189,16 @@ understand this disc"). JASPP's start-up files for them run under ADFFS,
 which presents the disc its own way, so they need ADFFS itself; the emulator
 can't start them from the plain disc. `ABOX_LOG_DISC=1` prints every sector
 the machine asks a JFD for, which is how this was found.
+
+## RISC OS 2's "*CH." and sample-voice modules (December 2026)
+
+Many 1988-89 games load David Fell's "Sample Voice RM" modules (EXPLODE,
+GAMEOVER and so on) and then pick the voice with `*CH.1 12`. On RISC OS 2
+`CH.` was the short form of ChannelVoice; RISC OS 3 added ChangeDynamicArea,
+which comes first alphabetically, so the same line stops with "Bad
+parameters" (found in Confusion, line 221 of its loader). Command
+abbreviations are matched against aliases first, so the auto-start file sets
+`Alias$CHVoice` to ChannelVoice, which makes `*CH.` mean what it did on
+RISC OS 2. The modules themselves load fine on RISC OS 3.11 (checked by
+loading all four and listing `*Voices`); outside the desktop they need a
+bigger module area, which the database gives with `rma_kb`.
