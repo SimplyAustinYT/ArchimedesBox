@@ -203,3 +203,25 @@ abbreviations are matched against aliases first, so for discs that contain
 Super Snail stop with an address exception, so it is kept to those discs.) The modules themselves load fine on RISC OS 3.11 (checked by
 loading all four and listing `*Voices`); outside the desktop they need a
 bigger module area, which the database gives with `rma_kb`.
+
+## JFD discs: missing sectors, L-format order and ADFFS's names (December 2026)
+
+- **Missing sectors.** A real 1772 gives up on a sector it can't find after
+  five turns of the disc ("record not found"). Arculator's JFD reader kept
+  looking for ever, so a game that reads a sector its JFD doesn't have hung
+  the whole machine. It now counts index pulses and reports "not found" after
+  five. Formula 2000's protection check (track 79) and Command Ship now get
+  past it.
+- **L-format discs.** Old ADFS L-format discs (16 sectors of 256 bytes) are
+  used side by side: tracks 0-79 on side 0, then 80-159 on side 1. Their JFDs
+  keep the tracks in that order, but the reader took entry n as alternating
+  sides, so RISC OS found nothing past the first few tracks ("FileCore in
+  use"). L-format JFDs are now read in disc order. Minotaur is the only one in
+  the collection.
+- **ADFFS's disc names.** JASPP's start-up files name the floppy the way ADFFS
+  names it ("ADFS::FlyingH1.$"). The plain disc has no such name, so the first
+  disc's name is now drive 0. ADFFS-only commands and settings (StoreCSD,
+  RestoreCSD, ADFFS$LCDGM tests) are left out or taken as false.
+- **Swapping discs in tests.** Swap only after the game asks: a swap while the
+  first disc is still loading looks like a missing file (Sensible Soccer's
+  "titlemus not found" was this, not a fault in the game or the emulator).
