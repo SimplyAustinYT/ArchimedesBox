@@ -352,6 +352,7 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 	/*Multi-disc games: the other discs (same name, another disc number)
 	  get their own protected copies, ready to swap in from the menu*/
 	const bool app_archive = abox_archive_is_app_game(game_path.mb_str()) != 0;
+	abox_discs.game_count = 0;
 	if (cd_image)
 	{
 		/*The CD stays in the CD-ROM drive; the floppy drive starts empty,
@@ -410,6 +411,39 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 			abox_discs.count = 1;
 			abox_discs.current = 0;
 			snprintf(abox_discs.path[0], ABOX_PATH_MAX, "%s", save_path);
+		}
+		/*Add-on discs (extra tracks, missions...) found beside the game go
+		  after its own discs, to put in when the game asks for them*/
+		abox_discs.game_count = abox_discs.count;
+		memset(abox_discs.addon_name, 0, sizeof(abox_discs.addon_name));
+		{
+			abox_disc_info_t gi;
+			int ge = -1;
+			memset(&gi, 0, sizeof(gi));
+			if (abox_disc_fingerprint(game_path.mb_str(), &gi) == 0)
+				ge = abox_gamedb_identify(&gi, NULL);
+			static char addons[4][ABOX_PATH_MAX];
+			int na = ge >= 0 ? abox_gamedb_addon_discs(ge, game_path.mb_str(), addons, 4) : 0;
+			for (int a = 0; a < na && abox_discs.count < ABOX_MAX_DISCS; a++)
+			{
+				char copy[ABOX_PATH_MAX], e2[256];
+				abox_disc_info_t ai;
+				abox_dump_info_t ad;
+				if (abox_prepare_save_disc(addons[a], copy, sizeof(copy), e2, sizeof(e2)))
+					continue;
+				memset(&ai, 0, sizeof(ai));
+				int ae = abox_disc_fingerprint(addons[a], &ai) == 0 ? abox_gamedb_dump_info(-1, ai.sha1, &ad) : -1;
+				const char *t = ae >= 0 ? abox_gamedb_title(ae) : "";
+				const char *g = abox_gamedb_title(ge);
+				/*"Stunt Racer 2000: Extra Tracks" -> "Extra Tracks"*/
+				if (!strncmp(t, g, strlen(g)))
+					t += strlen(g);
+				while (*t == ':' || *t == ' ' || *t == '-')
+					t++;
+				snprintf(abox_discs.addon_name[abox_discs.count], sizeof(abox_discs.addon_name[0]), "%s", t);
+				snprintf(abox_discs.path[abox_discs.count++], ABOX_PATH_MAX, "%s", copy);
+				rpclog("Archimedes' Box: add-on disc %s in the disc menu (%s)\n", t, addons[a]);
+			}
 		}
 		/*...and a blank save disc, made the first time it's put in*/
 		{
@@ -663,11 +697,17 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 			 entry >= 0 ? abox_gamedb_title(entry) : (const char *)game_file.GetName().utf8_str());
 		snprintf(ch->status, sizeof(ch->status), "%s", entry >= 0 ? abox_gamedb_status(entry) : "");
 		/*(the last disc in the list is the blank save disc)*/
-		if (!cd_image && !app_archive && abox_discs.count - 1 > 1)
+		if (!cd_image && !app_archive && abox_discs.game_count > 1)
 		{
 			size_t l = strlen(abox_launch_note);
 			snprintf(abox_launch_note + l, sizeof(abox_launch_note) - l,
-				 ". Disc %d of %d: change discs in the menu (Guide button)", abox_discs.current + 1, abox_discs.count - 1);
+				 ". Disc %d of %d: change discs in the menu (Guide button)", abox_discs.current + 1, abox_discs.game_count);
+		}
+		if (!cd_image && !app_archive && abox_discs.count - 1 > abox_discs.game_count && abox_discs.game_count > 0)
+		{
+			size_t l = strlen(abox_launch_note);
+			snprintf(abox_launch_note + l, sizeof(abox_launch_note) - l,
+				 ". Add-on disc (%s) in the disc menu", abox_discs.addon_name[abox_discs.game_count]);
 		}
 		rpclog("Archimedes' Box: %s (layout %s, sha1 %s)\n", abox_launch_note, abox_current_game_id, info.sha1);
 	}

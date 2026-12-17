@@ -80,6 +80,8 @@ bottom right resizes it.
   "F1032602"), or else by checksum in the same folder. A copy missing some
   of its set's discs is marked **DISC MISSING: you have 1 of 2** (or how
   many are missing), and Play asks before starting it.
+  Add-on discs (extra tracks, missions, courses) in the same folder or a
+  folder beside the game's are added to its disc menu as **Add-on: ...**.
 - **The chosen game** (on the right): its picture, its name, then year,
   publisher, kind of disc and how long you've played it, and where its
   controller layout comes from (**Controls: own layout, from the manual**,

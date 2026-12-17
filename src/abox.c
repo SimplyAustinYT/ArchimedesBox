@@ -2189,7 +2189,7 @@ int abox_install_from_discs(void)
 	int c, total = 0;
 
 	/*the game's discs only: the last in the list is the blank save disc*/
-	int discs = abox_discs.count - 1;
+	int discs = abox_discs.game_count > 0 ? abox_discs.game_count : abox_discs.count - 1;
 	if (!abox_install_name[0] || discs < 1)
 		return -1;
 	install_dir(dir, sizeof(dir));

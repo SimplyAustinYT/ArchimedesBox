@@ -634,12 +634,15 @@ static int game_discs(void)
 
 static void disc_name(int k, char *out, size_t size)
 {
+	int own = abox_discs.game_count > 0 && abox_discs.game_count < game_discs() ? abox_discs.game_count : game_discs();
 	if (k >= game_discs())
 		snprintf(out, size, "Save disc");
-	else if (game_discs() == 1)
+	else if (k >= own)
+		snprintf(out, size, "Add-on: %s", abox_discs.addon_name[k][0] ? abox_discs.addon_name[k] : "extra disc");
+	else if (own == 1)
 		snprintf(out, size, "Game disc");
 	else
-		snprintf(out, size, "Disc %d of %d", k + 1, game_discs());
+		snprintf(out, size, "Disc %d of %d", k + 1, own);
 }
 
 static void disc_inserted(void)
@@ -945,6 +948,9 @@ void abox_menu_label(int i, char *out, size_t size)
 				base--;
 			if (k >= game_discs())
 				snprintf(out, size, "%s Save disc (blank, for games that save to disc)", k == abox_discs.current ? ">" : " ");
+			else if (abox_discs.game_count > 0 && k >= abox_discs.game_count)
+				snprintf(out, size, "%s Add-on: %.40s", k == abox_discs.current ? ">" : " ",
+					 abox_discs.addon_name[k][0] ? abox_discs.addon_name[k] : base);
 			else
 				snprintf(out, size, "%s Disc %d: %.48s", k == abox_discs.current ? ">" : " ", k + 1, base);
 		}

@@ -1592,3 +1592,125 @@ int abox_gamedb_set_size(int index, const char *sha1)
 	}
 	return most;
 }
+
+const char *abox_gamedb_addon_of(int index)
+{
+	return (index >= 0 && index < entry_count) ? str(entries[index], "addon_of") : "";
+}
+
+/*Letters and digits only, lower case*/
+static void plain_name(const char *in, char *out, size_t size)
+{
+	size_t o = 0;
+	for (; *in && o + 1 < size; in++)
+		if (isalnum((unsigned char)*in))
+			out[o++] = (char)tolower((unsigned char)*in);
+	out[o] = 0;
+}
+
+typedef struct addon_scan_t
+{
+	int entry;          /*the main game*/
+	char prefix[16];    /*what names near it start with*/
+	char (*paths)[ABOX_PATH_MAX];
+	int max, n, checked;
+	int found[16];      /*add-on entries already found*/
+} addon_scan_t;
+
+static void addon_check_dir(addon_scan_t *s, const char *dir)
+{
+	DIR *dh = opendir(dir);
+	struct dirent *e;
+	if (!dh)
+		return;
+	while ((e = readdir(dh)) != NULL && s->n < s->max && s->checked < 32)
+	{
+		char path[ABOX_PATH_MAX], pl[256];
+		struct stat st;
+		abox_disc_info_t info;
+		abox_dump_info_t di;
+		int idx, k;
+		if (e->d_name[0] == '.' || !abox_is_game_file(e->d_name))
+			continue;
+		plain_name(e->d_name, pl, sizeof(pl));
+		if (strncmp(pl, s->prefix, strlen(s->prefix)))
+			continue;
+		if (snprintf(path, sizeof(path), "%s%c%s", dir, ABOX_SEP, e->d_name) >= (int)sizeof(path) || stat(path, &st) ||
+		    !S_ISREG(st.st_mode) || st.st_size > 4 * 1024 * 1024)
+			continue;
+		s->checked++;
+		memset(&info, 0, sizeof(info));
+		if (abox_disc_fingerprint(path, &info) || !info.sha1[0])
+			continue;
+		idx = abox_gamedb_dump_info(-1, info.sha1, &di);
+		if (idx < 0 || strcmp(abox_gamedb_addon_of(idx), str(entries[s->entry], "id")))
+			continue;
+		for (k = 0; k < s->n; k++)
+			if (s->found[k] == idx)
+				break;
+		if (k < s->n || s->n >= 16)
+			continue;
+		s->found[s->n] = idx;
+		snprintf(s->paths[s->n++], ABOX_PATH_MAX, "%s", path);
+	}
+	closedir(dh);
+}
+
+int abox_gamedb_addon_discs(int index, const char *game_path, char paths[][ABOX_PATH_MAX], int max)
+{
+	addon_scan_t s;
+	char dir[ABOX_PATH_MAX], parent[ABOX_PATH_MAX], title[256];
+	const char *sep;
+	DIR *dh;
+	struct dirent *e;
+	int i, any = 0;
+
+	if (index < 0 || index >= entry_count || max < 1)
+		return 0;
+	/*only games that have add-ons in the database*/
+	for (i = 0; i < entry_count && !any; i++)
+		any = !strcmp(abox_gamedb_addon_of(i), str(entries[index], "id"));
+	if (!any)
+		return 0;
+	memset(&s, 0, sizeof(s));
+	s.entry = index;
+	s.paths = paths;
+	s.max = max;
+	plain_name(str(entries[index], "title"), title, sizeof(title));
+	snprintf(s.prefix, sizeof(s.prefix), "%.6s", title);
+	if (strlen(s.prefix) < 3)
+		return 0;
+	sep = strrchr(game_path, ABOX_SEP);
+#ifdef _WIN32
+	if (!sep || strrchr(game_path, '/') > sep)
+		sep = strrchr(game_path, '/');
+#endif
+	snprintf(dir, sizeof(dir), "%.*s", sep ? (int)(sep - game_path) : 1, sep ? game_path : ".");
+	addon_check_dir(&s, dir);
+	/*folders beside this one whose names start like the game's*/
+	sep = strrchr(dir, ABOX_SEP);
+#ifdef _WIN32
+	if (!sep || strrchr(dir, '/') > sep)
+		sep = strrchr(dir, '/');
+#endif
+	if (!sep)
+		return s.n;
+	snprintf(parent, sizeof(parent), "%.*s", (int)(sep - dir), dir);
+	if ((dh = opendir(parent[0] ? parent : "/")) == NULL)
+		return s.n;
+	while ((e = readdir(dh)) != NULL && s.n < max)
+	{
+		char sub[ABOX_PATH_MAX], pl[256];
+		struct stat st;
+		if (e->d_name[0] == '.')
+			continue;
+		plain_name(e->d_name, pl, sizeof(pl));
+		if (strncmp(pl, s.prefix, strlen(s.prefix)) ||
+		    snprintf(sub, sizeof(sub), "%s%c%s", parent, ABOX_SEP, e->d_name) >= (int)sizeof(sub) ||
+		    !strcmp(sub, dir) || stat(sub, &st) || !S_ISDIR(st.st_mode))
+			continue;
+		addon_check_dir(&s, sub);
+	}
+	closedir(dh);
+	return s.n;
+}

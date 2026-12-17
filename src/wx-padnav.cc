@@ -298,14 +298,16 @@ int TestPadThread(void *data)
 		SDL_Delay((Uint32)atoi(step.c_str()));
 		std::string name = step.substr(colon + 1);
 		/*name~ms: hold a stick push that long instead of 300ms (a short tap
-		  of the stick, to move a pointer a little)*/
-		int hold_ms = 300;
+		  of the stick, to move a pointer a little), or a button or trigger
+		  instead of 100ms*/
+		int hold_ms = 300, press_ms = 100; /*sticks; buttons and triggers*/
 		size_t tilde = name.find('~');
 		if (tilde != std::string::npos)
 		{
 			hold_ms = atoi(name.c_str() + tilde + 1);
 			if (hold_ms < 10)
 				hold_ms = 10;
+			press_ms = hold_ms;
 			name = name.substr(0, tilde);
 		}
 		/*A name the test controller doesn't have is a mistake in the test
@@ -330,7 +332,7 @@ int TestPadThread(void *data)
 			if (name == n.name)
 			{
 				SDL_JoystickSetVirtualButton(joy, n.button, 1);
-				SDL_Delay(100);
+				SDL_Delay(press_ms);
 				SDL_JoystickSetVirtualButton(joy, n.button, 0);
 			}
 		/*stick pushes (rsleft... for the right stick, lsleft... for the
@@ -350,7 +352,7 @@ int TestPadThread(void *data)
 		{
 			int axis = name == "lt" ? SDL_CONTROLLER_AXIS_TRIGGERLEFT : SDL_CONTROLLER_AXIS_TRIGGERRIGHT;
 			SDL_JoystickSetVirtualAxis(joy, axis, 32767);
-			SDL_Delay(100);
+			SDL_Delay(press_ms);
 			SDL_JoystickSetVirtualAxis(joy, axis, 0);
 		}
 	}

@@ -4,6 +4,8 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 `changes.txt` and the git log.
 
 ## [Unreleased] - 0.2.0-dev
+- Add-on discs (Stunt Racer 2000 Extra Tracks, Chocks Away Extra Missions, E-Type Extra 100 Miles, MicroDrive 3D Extra Courses) go with their game: one found in the game's folder or a folder beside it ("Stunt Racer 2000 - Extra Tracks") is put in the in-game disc menu as "Add-on: Extra Tracks", ready to swap in when the game asks for it, and isn't listed as a game of its own. The game database marks them with `addon_of`.
+- The test controller's `name~ms` now holds buttons and triggers too, not only stick pushes.
 - Multi-disc games from JASPP ("Sensible Soccer (1993) (Renegade) F1032601.jfd", "...F1032602.jfd") only got disc 1: the F-number's last two digits are the disc, and weren't read as one. They are now, and the library lists the set once with both discs.
 - When the names don't show which files are the other discs, the game database finds them by checksum in the same folder (any naming, renamed copies too).
 - A copy that's part of a set whose other discs you don't have is marked in the library like a bad dump: "DISC MISSING: you have 1 of 2" (or "2 DISCS MISSING"), sorted after complete copies, and Play says so first ("THIS COPY HAS A DISC MISSING.") with Play the complete copy, Play this one or Cancel. The database's sets now carry disc numbers for discs named _1/_2, A/B or Disc1/Disc2 (magazine cover discs and others), so these are counted too.

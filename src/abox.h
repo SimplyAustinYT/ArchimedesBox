@@ -555,6 +555,8 @@ typedef struct abox_disc_set_t
 {
 	int count, current;
 	char path[ABOX_MAX_DISCS + 1][ABOX_PATH_MAX]; /*the last one is the save disc*/
+	int game_count;   /*the game's own discs (0: all but the save disc); add-on discs follow them*/
+	char addon_name[ABOX_MAX_DISCS + 1][40]; /*an add-on disc's name for the menu ("Extra Tracks")*/
 } abox_disc_set_t;
 extern abox_disc_set_t abox_discs;
 /*Set by the main program: puts a disc in drive 0 (as if swapped by hand)*/

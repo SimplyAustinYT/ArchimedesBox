@@ -138,6 +138,13 @@ int abox_gamedb_disc_set(const char *game_path, char paths[][ABOX_PATH_MAX], int
 /*How many discs the set a dump belongs to has: the highest disc number
   among the entry's dumps (0 if the dump isn't numbered as a disc)*/
 int abox_gamedb_set_size(int index, const char *sha1);
+/*The game an add-on disc (extra tracks, missions...) is for: its id, or ""*/
+const char *abox_gamedb_addon_of(int index);
+/*Add-on discs for the game at game_path (database entry index) that are
+  near it: in its folder, or in a folder beside it whose name starts like
+  the game's ("Stunt Racer 2000 - Extra Tracks" beside "Stunt Racer 2000").
+  Found by checksum. Fills paths (one per add-on) and returns how many.*/
+int abox_gamedb_addon_discs(int index, const char *game_path, char paths[][ABOX_PATH_MAX], int max);
 /*The name a published list ("TOSEC", "No-Intro", "MAME", "Redump") gives
   this disc image; "" if it isn't in that list*/
 const char *abox_gamedb_dump_listed_as(int index, const char *sha1, const char *list);

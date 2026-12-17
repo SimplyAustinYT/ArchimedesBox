@@ -1395,6 +1395,24 @@ void GameLibraryDialog::BuildGroups()
 				kept.push_back(groups[c]);
 		groups.swap(kept);
 	}
+	/*Add-on discs (extra tracks, missions...) go with their game: they're
+	  in its in-game disc menu, so they aren't listed as games of their own
+	  when you have the game*/
+	{
+		std::set<int> have;
+		for (const GameGroup &g : groups)
+			if (g.entry >= 0)
+				have.insert(g.entry);
+		std::vector<GameGroup> kept;
+		for (GameGroup &g : groups)
+		{
+			const char *of = g.entry >= 0 ? abox_gamedb_addon_of(g.entry) : "";
+			if (of[0] && have.count(abox_gamedb_find(of)))
+				continue;
+			kept.push_back(g);
+		}
+		groups.swap(kept);
+	}
 	/*Bad dumps marked; the best copy first (it's the default): clean dumps,
 	  then alternates and fixes, demos and bad dumps last*/
 	for (GameGroup &g : groups)
