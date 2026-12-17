@@ -18,6 +18,7 @@
 #include "video_sdl2.h"
 #include "abox_shader.h"
 #include "abox_pad.h"
+#include "abox_png.h"
 #include <string.h>
 
 static SDL_Texture *texture = NULL;
@@ -178,8 +179,77 @@ int video_renderer_init(void *main_window)
 	return video_renderer_create(main_window);
 }
 
+
+/* ------------------------------------------------------------- bezels */
+
+/*Archimedes' Box: the bezel picture, loaded on the video thread the first
+  time it's drawn (and again when another is chosen)*/
+static SDL_Texture *bezel_tex;
+static char bezel_loaded[96];
+static int bezel_failed;
+static int bezel_w, bezel_h, bezel_hole_x, bezel_hole_y, bezel_hole_w, bezel_hole_h, bezel_has_hole;
+
+static void bezel_release(void)
+{
+	if (bezel_tex)
+		SDL_DestroyTexture(bezel_tex);
+	bezel_tex = NULL;
+	bezel_loaded[0] = 0;
+	bezel_failed = 0;
+}
+
+/*The bezel to draw now, or NULL*/
+static SDL_Texture *bezel_current(void)
+{
+	char folder[ABOX_PATH_MAX], path[ABOX_PATH_MAX];
+	uint8_t *rgba;
+	if (!abox_settings.bezel_on || !abox_settings.bezel[0] || !renderer)
+		return NULL;
+	if (!strcmp(bezel_loaded, abox_settings.bezel))
+		return bezel_failed ? NULL : bezel_tex;
+	if (bezel_tex)
+		SDL_DestroyTexture(bezel_tex);
+	bezel_tex = NULL;
+	snprintf(bezel_loaded, sizeof(bezel_loaded), "%s", abox_settings.bezel);
+	bezel_failed = 1;
+	abox_bezel_folder(folder, sizeof(folder));
+	{
+		size_t fl = strlen(folder), bl = strlen(abox_settings.bezel);
+		if (fl + bl + 2 > sizeof(path))
+			return NULL;
+		memcpy(path, folder, fl);
+		path[fl] = ABOX_SEP;
+		memcpy(path + fl + 1, abox_settings.bezel, bl + 1);
+	}
+	rgba = abox_png_load(path, &bezel_w, &bezel_h);
+	if (!rgba)
+	{
+		char msg[200];
+		snprintf(msg, sizeof(msg), "Couldn't read the bezel %s (an 8-bit PNG is needed)", abox_settings.bezel);
+		abox_toast_ms(msg, 5000);
+		rpclog("Archimedes' Box: %s\n", msg);
+		return NULL;
+	}
+	bezel_has_hole = !abox_png_window(rgba, bezel_w, bezel_h, &bezel_hole_x, &bezel_hole_y, &bezel_hole_w, &bezel_hole_h);
+	bezel_tex = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ABGR8888, SDL_TEXTUREACCESS_STATIC, bezel_w, bezel_h);
+	if (bezel_tex)
+	{
+		SDL_UpdateTexture(bezel_tex, NULL, rgba, bezel_w * 4);
+		SDL_SetTextureBlendMode(bezel_tex, SDL_BLENDMODE_BLEND);
+#if SDL_VERSION_ATLEAST(2, 0, 12)
+		SDL_SetTextureScaleMode(bezel_tex, SDL_ScaleModeLinear);
+#endif
+		bezel_failed = 0;
+		rpclog("Archimedes' Box: bezel %s, %dx%d, game window %d,%d %dx%d\n", abox_settings.bezel, bezel_w, bezel_h,
+		       bezel_hole_x, bezel_hole_y, bezel_hole_w, bezel_hole_h);
+	}
+	free(rgba);
+	return bezel_tex;
+}
+
 int video_renderer_reinit(void *main_window)
 {
+	bezel_release();
 	abox_shader_release();
 	ov_release();
 	if (texture)
@@ -197,6 +267,7 @@ int video_renderer_reinit(void *main_window)
 
 void video_renderer_close()
 {
+	bezel_release();
 	abox_shader_release();
 	ov_release();
 	if (texture)
@@ -862,13 +933,29 @@ void video_renderer_present(int src_x, int src_y, int src_w, int src_h, int dbls
 			sdl_scale(video_fullscreen_scale, window_rect, &window_rect, texture_rect.w, texture_rect.h);
 	}
 
+	/*A bezel: stretched over the whole window, with the game in its
+	  see-through middle (stretched to fill it)*/
+	SDL_Texture *bezel = bezel_current();
+	SDL_Rect whole = { 0, 0, 0, 0 };
+	SDL_GetWindowSize(sdl_main_window, &whole.w, &whole.h);
+	if (bezel && bezel_has_hole && bezel_w > 0 && bezel_h > 0)
+	{
+		window_rect.x = (int)((long long)bezel_hole_x * whole.w / bezel_w);
+		window_rect.y = (int)((long long)bezel_hole_y * whole.h / bezel_h);
+		window_rect.w = (int)((long long)(bezel_hole_x + bezel_hole_w) * whole.w / bezel_w) - window_rect.x;
+		window_rect.h = (int)((long long)(bezel_hole_y + bezel_hole_h) * whole.h / bezel_h) - window_rect.y;
+	}
+
 	/*Clear the renderer backbuffer*/
+	SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
 	SDL_RenderClear(renderer);
 /*rpclog("Present %i,%i %i,%i -> %i,%i %i,%i\n", texture_rect.x, texture_rect.y, texture_rect.w, texture_rect.h,
 						window_rect.x, window_rect.y, window_rect.w, window_rect.h);*/
 	/*Copy texture to backbuffer (through the shader, if one is chosen)*/
 	if (!abox_settings.shader[0] || abox_shader_present(&window_rect, dblscan))
 		SDL_RenderCopy(renderer, texture, &texture_rect, &window_rect);
+	if (bezel)
+		SDL_RenderCopy(renderer, bezel, NULL, &whole);
 	if (abox_overlay_visible())
 		abox_draw_overlays();
 	/*Present backbuffer to window*/

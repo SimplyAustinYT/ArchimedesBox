@@ -27,6 +27,7 @@
 #include <strings.h>
 #include <stdint.h>
 #include <zlib.h>
+#include <dirent.h>
 #include "abox.h"
 
 typedef struct adfs_t
@@ -1081,6 +1082,29 @@ static const char *ci_strstr(const char *h, const char *n)
 	return NULL;
 }
 
+/*Is there a file at host (any ",xxx" filetype suffix)?*/
+static int adffs_host_file(const char *host)
+{
+	char dir[ABOX_PATH_MAX];
+	const char *leaf = strrchr(host, '/');
+	DIR *d;
+	struct dirent *e;
+	size_t l;
+	int found = 0;
+	if (!leaf)
+		return 0;
+	snprintf(dir, sizeof(dir), "%.*s", (int)(leaf - host), host);
+	leaf++;
+	l = strlen(leaf);
+	if (!l || (d = opendir(dir)) == NULL)
+		return 0;
+	while ((e = readdir(d)) != NULL && !found)
+		if (!strncasecmp(e->d_name, leaf, l) && (e->d_name[l] == 0 || e->d_name[l] == ','))
+			found = 1;
+	closedir(d);
+	return found;
+}
+
 /*What the start-up file has set so far, to tell what its lines run*/
 typedef struct jfd_ctx_t
 {
@@ -1088,6 +1112,8 @@ typedef struct jfd_ctx_t
 	size_t adf_size;
 	char dir[96];        /*current directory on the floppy ("!!MUFC!!")*/
 	char obey_dir[96];   /*Obey$Dir*/
+	int sets_dir;        /*the file changes directory itself*/
+	int dir_done;        /*...or one has been put in for it*/
 } jfd_ctx_t;
 
 /*A floppy path as the catalogue reader wants it ("!Game.File"), from
@@ -1145,40 +1171,84 @@ static void adffs_command(jfd_ctx_t *ctx, const char *cmd, char *out, size_t out
 		cmd++;
 	if (!*cmd)
 		return;
+	/*any other ADFFS command ("ADFMount", "ADFForceVSync"...: ADF and a
+	  capital, where ADFS's own commands go on with an S), its QTM
+	  settings, and IfThere (a later RISC OS's command, here only used
+	  around ADFFS's ones or optional settings files)*/
+	if ((!strncasecmp(cmd, "ADF", 3) && isalpha((unsigned char)cmd[3]) && toupper((unsigned char)cmd[3]) != 'S') ||
+	    !strncasecmp(cmd, "Mus2QTM_", 8) || !strncasecmp(cmd, "IfThere ", 8))
+		return;
 	for (k = 0; nothing[k]; k++)
 	{
 		n = strlen(nothing[k]);
 		if (!strncasecmp(cmd, nothing[k], n) && (cmd[n] == 0 || cmd[n] == ' '))
 			return;
 	}
-	/*Files that come with ADFFS (music players, decompressors) aren't here.
-	  Where JASPP swapped a module of the disc's own for ADFFS's copy
-	  ("MusMod2" for the disc's "MusMod"), the disc's own is loaded instead.*/
-	if (ci_strstr(cmd, "<ADFFS$Dir>"))
+	/*Files that come with ADFFS (music players such as QTM, decompressors),
+	  as "<ADFFS$Dir>.trackers.QTMModule" or "ADFFS:trackers.QTMModule".
+	  If ADFFS's folder has been put in HostFS (user/hostfs/ADFFS), they
+	  are used from there. Otherwise, where JASPP put ADFFS's copy of a
+	  module in place of one on the disc ("MusMod2" for the disc's
+	  "MusMod"), the disc's own is loaded; else the line is left out.*/
 	{
-		const char *leaf = strrchr(cmd, '.'), *end;
-		char name[16], path[96];
-		size_t len;
-		if (ctx && ctx->adf && leaf && ci_strstr(cmd, "RMLoad"))
+		const char *at = ci_strstr(cmd, "<ADFFS$Dir>.");
+		size_t skip = 12;
+		if (!at)
 		{
-			leaf++;
-			end = leaf + strcspn(leaf, " ");
-			len = (size_t)(end - leaf);
-			while (len && isdigit((unsigned char)leaf[len - 1]))
-				len--;
-			if (len && len < sizeof(name))
+			at = ci_strstr(cmd, "ADFFS:");
+			skip = 6;
+		}
+		if (at)
+		{
+			const char *rel = at + skip, *end = rel + strcspn(rel, " ");
+			char host[ABOX_PATH_MAX], name[16], path[96], hrel[160];
+			size_t len = (size_t)(end - rel), k;
+			if (len < 120)
 			{
-				memcpy(name, leaf, len);
-				name[len] = 0;
-				if (!jfd_disc_path(ctx, name, path, sizeof(path)) &&
-				    abox_adf_file_type(ctx->adf, ctx->adf_size, path) == 0xffa)
+				snprintf(hrel, sizeof(hrel), "hostfs/ADFFS/%.*s", (int)len, rel);
+				for (k = 13; hrel[k]; k++)
+					if (hrel[k] == '.')
+						hrel[k] = '/';
+				abox_user_path(host, sizeof(host), hrel);
+				if (adffs_host_file(host))
 				{
-					n = (size_t)snprintf(out + *o, out_size - *o, "RMLoad %s\n", name);
+					n = (size_t)snprintf(out + *o, out_size - *o, "%.*sHostFS:$.ADFFS.%.*s%s\n", (int)(at - cmd), cmd,
+							     (int)len, rel, end);
 					if (*o + n < out_size)
 						*o += n;
+					return;
 				}
 			}
+			if (ctx && ctx->adf && ci_strstr(cmd, "RMLoad"))
+			{
+				const char *leaf = end;
+				while (leaf > rel && leaf[-1] != '.')
+					leaf--;
+				len = (size_t)(end - leaf);
+				while (len && isdigit((unsigned char)leaf[len - 1]))
+					len--;
+				if (len && len < sizeof(name))
+				{
+					memcpy(name, leaf, len);
+					name[len] = 0;
+					if (!jfd_disc_path(ctx, name, path, sizeof(path)) &&
+					    abox_adf_file_type(ctx->adf, ctx->adf_size, path) == 0xffa)
+					{
+						n = (size_t)snprintf(out + *o, out_size - *o, "RMLoad %s\n", name);
+						if (*o + n < out_size)
+							*o += n;
+					}
+				}
+			}
+			return;
 		}
+	}
+	/*ADFVoices 4: ADFFS's way of setting the number of sound channels*/
+	if (!strncasecmp(cmd, "ADFVoices ", 10))
+	{
+		n = (size_t)snprintf(out + *o, out_size - *o, "Voices %d\n", atoi(cmd + 10));
+		if (*o + n < out_size)
+			*o += n;
 		return;
 	}
 	/*ScreenSize 160: ADFFS reserving screen memory. RISC OS 3 grows the
@@ -1229,6 +1299,16 @@ static void adffs_command(jfd_ctx_t *ctx, const char *cmd, char *out, size_t out
 	n = (size_t)snprintf(out + *o, out_size - *o, "%s\n", cmd);
 	if (*o + n < out_size)
 		*o += n;
+	/*ADFFS starts the game in its own folder: a file that never changes
+	  directory expects to be there once it has named that folder*/
+	if (ctx && !ctx->sets_dir && !ctx->dir_done && !strncasecmp(cmd, "Set Obey$Dir ", 13))
+	{
+		ctx->dir_done = 1;
+		snprintf(ctx->dir, sizeof(ctx->dir), "%s", ctx->obey_dir);
+		n = (size_t)snprintf(out + *o, out_size - *o, "Dir <Obey$Dir>\n");
+		if (*o + n < out_size)
+			*o += n;
+	}
 }
 
 size_t abox_jfd_boot_obey(const uint8_t *data, size_t size, int os_version, char *out, size_t out_size)
@@ -1271,6 +1351,15 @@ size_t abox_jfd_boot_obey(const uint8_t *data, size_t size, int os_version, char
 		free(text);
 		return 0;
 	}
+	/*does it change directory itself?*/
+	for (line = text; *line; line++)
+		if ((line == text || line[-1] == '\n') && !strncasecmp(line, "Dir ", 4))
+			ctx.sets_dir = 1;
+	/*where ADFFS starts it: the floppy, with Obey$Dir "@" (some files test
+	  for that before setting their own)*/
+	o = (size_t)snprintf(out, out_size, "ADFS\nDir :0.$\nSet Obey$Dir @\n");
+	if (o >= out_size)
+		o = 0;
 	for (line = text; line && *line; line = next)
 	{
 		char *t, *then, *els;

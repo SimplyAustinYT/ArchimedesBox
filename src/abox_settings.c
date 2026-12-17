@@ -9,6 +9,8 @@
   Licensed under GPL v2.0, see COPYING.*/
 
 #include <ctype.h>
+#include <dirent.h>
+#include <strings.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -191,6 +193,8 @@ void abox_settings_defaults(abox_settings_t *s)
 	s->screen = ABOX_SCREEN_43;
 	s->monitor = -1;
 	s->smoothing = 0;
+	s->bezel_on = 0;
+	snprintf(s->bezel, sizeof(s->bezel), "Acorn A3010.png");
 	s->vsync = 0;
 	s->ui_scale = 0;
 	s->update_gamedb = 1;
@@ -225,6 +229,10 @@ int abox_settings_load(abox_settings_t *s)
 			s->screen = abox_screen_mode_from_name(value);
 		else if (!strcmp(name, "monitor"))
 			s->monitor = atoi(value) - 1; /*1-based in the file; 0 = automatic*/
+		else if (!strcmp(name, "bezel_on"))
+			s->bezel_on = atoi(value) != 0;
+		else if (!strcmp(name, "bezel") && strlen(value) < sizeof(s->bezel) && !strpbrk(value, "/\\:"))
+			snprintf(s->bezel, sizeof(s->bezel), "%s", value);
 		else if (!strcmp(name, "smoothing"))
 			s->smoothing = atoi(value) != 0;
 		else if (!strcmp(name, "vsync"))
@@ -287,6 +295,9 @@ int abox_settings_save(const abox_settings_t *s_in)
 	fprintf(f, "# monitor for fullscreen: 0 = automatic, 1 = first monitor, 2 = second...\n");
 	fprintf(f, "monitor = %d\n", s->monitor + 1);
 	fprintf(f, "smoothing = %d\n", s->smoothing);
+	fprintf(f, "# bezel: a picture round the game (a PNG in the bezels folder), on or off\n");
+	fprintf(f, "bezel_on = %d\n", s->bezel_on);
+	fprintf(f, "bezel = %s\n", s->bezel);
 	fprintf(f, "vsync = %d\n", s->vsync);
 	fprintf(f, "ui_scale = %d\n", s->ui_scale);
 	fprintf(f, "# shader: a .slangp preset file in the shaders folder, or nothing for none\n");
@@ -580,4 +591,39 @@ int abox_controls_delete(const char *game_id)
 	char path[ABOX_PATH_MAX];
 	controls_path(path, sizeof(path), game_id);
 	return remove(path);
+}
+
+/* ------------------------------------------------------------------ bezels */
+
+void abox_bezel_folder(char *out, size_t size)
+{
+	const char *dir = abox_program_dir();
+	size_t l = strlen(dir);
+	snprintf(out, size, "%s%sbezels", dir, l && (dir[l - 1] == '/' || dir[l - 1] == '\\') ? "" : (ABOX_SEP == '/' ? "/" : "\\"));
+}
+
+static int bezel_cmp(const void *a, const void *b)
+{
+	return strcasecmp((const char *)a, (const char *)b);
+}
+
+int abox_bezel_list(char names[][96], int max)
+{
+	char folder[ABOX_PATH_MAX];
+	DIR *d;
+	struct dirent *e;
+	int n = 0;
+	abox_bezel_folder(folder, sizeof(folder));
+	d = opendir(folder);
+	if (!d)
+		return 0;
+	while ((e = readdir(d)) != NULL && n < max)
+	{
+		size_t l = strlen(e->d_name);
+		if (l > 4 && l < 96 && !strcasecmp(e->d_name + l - 4, ".png"))
+			memcpy(names[n++], e->d_name, l + 1);
+	}
+	closedir(d);
+	qsort(names, (size_t)n, 96, bezel_cmp);
+	return n;
 }

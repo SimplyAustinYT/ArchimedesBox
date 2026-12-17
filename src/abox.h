@@ -316,6 +316,8 @@ typedef struct abox_settings_t
 	int vsync;      /*wait for the display refresh (no tearing, may add a little lag)*/
 	int ui_scale;   /*the windows' pixel size: 0 = automatic, else 1-4 screen pixels per RISC OS pixel*/
 	char shader[96]; /*slang preset file in the shaders folder; "" = none*/
+	int bezel_on;      /*draw a bezel picture around the game*/
+	char bezel[96];    /*the picture: a PNG in the bezels folder*/
 	int update_gamedb; /*fetch signed game database updates, at most daily*/
 	int share_auto;    /*share a game's controller layout when it's saved (opt-in)*/
 	char share_url[256]; /*layout relay; "" = use the GitHub form*/
@@ -328,6 +330,12 @@ typedef struct abox_settings_t
 } abox_settings_t;
 
 extern abox_settings_t abox_settings; /*user/settings.cfg*/
+
+/*Bezels: PNG pictures in the program's bezels folder, drawn stretched to
+  the whole screen with the game in their see-through middle*/
+#define ABOX_MAX_BEZELS 64
+void abox_bezel_folder(char *out, size_t size);
+int abox_bezel_list(char names[][96], int max); /*file names, sorted*/
 /*Command-line choices for this run only (a front end's --screen, --shader,
   --windowed...): abox_settings_keep holds the saved values of the settings
   named in abox_settings_keep_mask, and saving writes those instead, so a
@@ -485,6 +493,7 @@ FILE *abox_fopen_log(const char *name, const char *mode);
 /*Fills dir with the program's folder as an absolute path ending in a
   separator (front ends may start us from another working folder).*/
 void abox_get_program_dir(const char *argv0, char *dir, size_t size);
+const char *abox_program_dir(void); /*as found by abox_get_program_dir*/
 
 int abox_is_game_file(const char *path);  /*1 if the extension is a supported disc image*/
 /*1 for a disc image, or a .zip that contains one*/

@@ -149,3 +149,33 @@ parameters; Playnite uses `{ImagePath}` and `{EmulatorDir}`; ES-DE uses
   has the loader disabled.
 - Archimedes Live treats `.jfd` as a RISC OS file (type `&FCE`) to be opened
   with JASPP's ADFFS inside the emulated machine.
+
+### The start-up file inside each JFD (December 2026)
+
+- A JFD (version 2.20 here) carries an Obey file at the end of the image, its
+  length at byte 312 of the header. ADFFS runs it to start the disc. It holds
+  the way JASPP got each game going: the directory, memory settings, and often
+  `MEMORYA` patches for the copy protection (Bubble Fair, Cartoon Line) or
+  fixes (Rockfall's "Remove Voice handlers hardcoded check").
+- The flags word at byte 304 says what the disc needs (write protect, CMOS or
+  module protection, Shift-Break, ARM3...). The MAME JFD loader documents
+  the header and the sector header bits.
+- Its lines test `ADFFS$OSVersion` (&35000 and up means a Risc PC) and
+  `ADFFS$CPUID` (&A10 and up means ADFFS's ARM3 JIT). Archimedes' Box decides
+  those IF lines itself: RISC OS 3.11 (&31100) and no JIT (&200), so it takes
+  the lines JASPP wrote for an ARM2 machine. `MEMORYA`, `BREAKSET`, `GOS` and
+  `CONTINUE` are the RISC OS Debugger's own commands and work as they are.
+- ADFFS's own commands (`ADFRemapVideoMemory`, `ADFEmulateRISCOS`,
+  `GOARM3JIT`, `JITMEMORYA`, `ADFHideHourglass`, `ADFPause`, `RMAFree`...)
+  are left out; `RAMFSSize` becomes `ChangeDynamicArea -RamFsSize`;
+  `ScreenSize` is left out (RISC OS 3 grows the screen when the game changes
+  mode, and refusing a size would stop the file).
+- Lines loading ADFFS's own files (`<ADFFS$Dir>.trackers...`) can't work. Where
+  JASPP put ADFFS's copy of a module in place of one on the disc (`MusMod2`
+  for Manchester United's `MusMod`), the disc's own is loaded instead.
+- A line that runs a file whose type has no run action without ADFFS (a tune,
+  type &CC5) is left out, as RISC OS would stop the whole file at it.
+- Discs whose file calls ADFFS's SWIs (`SYS &CD100`, its decompressor) are
+  started the usual way: Bubble Fair is one; its plain ADF from TOSEC works.
+- Result: Rockfall ("Please ensure that the original disc is in drive 0"
+  before), Tactic and Cartoon Line (both stopped at a `*` prompt) now start.

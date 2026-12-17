@@ -523,7 +523,7 @@ static const char *const pad_short[ABOX_PAD_COUNT] = { "A", "B", "X", "Y", "Back
 
 /*The menu has three pages: the main one, controller settings (the
   technical options, kept out of the way), and the button guide.*/
-enum { MI_RESUME, MI_LAYOUT, MI_GUIDE, MI_DISC, MI_SCREEN, MI_FULLSCREEN, MI_MONITOR, MI_SMOOTH, MI_VSYNC, MI_PICTURE_SAVE, MI_SHADER, MI_FASTLOAD,
+enum { MI_RESUME, MI_LAYOUT, MI_GUIDE, MI_DISC, MI_SCREEN, MI_FULLSCREEN, MI_MONITOR, MI_SMOOTH, MI_VSYNC, MI_PICTURE_SAVE, MI_SHADER, MI_BEZEL, MI_BEZEL_PICK, MI_FASTLOAD,
        MI_PADSETTINGS, MI_KEYBOARD, MI_RESET, MI_QUIT, MI_CARD,
        MI_BACK, MI_CONTROLLER, MI_MOUSE, MI_STICK, MI_STYLE, MI_NOTE, MI_PICTURE, MI_PADLAYOUTS, MI_PADNOTE, MI_ABOUT,
        MI_LINE, /*guide lines: MI_LINE + n*/
@@ -684,6 +684,8 @@ static int page_items(int *ids)
 		ids[n++] = MI_FULLSCREEN;
 		ids[n++] = MI_SCREEN;
 		ids[n++] = MI_SHADER;
+		ids[n++] = MI_BEZEL;
+		ids[n++] = MI_BEZEL_PICK;
 		ids[n++] = MI_SMOOTH;
 		ids[n++] = MI_VSYNC;
 		ids[n++] = MI_MONITOR;
@@ -884,6 +886,16 @@ void abox_menu_label(int i, char *out, size_t size)
 		case MI_SMOOTH:     snprintf(out, size, "Smoothing: < %s >", abox_settings.smoothing ? "On" : "Off"); break;
 		case MI_VSYNC:      snprintf(out, size, "No tearing (vsync): < %s >", abox_settings.vsync ? "On" : "Off"); break;
 		case MI_PICTURE_SAVE: snprintf(out, size, "Take library picture"); break;
+		case MI_BEZEL:      snprintf(out, size, "Bezel: < %s >", abox_settings.bezel_on ? "On" : "Off"); break;
+		case MI_BEZEL_PICK:
+		{
+			char name[96];
+			snprintf(name, sizeof(name), "%s", abox_settings.bezel[0] ? abox_settings.bezel : "None");
+			if (strlen(name) > 4 && !SDL_strcasecmp(name + strlen(name) - 4, ".png"))
+				name[strlen(name) - 4] = 0;
+			snprintf(out, size, "Bezel picture: < %.24s >", name);
+			break;
+		}
 		case MI_SHADER:
 		{
 			char name[ABOX_SHADER_NAME_MAX];
@@ -1125,6 +1137,47 @@ static void menu_change(int i, int dir)
 			if (cur >= 0 && !abox_shader_available())
 				abox_toast("Shaders need librashader.dll in the program folder");
 			arc_renderer_reset();
+			break;
+		}
+		case MI_BEZEL:
+		abox_settings.bezel_on = !abox_settings.bezel_on;
+		if (abox_settings.bezel_on)
+		{
+			static char names[ABOX_MAX_BEZELS][96];
+			int count = abox_bezel_list(names, ABOX_MAX_BEZELS), c, have = 0;
+			for (c = 0; c < count; c++)
+				have = have || !strcmp(names[c], abox_settings.bezel);
+			if (!count)
+			{
+				abox_settings.bezel_on = 0;
+				abox_toast("No bezels yet: put PNG pictures in the bezels folder");
+			}
+			else if (!have)
+				memcpy(abox_settings.bezel, names[0], sizeof(abox_settings.bezel));
+		}
+		abox_settings_save(&abox_settings);
+		break;
+		case MI_BEZEL_PICK:
+		{
+			/*each picture in the bezels folder; choosing one turns bezels on*/
+			static char names[ABOX_MAX_BEZELS][96];
+			int count = abox_bezel_list(names, ABOX_MAX_BEZELS), cur = -1, c;
+			if (!count)
+			{
+				abox_toast("No bezels yet: put PNG pictures in the bezels folder");
+				break;
+			}
+			for (c = 0; c < count; c++)
+				if (!strcmp(names[c], abox_settings.bezel))
+					cur = c;
+			cur += dir < 0 ? -1 : 1;
+			if (cur >= count)
+				cur = 0;
+			if (cur < 0)
+				cur = count - 1;
+			memcpy(abox_settings.bezel, names[cur], sizeof(abox_settings.bezel));
+			abox_settings.bezel_on = 1;
+			abox_settings_save(&abox_settings);
 			break;
 		}
 		case MI_PICTURE_SAVE:

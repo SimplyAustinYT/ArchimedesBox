@@ -301,6 +301,7 @@ static const char *last_sep(const char *path)
 
 /*The program folder, kept here once found (for the card ROM checks)*/
 static char abox_program_dir_cache[1024];
+const char *abox_program_dir(void) { return abox_program_dir_cache; }
 
 void abox_get_program_dir(const char *argv0, char *dir, size_t size)
 {
@@ -2710,7 +2711,7 @@ void abox_autoboot_command(const char *disc_path, char *cmd, size_t size)
 			uint8_t *adf;
 			fclose(f);
 			adf = n ? abox_jfd_to_adf(raw, n, &adf_size) : NULL;
-			if (n && !abox_no_jfd_obey)
+			if (n && !abox_no_jfd_obey && !getenv("ABOX_NO_JFD_OBEY"))
 				abox_jfd_boot_obey(raw, n, abox_os_version, jfd_obey, sizeof(jfd_obey));
 			if (adf && adf_size <= sizeof(disc))
 			{

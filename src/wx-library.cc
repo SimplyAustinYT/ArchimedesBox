@@ -1921,6 +1921,36 @@ void GameLibraryDialog::OnOptions(wxCommandEvent &event)
 	shader_choice->SetToolTip("Screen effects such as a CRT look (RetroArch slang presets in the shaders folder). "
 				  "Needs OpenGL 3.3 graphics. Can also be changed in the in-game menu.");
 	content->Add(labelled(&dlg, "Shader:", shader_choice, 13), 0, wxEXPAND | wxBOTTOM, gap);
+	/*Bezels: the pictures in the bezels folder*/
+	AboxRoCheck *bezel_check = new AboxRoCheck(&dlg, "Show a bezel round the game");
+	bezel_check->SetValue(abox_settings.bezel_on != 0);
+	bezel_check->SetToolTip("A picture filling the screen with the game in its see-through middle "
+				"(PNG pictures in the bezels folder, stretched to fit). Can also be changed in the in-game menu.");
+	content->Add(bezel_check, 0, wxEXPAND | wxBOTTOM, gap / 2);
+	AboxRoChoice *bezel_choice = new AboxRoChoice(&dlg, 40);
+	wxArrayString bezel_files;
+	{
+		static char names[ABOX_MAX_BEZELS][96];
+		int count = abox_bezel_list(names, ABOX_MAX_BEZELS);
+		for (int c = 0; c < count; c++)
+		{
+			wxString label = wxString::FromUTF8(names[c]);
+			bezel_choice->Append(label.Left(label.length() - 4)); /*without .png*/
+			bezel_files.Add(label);
+		}
+		if (!count)
+		{
+			bezel_choice->Append("(none in the bezels folder)");
+			bezel_check->SetValue(false);
+			bezel_check->Enable(false);
+		}
+	}
+	bezel_choice->SetSelection(0);
+	for (size_t c = 0; c < bezel_files.size(); c++)
+		if (bezel_files[c] == wxString::FromUTF8(abox_settings.bezel))
+			bezel_choice->SetSelection((int)c);
+	bezel_choice->SetToolTip("Which bezel picture. Put your own PNGs in the bezels folder.");
+	content->Add(labelled(&dlg, "Bezel:", bezel_choice, 13), 0, wxEXPAND | wxBOTTOM, gap);
 	AboxRoChoice *monitor_choice = new AboxRoChoice(&dlg, 40);
 	monitor_choice->Append("Automatic");
 	for (int c = 0; c < SDL_GetNumVideoDisplays(); c++)
@@ -2014,6 +2044,10 @@ void GameLibraryDialog::OnOptions(wxCommandEvent &event)
 	abox_settings.fast_load = fastload_check->GetValue() ? 1 : 0;
 	abox_settings.pad_layouts = layouts_check->GetValue() ? 1 : 0;
 	abox_settings.screen = screen_choice->GetSelection();
+	abox_settings.bezel_on = bezel_check->GetValue() && !bezel_files.empty();
+	if (bezel_choice->GetSelection() >= 0 && bezel_choice->GetSelection() < (int)bezel_files.size())
+		snprintf(abox_settings.bezel, sizeof(abox_settings.bezel), "%s",
+			 (const char *)bezel_files[bezel_choice->GetSelection()].utf8_str());
 	if (shader_choice->GetSelection() >= 0)
 		snprintf(abox_settings.shader, sizeof(abox_settings.shader), "%s",
 			 (const char *)shader_files[shader_choice->GetSelection()].utf8_str());

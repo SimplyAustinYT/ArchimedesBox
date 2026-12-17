@@ -251,17 +251,30 @@ void mainthread(LPVOID param)
 			Sleep(1);
 		}
 
+		/*Archimedes' Box: with a bezel on, the window is 16:9 (the bezel
+		  fills it, the game sits in its 4:3 middle)*/
+		{
+			static int bezel_was = -1;
+			int bezel_now = abox_settings.bezel_on && abox_settings.bezel[0];
+			if (bezel_now != bezel_was)
+			{
+				bezel_was = bezel_now;
+				if (winsizey)
+					win_doresize = 1;
+			}
+		}
 		if (!fullscreen && win_doresize)
 		{
 			SDL_Rect rect;
+			int want_x = abox_settings.bezel_on && abox_settings.bezel[0] ? (winsizey * 16 + 8) / 9 : winsizex;
 
 			win_doresize = 0;
 
 			SDL_GetWindowSize(sdl_main_window, &rect.w, &rect.h);
-			if (rect.w != winsizex || rect.h != winsizey)
+			if (rect.w != want_x || rect.h != winsizey)
 			{
 				SDL_GetWindowPosition(sdl_main_window, &rect.x, &rect.y);
-				SDL_SetWindowSize(sdl_main_window, winsizex, winsizey);
+				SDL_SetWindowSize(sdl_main_window, want_x, winsizey);
 				SDL_SetWindowPosition(sdl_main_window, rect.x, rect.y);
 			}
 		}

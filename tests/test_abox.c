@@ -7,6 +7,8 @@
 #include "../src/abox_gamedb.h"
 #include "../src/abox_archive.h"
 #include "../src/abox_update.h"
+#include "../src/abox_png.h"
+#include <zlib.h>
 #include "../src/thirdparty/cjson/cJSON.h"
 #include <stdlib.h>
 
@@ -1393,6 +1395,108 @@ static void touch(const char *path)
 	if (f) { fputs("x", f); fclose(f); }
 }
 
+static void put32(uint8_t *p, uint32_t v) { p[0] = v >> 24; p[1] = v >> 16; p[2] = v >> 8; p[3] = v; }
+
+/*A PNG chunk (its CRC isn't checked by the reader, but is right anyway)*/
+static size_t png_chunk(uint8_t *out, const char *tag, const uint8_t *body, uint32_t len)
+{
+	put32(out, len);
+	memcpy(out + 4, tag, 4);
+	if (len)
+		memcpy(out + 8, body, len);
+	put32(out + 8 + len, (uint32_t)crc32(crc32(0, NULL, 0), out + 4, len + 4));
+	return 12 + len;
+}
+
+static void test_png_bezel(void)
+{
+	/*an 8x6 RGBA picture: opaque grey frame one pixel wide... and a
+	  see-through 4x2 middle (x 2-5, y 2-3), rows filtered with Sub and Up*/
+	enum { W = 8, H = 6 };
+	uint8_t pix[H][W][4], raw[H * (W * 4 + 1)], z[1024], png[2048], ihdr[13];
+	uLongf zl = sizeof(z);
+	size_t n = 0, i;
+	int x, y, w, h, hx, hy, hw, hh;
+	uint8_t *img;
+	for (y = 0; y < H; y++)
+		for (x = 0; x < W; x++)
+		{
+			int hole = x >= 2 && x <= 5 && y >= 2 && y <= 3;
+			pix[y][x][0] = (uint8_t)(x * 30);
+			pix[y][x][1] = (uint8_t)(y * 40);
+			pix[y][x][2] = 99;
+			pix[y][x][3] = hole ? 0 : 255;
+		}
+	for (y = 0; y < H; y++)
+	{
+		uint8_t *r = raw + y * (W * 4 + 1);
+		r[0] = (uint8_t)(y % 3); /*None, Sub, Up*/
+		for (i = 0; i < W * 4; i++)
+		{
+			uint8_t v = ((uint8_t *)pix[y])[i];
+			if (r[0] == 1)
+				v = (uint8_t)(v - (i >= 4 ? ((uint8_t *)pix[y])[i - 4] : 0));
+			else if (r[0] == 2)
+				v = (uint8_t)(v - (y ? ((uint8_t *)pix[y - 1])[i] : 0));
+			r[1 + i] = v;
+		}
+	}
+	CHECK(compress(z, &zl, raw, sizeof(raw)) == Z_OK);
+	memcpy(png, "\x89PNG\r\n\x1a\n", 8);
+	n = 8;
+	put32(ihdr, W);
+	put32(ihdr + 4, H);
+	ihdr[8] = 8; ihdr[9] = 6; ihdr[10] = ihdr[11] = ihdr[12] = 0;
+	n += png_chunk(png + n, "IHDR", ihdr, 13);
+	n += png_chunk(png + n, "IDAT", z, (uint32_t)zl);
+	n += png_chunk(png + n, "IEND", NULL, 0);
+	img = abox_png_decode(png, n, &w, &h);
+	CHECK(img && w == W && h == H);
+	if (img)
+	{
+		CHECK(!memcmp(img, pix, sizeof(pix)));
+		CHECK(abox_png_window(img, w, h, &hx, &hy, &hw, &hh) == 0);
+		CHECK(hx == 2 && hy == 2 && hw == 4 && hh == 2);
+		free(img);
+	}
+	CHECK(abox_png_decode((const uint8_t *)"not a png", 9, &w, &h) == NULL);
+}
+
+static void test_jfd_boot_obey(void)
+{
+	static const char obey[] =
+		"ADFS\nDIR ADFS::0.$.!GAME\n| a comment\n"
+		"IF ADFFS$OSVersion>=&35000 THEN ADFRemapVideoMemory 13 160 ELSE ScreenSize 160\n"
+		"IF ADFFS$CPUID>=&A10 THEN JITMEMORYA A3F0 1 2\n"
+		"IF ADFFS$CPUID<&A10 THEN MEMORYA A390 E3A0003C\n"
+		"RAMFSSize 32\nRMAFree 200\nADFHideHourglass On\n"
+		"RMEnsure QTMTracker 1.43 RMLoad <ADFFS$Dir>.trackers.QTMModule\n"
+		"IF ADFFS$OSVersion>=&30000 THEN WimpSlot -min 600K\n"
+		"<Obey$Dir>.!RunImage\n";
+	static uint8_t jfd[400 + sizeof(obey)];
+	char out[2048];
+	size_t n, len = sizeof(obey) - 1;
+	memset(jfd, 0, sizeof(jfd));
+	memcpy(jfd, "JFDI", 4);
+	jfd[312] = (uint8_t)len;
+	jfd[313] = (uint8_t)(len >> 8);
+	memcpy(jfd + 400, obey, len);
+	n = abox_jfd_boot_obey(jfd, 400 + len, 0x31100, out, sizeof(out));
+	CHECK(n > 0);
+	CHECK(strstr(out, "ADFS\nDir :0.$\nSet Obey$Dir @\nADFS\nDIR ADFS::0.$.!GAME\n") == out);
+	CHECK(!strstr(out, "ScreenSize") && !strstr(out, "ADFRemap") && !strstr(out, "JITMEMORYA") && !strstr(out, "RMAFree"));
+	CHECK(!strstr(out, "ADFHideHourglass") && !strstr(out, "ADFFS$Dir") && !strstr(out, "comment"));
+	CHECK(strstr(out, "MEMORYA A390 E3A0003C\n") != NULL);
+	CHECK(strstr(out, "ChangeDynamicArea -RamFsSize 32K\n") != NULL);
+	CHECK(strstr(out, "WimpSlot -min 600K\n") != NULL);
+	CHECK(strstr(out, "<Obey$Dir>.!RunImage\n") != NULL);
+	/*a disc that calls ADFFS itself is started the usual way*/
+	memcpy(jfd + 400, "SYS &CD100,\"x\",&9200\n", 22);
+	CHECK(abox_jfd_boot_obey(jfd, 400 + len, 0x31100, out, sizeof(out)) == 0);
+	/*not a JFD*/
+	CHECK(abox_jfd_boot_obey((const uint8_t *)"nothing here", 12, 0x31100, out, sizeof(out)) == 0);
+}
+
 static void test_disc_sets(void)
 {
 	static char set[ABOX_MAX_DISCS][ABOX_PATH_MAX];
@@ -1702,6 +1806,8 @@ int main(void)
 	test_layout_keys();
 	test_library_names();
 	test_disc_sets();
+	test_jfd_boot_obey();
+	test_png_bezel();
 	test_presets_and_game_settings();
 	test_write_config();
 	test_archives();

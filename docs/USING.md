@@ -201,6 +201,18 @@ loading** or use `--no-fast-load`.
 - If you still see the start-up, or the fast-forward skips past something
   you wanted to see, change its length with `--boot-ff` (see below).
 
+### Bezels
+
+A bezel is a picture round the game, such as the A3010's keyboard and case,
+filling the screen with the game in its see-through middle. Turn it on in the
+in-game menu (**Picture > Bezel**) or in the library's **Options** ("Show a
+bezel round the game"), and choose which with **Bezel picture** / **Bezel**.
+
+Your own bezels go in the `bezels` folder in the program folder: PNG pictures
+with a see-through middle where the game should show (the usual size is
+3840x2160, a 16:9 screen with a 4:3 hole). The picture is stretched to fill
+the screen whatever its shape, and the game is stretched to fill the hole.
+
 ## 4. Controllers
 
 Any Xbox, PlayStation, Switch Pro, 8BitDo or similar pad works, wired or
