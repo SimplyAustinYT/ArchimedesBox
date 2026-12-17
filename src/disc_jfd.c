@@ -387,6 +387,8 @@ static void jfd_poll()
 		{
 //                        rpclog("Read %i bytes\n", jfd_readpos);
 			fdc_funcs->finishread(fdc_p);
+			if (getenv("ABOX_LOG_DISC"))
+				fprintf(stderr, "abox: jfd read done %i bytes\n", jfd_readpos);
 			if (jfd[jfd_drive].sector_table[jfd_side][jfd_realsector].header & CRC_DATA_INVALID)
 				fdc_funcs->datacrcerror(fdc_p);
 			jfd_inread = 0;
