@@ -19,6 +19,7 @@ char joystick_if[16] = "none";
 int joystick_type = 0;
 joystick_t joystick_state[4];
 int joysticks_present = 1;
+unsigned abox_disc_reads; /*disc.c: sector reads, for the test disc-swap hook*/
 static int captured, ptr_x = -1, ptr_y, ptr_left;
 int mouse_capture_active(void) { return captured; }
 /*the game window is 640x512 here*/

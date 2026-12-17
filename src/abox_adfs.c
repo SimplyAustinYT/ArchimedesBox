@@ -446,14 +446,14 @@ static void plain_name(const char *in, char *out, size_t size)
   several. A disc often carries helpers beside the game: a debugger, an
   info or help reader, an installer, an unpacker (Corewars has !CoreDebug,
   !CoreInfo and !CoreProgsC next to !CoreWars; Cycloids has !CycKeys to
-  change its keys). The one named after its folder or the disc wins;
+  change its keys; Scrabble has !GrabMem to free memory). The one named after its folder or the disc wins;
   helpers lose.*/
 static int app_score(const char *name, const char *folder, const char *disc)
 {
 	static const char *const helper[] = { "debug", "info", "help", "readme", "install", "setup",
 					      "config", "arcfs", "sparkplug", "sparkfs", "cfs", "fonts",
 					      "modules", "progs", "manual", "docs", "editor", "designer", "keys",
-					      "modoff", NULL };
+					      "modoff", "grabmem", "freemem", NULL };
 	char n[64], f[96], t[64];
 	int score = 0, k;
 	plain_name(name, n, sizeof(n));
