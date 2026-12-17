@@ -179,3 +179,13 @@ parameters; Playnite uses `{ImagePath}` and `{EmulatorDir}`; ES-DE uses
   started the usual way: Bubble Fair is one; its plain ADF from TOSEC works.
 - Result: Rockfall ("Please ensure that the original disc is in drive 0"
   before), Tactic and Cartoon Line (both stopped at a `*` prompt) now start.
+
+### High-density JFDs that FileCore can't read (Exodus, BotKiller 2, Flying High)
+
+These JFDs are 1.6MB high-density discs (sector headers carry density 4, ten
+1024-byte sectors a track). Their track 0 has no sectors 1 and 2, so the
+disc's map can't be read by FileCore on any machine ("FileCore does not
+understand this disc"). JASPP's start-up files for them run under ADFFS,
+which presents the disc its own way, so they need ADFFS itself; the emulator
+can't start them from the plain disc. `ABOX_LOG_DISC=1` prints every sector
+the machine asks a JFD for, which is how this was found.

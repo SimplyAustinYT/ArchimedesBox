@@ -232,6 +232,8 @@ static void jfd_readsector(int drive, int sector, int track, int side, int densi
 	jfd_drive   = drive;
 	jfd_density = 1 << density;
 	rpclog("jfd Read sector %i %i %i %i %i\n",drive,side,track,sector, density);
+	if (getenv("ABOX_LOG_DISC"))
+		fprintf(stderr, "abox: jfd read drive %i side %i track %i sector %i density %i\n", drive, side, track, sector, density);
 
 	if (!jfd_f[drive])
 	{
