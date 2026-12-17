@@ -15,7 +15,8 @@
   abox_pad.c reads the controllers instead.
 
   For testing, ABOX_TEST_PAD plugs in a virtual controller and presses its
-  buttons: "1500:down,300:a,..." (milliseconds to wait, then the button;
+  buttons: "1500:down,300:a,..." (milliseconds to wait after the previous
+  step, not from the start, then the button;
   each is held a tenth of a second; rsleft/rsright/rsup/rsdown push the
   right stick and lsleft/lsright/lsup/lsdown the left stick for 300ms). Not a setting: only the test scripts
   use it.
