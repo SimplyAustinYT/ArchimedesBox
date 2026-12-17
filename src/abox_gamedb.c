@@ -823,6 +823,13 @@ const char *abox_gamedb_protection(int index)
 	return r ? str(r, "protection") : "";
 }
 
+/*requires.cpu: "risc-pc" or "strongarm" for software that needs a Risc PC*/
+const char *abox_gamedb_cpu(int index)
+{
+	const cJSON *r = index >= 0 && index < entry_count ? cJSON_GetObjectItemCaseSensitive(entries[index], "requires") : NULL;
+	return r ? str(r, "cpu") : "";
+}
+
 const char *abox_protection_words(const char *protection)
 {
 	if (!protection || !protection[0])

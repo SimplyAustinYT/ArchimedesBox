@@ -97,6 +97,7 @@ const char *abox_gamedb_category(int index);
 int abox_gamedb_year(int index);
 /*The original's copy check: "manual", "code-wheel", "colour-codes" or ""*/
 const char *abox_gamedb_protection(int index);
+const char *abox_gamedb_cpu(int index); /*"risc-pc", "strongarm" or ""*/
 /*What a copy check asks for, in words ("a word from the manual"), or NULL*/
 const char *abox_protection_words(const char *protection);              /*0 if not known*/
 const char *abox_gamedb_publisher(int index); /*"" if not known*/

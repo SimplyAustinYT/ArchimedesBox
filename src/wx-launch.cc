@@ -507,6 +507,23 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 		abox_rma_kb = entry >= 0 ? abox_gamedb_rma_kb(entry) : 0;
 		abox_sprite_kb = entry >= 0 ? abox_gamedb_sprite_kb(entry) : 0;
 		abox_two_drives = entry >= 0 && abox_gamedb_drives(entry) == 2;
+		/*Software that needs a Risc PC (its screen modes, VRAM or StrongARM)
+		  can't run on the Archimedes machines emulated here: say so first, and
+		  let the player try anyway*/
+		if (entry >= 0 && abox_gamedb_cpu(entry)[0])
+		{
+			const bool sa = !strcmp(abox_gamedb_cpu(entry), "strongarm");
+			AboxEnsureGui();
+			if (!AboxRoAsk(parent, wxString::Format(
+				"THIS NEEDS A RISC PC%s, SO IT WON'T RUN HERE.\n\n"
+				"%s was made for Acorn's Risc PC, the machine after the Archimedes. "
+				"Archimedes' Box emulates the Archimedes (A310 to A5000), so it will most likely stop with an error "
+				"or not start at all. Risc PC support may come later.\n\n"
+				"Try it anyway?",
+				sa ? " WITH A STRONGARM" : "", wxString::FromUTF8(abox_gamedb_title(entry))),
+				"Try anyway", "Cancel"))
+				return false;
+		}
 		{
 			char card_choice[32] = "";
 			abox_game_setting_get(abox_current_game_id, "card", card_choice, sizeof(card_choice));
