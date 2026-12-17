@@ -1,3 +1,4 @@
+#include <stdlib.h>
 /*Arculator 2.2 by Sarah Walker
   Disc support*/
 #include <stdio.h>
@@ -276,6 +277,11 @@ void disc_seek(int drive, int new_track)
 
 void disc_readsector(int drive, int sector, int track, int side, int density)
 {
+	static int log = -1;
+	if (log < 0)
+		log = getenv("ABOX_LOG_DISC") != NULL;
+	if (log)
+		fprintf(stderr, "abox: read drive %d side %d track %d sector %d\n", drive, side, track, sector);
 	if (drive_funcs[drive] && drive_funcs[drive]->readsector)
 		drive_funcs[drive]->readsector(drive, sector, track, side, density);
 	else
