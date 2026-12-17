@@ -650,4 +650,15 @@ int abox_write_launch_config(const abox_profile_t *profile, const char *game_pat
 }
 #endif
 
+/*Windows: bring one of our windows to the front with the keyboard (wx-win32.c)*/
+#ifdef _WIN32
+#ifdef __cplusplus
+extern "C" {
+#endif
+void abox_force_foreground(void *window);
+#ifdef __cplusplus
+}
+#endif
+#endif
+
 #endif /*__ABOX_H__*/

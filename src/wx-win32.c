@@ -127,6 +127,34 @@ static void window_create(void *wx_menu)
 
 	/* Make the window visible on the screen */
 	ShowWindow(ghwnd, 1);
+	abox_force_foreground(ghwnd);
+}
+
+
+/*Archimedes' Box: puts a window of ours in front and gives it the keyboard.
+  Between the library closing and the game window opening (and back) none
+  of our windows is showing for a moment, so Windows hands the foreground
+  to the shell (the Start menu or taskbar flashes) and the new window opens
+  behind everything. Joining the foreground thread's input for the call is
+  the documented way to be allowed to take the foreground back.*/
+void abox_force_foreground(void *window)
+{
+	HWND h = (HWND)window;
+	HWND fg = GetForegroundWindow();
+	DWORD me = GetCurrentThreadId();
+	DWORD them = fg ? GetWindowThreadProcessId(fg, NULL) : 0;
+	if (!h)
+		return;
+	if (IsIconic(h))
+		ShowWindow(h, SW_RESTORE);
+	if (them && them != me)
+		AttachThreadInput(me, them, TRUE);
+	BringWindowToTop(h);
+	SetForegroundWindow(h);
+	SetActiveWindow(h);
+	SetFocus(h);
+	if (them && them != me)
+		AttachThreadInput(me, them, FALSE);
 }
 
 static volatile int quited = 0;

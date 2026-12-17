@@ -2493,6 +2493,15 @@ void GameLibraryDialog::OnRemoveFolder(wxCommandEvent &event)
 int ShowGameLibrary(wxWindow *parent)
 {
 	GameLibraryDialog dlg(parent);
+#ifdef __WXMSW__
+	/*Back from a game the game window has just closed, so Windows has given
+	  the foreground to the shell: take it back once the library shows*/
+	dlg.Bind(wxEVT_SHOW, [&dlg](wxShowEvent &e) {
+		e.Skip();
+		if (e.IsShown())
+			dlg.CallAfter([&dlg]() { dlg.Raise(); abox_force_foreground(dlg.GetHWND()); });
+	});
+#endif
 	return dlg.ShowModal();
 }
 
