@@ -13,7 +13,7 @@ and you have everything. The program, ROMs and your games stay separate.
 | `user\hostfs\` | The emulated machine's HostFS drive. Holds the generated `!Boot` that starts games, and anything a game or you save there. `Games\` holds games installed to the hard disc: multi-disc games copied there, and application archives unpacked there (with their high scores and settings, so back it up). |
 | `user\configs\` | Settings generated for the last game launch. Rebuilt every launch; nothing to back up. |
 | `user\library.cfg` | The game folders shown in the library. |
-| `user\logs\` | Emulator log and crash dump (`arclog.txt`, `modules.dmp`), for bug reports. Safe to delete. |
+| `user\logs\` | `archimedesbox.log`, a short record of what the program did (always kept; send it with a problem report), plus the emulator's debug log and crash dump when there are any. Safe to delete. |
 | `user\settings.cfg` | Library choices: machine, fullscreen, screen shape, monitor, smoothing, auto-start, fast loading, database updates, sharing. |
 | `user\controls\` | Controller layouts: `default.cfg` for every game, and `<game>-<CRC>.cfg` for games with their own. Back these up. |
 | `user\gamedb-choices.cfg` | Which game each disc is, where you chose it in Controls. |
