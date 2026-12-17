@@ -19,6 +19,11 @@
 #include <ctype.h>
 #include <dirent.h>
 #include <stdio.h>
+#ifdef _WIN32
+#include <direct.h>
+#else
+#include <unistd.h>
+#endif
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
@@ -286,9 +291,21 @@ static int read_whole(const char *path, uint8_t **data, size_t *size)
 	return 0;
 }
 
+/*Remove an (empty) folder*/
+static void abox_rmdir(const char *dir)
+{
+#ifdef _WIN32
+	_rmdir(dir);
+#else
+	rmdir(dir);
+#endif
+}
+
 static int fingerprint_stream(const char *path, abox_disc_info_t *info)
 {
-	static uint8_t buf[1 << 16];
+	/*(its own buffer: discs are checked on several threads at once)*/
+	enum { BUF = 1 << 20 };
+	uint8_t *buf;
 	sha1_ctx c = { { 0x67452301, 0xefcdab89, 0x98badcfe, 0x10325476, 0xc3d2e1f0 }, 0, { 0 }, 0 };
 	uLong crc = crc32(0L, Z_NULL, 0);
 	uint64_t total = 0;
@@ -297,14 +314,21 @@ static int fingerprint_stream(const char *path, abox_disc_info_t *info)
 
 	if (!f)
 		return -1;
+	buf = (uint8_t *)malloc(BUF);
+	if (!buf)
+	{
+		fclose(f);
+		return -1;
+	}
 	abox_disc_fingerprint_data((const uint8_t *)"", 0, path, info);
-	while ((got = fread(buf, 1, sizeof(buf), f)) > 0)
+	while ((got = fread(buf, 1, BUF, f)) > 0)
 	{
 		crc = crc32(crc, buf, (uInt)got);
 		sha1_add(&c, buf, got);
 		total += got;
 	}
 	fclose(f);
+	free(buf);
 	if (total > 0xffffffffu)
 		return -1;
 	info->size = (uint32_t)total;
@@ -341,9 +365,30 @@ int abox_disc_fingerprint(const char *game_path, abox_disc_info_t *info)
 		}
 		return r;
 	}
+	/*A zipped floppy: unzipped in memory and checked there, with no file
+	  written (quicker, and Windows' virus scanner doesn't check a new
+	  temporary file for each zip). A zipped CD is too big for that.*/
+	if (abox_is_zip_file(game_path) && !abox_zip_game_is_cd(game_path))
+	{
+		char name[256];
+		if (abox_zip_read_game(game_path, &data, &size, name, sizeof(name), err, sizeof(err)))
+			return -1;
+		r = abox_disc_fingerprint_data(data, size, name, info);
+		free(data);
+		/*Titles come from the name the player gave the zip, when it has tags*/
+		abox_title_key(game_path, info->title_key, sizeof(info->title_key));
+		return r;
+	}
 	if (abox_is_zip_file(game_path))
 	{
-		abox_user_path(tmp_dir, sizeof(tmp_dir), "tmp/fingerprint");
+		/*a folder of its own for each call: discs are checked on several
+		  threads at once*/
+		{
+			static volatile long calls;
+			char rel[64];
+			snprintf(rel, sizeof(rel), "tmp/fingerprint-%ld", (long)__sync_add_and_fetch(&calls, 1));
+			abox_user_path(tmp_dir, sizeof(tmp_dir), rel);
+		}
 		abox_mkdir_p(tmp_dir);
 		if (abox_zip_extract_game(game_path, tmp_dir, image, sizeof(image), err, sizeof(err)))
 			return -1;
@@ -372,6 +417,7 @@ int abox_disc_fingerprint(const char *game_path, abox_disc_info_t *info)
 		if (unzipped)
 		{
 			remove(image);
+			abox_rmdir(tmp_dir);
 			abox_title_key(game_path, info->title_key, sizeof(info->title_key));
 		}
 		return r;
@@ -381,6 +427,7 @@ int abox_disc_fingerprint(const char *game_path, abox_disc_info_t *info)
 	if (unzipped)
 	{
 		remove(image);
+		abox_rmdir(tmp_dir);
 		/*Titles come from the name the player gave the zip, when it has tags*/
 		abox_title_key(game_path, info->title_key, sizeof(info->title_key));
 	}

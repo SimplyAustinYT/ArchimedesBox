@@ -172,16 +172,34 @@ static void safe_file_name(char *name)
 	}
 }
 
-int abox_zip_extract_game(const char *zip_path, const char *dest_dir, char *out, size_t out_size,
-			  char *err, size_t err_size)
+/*Where the unzipped game goes: a file, or (mem set) a buffer in memory*/
+typedef struct { FILE *f; uint8_t *mem; size_t len, cap; } zip_sink_t;
+
+static int sink_write(zip_sink_t *s, const void *p, size_t n)
 {
+	if (s->f)
+		return fwrite(p, 1, n, s->f) == n;
+	if (s->len + n > s->cap)
+		return 0;
+	memcpy(s->mem + s->len, p, n);
+	s->len += n;
+	return 1;
+}
+
+/*Unzip the game to dest_dir (out: its path), or into memory when mem is
+  set (out: just its name in the zip): checking a disc then needs no file
+  written, which also spares the PC's virus scanner a new file each time*/
+static int zip_extract(const char *zip_path, const char *dest_dir, char *out, size_t out_size,
+		       char *err, size_t err_size, uint8_t **mem, size_t *mem_size)
+{
+	zip_sink_t sink = { NULL, NULL, 0, 0 };
 	unsigned char local[30], in_buf[16384], out_buf[32768];
 	zip_entry_t entry;
 	uint32_t data_offset, remaining, written = 0;
 	uLong crc = crc32(0L, Z_NULL, 0);
 	z_stream zs;
 	int zs_ready = 0, ok = 0;
-	FILE *in, *outf = NULL;
+	FILE *in;
 
 	in = fopen(zip_path, "rb");
 	if (!in)
@@ -223,20 +241,35 @@ int abox_zip_extract_game(const char *zip_path, const char *dest_dir, char *out,
 	}
 
 	safe_file_name(entry.name);
-	if (snprintf(out, out_size, "%s%s%s", dest_dir,
-		     (dest_dir[0] && !strchr("/\\", dest_dir[strlen(dest_dir) - 1])) ? (char[]){ABOX_SEP, 0} : "",
-		     entry.name) >= (int)out_size)
+	if (mem)
 	{
-		fclose(in);
-		snprintf(err, err_size, "The game's folder path is too long.");
-		return -1;
+		snprintf(out, out_size, "%s", entry.name);
+		sink.cap = entry.size;
+		sink.mem = (uint8_t *)malloc(entry.size ? entry.size : 1);
+		if (!sink.mem)
+		{
+			fclose(in);
+			snprintf(err, err_size, "Not enough memory to unzip:\n%s", zip_path);
+			return -1;
+		}
 	}
-	outf = fopen(out, "wb");
-	if (!outf)
+	else
 	{
-		fclose(in);
-		snprintf(err, err_size, "Could not write the unzipped game:\n%s", out);
-		return -1;
+		if (snprintf(out, out_size, "%s%s%s", dest_dir,
+			     (dest_dir[0] && !strchr("/\\", dest_dir[strlen(dest_dir) - 1])) ? (char[]){ABOX_SEP, 0} : "",
+			     entry.name) >= (int)out_size)
+		{
+			fclose(in);
+			snprintf(err, err_size, "The game's folder path is too long.");
+			return -1;
+		}
+		sink.f = fopen(out, "wb");
+		if (!sink.f)
+		{
+			fclose(in);
+			snprintf(err, err_size, "Could not write the unzipped game:\n%s", out);
+			return -1;
+		}
 	}
 
 	if (entry.method == 8)
@@ -259,7 +292,7 @@ int abox_zip_extract_game(const char *zip_path, const char *dest_dir, char *out,
 
 		if (entry.method == 0)
 		{
-			if (fwrite(in_buf, 1, got, outf) != got)
+			if (!sink_write(&sink, in_buf, got))
 				goto done;
 			crc = crc32(crc, in_buf, (uInt)got);
 			written += (uint32_t)got;
@@ -282,7 +315,7 @@ int abox_zip_extract_game(const char *zip_path, const char *dest_dir, char *out,
 				goto done;
 			produced = sizeof(out_buf) - zs.avail_out;
 			written += (uint32_t)produced;
-			if (written > max_size || fwrite(out_buf, 1, produced, outf) != produced)
+			if (written > max_size || !sink_write(&sink, out_buf, produced))
 				goto done;
 			crc = crc32(crc, out_buf, (uInt)produced);
 			if (r == Z_STREAM_END)
@@ -300,13 +333,32 @@ done:
 	if (zs_ready)
 		inflateEnd(&zs);
 	fclose(in);
-	if (fclose(outf))
+	if (sink.f && fclose(sink.f))
 		ok = 0;
 	if (!ok)
 	{
-		remove(out);
+		if (sink.f)
+			remove(out);
+		free(sink.mem);
 		snprintf(err, err_size, "Could not unzip the game; the zip file may be damaged:\n%s", zip_path);
 		return -1;
 	}
+	if (mem)
+	{
+		*mem = sink.mem;
+		*mem_size = sink.len;
+	}
 	return 0;
+}
+
+int abox_zip_extract_game(const char *zip_path, const char *dest_dir, char *out, size_t out_size,
+			  char *err, size_t err_size)
+{
+	return zip_extract(zip_path, dest_dir, out, out_size, err, err_size, NULL, NULL);
+}
+
+int abox_zip_read_game(const char *zip_path, uint8_t **data, size_t *size, char *name, size_t name_size,
+		       char *err, size_t err_size)
+{
+	return zip_extract(zip_path, "", name, name_size, err, err_size, data, size);
 }

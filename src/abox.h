@@ -489,6 +489,9 @@ int abox_zip_game_is_cd(const char *zip_path);
 /*Extracts the game disc image from a zip (the supported image whose name
   sorts first) into dest_dir. Returns 0 and the extracted file's path, or
   -1 with a user-facing message.*/
+/*The game in a zip, unzipped into memory (free *data); name: its name in the zip*/
+int abox_zip_read_game(const char *zip_path, uint8_t **data, size_t *size, char *name, size_t name_size,
+		       char *err, size_t err_size);
 int abox_zip_extract_game(const char *zip_path, const char *dest_dir, char *out, size_t out_size,
 			  char *err, size_t err_size);
 int abox_file_exists(const char *path);   /*1 for an existing regular file*/

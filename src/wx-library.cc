@@ -21,6 +21,9 @@
 #include <wx/log.h>
 #include <SDL.h>
 #include <vector>
+#include <thread>
+#include <atomic>
+#include <memory>
 #include <map>
 #include <string>
 #include <algorithm>
@@ -947,15 +950,19 @@ static void disc_ids_save()
 	char path[ABOX_PATH_MAX];
 	if (!disc_ids_dirty)
 		return;
+	/*written beside it, then put in its place, so a crash or a closed
+	  window part-way never leaves a broken cache*/
 	abox_user_path(path, sizeof(path), "library-ids.txt");
-	FILE *f = fopen(path, "wt");
+	wxString tmp = wxString::FromUTF8(path) + ".new";
+	FILE *f = fopen(tmp.utf8_str(), "wt");
 	if (!f)
 		return;
 	for (const auto &e : disc_ids)
 		if (e.first.find('\n') == std::string::npos)
 			fprintf(f, "%lld %lld %s %s %s\n", e.second.size, e.second.mtime, e.second.id.c_str(),
 				e.second.sha1.empty() ? "-" : e.second.sha1.c_str(), e.first.c_str());
-	fclose(f);
+	if (fclose(f) || !wxRenameFile(tmp, wxString::FromUTF8(path), true))
+		return;
 	disc_ids_dirty = false;
 }
 
@@ -977,26 +984,15 @@ static bool disc_id_cached(const abox_game_t &g)
 	return hit != disc_ids.end() && hit->second.size == size && hit->second.mtime == mtime;
 }
 
-static int library_game_id(const abox_game_t &g, std::string *sha1)
+/*Which game a file is, from what was read from it (on the main thread:
+  the database lookups aren't shared between threads)*/
+static int identify_from_info(const abox_game_t &g, bool read_ok, const abox_disc_info_t &info, std::string *sha1)
 {
-	if (!disc_ids_loaded)
-		disc_ids_load();
 	long long size, mtime;
 	file_stamp(g.path, &size, &mtime);
-	auto hit = disc_ids.find(g.path);
-	if (hit != disc_ids.end() && hit->second.size == size && hit->second.mtime == mtime)
-	{
-		*sha1 = hit->second.sha1;
-		/*a known checksum wins (the database may have learnt it since)*/
-		int by_sum = sha1->empty() ? -1 : abox_gamedb_dump_info(-1, sha1->c_str(), NULL);
-		if (by_sum >= 0)
-			return by_sum;
-		return hit->second.id == "-" ? -1 : abox_gamedb_find(hit->second.id.c_str());
-	}
 	int ambiguous = 0, idx = abox_gamedb_identify_name(g.name, &ambiguous);
-	abox_disc_info_t info;
 	sha1->clear();
-	if (abox_disc_fingerprint(g.path, &info) == 0)
+	if (read_ok)
 	{
 		*sha1 = info.sha1;
 		int by_sum = abox_gamedb_dump_info(-1, info.sha1, NULL);
@@ -1005,7 +1001,8 @@ static int library_game_id(const abox_game_t &g, std::string *sha1)
 		else if (idx < 0)
 		{
 			abox_match_t how;
-			idx = abox_gamedb_identify(&info, &how);
+			abox_disc_info_t copy = info;
+			idx = abox_gamedb_identify(&copy, &how);
 			if (ambiguous && how == ABOX_MATCH_TITLE)
 				idx = -1; /*the name alone can't tell these apart*/
 		}
@@ -1016,6 +1013,34 @@ static int library_game_id(const abox_game_t &g, std::string *sha1)
 		disc_ids_dirty = true;
 	}
 	return idx;
+}
+
+/*A file already checked (same size and date): its game from the cache.
+  Returns false if it needs reading.*/
+static bool cached_game_id(const abox_game_t &g, std::string *sha1, int *idx)
+{
+	if (!disc_ids_loaded)
+		disc_ids_load();
+	long long size, mtime;
+	file_stamp(g.path, &size, &mtime);
+	auto hit = disc_ids.find(g.path);
+	if (hit == disc_ids.end() || hit->second.size != size || hit->second.mtime != mtime)
+		return false;
+	*sha1 = hit->second.sha1;
+	/*a known checksum wins (the database may have learnt it since)*/
+	int by_sum = sha1->empty() ? -1 : abox_gamedb_dump_info(-1, sha1->c_str(), NULL);
+	*idx = by_sum >= 0 ? by_sum : hit->second.id == "-" ? -1 : abox_gamedb_find(hit->second.id.c_str());
+	return true;
+}
+
+static int library_game_id(const abox_game_t &g, std::string *sha1)
+{
+	int idx;
+	if (cached_game_id(g, sha1, &idx))
+		return idx;
+	abox_disc_info_t info;
+	bool ok = abox_disc_fingerprint(g.path, &info) == 0;
+	return identify_from_info(g, ok, info, sha1);
 }
 
 /*What's known about a copy: from its checksum, else its file name*/
@@ -1086,29 +1111,83 @@ void GameLibraryDialog::BuildGroups()
 		if (n)
 			set_discs[key]++;
 	}
-	/*Each file's checksum (read once, then kept): a window shows progress
-	  when there are many new files*/
+	/*Each file's checksum (read once, then kept). Files not seen before are
+	  read on background threads, several at once, while this window keeps
+	  answering and shows each one done; what's found is saved every few
+	  seconds, so closing part-way loses nothing (the next start carries on
+	  from there).*/
 	std::vector<int> ids(games.count, -1);
 	std::vector<std::string> sums(games.count);
 	{
-		int fresh = 0;
+		std::vector<int> fresh;
 		for (int c = 0; c < games.count; c++)
-			fresh += !disc_id_cached(games.games[c]);
-		AboxRoProgress *checking = NULL;
-		if (fresh > 25 && IsShownOnScreen())
-			checking = new AboxRoProgress(this, wxString::FromUTF8(ABOX_NAME " \xe2\x80\x93 Checking your discs"),
-						      "Checking your discs against the game database...", false);
-		for (int c = 0; c < games.count; c++)
+			if (!cached_game_id(games.games[c], &sums[c], &ids[c]))
+				fresh.push_back(c);
+		if (!fresh.empty())
 		{
-			ids[c] = library_game_id(games.games[c], &sums[c]);
-			if (checking && c % 10 == 0)
-				checking->Update((double)c / games.count,
-						 wxString::Format("Checking your discs against the game database: %d of %d", c, games.count));
-		}
-		if (checking)
-		{
-			checking->Hide();
-			checking->Destroy();
+			AboxRoProgress *checking = NULL;
+			if (fresh.size() > 25 && IsShownOnScreen())
+				checking = new AboxRoProgress(this, wxString::FromUTF8(ABOX_NAME " \xe2\x80\x93 Checking your discs"),
+							      "Checking your discs against the game database...", false);
+			/*the library's buttons wait until this is done (Refresh or Play
+			  part-way would start over underneath it)*/
+			wxWindowDisabler disabler(checking);
+			const size_t n = fresh.size();
+			std::vector<abox_disc_info_t> infos(n);
+			std::unique_ptr<std::atomic<int>[]> state(new std::atomic<int>[n]); /*0 waiting, 1 read, 2 couldn't read*/
+			for (size_t k = 0; k < n; k++)
+				state[k] = 0;
+			std::atomic<size_t> next(0);
+			unsigned threads = std::thread::hardware_concurrency();
+			threads = threads < 2 ? 2 : threads > 4 ? 4 : threads;
+			if (threads > n)
+				threads = (unsigned)n;
+			std::vector<std::thread> pool;
+			abox_game_t *list = games.games;
+			for (unsigned t = 0; t < threads; t++)
+				pool.emplace_back([&, list]() {
+					for (size_t k; (k = next.fetch_add(1)) < n;)
+					{
+						memset(&infos[k], 0, sizeof(infos[k]));
+						state[k] = abox_disc_fingerprint(list[fresh[k]].path, &infos[k]) == 0 ? 1 : 2;
+					}
+				});
+			size_t done = 0;
+			wxLongLong last_save = wxGetLocalTimeMillis();
+			while (done < n)
+			{
+				/*identify, in order, whatever has been read*/
+				bool moved = false;
+				while (done < n && state[done] != 0)
+				{
+					int c = fresh[done];
+					ids[c] = identify_from_info(games.games[c], state[done] == 1, infos[done], &sums[c]);
+					done++;
+					moved = true;
+				}
+				if (wxGetLocalTimeMillis() - last_save > 3000)
+				{
+					disc_ids_save();
+					last_save = wxGetLocalTimeMillis();
+				}
+				if (checking && moved)
+					checking->Update((double)done / n,
+							 wxString::Format("Checking your discs against the game database: %d of %d",
+									  (int)done, (int)n));
+				if (done < n)
+				{
+					wxTheApp->Yield(true); /*keep the window answering*/
+					wxMilliSleep(15);
+				}
+			}
+			for (auto &t : pool)
+				t.join();
+			disc_ids_save();
+			if (checking)
+			{
+				checking->Hide();
+				checking->Destroy();
+			}
 		}
 	}
 	/*Discs the database numbers: only the first disc of each set is listed*/
