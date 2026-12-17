@@ -409,7 +409,33 @@ private:
 	void OnAdvanced(wxCommandEvent &event) { SaveOptions(); AboxEndModal(this, LIBRARY_ADVANCED); }
 	void OnOptions(wxCommandEvent &event);
 	void OnRomFolder(wxCommandEvent &event) { AboxOpenRomFolder(ChosenProfile()); ShowGames(); }
-	void OnGameSelected(wxCommandEvent &event) { ShowGameDetails(); }
+	void OnGameSelected(wxCommandEvent &event)
+	{
+		/*held controller up/down: the details wait until it stops (each
+		  one reads the game's picture and copies)*/
+		if (pad_moving)
+		{
+			details_due = wxGetLocalTimeMillis() + 150;
+			details_pending = true;
+			return;
+		}
+		ShowGameDetails();
+	}
+	bool pad_moving = false, details_pending = false;
+	wxLongLong details_due = 0;
+	void OnIdleDetails(wxIdleEvent &event)
+	{
+		if (!details_pending)
+			return;
+		if (wxGetLocalTimeMillis() < details_due)
+		{
+			event.RequestMore();
+			wxMilliSleep(5);
+			return;
+		}
+		details_pending = false;
+		ShowGameDetails();
+	}
 	void OnVersion(wxCommandEvent &event);
 	void LoadGameMachine();
 	const abox_profile_t *ChosenProfile();
@@ -518,6 +544,7 @@ GameLibraryDialog::GameLibraryDialog(wxWindow *parent)
 {
 	memset(&games, 0, sizeof(games));
 	folder_count = 0;
+	Bind(wxEVT_IDLE, &GameLibraryDialog::OnIdleDetails, this);
 	SetBackgroundColour(AboxRo::grey1);
 	int gap = 8 * AboxRo::Scale();
 
@@ -875,17 +902,22 @@ void GameLibraryDialog::LoadLibrary(bool rescan)
 			}
 		}
 		scan_cancelled = false;
+		wxLongLong t0 = wxGetLocalTimeMillis();
 		abox_game_list_sort(&games);
 		BuildGroups();
+		rpclog("Archimedes' Box: library: %d files grouped in %d ms (no rescan)\n", games.count,
+		       (int)(wxGetLocalTimeMillis() - t0).GetValue());
 		return;
 	}
 	progress.parent = IsShown() ? (wxWindow *)this : NULL;
 	progress.dlg = NULL;
 	progress.last_update = 0;
+	wxLongLong scan_t0 = wxGetLocalTimeMillis();
 	{
 		wxBusyCursor busy;
 		scan_cancelled = abox_scan_folders(folders, folder_count, &games, scan_progress, &progress) != 0;
 	}
+	wxLongLong scan_t1 = wxGetLocalTimeMillis();
 	if (progress.dlg)
 	{
 		progress.dlg->Hide();
@@ -893,6 +925,8 @@ void GameLibraryDialog::LoadLibrary(bool rescan)
 	}
 	abox_game_list_sort(&games);
 	BuildGroups();
+	rpclog("Archimedes' Box: library: %d files found in %d ms, grouped in %d ms\n", games.count,
+	       (int)(scan_t1 - scan_t0).GetValue(), (int)(wxGetLocalTimeMillis() - scan_t1).GetValue());
 	session_games.assign(games.games, games.games + games.count);
 	session_folders = folder_signature(folders, folder_count);
 	session_valid = !scan_cancelled;
@@ -1422,6 +1456,12 @@ void GameLibraryDialog::BuildGroups()
 			order[c] = c;
 		/*by what the database knows of each copy, then by its name's flags*/
 		std::stable_sort(order.begin(), order.end(), [&](size_t a, size_t b) {
+			/*a whole multi-disc set before a one-file version of the game
+			  (unless the set is a bad dump): it's the release as sold*/
+			bool set_a = g.discs[a] > 1 && !g.copies[a].missing && g.copies[a].verdict != "Bad dump";
+			bool set_b = g.discs[b] > 1 && !g.copies[b].missing && g.copies[b].verdict != "Bad dump";
+			if (set_a != set_b && (set_a ? g.discs[b] : g.discs[a]) == 1 && !(set_a ? g.copies[b] : g.copies[a]).missing)
+				return set_a;
 			if (g.copies[a].rank != g.copies[b].rank)
 				return g.copies[a].rank < g.copies[b].rank;
 			return copy_rank(games.games[g.versions[a]].name) < copy_rank(games.games[g.versions[b]].name);
@@ -1613,6 +1653,11 @@ int GameLibraryDialog::SelectedGame()
 		for (size_t c = 0; c < groups[g].versions.size(); c++)
 			if (wxString(games.games[groups[g].versions[c]].path) == last_game)
 				v = (int)c;
+		/*the copy played last time, unless it's a one-file version and a
+		  whole disc set is there (sets are what's offered first)*/
+		const GameGroup &gr = groups[g];
+		if (v > 0 && gr.discs[0] > 1 && !gr.copies[0].missing && gr.discs[v] == 1)
+			v = 0;
 	}
 	return groups[g].versions[v];
 }
@@ -2508,7 +2553,9 @@ bool GameLibraryDialog::OnPad(const AboxPadPress &p)
 			wxCommandEvent ev(wxEVT_LISTBOX, list->GetId());
 			ev.SetEventObject(list);
 			ev.SetInt(sel);
+			pad_moving = true;
 			list->GetEventHandler()->ProcessEvent(ev);
+			pad_moving = false;
 		}
 		return true;
 	}

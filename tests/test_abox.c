@@ -1483,7 +1483,7 @@ static void test_jfd_boot_obey(void)
 	memcpy(jfd + 400, obey, len);
 	n = abox_jfd_boot_obey(jfd, 400 + len, 0x31100, out, sizeof(out));
 	CHECK(n > 0);
-	CHECK(strstr(out, "ADFS\nDir :0.$\nSet Obey$Dir @\nADFS\nDIR ADFS::0.$.!GAME\n") == out);
+	CHECK(strstr(out, "ADFS\nSet Obey$Dir @\nADFS\nDIR ADFS::0.$.!GAME\n") == out);
 	CHECK(!strstr(out, "ScreenSize") && !strstr(out, "ADFRemap") && !strstr(out, "JITMEMORYA") && !strstr(out, "RMAFree"));
 	CHECK(!strstr(out, "ADFHideHourglass") && !strstr(out, "ADFFS$Dir") && !strstr(out, "comment"));
 	CHECK(strstr(out, "MEMORYA A390 E3A0003C\n") != NULL);

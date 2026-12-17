@@ -74,8 +74,11 @@ static int video_renderer_create(void *main_window)
 	screen_rect.w = screen_rect.h = 2048;
 
 	SDL_SetHint(SDL_HINT_RENDER_DRIVER, sdl_render_drivers[selected_video_renderer].sdl_id);
-	/*Archimedes' Box: shaders run on OpenGL*/
-	if (abox_settings.shader[0] && abox_shader_available())
+	/*Archimedes' Box: shaders run on OpenGL. Where they can run at all,
+	  OpenGL is used from the start, shader or not, so choosing or turning
+	  off a shader never has to make a new renderer (in fullscreen that
+	  blanks the screen for seconds while the driver switches modes)*/
+	if (abox_shader_available())
 		SDL_SetHint(SDL_HINT_RENDER_DRIVER, "opengl");
 	SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, video_linear_filtering ? "1" : "0");
 
@@ -90,7 +93,7 @@ static int video_renderer_create(void *main_window)
 		if (!SDL_GetRendererInfo(renderer, &ri))
 			rpclog("Archimedes' Box: renderer %s (shader %s)\n", ri.name, abox_settings.shader);
 	}
-	if (!renderer && abox_settings.shader[0])
+	if (!renderer && abox_shader_available())
 	{
 		/*No OpenGL: carry on without the shader*/
 		SDL_SetHint(SDL_HINT_RENDER_DRIVER, sdl_render_drivers[selected_video_renderer].sdl_id);
@@ -894,6 +897,57 @@ static int abox_shader_present(const SDL_Rect *dest, int dblscan)
 	return r;
 }
 
+/*Archimedes' Box: settings changed from the in-game menu, applied to the
+  renderer as it is (no new renderer: see video_renderer_create)*/
+volatile int video_pending_vsync = -1, video_pending_smooth = -1;
+
+int video_renderer_is_opengl(void)
+{
+	SDL_RendererInfo ri;
+	return renderer && !SDL_GetRendererInfo(renderer, &ri) && !strcmp(ri.name, "opengl");
+}
+
+/*0 if done, -1 if a new renderer is needed for it*/
+int video_renderer_live_change(int vsync, int smooth)
+{
+	if (!renderer)
+		return -1;
+#if SDL_VERSION_ATLEAST(2, 0, 18)
+	if (vsync >= 0)
+		video_pending_vsync = vsync;
+#else
+	if (vsync >= 0)
+		return -1;
+#endif
+#if SDL_VERSION_ATLEAST(2, 0, 12)
+	if (smooth >= 0)
+		video_pending_smooth = smooth;
+#else
+	if (smooth >= 0)
+		return -1;
+#endif
+	return 0;
+}
+
+static void apply_pending(void)
+{
+#if SDL_VERSION_ATLEAST(2, 0, 18)
+	if (video_pending_vsync >= 0)
+	{
+		SDL_RenderSetVSync(renderer, video_pending_vsync);
+		video_pending_vsync = -1;
+	}
+#endif
+#if SDL_VERSION_ATLEAST(2, 0, 12)
+	if (video_pending_smooth >= 0)
+	{
+		if (texture)
+			SDL_SetTextureScaleMode(texture, video_pending_smooth ? SDL_ScaleModeLinear : SDL_ScaleModeNearest);
+		video_pending_smooth = -1;
+	}
+#endif
+}
+
 /*Last frame's source area, for video_renderer_redraw()*/
 static int last_src_x, last_src_y, last_src_w, last_src_h, last_dblscan, have_last_frame;
 
@@ -903,6 +957,7 @@ void video_renderer_present(int src_x, int src_y, int src_w, int src_h, int dbls
 	LOG_VIDEO_FRAMES("video_renderer_present: %d,%d + %d,%d\n", src_x, src_y, src_w, src_h);
 
 	abox_turbo_state_t turbo = abox_turbo_state();
+	apply_pending();
 	last_src_x = src_x; last_src_y = src_y; last_src_w = src_w; last_src_h = src_h;
 	last_dblscan = dblscan; have_last_frame = 1;
 	if (turbo != ABOX_TURBO_OFF) /*Archimedes' Box: ~10 frames a second while fast-forwarding*/

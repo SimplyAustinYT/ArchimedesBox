@@ -2711,7 +2711,8 @@ void abox_autoboot_command(const char *disc_path, char *cmd, size_t size)
 			uint8_t *adf;
 			fclose(f);
 			adf = n ? abox_jfd_to_adf(raw, n, &adf_size) : NULL;
-			if (n && !abox_no_jfd_obey && !getenv("ABOX_NO_JFD_OBEY"))
+			/*(still being checked game by game: on for tests only for now)*/
+			if (n && !abox_no_jfd_obey && getenv("ABOX_JFD_OBEY"))
 				abox_jfd_boot_obey(raw, n, abox_os_version, jfd_obey, sizeof(jfd_obey));
 			if (adf && adf_size <= sizeof(disc))
 			{

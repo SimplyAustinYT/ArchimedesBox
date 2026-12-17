@@ -561,7 +561,9 @@ void clearbitmap()
 
 void initvid()
 {
-	buffer = create_bitmap(4096, 2048);
+	/*Archimedes' Box: made once (32 MB), not again for every game*/
+	if (!buffer)
+		buffer = create_bitmap(4096, 2048);
 	vidc.line = 0;
 	vidc.clock = 24000;
 }

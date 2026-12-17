@@ -1485,7 +1485,7 @@ int abox_gamedb_disc_set(const char *game_path, char paths[][ABOX_PATH_MAX], int
 		char path[ABOX_PATH_MAX];
 		struct stat st;
 		int fits = 0, k;
-		if (e->d_name[0] == '.' || !abox_is_game_file(e->d_name))
+		if (e->d_name[0] == '.' || (!abox_is_game_file(e->d_name) && !abox_is_zip_file(e->d_name)))
 			continue;
 		if (snprintf(path, sizeof(path), "%s%c%s", dir, ABOX_SEP, e->d_name) >= (int)sizeof(path) ||
 		    !strcmp(path, game_path) || stat(path, &st) || !S_ISREG(st.st_mode))
@@ -1493,6 +1493,9 @@ int abox_gamedb_disc_set(const char *game_path, char paths[][ABOX_PATH_MAX], int
 		for (k = 0; k < nsizes; k++)
 			if ((uint32_t)st.st_size == sizes[k])
 				fits = 1;
+		/*a zipped disc: its size says nothing, so its checksum decides*/
+		if (abox_is_zip_file(e->d_name) && st.st_size < 4 * 1024 * 1024)
+			fits = 1;
 		if (!fits)
 			continue;
 		checked++;
@@ -1630,7 +1633,7 @@ static void addon_check_dir(addon_scan_t *s, const char *dir)
 		abox_disc_info_t info;
 		abox_dump_info_t di;
 		int idx, k;
-		if (e->d_name[0] == '.' || !abox_is_game_file(e->d_name))
+		if (e->d_name[0] == '.' || (!abox_is_game_file(e->d_name) && !abox_is_zip_file(e->d_name)))
 			continue;
 		plain_name(e->d_name, pl, sizeof(pl));
 		if (strncmp(pl, s->prefix, strlen(s->prefix)))

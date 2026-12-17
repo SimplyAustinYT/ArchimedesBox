@@ -65,6 +65,12 @@ void initmem(int memsize)
 
 	rpclog("initmem %i\n", memsize);
 	realmemsize=memsize;
+	/*Archimedes' Box: each game started from the library comes back here;
+	  the last game's memory goes first (it was never freed)*/
+	free(ram);
+	free(rom);
+	free(rom_arcrom);
+	free(rom_5th_column);
 	ram=(uint32_t *)malloc(memsize*1024);
 	rom=(uint32_t *)malloc(0x200000);
 	rom_arcrom = malloc(0x10000);

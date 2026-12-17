@@ -27,6 +27,7 @@
 #include "abox.h"
 #include "abox_pad.h"
 #include "abox_shader.h"
+#include "video_sdl2.h"
 #include "arc.h"
 #include "config.h"
 #include "joystick.h"
@@ -1136,7 +1137,10 @@ static void menu_change(int i, int dir)
 			abox_settings_save(&abox_settings);
 			if (cur >= 0 && !abox_shader_available())
 				abox_toast("Shaders need librashader.dll in the program folder");
-			arc_renderer_reset();
+			/*the shader changes on the next frame; a new renderer only if
+			  this one isn't OpenGL*/
+			if (cur >= 0 && abox_shader_available() && !video_renderer_is_opengl())
+				arc_renderer_reset();
 			break;
 		}
 		case MI_BEZEL:
@@ -1191,13 +1195,15 @@ static void menu_change(int i, int dir)
 		case MI_VSYNC:
 		abox_settings.vsync = !abox_settings.vsync;
 		abox_settings_save(&abox_settings);
-		arc_renderer_reset();
+		if (video_renderer_live_change(abox_settings.vsync, -1))
+			arc_renderer_reset();
 		break;
 		case MI_SMOOTH:
 		abox_settings.smoothing = !abox_settings.smoothing;
 		video_linear_filtering = abox_settings.smoothing;
 		abox_settings_save(&abox_settings);
-		arc_renderer_reset();
+		if (video_renderer_live_change(-1, abox_settings.smoothing))
+			arc_renderer_reset();
 		break;
 		case MI_CONTROLLER:
 		{

@@ -1164,12 +1164,16 @@ static void adffs_command(jfd_ctx_t *ctx, const char *cmd, char *out, size_t out
 	  this machine doesn't need, or nothing to do here*/
 	static const char *const nothing[] = { "ADFRemapVideoMemory", "ADFEmulateRISCOS", "GOARM3JIT", "JITMEMORYA",
 					       "ADFHideHourglass", "ADFPause", "RMAFree", "ADFMemorySize", "ADFFlush",
-					       "ADFSaveCMOS", "ADFLoadCMOS", "ADFBreak", NULL };
+					       "ADFSaveCMOS", "ADFLoadCMOS", "ADFBreak", "SpriteFree", "FontFree", NULL };
 	int k;
 	size_t n;
 	while (*cmd == ' ' || *cmd == '*')
 		cmd++;
 	if (!*cmd)
+		return;
+	/*a newer floating point emulator from the disc (for later machines):
+	  RISC OS 3's own is used*/
+	if (!strncasecmp(cmd, "RMEnsure FPEmulator", 19))
 		return;
 	/*any other ADFFS command ("ADFMount", "ADFForceVSync"...: ADF and a
 	  capital, where ADFS's own commands go on with an S), its QTM
@@ -1357,7 +1361,8 @@ size_t abox_jfd_boot_obey(const uint8_t *data, size_t size, int os_version, char
 			ctx.sets_dir = 1;
 	/*where ADFFS starts it: the floppy, with Obey$Dir "@" (some files test
 	  for that before setting their own)*/
-	o = (size_t)snprintf(out, out_size, "ADFS\nDir :0.$\nSet Obey$Dir @\n");
+	/*(no Dir :0.$: a protected disc's own format isn't one ADFS reads)*/
+	o = (size_t)snprintf(out, out_size, "ADFS\nSet Obey$Dir @\n");
 	if (o >= out_size)
 		o = 0;
 	for (line = text; line && *line; line = next)

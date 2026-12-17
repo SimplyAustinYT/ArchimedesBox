@@ -215,8 +215,10 @@ void Frame::Quit(bool stop_emulator)
 
 void Frame::OnStopEmulationEvent(wxCommandEvent &event)
 {
+	wxLongLong t0 = wxGetLocalTimeMillis();
 	CloseConsoleWindow();
 	arc_stop_main_thread();
+	rpclog("Archimedes' Box: game stopped in %d ms\n", (int)(wxGetLocalTimeMillis() - t0).GetValue());
 
 	debug_end();
 
