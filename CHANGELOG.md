@@ -5,7 +5,7 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 
 ## [Unreleased] - 0.2.0-dev
 - Games that ask for their second disc by path (Son of Gyrinus loads "adfs:$.!Gyrn2Mapz") now find it after the swap. Archimedes' Box no longer sets the floppy as the current directory before starting a game from the desktop, which tied "$" to the first disc's name, so RISC OS kept looking for disc 1 and never read disc 2. Now drive 0 is the default with no directory set, as when you double-click a game in the Filer.
-- Test hooks for working out why a game is stuck: ABOX_LOG_CLI lists every * command the game runs, ABOX_LOG_PC samples where the emulated processor is, and ABOX_LOG_DISC now also shows the drive motor and disc-change line.
+- Test hooks for working out why a game is stuck: ABOX_LOG_CLI lists every * command the game runs, ABOX_LOG_PC samples where the emulated processor is, ABOX_DUMP_APP=<s> saves application memory to user/logs/app.bin (to read code that is compressed on the disc), and ABOX_LOG_DISC now also shows the drive motor and disc-change line.
 - Games that close the desktop to take over the machine (Zelanites) now start: Archimedes' Box's own start-up helper leaves when the desktop asks every program to quit, instead of keeping the desktop open.
 - "install": "discs" now also unpacks an ArcFS or Spark archive found on the disc into the game's hard disc folder, so a game packed in one (Zelanites on Play It Again Sam 3) runs from there.
 - Old ADFS L-format JFD discs (256-byte sectors) are now read the way RISC OS uses them, side 0's tracks first and then side 1's. Files past the first few tracks couldn't be found before ("FileCore in use"). Minotaur now starts and plays.

@@ -2573,6 +2573,12 @@ static void log_keys_read(void)
 	}
 }
 
+uint8_t abox_read_byte(uint32_t a) /*test hooks (ABOX_DUMP_APP)*/
+{
+	extern uint32_t readmemf_debug(uint32_t a);
+	return (readmemf_debug(a & ~3) >> ((a & 3) * 8)) & 0xff;
+}
+
 static void opSWI(uint32_t opcode)
 {
 	if ((opcode & 0x1FFFF) == 6)

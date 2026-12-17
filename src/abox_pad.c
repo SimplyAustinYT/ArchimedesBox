@@ -1681,6 +1681,26 @@ void abox_pad_poll(void)
 			log_joy = getenv("ABOX_LOG_JOY") != NULL;
 		if (log_joy)
 			fprintf(stderr, "abox: joystick reads %d after %d s\n", abox_joystick_reads, poll_count / 100);
+		/*test scripts: ABOX_DUMP_APP=<s> saves application memory (&8000 up,
+		  512K) to user/logs/app.bin once, after s seconds, to read a game
+		  whose code is compressed on the disc*/
+		{
+			const char *at = getenv("ABOX_DUMP_APP");
+			static int done;
+			if (at && !done && poll_count / 100 >= atoi(at))
+			{
+				extern uint8_t abox_read_byte(uint32_t a);
+				FILE *f = abox_fopen_log("app.bin", "wb");
+				uint32_t a;
+				done = 1;
+				if (f)
+				{
+					for (a = 0x8000; a < 0x8000 + 512 * 1024; a++)
+						fputc(abox_read_byte(a), f);
+					fclose(f);
+				}
+			}
+		}
 		/*test scripts: where the emulated CPU is, to find what a stuck game waits on*/
 		if (getenv("ABOX_LOG_PC"))
 		{
