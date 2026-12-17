@@ -2805,8 +2805,10 @@ static int override_on_disc(const uint8_t *disc, size_t got, const char *path)
 	while ((dot = strrchr(part, '.')) != NULL)
 	{
 		*dot = 0;
-		if (strchr(part, '.') && abox_adf_path_exists(disc, got, part) > 0)
-			return 1; /*a folder and a file inside it: the archive*/
+		int what = abox_adf_path_exists(disc, got, part);
+		if (what == 1 || (strchr(part, '.') && what > 0))
+			return 1; /*the archive file itself (Zelanites' disc has one in
+				    its root), or a folder holding it*/
 	}
 	return 0;
 }
