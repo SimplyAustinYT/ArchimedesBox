@@ -31,7 +31,7 @@ Legend: ✅ done · 🔨 in progress · ⬜ not started
 - ✅ CMOS settings derived from the player's own and the RISC OS 3 checksum fixed
 - ✅ Fast-forward past start-up (`--boot-ff`), silent and without drawing
 - ✅ On/off: `--no-autoboot` and a library option; RISC OS 2/Arthur start normally
-- ⬜ Auto-start on RISC OS 2: it has no HostFS, so the start-up file is never run. Needed by games written for RISC OS 2 that break on 3 (X-Run's sound voice lookup)
+- ✅ Auto-start on RISC OS 2: it has no HostFS, so the start command is typed at the desktop's F12 command line (floppy ADFs; Arthur still starts normally)
 - ✅ Zipped games (unzipped into the save folder once)
 - ✅ JFD: Arculator's preliminary loader available behind `--experimental-jfd`
 - 🔨 Confirm with real ROMs and games; tune the default fast-forward length

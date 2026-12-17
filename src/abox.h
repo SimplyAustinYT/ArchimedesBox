@@ -129,6 +129,9 @@ typedef struct abox_boot_plan_t
 	int disc_format; /*'L', 'D', 'E' or 0*/
 } abox_boot_plan_t;
 int abox_adf_boot_plan(const uint8_t *data, size_t size, abox_boot_plan_t *plan);
+int abox_ro2_start_line(const char *disc_path, char *out, size_t size);
+/*types text into the emulated keyboard after delay_ms: "\f" is F12, "\r" Return*/
+void abox_autotype_start(const char *text, int delay_ms);
 /*A JFD disc (raw or gzipped) laid out as a plain 800K/1.6MB ADFS image, so
   its catalogue can be read before it starts. Returns a malloc'd buffer and
   its size, or NULL if it isn't a standard ADFS disc (abox_gamedb.c).*/

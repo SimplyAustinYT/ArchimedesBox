@@ -756,7 +756,22 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 			rpclog("Archimedes' Box: auto-boot not set up: %s\n", err);
 	}
 	else
+	{
 		abox_remove_autoboot_file();
+		/*RISC OS 2: no start-up file, so the start command is typed at the
+		  desktop's F12 command line once the desktop is up*/
+		abox_autotype_start("", 0);
+		if (abox_autoboot && !strcmp(profile->rom_set, "riscos200"))
+		{
+			char line[160], text[200];
+			if (!abox_ro2_start_line(save_path, line, sizeof(line)))
+			{
+				snprintf(text, sizeof(text), "\f%s\r", line);
+				abox_autotype_start(text, 12000);
+				rpclog("Archimedes' Box: RISC OS 2 start: typing \"%s\"\n", line);
+			}
+		}
+	}
 	rpclog("Archimedes' Box launch: profile=%s game=%s copy=%s\n", profile->id, (const char *)game_path.mb_str(), save_path);
 	return true;
 }

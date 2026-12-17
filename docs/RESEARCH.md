@@ -248,3 +248,16 @@ bigger module area, which the database gives with `rma_kb`.
   RISC OS reads its disc-change register only once at start-up; it notices
   disc swaps because the motor has stopped since the last access.
 
+## RISC OS 2 only: Sound_InstallVoice 0 (December 2026)
+
+- X-Run (1990) finds its sample voices by reading every voice slot's name
+  with `Sound_InstallVoice` R0=0, R1=slot, and only accepts a slot when R1 is
+  0 on exit. RISC OS 3 documents R1 as preserved, so the search never matches
+  and it stops with "sound initialisation error [3]". It was found by dumping
+  the unpacked program from memory (ABOX_DUMP_APP), since the RunImage is
+  compressed on the disc. Games like this need the RISC OS 2 machine.
+- RISC OS 2 has no HostFS (it lives in the extension ROM only RISC OS 3
+  loads), so it can't run our start-up file. The emulator types the start
+  command at the desktop's F12 command line instead. On Arculator's keyboard
+  mapping ":" is Shift+";" and "$"/"!" are Shift+4/Shift+1.
+

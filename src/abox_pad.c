@@ -1664,10 +1664,84 @@ static void desk_menu_input(void)
 #undef DESK_PRESSED
 }
 
+/* ------------------------------------------------- typing for the player */
+
+/*RISC OS 2 can't run a start-up file (no HostFS), so the start command is
+  typed at the desktop's F12 command line instead, a key at a time, as a
+  player would. Keys as Arculator maps a PC keyboard: ":" is Shift and ";",
+  "$" and "!" are Shift with 4 and 1.*/
+static char autotype_text[256];
+static int autotype_pos = -1;
+static Uint32 autotype_at;
+
+void abox_autotype_start(const char *text, int delay_ms)
+{
+	snprintf(autotype_text, sizeof(autotype_text), "%s", text ? text : "");
+	autotype_pos = autotype_text[0] ? 0 : -1;
+	autotype_at = 0;
+	autotype_at = (Uint32)delay_ms; /*counted from the first poll*/
+}
+
+static int autotype_key(char ch, int *shift)
+{
+	*shift = 0;
+	if (ch >= 'a' && ch <= 'z')
+		return SDL_SCANCODE_A + (ch - 'a');
+	if (ch >= 'A' && ch <= 'Z')
+		return *shift = 1, SDL_SCANCODE_A + (ch - 'A');
+	if (ch >= '1' && ch <= '9')
+		return SDL_SCANCODE_1 + (ch - '1');
+	switch (ch)
+	{
+		case '0': return SDL_SCANCODE_0;
+		case ' ': return SDL_SCANCODE_SPACE;
+		case '.': return SDL_SCANCODE_PERIOD;
+		case '-': return SDL_SCANCODE_MINUS;
+		case ':': return *shift = 1, SDL_SCANCODE_SEMICOLON;
+		case '$': return *shift = 1, SDL_SCANCODE_4;
+		case '!': return *shift = 1, SDL_SCANCODE_1;
+		case '\r': return SDL_SCANCODE_RETURN;
+		case '\f': return SDL_SCANCODE_F12;
+	}
+	return -1;
+}
+
+static void autotype_poll(void)
+{
+	static Uint32 first;
+	Uint32 now = SDL_GetTicks(), t;
+	int step, shift, sc;
+
+	if (autotype_pos < 0)
+		return;
+	if (!first)
+		first = now;
+	if (now - first < autotype_at)
+		return;
+	/*each key: 120 ms down, 120 ms up (F12's command line takes a moment)*/
+	t = now - first - autotype_at;
+	step = (int)(t / 120);
+	autotype_pos = step / 2;
+	if (autotype_pos >= (int)strlen(autotype_text))
+	{
+		autotype_pos = -1;
+		return;
+	}
+	if (step & 1)
+		return;
+	sc = autotype_key(autotype_text[autotype_pos], &shift);
+	if (sc < 0)
+		return;
+	key[sc] = 1;
+	if (shift)
+		key[SDL_SCANCODE_LSHIFT] = 1;
+}
+
 void abox_pad_poll(void)
 {
 	int s[ABOX_PAD_COUNT], c, rx = 0, ry = 0, any_other = 0;
 	int joy_dir[2][4], joy_fire[2][8];
+	autotype_poll();
 
 	desk_menu_input();
 	if (!ready)

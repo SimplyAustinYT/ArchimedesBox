@@ -2904,6 +2904,36 @@ static int desktop_commands(char *cmd, size_t size)
 	return 0;
 }
 
+/*RISC OS 2 has no HostFS, so no start-up file can be run for it. Instead
+  the emulator types this at the desktop's F12 command line, as a player
+  would: "Run adfs::0.$.!Game" for an application (its !Run), the program
+  itself, or the disc's !Boot. Returns 0 if there is something to type.*/
+int abox_ro2_start_line(const char *disc_path, char *out, size_t size)
+{
+	static uint8_t disc[2 * 1024 * 1024];
+	abox_boot_plan_t plan;
+	size_t got = 0;
+	int kind;
+	FILE *f;
+
+	out[0] = 0;
+	if (!disc_path || !(has_ext(disc_path, "adf") || has_ext(disc_path, "adl")))
+		return -1;
+	f = fopen(disc_path, "rb");
+	if (!f)
+		return -1;
+	got = fread(disc, 1, sizeof(disc), f);
+	fclose(f);
+	kind = abox_adf_boot_plan(disc, got, &plan);
+	if (abox_boot_run_override[0] && override_on_disc(disc, got, abox_boot_run_override))
+		snprintf(out, size, "Run adfs::0.$.%s", abox_boot_run_override);
+	else if (kind == ABOX_BOOT_APP || kind == ABOX_BOOT_PROGRAM)
+		snprintf(out, size, "Run adfs::0.$.%s", plan.path);
+	else if (kind == ABOX_BOOT_DISC)
+		snprintf(out, size, "Run adfs::0.$.!Boot");
+	return out[0] ? 0 : -1;
+}
+
 void abox_autoboot_command(const char *disc_path, char *cmd, size_t size)
 {
 	/*Developer testing only: ABOX_DEBUG_START names a desktop start file to
