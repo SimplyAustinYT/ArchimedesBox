@@ -1117,6 +1117,7 @@ typedef struct jfd_ctx_t
 	char keys[16][2048]; /*function key strings it builds up with Set Key$n*/
 	int key_set[16];
 	char typed[8192];    /*what pressing them types, in order*/
+	int no_music;        /*ADFFS's music player was left out*/
 } jfd_ctx_t;
 
 /*A floppy path as the catalogue reader wants it ("!Game.File"), from
@@ -1188,7 +1189,7 @@ static void adffs_command(jfd_ctx_t *ctx, const char *cmd, char *out, size_t out
 	/*ADFFS's own commands: settings for its JIT and Risc PC support, which
 	  this machine doesn't need, or nothing to do here*/
 	static const char *const nothing[] = { "ADFRemapVideoMemory", "ADFEmulateRISCOS", "GOARM3JIT", "JITMEMORYA",
-					       "ADFHideHourglass", "ADFPause", "RMAFree", "ADFMemorySize", "ADFFlush",
+					       "ADFHideHourglass", "ADFPause", "ADFMemorySize", "ADFFlush",
 					       "ADFSaveCMOS", "ADFLoadCMOS", "ADFBreak", "FontFree", NULL };
 	int k;
 	size_t n;
@@ -1342,6 +1343,7 @@ static void adffs_command(jfd_ctx_t *ctx, const char *cmd, char *out, size_t out
 					return;
 				}
 			}
+			const size_t before = *o;
 			if (ctx && ctx->adf && ci_strstr(cmd, "RMLoad"))
 			{
 				const char *leaf = end;
@@ -1363,8 +1365,25 @@ static void adffs_command(jfd_ctx_t *ctx, const char *cmd, char *out, size_t out
 					}
 				}
 			}
+			/*ADFFS's music player isn't here: the game plays without its
+			  music, so the lines that use the player go too*/
+			if (ctx && *o == before && ci_strstr(cmd, "trackers."))
+				ctx->no_music = 1;
 			return;
 		}
+	}
+	if (ctx && ctx->no_music)
+	{
+		static const char *const music[] = { "musload", "muson", "musoff", "musstop", "musplay", "QTMLoad", "QTMStart",
+						     "QTMPlay", "QTMStop", "QTMPause", "QTMClear", "QTMVolume", NULL };
+		for (k = 0; music[k]; k++)
+		{
+			n = strlen(music[k]);
+			if (!strncasecmp(cmd, music[k], n) && (cmd[n] == 0 || cmd[n] == ' '))
+				return;
+		}
+		if (!strncasecmp(cmd, "RMKill ", 7) && (ci_strstr(cmd, "musicmodule") || ci_strstr(cmd, "QTM")))
+			return;
 	}
 	/*ADFVoices 4: ADFFS's way of setting the number of sound channels*/
 	if (!strncasecmp(cmd, "ADFVoices ", 10))
@@ -1380,6 +1399,30 @@ static void adffs_command(jfd_ctx_t *ctx, const char *cmd, char *out, size_t out
 	  would stop the whole start-up file*/
 	if (!strncasecmp(cmd, "ScreenSize ", 11))
 		return;
+	/*RMAFree 200: ADFFS making that much room in the module area. Started
+	  outside the desktop, the program's memory takes everything else, so
+	  the module area can't grow by itself when the game loads its modules:
+	  a small BASIC program grows it now.*/
+	if (!strncasecmp(cmd, "RMAFree ", 8) && atoi(cmd + 8) > 0 && atoi(cmd + 8) <= 4096)
+	{
+		char path[ABOX_PATH_MAX], rel[48];
+		FILE *f;
+		int kb = atoi(cmd + 8);
+		snprintf(rel, sizeof(rel), "hostfs/AboxRMA%d,ffb", kb);
+		abox_user_path(path, sizeof(path), rel);
+		f = fopen(path, "wb");
+		if (f)
+		{
+			fprintf(f, "10SYS \"XOS_ChangeDynamicArea\",1,%d\n", kb * 1024);
+			if (!fclose(f))
+			{
+				n = (size_t)snprintf(out + *o, out_size - *o, "BASIC -quit HostFS:$.AboxRMA%d\n", kb);
+				if (*o + n < out_size)
+					*o += n;
+			}
+		}
+		return;
+	}
 	/*SpriteFree 256: ADFFS making room in the system sprite area for the
 	  game's *SLOAD (Orion: "No memory in system sprite area")*/
 	if (!strncasecmp(cmd, "SpriteFree ", 11) && atoi(cmd + 11) > 0)
