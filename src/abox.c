@@ -2171,6 +2171,57 @@ int abox_installed_app(char *app, size_t size)
 		}
 	}
 	closedir(d);
+	if (found)
+		return 1;
+	/*No !App: an archive of a program on its own (an absolute file, a BASIC
+	  program or an Obey file), at the top or in one folder*/
+	{
+		static const char *const types[] = { ",ff8", ",ffb", ",feb" };
+		int t, level;
+		for (t = 0; t < 3 && !found; t++)
+			for (level = 0; level < 2 && !found; level++)
+			{
+				DIR *top = opendir(dir);
+				struct dirent *a;
+				if (!top)
+					return 0;
+				while (!found && (a = readdir(top)) != NULL)
+				{
+					char sub[ABOX_PATH_MAX];
+					if (a->d_name[0] == '.')
+						continue;
+					if (snprintf(sub, sizeof(sub), "%s%c%s", dir, ABOX_SEP, a->d_name) >= (int)sizeof(sub))
+						continue;
+					if (level == 0)
+					{
+						size_t n = strlen(a->d_name);
+						if (n > 4 && n - 4 < size && !strcasecmp(a->d_name + n - 4, types[t]) && !is_dir_path(sub))
+						{
+							snprintf(app, size, "%.*s", (int)(n - 4), a->d_name);
+							found = 1;
+						}
+					}
+					else if (is_dir_path(sub))
+					{
+						DIR *in = opendir(sub);
+						struct dirent *b;
+						while (in && !found && (b = readdir(in)) != NULL)
+						{
+							size_t n = strlen(b->d_name);
+							if (n > 4 && !strcasecmp(b->d_name + n - 4, types[t]) &&
+							    strlen(a->d_name) + n - 3 < size)
+							{
+								snprintf(app, size, "%s.%.*s", a->d_name, (int)(n - 4), b->d_name);
+								found = 1;
+							}
+						}
+						if (in)
+							closedir(in);
+					}
+				}
+				closedir(top);
+			}
+	}
 	return found != 0;
 }
 
@@ -2831,7 +2882,7 @@ void abox_autoboot_command(const char *disc_path, char *cmd, size_t size)
 
 	/*Installed to the hard disc: run that copy*/
 	{
-		char app[16], dir[ABOX_PATH_MAX];
+		char app[96], dir[ABOX_PATH_MAX];
 		if (abox_installed_app(app, sizeof(app)))
 		{
 			char path[160];

@@ -670,7 +670,7 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 				      abox_install_name, sizeof(abox_install_name));
 		abox_install_wanted = entry >= 0 ? abox_gamedb_install(entry) : 0;
 		{
-			char app[16];
+			char app[96];
 			/*An archive of application folders: unpack it into the game's
 			  hard disc folder the first time, then run it from there*/
 			if (app_archive && !abox_installed_app(app, sizeof(app)))

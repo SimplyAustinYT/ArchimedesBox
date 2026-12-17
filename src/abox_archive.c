@@ -312,6 +312,8 @@ typedef struct
 	int apps_only; /*listing top-level !Apps instead of writing*/
 	char (*apps)[11];
 	int max_apps, n_apps;
+	int n_progs; /*runnable files (absolute, BASIC, Obey) near the top, for
+		       archives of a program with no !App folder round it*/
 } out_t;
 
 static void leaf_name(const char *name, size_t len, uint32_t load, uint32_t exec, int is_dir, int typed_ok, char *out, size_t size)
@@ -358,8 +360,16 @@ static int write_file(out_t *o, const char *path, const unsigned char *d, size_t
 	return 0;
 }
 
+static int runnable_leaf(const char *leaf)
+{
+	size_t n = strlen(leaf);
+	return n > 4 && (!strcasecmp(leaf + n - 4, ",ff8") || !strcasecmp(leaf + n - 4, ",ffb") || !strcasecmp(leaf + n - 4, ",feb"));
+}
+
 static void note_app(out_t *o, const char *leaf, int depth, int is_dir)
 {
+	if (!is_dir && depth <= 1 && runnable_leaf(leaf))
+		o->n_progs++;
 	int k;
 	if (!o->apps || depth || !is_dir || leaf[0] != '!' || o->n_apps >= o->max_apps)
 		return;
@@ -837,6 +847,7 @@ static int zip(out_t *o, const unsigned char *d, size_t n, const char *dest, int
 						leaf_name(segs[k], strlen(segs[k]), load, exec, 0, 1, leaf, sizeof(leaf));
 					else
 						leaf_name(segs[k], strlen(segs[k]), 0, 0, 1, 0, leaf, sizeof(leaf));
+					note_app(o, leaf, k, 0);
 				}
 				else
 				{
@@ -968,7 +979,8 @@ int abox_archive_is_app_game(const char *path)
 	o.max_apps = 8;
 	r = run(d, n, "", &o, &has_image);
 	free(d);
-	return r == 0 && !has_image && o.n_apps > 0;
+	/*an !App folder, or (with no disc image in it) a program on its own*/
+	return r == 0 && !has_image && (o.n_apps > 0 || o.n_progs > 0);
 }
 
 int abox_archive_extract_data(const unsigned char *data, size_t size, const char *dest_dir, char *err, size_t err_size)
