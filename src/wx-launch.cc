@@ -79,7 +79,7 @@ void AboxCdRomNeeded(wxWindow *parent)
 	char text[4096];
 	abox_cd_card_needed(text, sizeof(text));
 	AboxEnsureGui();
-	if (AboxRoAsk(parent, wxString::FromUTF8(text) + "\n\nOpen the folder for the Acorn card's ROM now?",
+	if (AboxRoAsk(parent, wxString::FromUTF8(text),
 		      "Open the folder", "Not now"))
 	{
 		wxString folder = wxString::FromUTF8(exname) + "podules" + wxFileName::GetPathSeparator() + "aka31";

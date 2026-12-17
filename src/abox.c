@@ -492,25 +492,25 @@ void abox_cd_card_needed(char *out, size_t size)
 		snprintf(path, sizeof(path), "podules%c%s%c%s", ABOX_SEP, cards[i].dir, ABOX_SEP, cards[i].rom);
 		if (r == ABOX_CARD_ROM_BAD_DUMP)
 			snprintf(found + l, sizeof(found) - l,
-				 "%s is a bad copy of the ROM: every other part of it repeats the part before, so half "
-				 "of it is missing (it was probably read from the chip with a faulty reader). Look for another copy.\n\n", path);
+				 "Problem found: %s is a bad copy of the ROM. Half of it is missing (every other part repeats "
+				 "the part before; it was probably read from the chip with a faulty reader). Look for another copy.\n\n", path);
 		else if (r == ABOX_CARD_ROM_NOT_CD)
 			snprintf(found + l, sizeof(found) - l,
-				 "%s is there but has no CD filing system (CDFS) in it, so it can't read CDs.\n\n", path);
+				 "Problem found: %s has no CD filing system (CDFS) in it, so it can't read CDs.\n\n", path);
 	}
 	snprintf(out, size,
-		 "This game is on a CD-ROM, and there's no working CD-ROM card ROM yet.\n\n"
+		 "THIS GAME NEEDS A CD-ROM CARD ROM TO PLAY.\n\n"
+		 "To fix it: drag the ROM file onto the library window, or click \"Add ROM...\" in the library. "
+		 "%s checks it and installs it for you.\n\n"
 		 "%s"
-		 "An Archimedes read CDs through a CD-ROM drive on an expansion card, and the CD filing system (CDFS) "
-		 "came in that card's ROM chip, so %s needs one of these ROMs:\n\n"
+		 "Which ROM: one of these (the ROM is copyright software, so use one you're entitled to):\n"
 		 "  Acorn SCSI card with CDFS (AKA32 or AKA35): a 64KB file, often called aka32.rom or aka35_scsi_cdfs.bin\n"
-		 "  HCCS Ultimate CD-ROM card: a 128KB file, ultimatecdrom.rom\n\n"
-		 "Drag the ROM file onto the library window, or click \"Add ROM...\" there: %s checks it and puts it "
-		 "in the right place. Or copy it yourself into podules%caka31 (Acorn) or podules%cultimatecdrom (HCCS) "
-		 "in the program folder.\n\n"
-		 "Oak's SCSI card ROM doesn't have CDFS, so it can't be used for CDs. The ROM is copyright "
-		 "software, so use one you're entitled to.",
-		 found, ABOX_NAME, ABOX_NAME, ABOX_SEP, ABOX_SEP);
+		 "  HCCS Ultimate CD-ROM card: a 128KB file, ultimatecdrom.rom\n"
+		 "Oak's SCSI card ROM won't do: it has no CD filing system.\n\n"
+		 "Why: an Archimedes read CDs through a drive on an expansion card, and the software that reads "
+		 "CDs (CDFS) was in that card's ROM chip.\n\n"
+		 "To copy it in yourself instead: podules%caka31 (Acorn) or podules%cultimatecdrom (HCCS) in the program folder.",
+		 ABOX_NAME, found, ABOX_SEP, ABOX_SEP);
 }
 
 /*Install a CD-ROM card ROM dropped on the library or chosen with Add ROM.
