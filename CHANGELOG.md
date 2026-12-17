@@ -4,6 +4,13 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 `changes.txt` and the git log.
 
 ## [Unreleased] - 0.2.0-dev
+- CD-ROM games work: raw CD dumps (a `.cue` with its `.bin`, how most CD dumps come) play as well as `.iso` images, and the library lists each CD once (by its `.cue`). Tested with the Logic Mania CD on both the Acorn and HCCS cards: the CD's window opens and Gloop runs from it.
+- CDs play on an A5000 by default: the A3010 (the usual machine) has no full-size expansion slot for a CD-ROM card.
+- CD-ROM card ROMs are checked, not just found by name: a bad dump (half of it missing: every other part repeats) or one without the CD filing system isn't used. Any good Acorn CDFS ROM in `podules/aka31` is used whatever it's called (the AKA35's `aka35_scsi_cdfs.bin` works). Dropping a CD card ROM on the library (or Add ROM...) recognises it by its contents and installs it; a bad one is refused with the reason.
+- A message explains what's needed when a CD game is added or played without a working CD-ROM card ROM: which ROMs work, where they go, what was wrong with the one found, and a button to open the folder.
+- Oak's SCSI card is no longer offered for CDs: its ROM has no CD filing system.
+- A CD-ROM card made the whole emulator crash if the PC had no sound device it could open; it now runs without CD sound.
+- A CD-ROM card chosen for a game (in Game settings, by the database or `--card=`) was dropped as the game started, so the CD drive wasn't there.
 - A floppy whose !Boot was written only for Arthur (it just says "intended for Arthur OS users only" on later RISC OS) starts its application instead (Mad Professor Mariarti stopped at that message).
 - Test scripts can count how often a game reads the emulated joystick ports (ABOX_LOG_JOY), to check a joystick layout is one the game uses.
 - Windows' title bars are taller, so the title isn't squashed, and the toggle-size icon is drawn.

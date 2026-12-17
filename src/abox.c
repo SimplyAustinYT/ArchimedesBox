@@ -79,6 +79,103 @@ int abox_card_find(const char *id)
 	return -1;
 }
 /*1 if the card's DLL (and ROM, when it needs one) is in the program folder*/
+/*Is a card ROM usable for reading CDs? A ROM is read 2K page by page
+  through the card's paging register. A dump made with an address line
+  stuck repeats every other page (0,0,2,2...) and loses the rest, so such
+  a file is half missing even though it looks like a ROM. Blank (erased)
+  pages are left out of that test, as they repeat in good ROMs too.*/
+int abox_card_rom_check(const char *path)
+{
+	FILE *f = fopen(path, "rb");
+	static unsigned char b[0x40000];
+	size_t n, p, pairs = 0, same = 0, i;
+	int has_cdfs = 0;
+
+	if (!f)
+		return ABOX_CARD_ROM_MISSING;
+	n = fread(b, 1, sizeof(b), f);
+	fclose(f);
+	if (n < 0x1000)
+		return ABOX_CARD_ROM_NOT_CD;
+	for (p = 0x800; p + 0x800 <= n; p += 0x1000)
+	{
+		int blank = 1;
+		for (i = 1; i < 0x800 && blank; i++)
+			if (b[p + i] != b[p])
+				blank = 0;
+		if (blank)
+			continue;
+		pairs++;
+		if (!memcmp(b + p, b + p - 0x800, 0x800))
+			same++;
+	}
+	if (pairs >= 4 && same * 4 >= pairs * 3)
+		return ABOX_CARD_ROM_BAD_DUMP;
+	for (i = 0; i + 5 <= n && !has_cdfs; i++)
+		if (!memcmp(b + i, "CDFS", 4) && b[i + 4] == 0)
+			has_cdfs = 1;
+	return has_cdfs ? ABOX_CARD_ROM_OK : ABOX_CARD_ROM_NOT_CD;
+}
+
+/*For a CD-ROM card: the ROM file to use, written to rom (a name in the
+  card's folder). The card's standard name first; if that's missing or
+  unusable, any other ROM file in the folder that is a good CDFS ROM for
+  the same card (its first page, the card's ID and loader, must match the
+  standard ROM's when that exists; for the AKA32 the card's description
+  "CDFS & SCSI Expansion Card" must be in it). Returns the check result
+  of the standard name if nothing usable is found.*/
+int abox_card_cd_rom(const char *program_dir, int i, char *rom, size_t rom_size)
+{
+	char dir[ABOX_PATH_MAX], path[ABOX_PATH_MAX + 300];
+	int r;
+	DIR *d;
+	struct dirent *e;
+
+	if (rom_size)
+		rom[0] = 0;
+	if (i < 0 || i >= CARD_COUNT || !cards[i].rom[0])
+		return ABOX_CARD_ROM_MISSING;
+	snprintf(dir, sizeof(dir), "%spodules%c%s", program_dir, ABOX_SEP, cards[i].dir);
+	snprintf(path, sizeof(path), "%s%c%s", dir, ABOX_SEP, cards[i].rom);
+	r = abox_card_rom_check(path);
+	if (r == ABOX_CARD_ROM_OK)
+	{
+		snprintf(rom, rom_size, "%s", cards[i].rom);
+		return r;
+	}
+	if (strcmp(cards[i].id, "aka32") || !(d = opendir(dir)))
+		return r;
+	while ((e = readdir(d)) != NULL)
+	{
+		char p2[ABOX_PATH_MAX + 300];
+		FILE *f;
+		static unsigned char b[0x10000];
+		size_t n, k;
+		int ours = 0;
+
+		if (e->d_name[0] == '.' || !strcasecmp(e->d_name, cards[i].rom) || strlen(e->d_name) >= rom_size)
+			continue;
+		snprintf(p2, sizeof(p2), "%s%c%s", dir, ABOX_SEP, e->d_name);
+		if (!(f = fopen(p2, "rb")))
+			continue;
+		n = fread(b, 1, sizeof(b), f);
+		fclose(f);
+		if (n != 0x10000)
+			continue;
+		for (k = 0; k + 26 <= n && !ours; k++)
+			if (!memcmp(b + k, "CDFS & SCSI Expansion Card", 26))
+				ours = 1;
+		if (ours && abox_card_rom_check(p2) == ABOX_CARD_ROM_OK)
+		{
+			snprintf(rom, rom_size, "%s", e->d_name);
+			r = ABOX_CARD_ROM_OK;
+			break;
+		}
+	}
+	closedir(d);
+	return r;
+}
+
 int abox_card_installed(const char *program_dir, int i)
 {
 	char path[ABOX_PATH_MAX];
@@ -91,6 +188,12 @@ int abox_card_installed(const char *program_dir, int i)
 #endif
 	if (!abox_file_exists(path))
 		return 0;
+	/*A CD-ROM card needs a good CDFS ROM, not just a file of that name*/
+	if (abox_card_is_cd(cards[i].id))
+	{
+		char rom[256];
+		return abox_card_cd_rom(program_dir, i, rom, sizeof(rom)) == ABOX_CARD_ROM_OK;
+	}
 	if (cards[i].rom[0])
 	{
 		snprintf(path, sizeof(path), "%spodules%c%s%c%s", program_dir, ABOX_SEP, cards[i].dir, ABOX_SEP, cards[i].rom);
@@ -196,6 +299,9 @@ static const char *last_sep(const char *path)
 	return (a > b) ? a : b;
 }
 
+/*The program folder, kept here once found (for the card ROM checks)*/
+static char abox_program_dir_cache[1024];
+
 void abox_get_program_dir(const char *argv0, char *dir, size_t size)
 {
 	char path[1024];
@@ -230,6 +336,7 @@ void abox_get_program_dir(const char *argv0, char *dir, size_t size)
 		dir[sep - dir + 1] = 0;
 	else
 		dir[0] = 0;
+	snprintf(abox_program_dir_cache, sizeof(abox_program_dir_cache), "%s", dir);
 }
 
 int abox_is_game_file(const char *path)
@@ -265,8 +372,12 @@ int abox_is_game_file(const char *path)
 	return 0;
 }
 
-/*A CD-ROM image (.iso, .cdr): the disc goes in an emulated CD-ROM drive on
-  an expansion card, not in the floppy drive*/
+/*A CD-ROM image: the disc goes in an emulated CD-ROM drive on an expansion
+  card, not in the floppy drive. That is an ISO image (.iso, .cdr: 2048-byte
+  sectors) or a raw dump: a cue sheet (.cue) and the .bin it names. A .bin
+  counts on its own only when no .cue of the same name sits beside it (the
+  .cue is then the game, so the CD is listed once) and it starts with a raw
+  CD sector's sync pattern, as .bin is also used for other files.*/
 int abox_is_cd_image(const char *path)
 {
 	const char *dot = path ? strrchr(path, '.') : NULL;
@@ -274,13 +385,73 @@ int abox_is_cd_image(const char *path)
 
 	if (!dot || (slash && dot < slash))
 		return 0;
-	return !strcasecmp(dot, ".iso") || !strcasecmp(dot, ".cdr");
+	if (!strcasecmp(dot, ".iso") || !strcasecmp(dot, ".cdr") || !strcasecmp(dot, ".cue"))
+		return 1;
+	if (!strcasecmp(dot, ".bin"))
+	{
+		static const unsigned char sync[12] = {0, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0};
+		unsigned char h[12];
+		char cue[1024];
+		FILE *f;
+		int raw;
+
+		if ((size_t)(dot - path) + 5 > sizeof(cue))
+			return 0;
+		snprintf(cue, sizeof(cue), "%.*s.cue", (int)(dot - path), path);
+		if ((f = fopen(cue, "rb")) != NULL)
+		{
+			fclose(f);
+			return 0;
+		}
+		if (!(f = fopen(path, "rb")))
+			return 0;
+		raw = fread(h, 1, 12, f) == 12 && !memcmp(h, sync, 12);
+		fclose(f);
+		return raw;
+	}
+	return 0;
+}
+
+/*The .bin a cue sheet names (beside it unless given with a full path).
+  Returns 0 if the cue sheet names no file.*/
+int abox_cue_bin(const char *cue, char *bin, size_t len)
+{
+	FILE *f = fopen(cue, "r");
+	char line[1024];
+	int ok = 0;
+
+	if (!f)
+		return 0;
+	while (!ok && fgets(line, sizeof(line), f))
+	{
+		char *t = line, *q, *e;
+
+		while (*t == ' ' || *t == '\t')
+			t++;
+		if (strncasecmp(t, "FILE ", 5) || !(q = strchr(t, '"')) || !(e = strchr(q + 1, '"')))
+			continue;
+		*e = 0;
+		q++;
+		if (q[0] == '/' || q[0] == '\\' || (q[0] && q[1] == ':'))
+			snprintf(bin, len, "%s", q);
+		else
+		{
+			const char *sep = last_sep(cue);
+			snprintf(bin, len, "%.*s%s", sep ? (int)(sep - cue + 1) : 0, cue, q);
+		}
+		ok = 1;
+	}
+	fclose(f);
+	return ok;
 }
 
 /*The CD-ROM cards, best first: on a real Archimedes CDFS came in the ROM of
+  the card (Oak's SCSI card is not one: its ROM has SCSIFS only, and CDFS had
+  to be loaded from disc, as Arculator's readme notes).
+  Originally: on a real Archimedes CDFS came in the ROM of
   the SCSI card the drive was plugged into (Acorn's own, then Oak's), or the
   HCCS Ultimate CD-ROM's own interface for its Mitsumi drive*/
-static const char *const cd_cards[] = { "aka32", "oak_scsi", "ultimatecdrom" };
+static const char *const cd_cards[] = { "aka32", "ultimatecdrom" };
 #define CD_CARD_COUNT ((int)(sizeof(cd_cards) / sizeof(cd_cards[0])))
 
 int abox_card_is_cd(const char *id)
@@ -305,17 +476,106 @@ const char *abox_cd_card(const char *program_dir, const char *wanted)
 	return "";
 }
 
-/*What a CD image needs before it can play, for the message when it can't*/
+/*What a CD image needs before it can play, for the message when it can't:
+  what was found (a bad dump, a ROM without CDFS) and what to get*/
 void abox_cd_card_needed(char *out, size_t size)
 {
+	char found[1400] = "";
+	int k;
+
+	for (k = 0; k < CD_CARD_COUNT; k++)
+	{
+		int i = abox_card_find(cd_cards[k]);
+		char rom[256], path[128];
+		int r = abox_card_cd_rom(abox_program_dir_cache, i, rom, sizeof(rom));
+		size_t l = strlen(found);
+		snprintf(path, sizeof(path), "podules%c%s%c%s", ABOX_SEP, cards[i].dir, ABOX_SEP, cards[i].rom);
+		if (r == ABOX_CARD_ROM_BAD_DUMP)
+			snprintf(found + l, sizeof(found) - l,
+				 "%s is a bad copy of the ROM: every other part of it repeats the part before, so half "
+				 "of it is missing (it was probably read from the chip with a faulty reader). Look for another copy.\n\n", path);
+		else if (r == ABOX_CARD_ROM_NOT_CD)
+			snprintf(found + l, sizeof(found) - l,
+				 "%s is there but has no CD filing system (CDFS) in it, so it can't read CDs.\n\n", path);
+	}
 	snprintf(out, size,
-		 "This is a CD-ROM. An Archimedes reads CDs through a CD-ROM drive on an expansion card, "
-		 "and the card's ROM holds the CD filing system, so %s needs one of these ROMs. "
-		 "Copy it into the card's folder in podules:\n\n"
-		 "Acorn SCSI podule (AKA32): aka32.rom in podules%caka31\n"
-		 "Oak 16 bit SCSI: OAK 91 SCSI 1V16 - 128.BIN in podules%coak_scsi\n"
-		 "HCCS Ultimate CD-ROM: ultimatecdrom.rom in podules%cultimatecdrom",
-		 ABOX_NAME, ABOX_SEP, ABOX_SEP, ABOX_SEP);
+		 "This game is on a CD-ROM, and there's no working CD-ROM card ROM yet.\n\n"
+		 "%s"
+		 "An Archimedes read CDs through a CD-ROM drive on an expansion card, and the CD filing system (CDFS) "
+		 "came in that card's ROM chip, so %s needs one of these ROMs:\n\n"
+		 "  Acorn SCSI card with CDFS (AKA32 or AKA35): a 64KB file, often called aka32.rom or aka35_scsi_cdfs.bin\n"
+		 "  HCCS Ultimate CD-ROM card: a 128KB file, ultimatecdrom.rom\n\n"
+		 "Drag the ROM file onto the library window, or click \"Add ROM...\" there: %s checks it and puts it "
+		 "in the right place. Or copy it yourself into podules%caka31 (Acorn) or podules%cultimatecdrom (HCCS) "
+		 "in the program folder.\n\n"
+		 "Oak's SCSI card ROM doesn't have CDFS, so it can't be used for CDs. The ROM is copyright "
+		 "software, so use one you're entitled to.",
+		 found, ABOX_NAME, ABOX_NAME, ABOX_SEP, ABOX_SEP);
+}
+
+/*Install a CD-ROM card ROM dropped on the library or chosen with Add ROM.
+  Returns 1 if it was installed, 0 if it isn't a CD card ROM (it may be a
+  RISC OS ROM), -1 if it is one but can't be used; report says what
+  happened.*/
+int abox_card_rom_import(const char *program_dir, const char *path, char *report, size_t size)
+{
+	static unsigned char b[0x20000];
+	FILE *f = fopen(path, "rb");
+	size_t n, k;
+	int card = -1, r;
+	char dst[ABOX_PATH_MAX + 300], old[ABOX_PATH_MAX + 320];
+	const char *name = last_sep(path) ? last_sep(path) + 1 : path;
+
+	if (size)
+		report[0] = 0;
+	if (!f)
+		return 0;
+	n = fread(b, 1, sizeof(b), f);
+	fclose(f);
+	for (k = 0; k + 26 <= n && card < 0; k++)
+	{
+		if (n == 0x10000 && !memcmp(b + k, "CDFS & SCSI Expansion Card", 26))
+			card = abox_card_find("aka32");
+		else if (n == 0x20000 && !memcmp(b + k, "Ultimate CD", 11))
+			card = abox_card_find("ultimatecdrom");
+	}
+	if (card < 0)
+		return 0;
+	r = abox_card_rom_check(path);
+	if (r == ABOX_CARD_ROM_BAD_DUMP)
+	{
+		snprintf(report, size, "%s is a ROM for the %s, but a bad copy: every other part of it repeats the part before, "
+			 "so half of it is missing. It wasn't installed; look for another copy.", name, cards[card].label);
+		return -1;
+	}
+	if (r != ABOX_CARD_ROM_OK)
+	{
+		snprintf(report, size, "%s is a ROM for the %s without the CD filing system (CDFS), so it can't read CDs. "
+			 "It wasn't installed.", name, cards[card].label);
+		return -1;
+	}
+	snprintf(dst, sizeof(dst), "%spodules%c%s%c%s", program_dir, ABOX_SEP, cards[card].dir, ABOX_SEP, cards[card].rom);
+	/*A bad or CD-less ROM already under the card's own name is kept beside
+	  it, renamed, so the good one takes its place*/
+	if (abox_file_exists(dst) && abox_card_rom_check(dst) != ABOX_CARD_ROM_OK)
+	{
+		snprintf(old, sizeof(old), "%s.not-working", dst);
+		remove(old);
+		rename(dst, old);
+	}
+	else if (abox_file_exists(dst))
+	{
+		snprintf(report, size, "%s: a working %s ROM is already installed.", name, cards[card].label);
+		return 1;
+	}
+	if (abox_copy_file(path, dst))
+	{
+		snprintf(report, size, "Couldn't copy %s into the program folder (podules%c%s). Check it isn't read-only.",
+			 name, ABOX_SEP, cards[card].dir);
+		return -1;
+	}
+	snprintf(report, size, "%s: %s ROM installed. CD-ROM games can now play.", name, cards[card].label);
+	return 1;
 }
 
 int abox_is_launchable_file(const char *path)
@@ -1279,7 +1539,13 @@ int abox_write_launch_config(const abox_profile_t *profile, const char *game_pat
 		if (!strcmp(abox_card, "ultimatecdrom"))
 			fprintf(f, "drive_path = %s\n", game_path);
 		else
+		{
+			char rom[256];
 			fprintf(f, "device4_type = cd\ndevice4_fn = %s\n", game_path);
+			if (abox_card_cd_rom(abox_program_dir_cache, abox_card_find(abox_card), rom, sizeof(rom)) == ABOX_CARD_ROM_OK &&
+			    strcmp(rom, abox_card_rom(abox_card_find(abox_card))))
+				fprintf(f, "rom = %s\n", rom);
+		}
 	}
 
 	if (fclose(f))

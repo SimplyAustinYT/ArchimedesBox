@@ -346,7 +346,15 @@ static int aka3x_init_common(struct podule_t *podule, const char *fn)
 	memset(aka31, 0, sizeof(aka31_t));
 
 //        append_filename(fn,exname,"zidefs",sizeof(fn));
-	sprintf(rom_fn, "%s%s", podule_path, fn);
+	/*Archimedes' Box names the ROM file to use (rom = in the card's
+	  settings) when the standard name is missing or a bad dump and
+	  another good ROM for the card is in its folder*/
+	{
+		const char *chosen = podule_callbacks->config_get_string(podule, "rom", "");
+		if (chosen && *chosen && !strchr(chosen, '/') && !strchr(chosen, '\\'))
+			fn = chosen;
+	}
+	snprintf(rom_fn, sizeof(rom_fn), "%s%s", podule_path, fn);
 	aka31_log("SCSIROM %s\n", rom_fn);
 	f = fopen(rom_fn, "rb");
 	if (!f)

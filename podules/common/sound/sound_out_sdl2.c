@@ -17,6 +17,10 @@ void sound_out_close(void *p)
 {
 	sdl_sound_t *sdl_sound = (sdl_sound_t *)p;
 
+	/*No sound device could be opened (none on the PC, or it is in use):
+	  the card was left without one, so there is nothing to close*/
+	if (!sdl_sound)
+		return;
 	SDL_CloseAudioDevice(sdl_sound->audio_device);
 
 	free(sdl_sound);
@@ -55,6 +59,11 @@ void *sound_out_init(void *p, int freq, int buffer_size, void (*log)(const char 
 void sound_out_buffer(void *p, int16_t *buf, int len)
 {
 	sdl_sound_t *sdl_sound = (sdl_sound_t *)p;
+
+	/*Without a sound device the card's sound (CD audio) is dropped and the
+	  card goes on working: a missing device must not stop the CD reading*/
+	if (!sdl_sound)
+		return;
 
 	/*If we're already sufficiently ahead of the audio device then drop this buffer rather than
 	  allowing the queued audio to build up indefinitely*/

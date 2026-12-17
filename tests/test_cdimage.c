@@ -103,6 +103,49 @@ int main(void)
 	CHECK(!atapi->ready());
 	remove(fn);
 
+	/*A raw dump: 2352-byte Mode 1 sectors in a .bin with a cue sheet; the
+	  data track ends where the next (audio) track starts*/
+	CHECK(cdrom_image_is_image("Game (UK).cue") && cdrom_image_is_image("Game (UK).bin"));
+	f = fopen("test_cd.bin", "wb");
+	for (s = 0; s < SECTORS + 20; s++)
+	{
+		uint8_t r[2352];
+		memset(r, 0, sizeof(r));
+		memset(r + 1, 0xff, 10);
+		r[15] = s < SECTORS ? 1 : 0;
+		memset(r + 16, s & 0xff, 2048);
+		r[16] = s >> 8;
+		if (s == 16)
+			memcpy(r + 17, "CD001", 5);
+		fwrite(r, sizeof(r), 1, f);
+	}
+	fclose(f);
+	f = fopen("test_cd.cue", "w");
+	fprintf(f, "FILE \"test_cd.bin\" BINARY\n  TRACK 01 MODE1/2352\n    INDEX 01 00:00:00\n"
+		   "  TRACK 02 AUDIO\n    INDEX 01 00:04:00\n");
+	fclose(f);
+	CHECK(cdrom_image_attach("test_cd.cue"));
+	CHECK(atapi->ready());
+	CHECK(atapi->size() == SECTORS - 1);
+	CHECK(atapi->readsector(b, 16, 2) == 0);
+	CHECK(!memcmp(b + 1, "CD001", 5));
+	CHECK(b[2048] == 0 && b[2049] == 17);
+	atapi->readsector_raw(b, 16);
+	CHECK(b[15] == 1 && !memcmp(b + 17, "CD001", 5));
+	atapi->exit();
+	/*the .bin alone is recognised as raw by its sync pattern*/
+	CHECK(cdrom_image_attach("test_cd.bin"));
+	CHECK(atapi->readsector(b, 16, 1) == 0 && !memcmp(b + 1, "CD001", 5));
+	atapi->exit();
+	/*a cue sheet naming no data track reads as an empty drive*/
+	f = fopen("test_cd.cue", "w");
+	fprintf(f, "FILE \"test_cd.bin\" BINARY\n  TRACK 01 AUDIO\n    INDEX 01 00:00:00\n");
+	fclose(f);
+	CHECK(cdrom_image_attach("test_cd.cue"));
+	CHECK(!atapi->ready());
+	remove("test_cd.cue");
+	remove("test_cd.bin");
+
 	if (failures)
 	{
 		printf("%d failure(s)\n", failures);

@@ -82,7 +82,55 @@ static void test_game_file_detection(void)
 	CHECK(!abox_is_cd_image("Zarch.adf"));
 	CHECK(!abox_is_cd_image("folder.iso/readme"));
 	CHECK(!abox_is_cd_image(NULL));
-	CHECK(abox_card_is_cd("aka32") && abox_card_is_cd("oak_scsi") && abox_card_is_cd("ultimatecdrom"));
+	CHECK(abox_card_is_cd("aka32") && abox_card_is_cd("ultimatecdrom"));
+	CHECK(!abox_card_is_cd("oak_scsi")); /*its ROM has no CDFS*/
+	CHECK(abox_is_cd_image("Logic Mania (UK).cue"));
+	{
+		/*a .bin is a CD only if it starts like a raw CD sector and has no
+		  .cue beside it (then the .cue is the game)*/
+		static const unsigned char sync[12] = {0, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0};
+		FILE *f = fopen("test_raw.bin", "wb");
+		char bin[256];
+		fwrite(sync, 12, 1, f);
+		fclose(f);
+		f = fopen("test_notcd.bin", "wb");
+		fputs("a ROM, not a CD", f);
+		fclose(f);
+		CHECK(abox_is_cd_image("test_raw.bin"));
+		CHECK(!abox_is_cd_image("test_notcd.bin"));
+		f = fopen("test_raw.cue", "w");
+		fputs("FILE \"test_raw.bin\" BINARY\n  TRACK 01 MODE1/2352\n    INDEX 01 00:00:00\n", f);
+		fclose(f);
+		CHECK(!abox_is_cd_image("test_raw.bin"));
+		CHECK(abox_cue_bin("test_raw.cue", bin, sizeof(bin)) && !strcmp(bin, "test_raw.bin"));
+		remove("test_raw.cue");
+		remove("test_raw.bin");
+		remove("test_notcd.bin");
+	}
+	{
+		/*card ROMs: a good CDFS ROM, one dumped with every other 2K page
+		  repeated (half lost), and one with no CDFS*/
+		static unsigned char rom[0x10000];
+		int k;
+		FILE *f;
+		for (k = 0; k < (int)sizeof(rom); k++)
+			rom[k] = (unsigned char)(k * 7 + (k >> 11));
+		memcpy(rom + 0x100, "CDFS & SCSI Expansion Card", 26);
+		memcpy(rom + 0x3000, "CDFS\0", 5);
+		f = fopen("test_good.rom", "wb"); fwrite(rom, sizeof(rom), 1, f); fclose(f);
+		CHECK(abox_card_rom_check("test_good.rom") == ABOX_CARD_ROM_OK);
+		for (k = 0x800; k < (int)sizeof(rom); k += 0x1000)
+			memcpy(rom + k, rom + k - 0x800, 0x800);
+		f = fopen("test_bad.rom", "wb"); fwrite(rom, sizeof(rom), 1, f); fclose(f);
+		CHECK(abox_card_rom_check("test_bad.rom") == ABOX_CARD_ROM_BAD_DUMP);
+		memset(rom, 0x11, sizeof(rom));
+		for (k = 0; k < (int)sizeof(rom); k += 0x800)
+			rom[k] = (unsigned char)(k >> 11);
+		f = fopen("test_nocd.rom", "wb"); fwrite(rom, sizeof(rom), 1, f); fclose(f);
+		CHECK(abox_card_rom_check("test_nocd.rom") == ABOX_CARD_ROM_NOT_CD);
+		CHECK(abox_card_rom_check("no_such.rom") == ABOX_CARD_ROM_MISSING);
+		remove("test_good.rom"); remove("test_bad.rom"); remove("test_nocd.rom");
+	}
 	CHECK(!abox_card_is_cd("lark") && !abox_card_is_cd(""));
 	CHECK(!strcmp(abox_cd_card("no_such_dir/", "aka32"), "")); /*none installed*/
 	/*Cards by their own names; the AKA32 is in the AKA31's folder*/
@@ -91,9 +139,10 @@ static void test_game_file_detection(void)
 	CHECK(!strcmp(abox_card_rom(abox_card_find("aka31")), "scsirom"));
 	CHECK(abox_card_find("designit_e200") == abox_card_find("e200") && abox_card_find("e200") >= 0);
 	{
-		char need[1024];
+		char need[4096];
 		abox_cd_card_needed(need, sizeof(need));
-		CHECK(strstr(need, "aka32.rom") && strstr(need, "OAK 91 SCSI 1V16 - 128.BIN") && strstr(need, "ultimatecdrom.rom"));
+		CHECK(strstr(need, "aka32.rom") && strstr(need, "aka35") && strstr(need, "ultimatecdrom.rom"));
+		CHECK(strstr(need, "Add ROM") && strstr(need, "Oak")); /*what to do, and Oak's can't be used*/
 	}
 }
 

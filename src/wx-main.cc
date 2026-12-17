@@ -70,7 +70,7 @@ static void print_usage(void)
 	printf("\nController: Guide/PS button = menu, Select = on-screen keyboard,\n");
 	printf("Select+Start (hold) = quit, Select+X = fullscreen, right stick = mouse.\n");
 	printf("\nOptions given here are for this run only: your saved settings don't change.\n");
-	printf("\nGame files: .adf .adl .apd .hfe .scp .fdi .jfd .ssd .dsd, a CD-ROM image (.iso),\n");
+	printf("\nGame files: .adf .adl .apd .hfe .scp .fdi .jfd .ssd .dsd, a CD-ROM image (.iso, .cue+.bin),\n");
 	printf("a .zip holding one, an application archive (Spark, ArcFS, RISC OS zip), or an\n");
 	printf(".m3u playlist of a game's discs (the first starts it; the others are swapped in\n");
 	printf("from the in-game menu). Any copy is recognised by its checksum, as in the library.\n");

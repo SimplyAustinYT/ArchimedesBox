@@ -820,6 +820,7 @@ static int scan_progress(void *user, int files_checked, int games_found, const c
 static std::vector<abox_game_t> session_games;
 static wxString session_folders;
 static bool session_valid = false;
+static bool cd_check_after_scan = false; /*set when a folder is added*/
 
 static wxString folder_signature(char folders[][ABOX_PATH_MAX], int count)
 {
@@ -874,6 +875,20 @@ void GameLibraryDialog::LoadLibrary(bool rescan)
 	session_games.assign(games.games, games.games + games.count);
 	session_folders = folder_signature(folders, folder_count);
 	session_valid = !scan_cancelled;
+	/*Games just added include a CD-ROM, but no CD-ROM card ROM works yet:
+	  say so now rather than when Play is pressed*/
+	if (cd_check_after_scan)
+	{
+		cd_check_after_scan = false;
+		if (!abox_cd_card(exname, "")[0])
+			for (int c = 0; c < games.count; c++)
+				if (abox_is_cd_image(games.games[c].path) ||
+				    (abox_is_zip_file(games.games[c].path) && abox_zip_game_is_cd(games.games[c].path)))
+				{
+					CallAfter([this]() { AboxCdRomNeeded(this); });
+					break;
+				}
+	}
 }
 
 /*Which database game a library file is, or -1, and its checksum. Every
@@ -1377,7 +1392,7 @@ void GameLibraryDialog::UpdateStatus()
 		status->SetLabel(rom_note + "No game folders yet. Click \"Add folder...\" or drag a folder of Archimedes "
 				 "disc images (.adf, .apd, .hfe, .scp, or zipped) onto this window.");
 	else if (!games.count)
-		status->SetLabel(rom_note + wxString::Format("No games found in your %d folder(s). Supported files: .adf, .adl, .apd, .hfe, .scp, .fdi, .jfd, a .zip holding one, or a CD-ROM image (.iso).", folder_count));
+		status->SetLabel(rom_note + wxString::Format("No games found in your %d folder(s). Supported files: .adf, .adl, .apd, .hfe, .scp, .fdi, .jfd, a .zip holding one, or a CD-ROM image (.iso, or .cue with its .bin).", folder_count));
 	else
 	{
 		/*"1,018 discs in 2 folders \u00b7 612 games"*/
@@ -1982,6 +1997,7 @@ bool GameLibraryDialog::AddFolder(const wxString &path)
 	}
 	if (abox_library_save_folders(folders, folder_count))
 		AboxShowError("Could not save the library settings. Check that the user folder is not read-only.", this);
+	cd_check_after_scan = true; /*the scan that follows checks for CD-ROMs*/
 	return true;
 }
 

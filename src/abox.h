@@ -184,6 +184,16 @@ int abox_card_find(const char *id);
 int abox_card_installed(const char *program_dir, int i);
 /*CD-ROM images (.iso, .cdr) and the cards that read them*/
 int abox_is_cd_image(const char *path);
+int abox_cue_bin(const char *cue, char *bin, size_t len); /*the .bin a .cue names*/
+/*Card ROM checks (CD-ROM cards)*/
+#define ABOX_CARD_ROM_OK       0
+#define ABOX_CARD_ROM_MISSING  1
+#define ABOX_CARD_ROM_BAD_DUMP 2 /*every other 2K page repeated: half the ROM lost*/
+#define ABOX_CARD_ROM_NOT_CD   3 /*no CDFS in it*/
+int abox_card_rom_check(const char *path);
+int abox_card_cd_rom(const char *program_dir, int i, char *rom, size_t rom_size);
+/*Install a dropped CD-ROM card ROM: 1 installed, 0 not a CD card ROM, -1 unusable*/
+int abox_card_rom_import(const char *program_dir, const char *path, char *report, size_t size);
 int abox_card_is_cd(const char *id);
 const char *abox_cd_card(const char *program_dir, const char *wanted);
 void abox_cd_card_needed(char *out, size_t size);

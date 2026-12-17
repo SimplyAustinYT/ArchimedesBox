@@ -72,6 +72,23 @@ static bool CheckRoms(const abox_profile_t *profile, wxWindow *parent)
 	return false;
 }
 
+/*A CD-ROM game but no working CD-ROM card ROM: what's wrong, what to get
+  and where it goes, with the card's folder a click away*/
+void AboxCdRomNeeded(wxWindow *parent)
+{
+	char text[4096];
+	abox_cd_card_needed(text, sizeof(text));
+	AboxEnsureGui();
+	if (AboxRoAsk(parent, wxString::FromUTF8(text) + "\n\nOpen the folder for the Acorn card's ROM now?",
+		      "Open the folder", "Not now"))
+	{
+		wxString folder = wxString::FromUTF8(exname) + "podules" + wxFileName::GetPathSeparator() + "aka31";
+		if (!wxDirExists(folder))
+			wxFileName::Mkdir(folder, wxS_DIR_DEFAULT, wxPATH_MKDIR_FULL);
+		wxLaunchDefaultApplication(folder);
+	}
+}
+
 static wxString RomFolder(const abox_profile_t *profile)
 {
 	wxChar sep = wxFileName::GetPathSeparator();
@@ -114,16 +131,31 @@ wxString AboxImportRomFiles(const wxArrayString &paths, int *installed)
 	std::vector<wxCharBuffer> bufs;
 	std::vector<const char *> ptrs;
 
+	wxString cards;
+	int card_n = 0;
+
+	/*CD-ROM card ROMs go to their card's folder; the rest are RISC OS ROMs*/
 	for (size_t c = 0; c < paths.size(); c++)
+	{
+		char card_report[512];
+		int r = abox_card_rom_import(exname, paths[c].mb_str(), card_report, sizeof(card_report));
+		if (r)
+		{
+			cards += wxString::FromUTF8(card_report) + "\n";
+			card_n += r > 0;
+			continue;
+		}
 		bufs.push_back(paths[c].mb_str());
+	}
 	for (size_t c = 0; c < bufs.size(); c++)
 		ptrs.push_back(bufs[c].data());
-	int n = abox_rom_import_files(exname, ptrs.data(), (int)ptrs.size(), report, sizeof(report));
+	report[0] = 0;
+	int n = ptrs.empty() ? 0 : abox_rom_import_files(exname, ptrs.data(), (int)ptrs.size(), report, sizeof(report));
 	if (installed)
-		*installed = n;
+		*installed = n + card_n;
 	romset_available_mask = 0;
 	rom_establish_availability();
-	return wxString(report).Trim();
+	return (cards + wxString(report)).Trim();
 }
 
 bool AboxRomsInstalled(const abox_profile_t *profile)
@@ -250,8 +282,7 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 			      (abox_is_zip_file(game_path.mb_str()) && abox_zip_game_is_cd(game_path.mb_str()));
 	if (cd_image && !abox_cd_card(exname, "")[0])
 	{
-		abox_cd_card_needed(err, sizeof(err));
-		AboxShowError(wxString::FromUTF8(err), parent);
+		AboxCdRomNeeded(parent);
 		return false;
 	}
 	/*Run the game from its protected copy in user/saves so the original
@@ -442,6 +473,15 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 					uses_port = 1;
 			abox_game_setting_get(abox_current_game_id, "machine", choice, sizeof(choice));
 			profile = abox_game_profile(choice, entry >= 0 ? abox_gamedb_machine(entry) : "", uses_port, &why);
+			/*A CD-ROM needs a CD-ROM card in a full-size expansion slot,
+			  which the A3010 doesn't have (only a mini-podule slot). The
+			  A5000 has four and RISC OS 3, which the AKA32 card's CDFS
+			  needs, so a CD plays on it unless the player chose a machine*/
+			if (cd_image && why != ABOX_MACHINE_WHY_PLAYER && !strcmp(profile->machine, "a3010") && abox_profile_find("a5000"))
+			{
+				profile = abox_profile_find("a5000");
+				why = ABOX_MACHINE_WHY_STANDARD;
+			}
 			rpclog("Archimedes' Box: machine %s (%s)\n", profile->id,
 			       why == ABOX_MACHINE_WHY_PLAYER ? "chosen for this game" : why == ABOX_MACHINE_WHY_DATABASE ? "game database"
 			       : why == ABOX_MACHINE_WHY_JOYSTICK ? "joystick port" : "standard");
@@ -478,7 +518,14 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 			/*A CD-ROM goes in a CD-ROM card's drive: the one chosen for the
 			  game if it reads CDs, else the first installed*/
 			if (cd_image)
-				snprintf(abox_card, sizeof(abox_card), "%s", abox_cd_card(exname, abox_card));
+			{
+				/*(abox_cd_card can hand back abox_card itself, so copy
+				  through another buffer: copying a string onto itself
+				  wiped the chosen card)*/
+				char cd_card[sizeof(abox_card)];
+				snprintf(cd_card, sizeof(cd_card), "%s", abox_cd_card(exname, abox_card));
+				snprintf(abox_card, sizeof(abox_card), "%s", cd_card);
+			}
 		}
 		if (ch->current == ABOX_LAYOUT_OWN)
 			snprintf(abox_launch_note, sizeof(abox_launch_note), "Controls: your layout for %s",

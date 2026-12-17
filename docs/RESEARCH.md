@@ -35,6 +35,24 @@ when new findings change a decision.
   presents it as a disc with one data track from sector 0 and a lead-out
   after the last sector (addresses in MSF start 2 seconds, 150 frames, in).
   Arculator's cards only read real host drives before this.
+- Raw CD dumps (`.bin` + `.cue`) store each sector as 2352 bytes: a
+  12-byte sync pattern (00, ten FFs, 00), a 4-byte header (minute, second,
+  frame in BCD, then the mode), the 2048 data bytes, then error correction.
+  Mode 2 Form 1 sectors have an 8-byte subheader before the data (data at
+  24). The cue sheet's `TRACK nn MODE1/2352` gives the type and `INDEX 01
+  mm:ss:ff` where the track starts in the file (75 frames a second). The
+  CD image reader reads the first data track and stops at the next track.
+- Card ROMs as found (December 2026): Arculator's readme says the AKA32 ROM
+  "includes the CDFS modules" and the Oak ROM doesn't. The AKA35
+  (`aka35_scsi_cdfs.bin`, CDFS 2.20, SCSIFS 1.10) works in the AKA32 slot. A
+  file circulating as `AKA32.ROM` (crc32 65d74620) is a bad dump: its 2KB
+  pages read 0,0,2,2,4,4... (an address line stuck when it was read), so
+  RISC OS sees the card's name (in page 0) but none of its modules: "CDFS:
+  not present". Blank pages repeat in good ROMs too, so the check ignores
+  them. The HCCS Ultimate ROM (`ultimatecdrom.rom`, 128KB) has its own CDFS
+  and works.
+- The A3010 has only a mini-podule slot; the AKA32, AKA35 and Ultimate are
+  full-size cards, so CDs play on the A5000 (4 slots, RISC OS 3.11).
 - CDFS does not start if no drives are configured. The number of drives is
   CMOS byte &8A (`CDROMFSCMOS`) bits 0-4, with the buffer size in bits 5-7
   (0 none, then 8K doubling to 512K); RISC OS's own default is &60, no

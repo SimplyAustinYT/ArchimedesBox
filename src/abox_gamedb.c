@@ -350,13 +350,24 @@ int abox_disc_fingerprint(const char *game_path, abox_disc_info_t *info)
 		use = image;
 		unzipped = 1;
 	}
+	/*A cue sheet: the CD's checksums are those of the .bin it names*/
+	{
+		const char *dot = strrchr(use, '.');
+		if (dot && ieq(dot, ".cue") && abox_cue_bin(use, image, sizeof(image)))
+		{
+			r = fingerprint_stream(image, info);
+			if (!r)
+				abox_title_key(game_path, info->title_key, sizeof(info->title_key));
+			return r;
+		}
+	}
 	if (read_whole(use, &data, &size))
 	{
 		/*Too big to read at once: only a CD image is, and it is checked
 		  piece by piece (its checksums and name, no catalogue)*/
 		{
 			const char *dot = strrchr(use, '.');
-			r = dot && (ieq(dot, ".iso") || ieq(dot, ".cdr")) ? fingerprint_stream(use, info) : -1;
+			r = dot && (ieq(dot, ".iso") || ieq(dot, ".cdr") || ieq(dot, ".bin")) ? fingerprint_stream(use, info) : -1;
 		}
 		if (unzipped)
 		{

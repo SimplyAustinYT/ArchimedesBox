@@ -371,27 +371,40 @@ cards and so on). Saved configurations can also be started by name:
 
 ## CD-ROMs
 
-CD-ROM images (`.iso`) in your library play too, but only if you have a
-CD-ROM expansion card's ROM. On a real Archimedes the CD filing system
-(CDFS) came in the ROM of the card the CD-ROM drive was plugged into, so
-Archimedes' Box needs one of these, copied into the card's folder:
+CD-ROM games play from a CD image: an `.iso`, or a raw dump as a `.cue`
+with its `.bin` (the way most CD dumps come; the `.cue` is what the library
+lists). They need a CD-ROM expansion card's ROM. On a real Archimedes the CD
+filing system (CDFS) came in the ROM of the card the CD-ROM drive was
+plugged into, so Archimedes' Box needs one of these:
 
-| Card | ROM file |
-| --- | --- |
-| Acorn SCSI podule (AKA32) | `podules/aka31/aka32.rom` |
-| Oak 16 bit SCSI | `podules/oak_scsi/OAK 91 SCSI 1V16 - 128.BIN` |
-| HCCS Ultimate CD-ROM | `podules/ultimatecdrom/ultimatecdrom.rom` |
+| Card | ROM file | Goes in |
+| --- | --- | --- |
+| Acorn SCSI card with CDFS (AKA32 or AKA35) | 64KB, often `aka32.rom` or `aka35_scsi_cdfs.bin` | `podules/aka31` |
+| HCCS Ultimate CD-ROM | 128KB, `ultimatecdrom.rom` | `podules/ultimatecdrom` |
 
-You can also add the ROM file with **Add ROM...** in the library, or drop it
-in the `roms` folder: a card's ROM is recognised by its file name and filed
-in the card's folder for you.
+The easiest way: drag the ROM file onto the library window, or use **Add
+ROM...**. It's recognised by what's inside it, whatever it's called, checked
+and put in the right place. For the Acorn card any good CDFS ROM in
+`podules/aka31` is used, whatever its name.
 
-With one in place, Play fits that card with the CD in its drive, sets the
-machine up for one CD-ROM drive and opens the CD's window on the desktop,
-where you start what you want from it. The floppy drive starts empty, with a
-blank save disc ready in the in-game menu. A zipped CD image (the way the
-Archimedes Archive shares them) is unzipped once, the first time you play it.
-CD audio tracks aren't supported (an `.iso` file has none).
+The ROM is checked, not just its name: a **bad dump** (one where every other
+2KB part repeats the one before, so half the chip was lost when it was read)
+or a ROM without CDFS isn't used, and you're told which file and why. If you
+add games that include a CD and no working CD ROM is there yet, or press Play
+on one, a message says what's needed and offers to open the folder.
+
+Oak's 16 bit SCSI card can't be used for CDs: its ROM has no CDFS (it was
+loaded from disc on the real machine).
+
+With a ROM in place, Play puts the CD in the card's drive on an **A5000**
+(four full-size expansion slots and RISC OS 3; the A3010 has only a
+mini-podule slot, too small for these cards) unless you chose a machine for
+the game, sets the machine up for one CD-ROM drive and opens the CD's window
+on the desktop, where you start what you want from it. The floppy drive
+starts empty, with a blank save disc ready in the in-game menu. A zipped CD
+image (the way the Archimedes Archive shares them) is unzipped once, the
+first time you play it. Only a CD's data track is used: CD audio tracks
+aren't played.
 
 ## Experimental: JFD discs
 
