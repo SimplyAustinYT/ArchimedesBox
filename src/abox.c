@@ -2218,9 +2218,51 @@ int abox_install_from_discs(void)
 /*A scratch folder for programs that unpack themselves (CFS-packed games
   such as Moria and Guile stop with "Cfs has no temp directory" without
   one). A disc's own !Scrap, booted afterwards, still takes over.*/
+static int disc_has_text(const uint8_t *d, size_t size, const char *text);
+/*1 if a small file in the game's hard disc folder (an unpacked archive
+  game) holds text, up to a few folders deep*/
+static int folder_says(const char *dir, const char *text, int depth)
+{
+	DIR *d = opendir(dir);
+	struct dirent *e;
+	int found = 0;
+	if (!d)
+		return 0;
+	while (!found && (e = readdir(d)) != NULL)
+	{
+		char path[ABOX_PATH_MAX];
+		FILE *f;
+		if (e->d_name[0] == '.')
+			continue;
+		snprintf(path, sizeof(path), "%s/%s", dir, e->d_name);
+		if (depth > 0 && folder_says(path, text, depth - 1))
+		{
+			found = 1;
+			break;
+		}
+		f = fopen(path, "rb");
+		if (f)
+		{
+			static uint8_t buf[256 * 1024];
+			size_t n = fread(buf, 1, sizeof(buf), f);
+			fclose(f);
+			found = disc_has_text(buf, n, text);
+		}
+	}
+	closedir(d);
+	return found;
+}
+static int installed_files_say(const char *text)
+{
+	char dir[ABOX_PATH_MAX];
+	install_dir(dir, sizeof(dir));
+	return folder_says(dir, text, 3);
+}
+
 static const uint8_t *boot_disc;
 static size_t boot_disc_size;
 int abox_disc_wants_ramdisc(const uint8_t *d, size_t size);
+int abox_disc_wants_sprite_area(const uint8_t *d, size_t size);
 static void write_scratch_lines(FILE *f)
 {
 	char dir[ABOX_PATH_MAX];
@@ -2238,6 +2280,9 @@ static void write_scratch_lines(FILE *f)
 	fprintf(f, "If \"<System$Dir>\" = \"\" Then Set System$Dir HostFS:$.!System\n");
 	if (abox_disc_wants_ramdisc(boot_disc, boot_disc_size))
 		fprintf(f, "ChangeDynamicArea -RamFsSize 128K\n");
+	if (abox_disc_wants_sprite_area(boot_disc, boot_disc_size) ||
+	    (!boot_disc && abox_install_name[0] && installed_files_say("SLOAD ")))
+		fprintf(f, "ChangeDynamicArea -SpriteSize 96K\n");
 }
 
 /*Archimedes' Box: Computer Concepts' compressed filing system (CFS), used
@@ -2263,6 +2308,14 @@ static int disc_has_text(const uint8_t *d, size_t size, const char *text)
 int abox_disc_wants_ramdisc(const uint8_t *d, size_t size)
 {
 	return disc_has_text(d, size, "Cfssetup") && disc_has_text(d, size, "%RAM:");
+}
+
+/*Games that *SLOAD their sprites into the system sprite area, which a
+  real machine had configured but the emulated one starts without ("No
+  memory in system sprite area"): give them one.*/
+int abox_disc_wants_sprite_area(const uint8_t *d, size_t size)
+{
+	return disc_has_text(d, size, "SLOAD ") || disc_has_text(d, size, "SpriteLoad ");
 }
 
 /*A small BASIC program (RISC OS 3's BASIC reads it as text) that starts
@@ -2388,6 +2441,19 @@ static int desktop_boot_and_run(const char *app, char *cmd, size_t size)
 		return -1;
 	fprintf(f, "| %s: start the game as the desktop Filer would\n", ABOX_NAME);
 	write_scratch_lines(f);
+	/*an unpacked archive game on HostFS: look in its own folder*/
+	if (!strncasecmp(app, "HostFS:$.", 9) && !abox_disc_wants_sprite_area(boot_disc, boot_disc_size))
+	{
+		char rel[ABOX_PATH_MAX], dir[ABOX_PATH_MAX];
+		size_t k;
+		snprintf(rel, sizeof(rel), "hostfs/%s", app + 9);
+		for (k = 7; rel[k]; k++)
+			if (rel[k] == '.')
+				rel[k] = '/';
+		abox_user_path(dir, sizeof(dir), rel);
+		if (folder_says(dir, "SLOAD ", 2))
+			fprintf(f, "ChangeDynamicArea -SpriteSize 96K\n");
+	}
 	if (boot_disc && !strncasecmp(app, "adfs::0.$.", 10))
 	{
 		/*Opening a folder makes the Filer boot every application in it:
