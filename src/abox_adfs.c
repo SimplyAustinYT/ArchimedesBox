@@ -351,6 +351,43 @@ int abox_adf_path_exists(const uint8_t *d, size_t size, const char *path)
 	return 0;
 }
 
+/*The filetype of a file on the disc (0-&FFF), -2 for a folder, -1 if it isn't there or has none*/
+int abox_adf_file_type(const uint8_t *d, size_t size, const char *path)
+{
+	adfs_t fs;
+	adfs_entry_t e[ADFS_MAX_ENTRIES];
+	size_t dir;
+	char part[16];
+	int n, c;
+
+	if (adfs_open(&fs, d, size))
+		return -1;
+	dir = fs.root;
+	while (*path)
+	{
+		size_t len = strcspn(path, ".");
+		if (!len || len > 10)
+			return -1;
+		memcpy(part, path, len);
+		part[len] = 0;
+		path += len;
+		if (*path == '.')
+			path++;
+		if ((n = read_dir(&fs, dir, e, ADFS_MAX_ENTRIES)) < 0)
+			return -1;
+		if ((c = find_entry(e, n, part)) < 0)
+			return -1;
+		if (!*path)
+			return e[c].is_dir ? -2 : e[c].type;
+		if (!e[c].is_dir)
+			return -1;
+		dir = object_address(&fs, e[c].indirect);
+		if (dir == (size_t)-1)
+			return -1;
+	}
+	return -1;
+}
+
 /*An application whose !Run only opens folders (Filer_OpenDir) is a
   launcher that hands you a folder, not the program itself.*/
 static int opens_folder_only(const adfs_t *fs, const adfs_entry_t *sub, int m)
@@ -951,4 +988,327 @@ fail:
 	free(raw);
 	free(adf);
 	return NULL;
+}
+
+/* ---------------------------------------------- JFD boot files (ADFFS) */
+
+/*Unzips a JFD if needed: returns a malloc'd copy and its size*/
+static uint8_t *jfd_raw(const uint8_t *data, size_t size, size_t *raw_size)
+{
+	uint8_t *raw;
+	if (size > 2 && data[0] == 0x1f && data[1] == 0x8b)
+	{
+		z_stream z;
+		size_t cap = 4 * 1024 * 1024;
+		memset(&z, 0, sizeof(z));
+		if (inflateInit2(&z, 16 + MAX_WBITS) != Z_OK)
+			return NULL;
+		raw = malloc(cap);
+		z.next_in = (Bytef *)data;
+		z.avail_in = (uInt)size;
+		z.next_out = raw;
+		z.avail_out = (uInt)cap;
+		if (!raw || inflate(&z, Z_FINISH) != Z_STREAM_END)
+		{
+			inflateEnd(&z);
+			free(raw);
+			return NULL;
+		}
+		*raw_size = z.total_out;
+		inflateEnd(&z);
+		return raw;
+	}
+	raw = malloc(size ? size : 1);
+	if (raw)
+		memcpy(raw, data, size);
+	*raw_size = size;
+	return raw;
+}
+
+/*"ADFFS$OSVersion>=&35000": 1 true, 0 false, -1 not a condition on ADFFS's
+  variables*/
+static int adffs_condition(const char *c, int os_version, int cpu_id)
+{
+	const char *v;
+	int value, have;
+	long rhs;
+	char op[3] = "";
+	while (*c == ' ')
+		c++;
+	if (!strncasecmp(c, "ADFFS$OSVersion", 15))
+		value = os_version, v = c + 15;
+	else if (!strncasecmp(c, "ADFFS$CPUID", 11))
+		value = cpu_id, v = c + 11;
+	else
+		return -1;
+	while (*v == ' ')
+		v++;
+	while ((*v == '<' || *v == '>' || *v == '=') && strlen(op) < 2)
+	{
+		op[strlen(op)] = *v++;
+	}
+	while (*v == ' ')
+		v++;
+	if (*v == '&')
+		rhs = strtol(v + 1, NULL, 16);
+	else if (isdigit((unsigned char)*v))
+		rhs = strtol(v, NULL, 10);
+	else
+		return -1;
+	have = 1;
+	if (!strcmp(op, ">="))
+		return value >= rhs;
+	if (!strcmp(op, "<="))
+		return value <= rhs;
+	if (!strcmp(op, "<>"))
+		return value != rhs;
+	if (!strcmp(op, ">"))
+		return value > rhs;
+	if (!strcmp(op, "<"))
+		return value < rhs;
+	if (!strcmp(op, "="))
+		return value == rhs;
+	return have ? -1 : -1;
+}
+
+/*strstr, ignoring case (strcasestr isn't on Windows)*/
+static const char *ci_strstr(const char *h, const char *n)
+{
+	size_t l = strlen(n);
+	for (; *h; h++)
+		if (!strncasecmp(h, n, l))
+			return h;
+	return NULL;
+}
+
+/*What the start-up file has set so far, to tell what its lines run*/
+typedef struct jfd_ctx_t
+{
+	const uint8_t *adf;  /*the disc's catalogue, or NULL*/
+	size_t adf_size;
+	char dir[96];        /*current directory on the floppy ("!!MUFC!!")*/
+	char obey_dir[96];   /*Obey$Dir*/
+} jfd_ctx_t;
+
+/*A floppy path as the catalogue reader wants it ("!Game.File"), from
+  "ADFS::0.$.!Game", ":0.$.!Game", "$.!Game", "<Obey$Dir>.File" or a name
+  in the current directory. Returns 0, or -1 if it isn't on the floppy.*/
+static int jfd_disc_path(const jfd_ctx_t *c, const char *in, char *out, size_t size)
+{
+	const char *p = in;
+	if (!strncasecmp(p, "<Obey$Dir>", 10))
+	{
+		snprintf(out, size, "%s%s", c->obey_dir, p + 10);
+		if (out[0] == '.')
+			memmove(out, out + 1, strlen(out));
+		return 0;
+	}
+	if (!strncasecmp(p, "ADFS:", 5))
+		p += 5;
+	if (!strncasecmp(p, ":0.", 3))
+		p += 3;
+	if (*p == '$')
+	{
+		p++;
+		if (*p == '.')
+			p++;
+		snprintf(out, size, "%s", p);
+		return 0;
+	}
+	if (strchr(p, ':') || strchr(p, '<'))
+		return -1;
+	if (c->dir[0])
+	{
+		size_t dl = strlen(c->dir), pl = strlen(p);
+		if (dl + pl + 2 > size)
+			return -1;
+		memcpy(out, c->dir, dl);
+		out[dl] = '.';
+		memcpy(out + dl + 1, p, pl + 1);
+	}
+	else
+		snprintf(out, size, "%s", p);
+	return 0;
+}
+
+/*One command, after IF has been decided: what to write for it (or nothing)*/
+static void adffs_command(jfd_ctx_t *ctx, const char *cmd, char *out, size_t out_size, size_t *o)
+{
+	/*ADFFS's own commands: settings for its JIT and Risc PC support, which
+	  this machine doesn't need, or nothing to do here*/
+	static const char *const nothing[] = { "ADFRemapVideoMemory", "ADFEmulateRISCOS", "GOARM3JIT", "JITMEMORYA",
+					       "ADFHideHourglass", "ADFPause", "RMAFree", "ADFMemorySize", "ADFFlush",
+					       "ADFSaveCMOS", "ADFLoadCMOS", "ADFBreak", NULL };
+	int k;
+	size_t n;
+	while (*cmd == ' ' || *cmd == '*')
+		cmd++;
+	if (!*cmd)
+		return;
+	for (k = 0; nothing[k]; k++)
+	{
+		n = strlen(nothing[k]);
+		if (!strncasecmp(cmd, nothing[k], n) && (cmd[n] == 0 || cmd[n] == ' '))
+			return;
+	}
+	/*Files that come with ADFFS (music players, decompressors) aren't here.
+	  Where JASPP swapped a module of the disc's own for ADFFS's copy
+	  ("MusMod2" for the disc's "MusMod"), the disc's own is loaded instead.*/
+	if (ci_strstr(cmd, "<ADFFS$Dir>"))
+	{
+		const char *leaf = strrchr(cmd, '.'), *end;
+		char name[16], path[96];
+		size_t len;
+		if (ctx && ctx->adf && leaf && ci_strstr(cmd, "RMLoad"))
+		{
+			leaf++;
+			end = leaf + strcspn(leaf, " ");
+			len = (size_t)(end - leaf);
+			while (len && isdigit((unsigned char)leaf[len - 1]))
+				len--;
+			if (len && len < sizeof(name))
+			{
+				memcpy(name, leaf, len);
+				name[len] = 0;
+				if (!jfd_disc_path(ctx, name, path, sizeof(path)) &&
+				    abox_adf_file_type(ctx->adf, ctx->adf_size, path) == 0xffa)
+				{
+					n = (size_t)snprintf(out + *o, out_size - *o, "RMLoad %s\n", name);
+					if (*o + n < out_size)
+						*o += n;
+				}
+			}
+		}
+		return;
+	}
+	/*ScreenSize 160: ADFFS reserving screen memory. RISC OS 3 grows the
+	  screen itself when the game changes mode, and ChangeDynamicArea
+	  refuses sizes the current mode can't spare ("Bad parameters"), which
+	  would stop the whole start-up file*/
+	if (!strncasecmp(cmd, "ScreenSize ", 11))
+		return;
+	/*RAMFSSize 32: the RAM disc's size in KB*/
+	if (!strncasecmp(cmd, "RAMFSSize ", 10))
+	{
+		n = (size_t)snprintf(out + *o, out_size - *o, "ChangeDynamicArea -RamFsSize %dK\n", atoi(cmd + 10));
+		if (*o + n < out_size)
+			*o += n;
+		return;
+	}
+	/*Where it is on the floppy: Dir and Set Obey$Dir*/
+	if (ctx && (!strncasecmp(cmd, "Dir ", 4) || !strncasecmp(cmd, "Set Obey$Dir ", 13)))
+	{
+		const char *arg = cmd + (cmd[0] == 'D' || cmd[0] == 'd' ? 4 : 13);
+		char path[96];
+		while (*arg == ' ')
+			arg++;
+		if (!jfd_disc_path(ctx, arg, path, sizeof(path)) || !strncasecmp(arg, "<Obey$Dir>", 10))
+		{
+			if (cmd[0] == 'D' || cmd[0] == 'd')
+				snprintf(ctx->dir, sizeof(ctx->dir), "%s", path);
+			else
+				snprintf(ctx->obey_dir, sizeof(ctx->obey_dir), "%s", path);
+		}
+	}
+	/*A line that runs a file of a type with no run action here (a tune
+	  for ADFFS's music player): RISC OS would stop the whole file with
+	  "No run action specified for this file type"*/
+	else if (ctx && ctx->adf && !strchr(cmd, ' ') && strncasecmp(cmd, "GOS", 3))
+	{
+		char path[96];
+		const char *w = cmd;
+		if (!strncasecmp(w, "Run ", 4))
+			w += 4;
+		if (!jfd_disc_path(ctx, w, path, sizeof(path)))
+		{
+			int t = abox_adf_file_type(ctx->adf, ctx->adf_size, path);
+			if (t >= 0 && t != 0xff8 && t != 0xffa && t != 0xffb && t != 0xffc && t != 0xfeb && t != 0xffe)
+				return;
+		}
+	}
+	n = (size_t)snprintf(out + *o, out_size - *o, "%s\n", cmd);
+	if (*o + n < out_size)
+		*o += n;
+}
+
+size_t abox_jfd_boot_obey(const uint8_t *data, size_t size, int os_version, char *out, size_t out_size)
+{
+	size_t raw_size = 0, o = 0, len;
+	uint8_t *raw = jfd_raw(data, size, &raw_size);
+	const int cpu_id = 0x200; /*no ARM3 JIT here: ADFFS's ARM2 lines*/
+	jfd_ctx_t ctx;
+	char *text, *line, *next;
+	if (!out_size)
+		return 0;
+	out[0] = 0;
+	if (!raw || raw_size < 316 || memcmp(raw, "JFDI", 4))
+	{
+		free(raw);
+		return 0;
+	}
+	len = jfd_le32(raw + 312);
+	if (!len || len > raw_size - 316 || len > 64 * 1024)
+	{
+		free(raw);
+		return 0;
+	}
+	text = malloc(len + 1);
+	if (!text)
+	{
+		free(raw);
+		return 0;
+	}
+	memcpy(text, raw + raw_size - len, len);
+	text[len] = 0;
+	free(raw);
+	memset(&ctx, 0, sizeof(ctx));
+	ctx.adf = abox_jfd_to_adf(data, size, &ctx.adf_size);
+	/*Calls into ADFFS itself (its SWIs, such as its decompressor at &CD100)
+	  can't work without it: start such a disc the usual way*/
+	if (strstr(text, "&CD1") || strstr(text, "&cd1") || strstr(text, "ADFFS_"))
+	{
+		free((void *)ctx.adf);
+		free(text);
+		return 0;
+	}
+	for (line = text; line && *line; line = next)
+	{
+		char *t, *then, *els;
+		next = strpbrk(line, "\r\n");
+		if (next)
+		{
+			*next++ = 0;
+			while (*next == '\n' || *next == '\r')
+				next++;
+		}
+		t = line;
+		while (*t == ' ' || *t == '\t')
+			t++;
+		if (!*t || *t == '|')
+			continue;
+		/*IF <ADFFS condition> THEN a [ELSE b]*/
+		if (!strncasecmp(t, "IF ", 3) && (then = strstr(t, " THEN ")) != NULL)
+		{
+			int c;
+			*then = 0;
+			c = adffs_condition(t + 3, os_version, cpu_id);
+			if (c >= 0)
+			{
+				char *a = then + 6;
+				els = strstr(a, " ELSE ");
+				if (els)
+					*els = 0;
+				if (c)
+					adffs_command(&ctx, a, out, out_size, &o);
+				else if (els)
+					adffs_command(&ctx, els + 6, out, out_size, &o);
+				continue;
+			}
+			*then = ' '; /*another kind of IF: RISC OS decides it*/
+		}
+		adffs_command(&ctx, t, out, out_size, &o);
+	}
+	free(text);
+	free((void *)ctx.adf);
+	return o;
 }

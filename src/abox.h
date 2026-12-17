@@ -133,9 +133,19 @@ int abox_adf_boot_plan(const uint8_t *data, size_t size, abox_boot_plan_t *plan)
   its catalogue can be read before it starts. Returns a malloc'd buffer and
   its size, or NULL if it isn't a standard ADFS disc (abox_gamedb.c).*/
 uint8_t *abox_jfd_to_adf(const uint8_t *data, size_t size, size_t *out_size);
+/*The start-up file a JFD disc carries for JASPP's ADFFS (how the disc is
+  meant to be started: patches for its protection, memory settings...),
+  rewritten for this machine: ADFFS's IF lines decided (os_version as
+  ADFFS gives it, &31100 for RISC OS 3.11; no ARM3 JIT, so its JIT-only
+  lines are left out), its own commands left out or swapped for RISC OS
+  ones, and lines that load ADFFS's own files left out. Returns the
+  length written to out, or 0 if the disc has none.*/
+size_t abox_jfd_boot_obey(const uint8_t *data, size_t size, int os_version, char *out, size_t out_size);
 /*Does a "."-separated path exist on the disc? 0 no, 1 file, 2 directory,
   -1 can't tell*/
 int abox_adf_path_exists(const uint8_t *data, size_t size, const char *path);
+/*A file's filetype on a disc (0-&FFF), -2 for a folder, -1 if not there or untyped*/
+int abox_adf_file_type(const uint8_t *data, size_t size, const char *path);
 /*Older interface: what the plan runs (1), nothing (0), unreadable (-1)*/
 int abox_adf_choose_boot(const uint8_t *data, size_t size, char *name, size_t name_size);
 /*The auto-boot commands (Obey lines, LF separated) for a disc*/
@@ -203,6 +213,8 @@ int abox_gamedb_drives(int i); /*2 if the game wants its second disc in drive 1*
 extern int abox_two_drives; /*set per launch: put the set's next disc in drive 1*/
 extern int abox_sprite_kb; /*game database: system sprite area to reserve, in KB*/ /*game database: module area to reserve, in KB*/
 extern int abox_no_icon_click; /*game database: don't click the icon-bar icon*/
+extern int abox_no_jfd_obey;   /*start JFDs the usual way, not with their own start-up file*/
+extern int abox_os_version;    /*the ROM's RISC OS version as ADFFS gives it (&31100)*/
 int abox_write_click_helper(const char *path, const char *app);
 /*If set (from the game database), auto-boot runs these start-up lines from
   the desktop instead (one per line, each passed abox_boot_line_ok), for

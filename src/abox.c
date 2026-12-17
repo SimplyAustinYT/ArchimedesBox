@@ -2405,6 +2405,8 @@ char abox_launch_choice[96];
 char abox_cmdline_card[32];
 char abox_copy_about[ABOX_COPY_LINES][72];
 int abox_no_icon_click;
+int abox_no_jfd_obey;
+int abox_os_version = 0x31100;
 char abox_boot_commands[1024];
 
 static int ci_prefix(const char *s, const char *p)
@@ -2681,7 +2683,9 @@ void abox_autoboot_command(const char *disc_path, char *cmd, size_t size)
 	}
 
 	static uint8_t disc[2 * 1024 * 1024];
+	static char jfd_obey[16 * 1024];
 	abox_boot_plan_t plan;
+	jfd_obey[0] = 0;
 	size_t got = 0;
 	int kind = ABOX_BOOT_UNKNOWN;
 
@@ -2706,6 +2710,8 @@ void abox_autoboot_command(const char *disc_path, char *cmd, size_t size)
 			uint8_t *adf;
 			fclose(f);
 			adf = n ? abox_jfd_to_adf(raw, n, &adf_size) : NULL;
+			if (n && !abox_no_jfd_obey)
+				abox_jfd_boot_obey(raw, n, abox_os_version, jfd_obey, sizeof(jfd_obey));
 			if (adf && adf_size <= sizeof(disc))
 			{
 				memcpy(disc, adf, adf_size);
@@ -2804,6 +2810,43 @@ void abox_autoboot_command(const char *disc_path, char *cmd, size_t size)
 		if (desktop_boot_and_run(app, cmd, size))
 			snprintf(cmd, size, "desktop filer_run %s", app);
 		return;
+	}
+
+	/*A JFD disc carries the start-up file JASPP wrote for it (ADFFS reads
+	  it): the way the disc is meant to be started, with any patches its
+	  protection needs. Run from the command line, as ADFFS does.*/
+	if (jfd_obey[0] && getenv("ABOX_JFD_SPOOL"))
+	{
+		/*test scripts: say each line before it runs*/
+		static char traced[32 * 1024];
+		char *l = jfd_obey, *e;
+		size_t o = 0;
+		while (*l && o + 300 < sizeof(traced))
+		{
+			e = strchr(l, '\n');
+			size_t n = e ? (size_t)(e - l) : strlen(l);
+			o += (size_t)snprintf(traced + o, sizeof(traced) - o, "Echo > %.*s\n%.*s\n", (int)(n > 60 ? 60 : n), l, (int)n, l);
+			l += n + (e ? 1 : 0);
+		}
+		memcpy(jfd_obey, traced, o < sizeof(jfd_obey) ? o + 1 : sizeof(jfd_obey));
+		jfd_obey[sizeof(jfd_obey) - 1] = 0;
+	}
+	if (jfd_obey[0])
+	{
+		char path[ABOX_PATH_MAX];
+		FILE *f;
+		abox_user_path(path, sizeof(path), "hostfs/AboxJFD,feb");
+		f = fopen(path, "wb");
+		if (f)
+		{
+			fprintf(f, "| %s: this disc's own start-up file (JASPP's, for ADFFS), for this machine\n%s%s", ABOX_NAME,
+				getenv("ABOX_JFD_SPOOL") ? "Spool HostFS:$.JFDLog\n" : "", jfd_obey);
+			if (!fclose(f))
+			{
+				snprintf(cmd, size, "Obey HostFS:$.AboxJFD");
+				return;
+			}
+		}
 	}
 
 	switch (kind)
