@@ -4,6 +4,8 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 `changes.txt` and the git log.
 
 ## [Unreleased] - 0.2.0-dev
+- A game database start (boot.run) can name a program inside an archive file in the disc's root.
+- ABOX_LOG_DISC now logs every floppy sector read, whatever the disc format (for finding what a game waits for).
 - Games that grab sprites from the screen with *SGET or make a sprite area with *SNEW now get a system sprite area too (3D Bat'n'Ball no longer stops with "No memory in system sprite area").
 - Games whose start-up asks for more screen memory with Setspace ("-screen 320") get it, and a game's database start-up lines may now set its WimpSlot. Talisman's alternate copy, whose own start-up names a missing file, now plays.
 - HFE and other floppy formats Archimedes' Box can't read the catalogue of now start with the floppy as the current directory, as Shift-Break does. UIM, which starts its program by its short name, now boots.
