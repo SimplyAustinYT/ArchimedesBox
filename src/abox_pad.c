@@ -1672,7 +1672,7 @@ void abox_pad_poll(void)
 	desk_menu_input();
 	if (!ready)
 		return;
-	if (poll_count++ % 50 == 0) /*every 0.5 s*/
+	if (poll_count++ % (getenv("ABOX_LOG_PC") ? 5 : 50) == 0) /*every 0.5 s*/
 	{
 		static int log_joy = -1;
 		rescan_pads();
@@ -1681,6 +1681,12 @@ void abox_pad_poll(void)
 			log_joy = getenv("ABOX_LOG_JOY") != NULL;
 		if (log_joy)
 			fprintf(stderr, "abox: joystick reads %d after %d s\n", abox_joystick_reads, poll_count / 100);
+		/*test scripts: where the emulated CPU is, to find what a stuck game waits on*/
+		if (getenv("ABOX_LOG_PC"))
+		{
+			extern uint32_t armregs[16];
+			fprintf(stderr, "abox: pc %08X lr %08X r0 %08X r1 %08X r2 %08X at %d s\n", armregs[15] & 0x3fffffc, armregs[14] & 0x3fffffc, armregs[0], armregs[1], armregs[2], poll_count / 100);
+		}
 		/*test scripts: ABOX_TEST_DISCS="70:1,120:2" swaps to the set's disc 2
 		  70 s and disc 3 120 s after the game started (real seconds, counted
 		  from its first poll), as a player would from the menu*/

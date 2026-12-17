@@ -172,6 +172,8 @@ void c82c711_fdc_write(uint16_t addr, uint8_t val, void *p)
 			disc_set_motor(motoron);
 			disc_drivesel = val & 3;
 		}
+		if (fdc == fdc_p && getenv("ABOX_LOG_DISC") && fdc->dor != val)
+			fprintf(stderr, "abox: dor %02X\n", val);
 		fdc->dor = val;
 //                rpclog("DOR now %02X\n",val);
 		return;
@@ -444,6 +446,17 @@ uint8_t c82c711_fdc_read(uint16_t addr, void *p)
 		}
 		else
 			temp = 0x80;
+		{
+			/*test scripts: what the system sees on the disc-change line*/
+			static int log = -1, last = -1;
+			static unsigned n;
+			if (log < 0)
+				log = getenv("ABOX_LOG_DISC") != NULL;
+			n++;
+			if (log && (temp != last || n % 2000 == 0))
+				fprintf(stderr, "abox: dir read %02X (dor %02X, changed %d, reads %u)\n", temp, fdc->dor, discchange[fdc->dor & 3], n);
+			last = temp;
+		}
 //                printf("- DC %i %02X %02X %i %i - ",fdc.dor & 1, fdc.dor, 0x10 << (fdc.dor & 1), discchanged[fdc.dor & 1], driveempty[fdc.dor & 1]);
 //                discchanged[fdc.dor&1]=0;
 		break;

@@ -2577,6 +2577,28 @@ static void opSWI(uint32_t opcode)
 {
 	if ((opcode & 0x1FFFF) == 6)
 		log_keys_read();
+	if ((opcode & 0x1FFFF) == 5)
+	{
+		/*test scripts: the * commands a game runs (ABOX_LOG_CLI)*/
+		static int on = -1;
+		if (on < 0)
+			on = getenv("ABOX_LOG_CLI") != NULL;
+		if (on)
+		{
+			char line[256];
+			int k;
+			uint32_t a = armregs[0];
+			for (k = 0; k < 255; k++)
+			{
+				uint8_t c = readmemb(a + k);
+				if (c < 32)
+					break;
+				line[k] = c;
+			}
+			line[k] = 0;
+			fprintf(stderr, "abox: cli %s\n", line);
+		}
+	}
 	if (debugon)
 		debug_trap(DEBUG_TRAP_SWI, opcode);
 

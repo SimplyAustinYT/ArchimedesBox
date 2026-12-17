@@ -752,7 +752,7 @@ static void test_boot_choice(void)
 	CHECK(abox_adf_boot_plan(img, n, &plan) == ABOX_BOOT_APP && !strcmp(plan.path, "!Speedball"));
 	CHECK(abox_adf_choose_boot(img, n, name, sizeof(name)) == 1 && !strcmp(name, "!Speedball"));
 	abox_autoboot_command("discs/e_readme.adf", cmd, sizeof(cmd));
-	CHECK(!strcmp(cmd, "ADFS\nDir :0.$\ndesktop -file HostFS:$.AboxStart"));
+	CHECK(!strcmp(cmd, "ADFS\nDrive 0\nNoDir\ndesktop -file HostFS:$.AboxStart"));
 	{
 		/*booted first, as the Filer does when it shows the folder (the
 		  !Boot sets paths such as Flashback:), then run*/
@@ -798,7 +798,7 @@ static void test_boot_choice(void)
 	CHECK(!strcmp(cmd, "desktop -file HostFS:$.AboxStart"));
 	snprintf(abox_boot_run_override, sizeof(abox_boot_run_override), "!NotHere");
 	abox_autoboot_command("discs/e_launcher.adf", cmd, sizeof(cmd));
-	CHECK(!strcmp(cmd, "ADFS\nDir :0.$\ndesktop -file HostFS:$.AboxStart"));
+	CHECK(!strcmp(cmd, "ADFS\nDrive 0\nNoDir\ndesktop -file HostFS:$.AboxStart"));
 	abox_boot_run_override[0] = 0;
 
 	/*Start-up lines from the database (games started from their icon bar
@@ -858,7 +858,7 @@ static void test_boot_choice(void)
 		snprintf(abox_boot_commands, sizeof(abox_boot_commands), "Set OddBall$Path adfs::0.$.!Demo.\nRun HostFS:$.X");
 		abox_autoboot_command("discs/e_launcher.adf", cmd, sizeof(cmd));
 		CHECK(strstr(text, "HostFS:$.X") == NULL);
-		CHECK(!strcmp(cmd, "ADFS\nDir :0.$\ndesktop -file HostFS:$.AboxStart")); /*the disc's own app instead*/
+		CHECK(!strcmp(cmd, "ADFS\nDrive 0\nNoDir\ndesktop -file HostFS:$.AboxStart")); /*the disc's own app instead*/
 		abox_boot_commands[0] = 0;
 	}
 

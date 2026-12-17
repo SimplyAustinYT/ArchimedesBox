@@ -237,6 +237,14 @@ void wd1770_writelatch_a(uint8_t val)
 		if (!(val & 2)) disc_drivesel = curdrive = 1;
 		if (!(val & 4)) disc_drivesel = curdrive = 2;
 		if (!(val & 8)) disc_drivesel = curdrive = 3;
+		{
+			static int log = -1, last = -1;
+			if (log < 0)
+				log = getenv("ABOX_LOG_DISC") != NULL;
+			if (log && last != (val & 0xff))
+				fprintf(stderr, "abox: latch A %02X (motor %s, dskchg %d)\n", val & 0xff, (val & 0x20) ? "off" : "on", (val >> 7) & 1);
+			last = val & 0xff;
+		}
 		motoron = !(val & 0x20);
 		disc_set_motor(motoron);
 	}

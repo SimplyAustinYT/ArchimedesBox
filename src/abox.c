@@ -3151,10 +3151,14 @@ void abox_autoboot_command(const char *disc_path, char *cmd, size_t size)
 				snprintf(cmd, size, "desktop filer_run %s", app);
 			else
 			{
-				/*keep the floppy as the current directory, as before*/
+				/*As the desktop leaves it: drive 0 is the default and no
+				  directory is set, so "adfs:$" is whatever disc is in the
+				  drive. "Dir :0.$" would tie $ to this disc's name, and a
+				  game that asks for disc 2 then keeps looking for disc 1
+				  (Son of Gyrinus loads adfs:$.!Gyrn2Mapz after the swap).*/
 				char tail[160];
 				snprintf(tail, sizeof(tail), "%s", cmd);
-				snprintf(cmd, size, "ADFS\nDir :0.$\n%s", tail);
+				snprintf(cmd, size, "ADFS\nDrive 0\nNoDir\n%s", tail);
 			}
 		}
 		break;

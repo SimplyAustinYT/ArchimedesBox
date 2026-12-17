@@ -225,3 +225,26 @@ bigger module area, which the database gives with `rma_kb`.
 - **Swapping discs in tests.** Swap only after the game asks: a swap while the
   first disc is still loading looks like a missing file (Sensible Soccer's
   "titlemus not found" was this, not a fault in the game or the emulator).
+
+## Disc swaps and the current directory (December 2026)
+
+- **`$` follows a disc name, not a drive.** FileCore stores the current
+  directory by disc name: after `*Dir :0.$` with "Fred_07" in the drive, `$`
+  means "the disc called Fred_07". Our start-up used to run `Dir :0.$` before
+  starting every desktop game. Son of Gyrinus keeps its levels on a second
+  disc (named "Fred_06") and loads them as `adfs:$.!Gyrn2Mapz...`. After the
+  swap FileCore still wanted Fred_07, and as that disc wasn't in the drive the
+  `*Load` failed without even reading the drive. The game showed its "Insert
+  disk TWO" screen again.
+- **What a real machine does.** Starting a game by double-clicking it in the
+  Filer doesn't set a current directory, so `adfs:$` is the root of the
+  default drive, whatever disc is in it. Desktop starts now use
+  `Drive 0` + `NoDir`. Disc boots (Shift-Break) and unknown formats keep
+  `Dir :0.$`, as `*Mount` and UIM's leaf-name start need it.
+- **Its prompt reads Space once a frame.** "Insert disk TWO then press SPACE"
+  polls INKEY(-99) once per game frame (it redraws the whole screen each time),
+  so a very quick tap can be missed; holding Space for a moment always works.
+- **The A3010's floppy controller** is an 82C711 (PC-style), not a 1772.
+  RISC OS reads its disc-change register only once at start-up; it notices
+  disc swaps because the motor has stopped since the last access.
+
