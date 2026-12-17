@@ -105,6 +105,8 @@ public:
 	virtual bool OnInit();
 	/*wxWidgets' debug checks: written to the log too, so a report can say
 	  what tripped*/
+	/*each event loop as it starts, so a modal window's own loop is known*/
+	virtual void OnEventLoopEnter(wxEventLoopBase *loop) wxOVERRIDE;
 	virtual void OnAssertFailure(const wxChar *file, int line, const wxChar *func, const wxChar *cond, const wxChar *msg) wxOVERRIDE;
 	Frame* GetFrame()
 	{

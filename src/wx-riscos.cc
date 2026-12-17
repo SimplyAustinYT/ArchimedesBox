@@ -10,6 +10,7 @@
 extern "C" void rpclog(const char *format, ...);
 #include <map>
 #include <wx/evtloop.h>
+#include <wx/modalhook.h>
 #include <wx/log.h>
 #include <wx/filefn.h>
 #include <string>
@@ -1409,6 +1410,100 @@ namespace
 	};
 }
 
+
+/* ---------------------------------------------------------- closing safely */
+
+/*Which modal windows are open, innermost last, each with its own event loop
+  (noted once that loop is running). Kept by a wxModalDialogHook, so it covers
+  every modal window, ours and wxWidgets' own.*/
+namespace {
+	struct ModalWindow { wxDialog *dlg; wxEventLoopBase *loop; };
+	std::vector<ModalWindow> modal_stack;
+
+	class ModalTracker : public wxModalDialogHook
+	{
+	protected:
+		int Enter(wxDialog *dlg) wxOVERRIDE
+		{
+			/*its loop is the next one to start (AboxNoteLoopEnter)*/
+			if (dlg)
+				modal_stack.push_back({dlg, nullptr});
+			return wxID_NONE;
+		}
+		void Exit(wxDialog *dlg) wxOVERRIDE
+		{
+			for (size_t i = modal_stack.size(); i-- > 0;)
+				if (modal_stack[i].dlg == dlg)
+				{
+					modal_stack.erase(modal_stack.begin() + i);
+					break;
+				}
+		}
+	};
+	ModalTracker *modal_tracker;
+}
+
+/*Every event loop as it starts (App::OnEventLoopEnter): the first loop to
+  start after a modal window opens is that window's own*/
+void AboxNoteLoopEnter(wxEventLoopBase *loop)
+{
+	if (!modal_stack.empty() && !modal_stack.back().loop)
+		modal_stack.back().loop = loop;
+}
+
+static void end_modal_when_ready(wxDialog *dlg, int code, int tries)
+{
+	size_t i;
+	for (i = 0; i < modal_stack.size(); i++)
+		if (modal_stack[i].dlg == dlg)
+			break;
+	if (i == modal_stack.size())
+	{
+		/*not one we saw open (or already closed): end it only if modal*/
+		if (tries == 0 && dlg->IsModal())
+			dlg->EndModal(code);
+		return;
+	}
+	wxEventLoopBase *active = wxEventLoopBase::GetActive();
+	if (i == modal_stack.size() - 1 && dlg->IsModal() &&
+	    (!modal_stack[i].loop || (active == modal_stack[i].loop && active->IsRunning())))
+	{
+		dlg->EndModal(code);
+		return;
+	}
+	if (tries < 100000)
+		wxTheApp->CallAfter([dlg, code, tries]() {
+			/*it may have closed meanwhile*/
+			for (auto &m : modal_stack)
+				if (m.dlg == dlg)
+				{
+					end_modal_when_ready(dlg, code, tries + 1);
+					return;
+				}
+		});
+}
+
+void AboxEndModal(wxDialog *dlg, int code)
+{
+	if (!modal_tracker)
+	{
+		modal_tracker = new ModalTracker;
+		modal_tracker->Register();
+	}
+	if (dlg)
+		end_modal_when_ready(dlg, code, 0);
+}
+
+/*Started early (from AboxEnsureGui), so every modal window is seen opening*/
+void AboxStartModalTracking()
+{
+	if (!modal_tracker)
+	{
+		modal_tracker = new ModalTracker;
+		modal_tracker->Register();
+	}
+}
+
 /*The message windows open now, innermost last*/
 static std::vector<wxDialog *> open_messages;
 /*each open message's own event loop, noted once it is running*/
@@ -1435,7 +1530,7 @@ static void close_message_when_ready(wxDialog *target, int code, int tries)
 			wxEventLoopBase *active = wxEventLoopBase::GetActive();
 			if (loop != message_loops.end() && loop->second && active == loop->second && active->IsRunning())
 			{
-				target->EndModal(code);
+				AboxEndModal(target, code);
 				return;
 			}
 		}
@@ -1471,7 +1566,7 @@ int AboxRoMessage(wxWindow *parent, const wxString &title, const wxString &text,
 	{
 		AboxRoButton *b = new AboxRoButton(&dlg, wxID_HIGHEST + 6000 + (int)c, buttons[c], c == 0);
 		row->Add(b, 0, wxLEFT, 8 * p);
-		b->Bind(wxEVT_BUTTON, [&dlg, c](wxCommandEvent &) { if (dlg.IsModal()) dlg.EndModal((int)c); });
+		b->Bind(wxEVT_BUTTON, [&dlg, c](wxCommandEvent &) { AboxEndModal(&dlg, (int)c); });
 		if (c == 0)
 			b->SetFocus();
 	}
@@ -1481,7 +1576,7 @@ int AboxRoMessage(wxWindow *parent, const wxString &title, const wxString &text,
 	{
 		auto got = [&dlg, on_drop](const wxArrayString &files) {
 			if (on_drop(files))
-				dlg.CallAfter([&dlg]() { if (dlg.IsModal()) dlg.EndModal(-2); });
+				dlg.CallAfter([&dlg]() { AboxEndModal(&dlg, -2); });
 		};
 		dlg.SetDropTarget(new DropAll(got));
 		label->SetDropTarget(new DropAll(got)); /*the text fills most of the window*/
@@ -1489,13 +1584,12 @@ int AboxRoMessage(wxWindow *parent, const wxString &title, const wxString &text,
 	dlg.Bind(wxEVT_CHAR_HOOK, [&dlg](wxKeyEvent &e) {
 		if (e.GetKeyCode() == WXK_ESCAPE)
 		{
-			if (dlg.IsModal())
-				dlg.EndModal(-1);
+			AboxEndModal(&dlg, -1);
 		}
 		else
 			e.Skip();
 	});
-	dlg.Bind(wxEVT_CLOSE_WINDOW, [&dlg](wxCloseEvent &) { if (dlg.IsModal()) dlg.EndModal(-1); });
+	dlg.Bind(wxEVT_CLOSE_WINDOW, [&dlg](wxCloseEvent &) { AboxEndModal(&dlg, -1); });
 	/*wrap the text at its minimum width, then fit*/
 	dlg.Layout();
 	dlg.Fit();

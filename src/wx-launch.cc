@@ -37,6 +37,7 @@ void AboxEnsureGui(void)
 	static char name[] = "ArchimedesBox";
 	static char *argv[] = { name, NULL };
 	gui = new wxInitializer(argc, argv);
+	AboxStartModalTracking();
 }
 
 void AboxShowError(const wxString &message, wxWindow *parent)

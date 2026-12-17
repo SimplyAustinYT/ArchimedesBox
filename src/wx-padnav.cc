@@ -266,7 +266,7 @@ void PadNav::Drive(wxDialog *dialog, const AboxPadPress &p)
 		if (button && dynamic_cast<AboxRoButton *>(button))
 			key(button, WXK_SPACE);
 		else if (dialog->IsModal())
-			dialog->EndModal(id);
+			AboxEndModal(dialog, id);
 		else
 			dialog->Close();
 	}

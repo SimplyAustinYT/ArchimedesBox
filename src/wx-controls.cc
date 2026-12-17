@@ -475,7 +475,7 @@ void ShareDialog::OnShare(wxCommandEvent &event)
 		{
 			AboxRoMessage(this, wxString::FromUTF8(ABOX_NAME), "Thanks! The layout has been sent for review. Once "
 				      "it's approved, everyone gets it with the next database update.", ok_only());
-			EndModal(wxID_OK);
+			AboxEndModal(this, wxID_OK);
 			return;
 		}
 		if (status != 429 && status >= 400)
@@ -496,7 +496,7 @@ void ShareDialog::OnShare(wxCommandEvent &event)
 	if (!wxLaunchDefaultBrowser(wxString::FromUTF8(url.c_str())))
 		AboxShowError("Couldn't open your web browser.", this);
 	else
-		EndModal(wxID_OK);
+		AboxEndModal(this, wxID_OK);
 }
 
 void ShareDialog::OnSave(wxCommandEvent &event)
@@ -565,7 +565,7 @@ void ControlsDialog::OnSaveGame(wxCommandEvent &event)
 				share_in_background(compact);
 			abox_layout_free(compact);
 		}
-		EndModal(wxID_OK);
+		AboxEndModal(this, wxID_OK);
 	}
 }
 
@@ -576,7 +576,7 @@ void ControlsDialog::OnSaveDefault(wxCommandEvent &event)
 	if (abox_controls_save(&c, NULL))
 		AboxShowError("Couldn't save the controller layout. Check the user folder isn't read-only.", this);
 	else
-		EndModal(wxID_OK);
+		AboxEndModal(this, wxID_OK);
 }
 
 void ShowControlsDialog(wxWindow *parent, const wxString &game_name, const char *game_id, const wxString &game_path)

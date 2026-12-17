@@ -386,7 +386,7 @@ private:
 	void OnRemoveFolder(wxCommandEvent &event);
 	void OnRefresh(wxCommandEvent &event) { LoadLibrary(); ShowGames(); }
 	void OnSearch(wxCommandEvent &event) { ShowGames(); }
-	void OnAdvanced(wxCommandEvent &event) { SaveOptions(); EndModal(LIBRARY_ADVANCED); }
+	void OnAdvanced(wxCommandEvent &event) { SaveOptions(); AboxEndModal(this, LIBRARY_ADVANCED); }
 	void OnOptions(wxCommandEvent &event);
 	void OnRomFolder(wxCommandEvent &event) { AboxOpenRomFolder(ChosenProfile()); ShowGames(); }
 	void OnGameSelected(wxCommandEvent &event) { ShowGameDetails(); }
@@ -404,8 +404,8 @@ public:
 	void DropFiles(const wxArrayString &files);
 private:
 	bool AddFolder(const wxString &path);
-	void OnQuit(wxCommandEvent &event) { SaveOptions(); EndModal(LIBRARY_QUIT); }
-	void OnClose(wxCloseEvent &event) { SaveOptions(); EndModal(LIBRARY_QUIT); }
+	void OnQuit(wxCommandEvent &event) { SaveOptions(); AboxEndModal(this, LIBRARY_QUIT); }
+	void OnClose(wxCloseEvent &event) { SaveOptions(); AboxEndModal(this, LIBRARY_QUIT); }
 
 	char folders[ABOX_MAX_LIBRARY_FOLDERS][ABOX_PATH_MAX];
 	int folder_count;
@@ -763,7 +763,7 @@ GameLibraryDialog::GameLibraryDialog(wxWindow *parent)
 		else e.Skip();
 	});
 	Bind(wxEVT_CHAR_HOOK, [this](wxKeyEvent &e) {
-		if (e.GetKeyCode() == WXK_ESCAPE) { SaveOptions(); EndModal(LIBRARY_QUIT); }
+		if (e.GetKeyCode() == WXK_ESCAPE) { SaveOptions(); AboxEndModal(this, LIBRARY_QUIT); }
 		/*F marks the game a favourite (not while typing in Find)*/
 		else if ((e.GetKeyCode() == 'F') && !e.HasAnyModifiers() && wxWindow::FindFocus() != search) ToggleFavourite();
 		else e.Skip();
@@ -1659,7 +1659,7 @@ void GameLibraryDialog::PlaySelected(const wxString &run_program)
 	if (AboxPrepareLaunch(last_game, NULL, ABOX_LAUNCH_LIBRARY, this))
 	{
 		abox_start_fullscreen = abox_settings.fullscreen;
-		EndModal(LIBRARY_PLAY);
+		AboxEndModal(this, LIBRARY_PLAY);
 	}
 }
 
@@ -1776,7 +1776,7 @@ void GameLibraryDialog::OnOptions(wxCommandEvent &event)
 	bool advanced = false;
 	dlg.Bind(wxEVT_BUTTON, [this](wxCommandEvent &) { ChooseRom(); }, ID_O_ADD_ROM);
 	dlg.Bind(wxEVT_BUTTON, [this](wxCommandEvent &) { AboxOpenRomFolder(ChosenProfile()); }, ID_O_ROM_FOLDER);
-	dlg.Bind(wxEVT_BUTTON, [&](wxCommandEvent &) { advanced = true; dlg.EndModal(wxID_OK); }, ID_O_ADVANCED);
+	dlg.Bind(wxEVT_BUTTON, [&](wxCommandEvent &) { advanced = true; AboxEndModal(&dlg, wxID_OK); }, ID_O_ADVANCED);
 	/*how to use the window with a controller (or the keyboard)*/
 	{
 		wxWindow *rule = new wxWindow(&dlg, wxID_ANY, wxDefaultPosition, wxSize(-1, AboxRo::Scale()));
@@ -1815,7 +1815,7 @@ void GameLibraryDialog::OnOptions(wxCommandEvent &event)
 	UpdateHints(); /*controller layouts may have changed*/
 	ShowGames(); /*the ROM message may have changed*/
 	if (advanced)
-		EndModal(LIBRARY_ADVANCED);
+		AboxEndModal(this, LIBRARY_ADVANCED);
 }
 
 /*The selected game's machine and card settings (changed in Game settings)*/

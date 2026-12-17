@@ -310,6 +310,14 @@ private:
 /*Closes the message window that's open (with this result), as when a guide
   asking for files gets them dropped on the window behind it instead*/
 void AboxRoCloseMessage(int code);
+/*End a modal window safely: right away when its own loop is the one
+  running, else once the windows opened on top of it have closed (ending it
+  from another loop trips wxWidgets' "Exit() on not running loop" check).
+  Every EndModal in Archimedes' Box goes through this.*/
+void AboxEndModal(wxDialog *dlg, int code);
+void AboxStartModalTracking(void); /*called once the GUI is up*/
+class wxEventLoopBase;
+void AboxNoteLoopEnter(wxEventLoopBase *loop); /*from App::OnEventLoopEnter*/
 int AboxRoMessage(wxWindow *parent, const wxString &title, const wxString &text,
 		  const wxArrayString &buttons, std::function<bool(const wxArrayString &)> on_drop = nullptr,
 		  const char *sprite = "!help");

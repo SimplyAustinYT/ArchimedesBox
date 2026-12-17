@@ -61,6 +61,12 @@ App::App()
 	this->frame = NULL;
 }
 
+void App::OnEventLoopEnter(wxEventLoopBase *loop)
+{
+	AboxNoteLoopEnter(loop);
+	wxApp::OnEventLoopEnter(loop);
+}
+
 void App::OnAssertFailure(const wxChar *file, int line, const wxChar *func, const wxChar *cond, const wxChar *msg)
 {
 	rpclog("Archimedes' Box: wxWidgets check failed: %s:%d in %s(): %s: %s\n",
@@ -71,6 +77,7 @@ void App::OnAssertFailure(const wxChar *file, int line, const wxChar *func, cons
 
 bool App::OnInit()
 {
+	AboxStartModalTracking(); /*every modal window is seen opening and closing*/
 	wxImage::AddHandler( new wxPNGHandler );
 	wxXmlResource::Get()->InitAllHandlers();
 	InitXmlResource();
