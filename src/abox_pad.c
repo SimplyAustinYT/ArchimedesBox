@@ -1681,6 +1681,75 @@ void abox_pad_poll(void)
 			log_joy = getenv("ABOX_LOG_JOY") != NULL;
 		if (log_joy)
 			fprintf(stderr, "abox: joystick reads %d after %d s\n", abox_joystick_reads, poll_count / 100);
+		/*test scripts: ABOX_TEST_DISCS="70:1,120:2" swaps to the set's disc 2
+		  70 s and disc 3 120 s after the game started (real seconds, counted
+		  from its first poll), as a player would from the menu*/
+		{
+			const char *plan = getenv("ABOX_TEST_DISCS");
+			static Uint32 started;
+			static int last_now = -1;
+			int now;
+			if (!started)
+				started = SDL_GetTicks();
+			now = (int)((SDL_GetTicks() - started) / 1000); /*real time: start-up is fast-forwarded*/
+			if (now == last_now)
+				plan = NULL;
+			last_now = now;
+			/*"i6:1": disc 2 once the drive has been quiet for 6 s (the game is
+			  waiting at its "insert disc 2" screen), each such entry once*/
+			extern unsigned abox_disc_reads;
+			static unsigned seen_reads;
+			static int quiet_since = -1, used_mask;
+			int entry = 0;
+			if (plan && abox_disc_reads != seen_reads)
+			{
+				seen_reads = abox_disc_reads;
+				quiet_since = now;
+			}
+			while (plan && *plan)
+			{
+				int at = atoi(plan + (*plan == 'i')), to = -1;
+				if (*plan == 'i')
+				{
+					const char *c2 = strchr(plan, ':');
+					int dest = c2 ? atoi(c2 + 1) : -1;
+					if (!(used_mask & (1 << entry)) && quiet_since >= 0 && seen_reads && now - quiet_since >= at &&
+					    dest >= 0 && dest < abox_discs.count && dest != abox_discs.current &&
+					    !abox_is_save_disc(abox_discs.path[dest]) && abox_insert_disc_hook)
+					{
+						used_mask |= 1 << entry;
+						abox_discs.current = dest;
+						abox_insert_disc_hook(abox_discs.path[dest]);
+						disc_inserted();
+						fprintf(stderr, "abox: test swapped to disc %d (drive quiet)\n", dest + 1);
+						quiet_since = now; /*the next entry waits for its own quiet spell*/
+						break;
+					}
+					if (!(used_mask & (1 << entry)))
+						break; /*entries go in order*/
+					entry++;
+					plan = strchr(plan, ',');
+					if (plan)
+						plan++;
+					continue;
+				}
+				entry++;
+				const char *c = strchr(plan, ':');
+				if (c)
+					to = atoi(c + 1);
+				if (at == now && to >= 0 && to < abox_discs.count &&
+				    to != abox_discs.current && !abox_is_save_disc(abox_discs.path[to]) && abox_insert_disc_hook)
+				{
+					abox_discs.current = to;
+					abox_insert_disc_hook(abox_discs.path[to]);
+					disc_inserted();
+					fprintf(stderr, "abox: test swapped to disc %d\n", to + 1);
+				}
+				plan = strchr(plan, ',');
+				if (plan)
+					plan++;
+			}
+		}
 	}
 	/*20 seconds in (title screens are up by then): the library's picture,
 	  if this game has none yet*/

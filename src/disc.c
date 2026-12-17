@@ -275,8 +275,10 @@ void disc_seek(int drive, int new_track)
 	disc_current_track[drive] = new_track;
 }
 
+unsigned abox_disc_reads; /*sector reads so far: test scripts watch the drive go quiet*/
 void disc_readsector(int drive, int sector, int track, int side, int density)
 {
+	abox_disc_reads++;
 	static int log = -1;
 	if (log < 0)
 		log = getenv("ABOX_LOG_DISC") != NULL;
