@@ -319,6 +319,25 @@ static void jfd_poll()
 	{
 //                rpclog("index pulse\n");
 		fdc_funcs->indexpulse(fdc_p);
+		/*A sector that isn't on the track: the 1772 gives up with "record
+		  not found" after 5 turns of the disc. Without this a read of a
+		  missing sector waited for ever (Formula 2000's protection check
+		  reads one on track 79)*/
+		if (jfd_state == JFD_FIND_SECTOR && ++jfd_revs >= 5)
+		{
+			if (getenv("ABOX_LOG_DISC"))
+				fprintf(stderr, "abox: jfd sector not found\n");
+			jfd_inread = jfd_inwrite = jfd_inreadaddr = 0;
+			jfd_state = JFD_IDLE;
+			fdc_funcs->notfound(fdc_p);
+		}
+	}
+	/*no disc in the drive: "not found" after a moment, as for ADF*/
+	if (jfd_notfound)
+	{
+		jfd_notfound--;
+		if (!jfd_notfound)
+			fdc_funcs->notfound(fdc_p);
 	}
 
 	switch (jfd_state)
