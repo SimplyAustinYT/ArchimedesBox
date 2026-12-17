@@ -4,6 +4,7 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 `changes.txt` and the git log.
 
 ## [Unreleased] - 0.2.0-dev
+- JFD start-up files: a disc named the way ADFFS names it ("ADFS::FlyingH1.$") is now drive 0 instead of "Disc not found", and ADFFS's StoreCSD/RestoreCSD are left out (Formula 2000 gets further).
 - JFD start-up files that test ADFFS's own settings (such as "IF ADFFS$LCDGM="Y" THEN ...") no longer stop with "Unknown operand": without ADFFS those settings aren't there, so the test is false (Lotus Turbo Challenge 2).
 - Back from a game, the library opens much faster: it no longer asks the disc (or network share) for every file's date again, and the game database is looked up through an index instead of being read through for every file. With 2,226 files on a network share this took 16-21 seconds each time.
 - A memory helper on a game's disc (Scrabble's !GrabMem) is no longer taken for the game: its message box stopped Scrabble from starting.

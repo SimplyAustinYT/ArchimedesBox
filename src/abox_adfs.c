@@ -1090,6 +1090,33 @@ static const char *ci_strstr(const char *h, const char *n)
 	return NULL;
 }
 
+/*JASPP's start-up files name the floppy ("ADFS::FlyingH1.$.Joust"): ADFFS
+  gives each disc of a set that name, but here the drive holds the disc as
+  it is, whose own name is usually blank, and RISC OS stops with "Disc not
+  found" (Flying High). A name for the first disc (ending in 1, or with no
+  number) becomes drive 0. Shrinks the line in place.*/
+static void jfd_disc_names_to_drive(char *line)
+{
+	char *at = line;
+	while ((at = (char *)ci_strstr(at, "ADFS::")) != NULL)
+	{
+		char *name = at + 6, *end = name;
+		while (*end && *end != '.' && *end != ' ' && *end != '"')
+			end++;
+		if (*end == '.' && end > name && !(end - name == 1 && isdigit((unsigned char)*name)))
+		{
+			int first = !isdigit((unsigned char)end[-1]) || (end[-1] == '1' && !(end - name >= 2 && isdigit((unsigned char)end[-2])));
+			if (first)
+			{
+				*name = '0';
+				memmove(name + 1, end, strlen(end) + 1);
+				end = name + 1;
+			}
+		}
+		at = end;
+	}
+}
+
 /*Is there a file at host (any ",xxx" filetype suffix)?*/
 static int adffs_host_file(const char *host)
 {
@@ -1198,7 +1225,7 @@ static void adffs_command(jfd_ctx_t *ctx, const char *cmd, char *out, size_t out
 	  this machine doesn't need, or nothing to do here*/
 	static const char *const nothing[] = { "ADFRemapVideoMemory", "ADFEmulateRISCOS", "GOARM3JIT", "JITMEMORYA",
 					       "ADFHideHourglass", "ADFPause", "ADFMemorySize", "ADFFlush",
-					       "ADFSaveCMOS", "ADFLoadCMOS", "ADFBreak", "FontFree", NULL };
+					       "ADFSaveCMOS", "ADFLoadCMOS", "ADFBreak", "FontFree", "StoreCSD", "RestoreCSD", NULL };
 	int k;
 	size_t n;
 	while (*cmd == ' ' || *cmd == '*')
@@ -1565,6 +1592,7 @@ size_t abox_jfd_boot_obey(const uint8_t *data, size_t size, int os_version, char
 			t++;
 		if (!*t || *t == '|')
 			continue;
+		jfd_disc_names_to_drive(t);
 		/*IF <ADFFS condition> THEN a [ELSE b]*/
 		if (!strncasecmp(t, "IF ", 3) && (then = strstr(t, " THEN ")) != NULL)
 		{

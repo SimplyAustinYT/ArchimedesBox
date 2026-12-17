@@ -1481,9 +1481,11 @@ static void test_jfd_boot_obey(void)
 		"RAMFSSize 32\nRMAFree 200\nADFHideHourglass On\n"
 		"RMEnsure QTMTracker 1.43 RMLoad <ADFFS$Dir>.trackers.QTMModule\n"
 		"IF ADFFS$OSVersion>=&30000 THEN WimpSlot -min 600K\n"
-		"<Obey$Dir>.!RunImage\n";
+		"<Obey$Dir>.!RunImage\n"
+		"Set G$Dir ADFS::FlyingH1.$.Joust\nCOPY ADFS::FlyingH2.$.X RAM::0.$.X\nStoreCSD\n"
+		"IF ADFFS$LCDGM=\"Y\" THEN LCDGameModes Off\n";
 	static uint8_t jfd[400 + sizeof(obey)];
-	char out[2048];
+	char out[4096];
 	size_t n, len = sizeof(obey) - 1;
 	memset(jfd, 0, sizeof(jfd));
 	memcpy(jfd, "JFDI", 4);
@@ -1499,6 +1501,10 @@ static void test_jfd_boot_obey(void)
 	CHECK(strstr(out, "ChangeDynamicArea -RamFsSize 32K\n") != NULL);
 	CHECK(strstr(out, "WimpSlot -min 600K\n") != NULL);
 	CHECK(strstr(out, "<Obey$Dir>.!RunImage\n") != NULL);
+	/*the first disc's ADFFS name is drive 0; other discs keep theirs*/
+	CHECK(strstr(out, "Set G$Dir ADFS::0.$.Joust\n") != NULL);
+	CHECK(strstr(out, "COPY ADFS::FlyingH2.$.X RAM::0.$.X\n") != NULL);
+	CHECK(!strstr(out, "StoreCSD") && !strstr(out, "LCDGameModes"));
 	/*a disc that calls ADFFS itself is started the usual way*/
 	memcpy(jfd + 400, "SYS &CD100,\"x\",&9200\n", 22);
 	CHECK(abox_jfd_boot_obey(jfd, 400 + len, 0x31100, out, sizeof(out)) == 0);
