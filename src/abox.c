@@ -2356,6 +2356,31 @@ static int disc_has_text(const uint8_t *d, size_t size, const char *text)
 	}
 	return 0;
 }
+/*The size a disc's own start-up asks for with Setspace (a memory-setting
+  utility many 4th Dimension and Minerva games carry), "-screen 320": the
+  largest number after the option, in KB, or 0*/
+static int disc_setspace_kb(const uint8_t *d, size_t size, const char *opt)
+{
+	size_t n = strlen(opt), i, k;
+	int best = 0;
+	if (!d || size < n + 1)
+		return 0;
+	for (i = 0; i + n < size; i++)
+	{
+		int v = 0, digits = 0;
+		for (k = 0; k < n; k++)
+			if (tolower(d[i + k]) != tolower((unsigned char)opt[k]))
+				break;
+		if (k < n)
+			continue;
+		for (k = i + n; k < size && isdigit(d[k]) && digits < 5; k++, digits++)
+			v = v * 10 + (d[k] - '0');
+		if (digits && (k >= size || !isdigit(d[k])) && v > best)
+			best = v;
+	}
+	return best;
+}
+
 int abox_disc_wants_ramdisc(const uint8_t *d, size_t size)
 {
 	return disc_has_text(d, size, "Cfssetup") && disc_has_text(d, size, "%RAM:");
@@ -2481,6 +2506,14 @@ static int plain_name(const char *n)
 	return 1;
 }
 
+/*Screen memory the game asks for with Setspace -screen (Talisman's
+  drawing code writes past an 80K screen), up to 480K*/
+static int screen_wanted_kb(void)
+{
+	int kb = disc_setspace_kb(boot_disc, boot_disc_size, "-screen ");
+	return kb > 480 ? 480 : kb < 100 ? 0 : kb;
+}
+
 static int desktop_boot_and_run(const char *app, char *cmd, size_t size)
 {
 	char start[ABOX_PATH_MAX], helper[ABOX_PATH_MAX];
@@ -2493,7 +2526,7 @@ static int desktop_boot_and_run(const char *app, char *cmd, size_t size)
 	  screen memory"): the click helper grows the screen area, as a user
 	  would by dragging its bar in the Task Manager, just before it starts
 	  the game (done earlier, the desktop's mode change shrinks it again)*/
-	abox_grow_screen_kb = 0;
+	abox_grow_screen_kb = screen_wanted_kb();
 	{
 		int wants = disc_has_text(boot_disc, boot_disc_size, "screen memory");
 		if (!wants && !strncasecmp(app, "HostFS:$.", 9))
@@ -2507,7 +2540,7 @@ static int desktop_boot_and_run(const char *app, char *cmd, size_t size)
 			abox_user_path(dir, sizeof(dir), rel);
 			wants = folder_says(dir, "screen memory", 2);
 		}
-		if (wants)
+		if (wants && abox_grow_screen_kb < 320)
 			abox_grow_screen_kb = 320;
 	}
 	click = !abox_no_icon_click && !abox_write_click_helper(helper, app);
@@ -2682,6 +2715,34 @@ int abox_boot_line_ok(const char *line, char *paths, size_t paths_size)
 				return 0;
 		return 1;
 	}
+	/*the memory a game's own !Run asks for: "WimpSlot -min 384K -max 384K"
+	  (programs that load to fixed addresses quit silently with less)*/
+	if (ci_prefix(line, "WimpSlot "))
+	{
+		const char *w = line + 9;
+		int parts = 0;
+		while (*w)
+		{
+			int digits = 0;
+			if (ci_prefix(w, "-min "))
+				w += 5;
+			else if (ci_prefix(w, "-max "))
+				w += 5;
+			else
+				return 0;
+			while (isdigit((unsigned char)*w))
+				w++, digits++;
+			if (!digits || digits > 5 || (*w != 'K' && *w != 'k'))
+				return 0;
+			w++;
+			parts++;
+			if (*w == ' ')
+				w++;
+			else if (*w)
+				return 0;
+		}
+		return parts > 0;
+	}
 	/*opening a folder on the floppy, for games the player starts from it*/
 	if (ci_prefix(line, "Filer_OpenDir "))
 	{
@@ -2791,6 +2852,20 @@ static int desktop_commands(char *cmd, size_t size)
 		return -1;
 	fprintf(f, "| %s: start the game the way its icon bar icon would\n", ABOX_NAME);
 	write_scratch_lines(f);
+	{
+		int kb = screen_wanted_kb();
+		char prog[ABOX_PATH_MAX];
+		FILE *g;
+		abox_user_path(prog, sizeof(prog), "hostfs/AboxScreen,ffb");
+		if (kb && (g = fopen(prog, "wb")) != NULL)
+		{
+			/*the desktop's mode is set by now, so the screen stays grown*/
+			fprintf(g, "10SYS \"OS_ReadDynamicArea\",2 TO ,s%%\n"
+				   "20IF s%%<%d THEN SYS \"XOS_ChangeDynamicArea\",2,%d-s%%\n", kb * 1024, kb * 1024);
+			if (!fclose(g))
+				fprintf(f, "BASIC -quit HostFS:$.AboxScreen\n");
+		}
+	}
 	fprintf(f, "%s\n", abox_boot_commands);
 	if (fclose(f))
 		return -1;

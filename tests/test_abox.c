@@ -810,6 +810,9 @@ static void test_boot_choice(void)
 		CHECK(abox_boot_line_ok("Set OddBall$Path adfs::0.$.!OddBall.", paths, sizeof(paths)));
 		CHECK(abox_boot_line_ok("Run OddBall:Code.NoError Run OddBall:Code.Patch1", paths, sizeof(paths)));
 		CHECK(abox_boot_line_ok("SetEval OddBallSound 1", paths, sizeof(paths)));
+		CHECK(abox_boot_line_ok("WimpSlot -min 384K -max 384K", paths, sizeof(paths)));
+		CHECK(!abox_boot_line_ok("WimpSlot -min 384K -next 9K", paths, sizeof(paths)));
+		CHECK(!abox_boot_line_ok("WimpSlot -min 384", paths, sizeof(paths)));
 		CHECK(abox_boot_line_ok("Run OddBall:Code.Start", paths, sizeof(paths)));
 		CHECK(abox_boot_line_ok("Filer_Run adfs::0.$.!Game", paths, sizeof(paths)));
 		CHECK(abox_boot_line_ok("Filer_OpenDir adfs::0.$", paths, sizeof(paths)));

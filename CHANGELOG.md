@@ -4,6 +4,7 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 `changes.txt` and the git log.
 
 ## [Unreleased] - 0.2.0-dev
+- Games whose start-up asks for more screen memory with Setspace ("-screen 320") get it, and a game's database start-up lines may now set its WimpSlot. Talisman's alternate copy, whose own start-up names a missing file, now plays.
 - HFE and other floppy formats Archimedes' Box can't read the catalogue of now start with the floppy as the current directory, as Shift-Break does. UIM, which starts its program by its short name, now boots.
 - Games that check the screen memory before they start get more of it, as you'd drag it up in the Task Manager: Alone in the Dark and AIWID now start instead of saying they need more screen memory.
 - Archives (zip, Spark, ArcFS) holding a program on its own, with no !App folder round it (an absolute file, BASIC program or Obey file), now play: the program is run straight from the game's hard disc folder (1K Death Valley).
