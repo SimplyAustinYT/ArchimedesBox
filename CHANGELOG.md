@@ -4,6 +4,7 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 `changes.txt` and the git log.
 
 ## [Unreleased] - 0.2.0-dev
+- The "*CH." fix for RISC OS 2 games is now only used for discs that contain "*CH.": set for every game, it stopped Super Snail with an address exception.
 - JFD start-up files: RMAFree now grows the module area, and when ADFFS's music player isn't installed the music commands are left out instead of stopping the start-up. Quest for Gold gets past its intro.
 - JFD start-up files that ask ADFFS for a sprite area (SpriteFree) now get one. Orion starts.
 - JFD start-up files that type into the computer with function keys (Minotaur, Cops) now have their keys typed from a file instead: long key strings no longer get cut off at RISC OS's 255-character command line, and a typed command that starts BASIC is run directly so the rest isn't lost.

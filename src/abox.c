@@ -3238,8 +3238,11 @@ int abox_prepare_autoboot(const abox_profile_t *profile, const char *program_dir
 		fprintf(f, "%s\n", ABOX_BOOT_MARKER);
 		/*RISC OS 2 games abbreviate ChannelVoice as "*CH.", which RISC OS 3
 		  matches to ChangeDynamicArea ("Bad parameters": Confusion). An
-		  alias starting "CH" is matched first, as RISC OS 2 did.*/
-		fprintf(f, "Set Alias$CHVoice ChannelVoice %%*0\n");
+		  alias starting "CH" is matched first, as RISC OS 2 did,*/
+		/*only for discs that use it: the alias upsets other games (Super
+		  Snail stops with an address exception)*/
+		if (disc_has_text(boot_disc, boot_disc_size, "*CH."))
+			fprintf(f, "Set Alias$CHVoice ChannelVoice %%*0\n");
 		fprintf(f, "%s\n", cmd);
 	}
 	if (fclose(f))

@@ -197,8 +197,9 @@ GAMEOVER and so on) and then pick the voice with `*CH.1 12`. On RISC OS 2
 `CH.` was the short form of ChannelVoice; RISC OS 3 added ChangeDynamicArea,
 which comes first alphabetically, so the same line stops with "Bad
 parameters" (found in Confusion, line 221 of its loader). Command
-abbreviations are matched against aliases first, so the auto-start file sets
-`Alias$CHVoice` to ChannelVoice, which makes `*CH.` mean what it did on
-RISC OS 2. The modules themselves load fine on RISC OS 3.11 (checked by
+abbreviations are matched against aliases first, so for discs that contain
+`*CH.` the auto-start file sets `Alias$CHVoice` to ChannelVoice, which makes
+`*CH.` mean what it did on RISC OS 2. (Set for every game, the alias made
+Super Snail stop with an address exception, so it is kept to those discs.) The modules themselves load fine on RISC OS 3.11 (checked by
 loading all four and listing `*Voices`); outside the desktop they need a
 bigger module area, which the database gives with `rma_kb`.
