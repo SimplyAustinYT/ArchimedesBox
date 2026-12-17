@@ -8,6 +8,7 @@
 #include <wx/clipbrd.h>
 #include <cstring>
 #include <map>
+#include <wx/evtloop.h>
 #include <wx/log.h>
 #include <wx/filefn.h>
 #include <string>
@@ -1409,14 +1410,43 @@ namespace
 
 /*The message windows open now, innermost last*/
 static std::vector<wxDialog *> open_messages;
+/*each open message's own event loop, noted once it is running*/
+static std::map<wxDialog *, wxEventLoopBase *> message_loops;
+
+/*Close the innermost open message (a file dropped on the library behind it
+  did what it asked). Only when that message's own loop is the one running:
+  ending it while another window's loop is active (another message opened
+  on top, or Windows' drag-and-drop loop) trips wxWidgets' "Exit() on not
+  running loop" check. So it waits and tries again, and it does nothing if
+  the message has already been closed (it may be gone by then).*/
+static void close_message_when_ready(wxDialog *target, int code, int tries)
+{
+	wxTheApp->CallAfter([target, code, tries]() {
+		bool still_open = false;
+		for (wxDialog *d : open_messages)
+			if (d == target)
+				still_open = true;
+		if (!still_open)
+			return;
+		if (open_messages.back() == target && target->IsModal())
+		{
+			auto loop = message_loops.find(target);
+			wxEventLoopBase *active = wxEventLoopBase::GetActive();
+			if (loop != message_loops.end() && loop->second && active == loop->second && active->IsRunning())
+			{
+				target->EndModal(code);
+				return;
+			}
+		}
+		if (tries < 200)
+			wxTheApp->CallAfter([target, code, tries]() { close_message_when_ready(target, code, tries + 1); });
+	});
+}
 
 void AboxRoCloseMessage(int code)
 {
 	if (!open_messages.empty())
-	{
-		wxDialog *top = open_messages.back();
-		top->CallAfter([top, code]() { if (top->IsModal()) top->EndModal(code); });
-	}
+		close_message_when_ready(open_messages.back(), code, 0);
 }
 
 int AboxRoMessage(wxWindow *parent, const wxString &title, const wxString &text,
@@ -1440,7 +1470,7 @@ int AboxRoMessage(wxWindow *parent, const wxString &title, const wxString &text,
 	{
 		AboxRoButton *b = new AboxRoButton(&dlg, wxID_HIGHEST + 6000 + (int)c, buttons[c], c == 0);
 		row->Add(b, 0, wxLEFT, 8 * p);
-		b->Bind(wxEVT_BUTTON, [&dlg, c](wxCommandEvent &) { dlg.EndModal((int)c); });
+		b->Bind(wxEVT_BUTTON, [&dlg, c](wxCommandEvent &) { if (dlg.IsModal()) dlg.EndModal((int)c); });
 		if (c == 0)
 			b->SetFocus();
 	}
@@ -1450,18 +1480,21 @@ int AboxRoMessage(wxWindow *parent, const wxString &title, const wxString &text,
 	{
 		auto got = [&dlg, on_drop](const wxArrayString &files) {
 			if (on_drop(files))
-				dlg.CallAfter([&dlg]() { dlg.EndModal(-2); });
+				dlg.CallAfter([&dlg]() { if (dlg.IsModal()) dlg.EndModal(-2); });
 		};
 		dlg.SetDropTarget(new DropAll(got));
 		label->SetDropTarget(new DropAll(got)); /*the text fills most of the window*/
 	}
 	dlg.Bind(wxEVT_CHAR_HOOK, [&dlg](wxKeyEvent &e) {
 		if (e.GetKeyCode() == WXK_ESCAPE)
-			dlg.EndModal(-1);
+		{
+			if (dlg.IsModal())
+				dlg.EndModal(-1);
+		}
 		else
 			e.Skip();
 	});
-	dlg.Bind(wxEVT_CLOSE_WINDOW, [&dlg](wxCloseEvent &) { dlg.EndModal(-1); });
+	dlg.Bind(wxEVT_CLOSE_WINDOW, [&dlg](wxCloseEvent &) { if (dlg.IsModal()) dlg.EndModal(-1); });
 	/*wrap the text at its minimum width, then fit*/
 	dlg.Layout();
 	dlg.Fit();
@@ -1472,7 +1505,11 @@ int AboxRoMessage(wxWindow *parent, const wxString &title, const wxString &text,
 	dlg.SetIcon(wxICON(ICON_ACORN));
 #endif
 	open_messages.push_back(&dlg);
+	message_loops[&dlg] = nullptr;
+	/*runs first thing inside the dialog's own loop: note which loop it is*/
+	dlg.CallAfter([&dlg]() { message_loops[&dlg] = wxEventLoopBase::GetActive(); });
 	int r = dlg.ShowModal();
+	message_loops.erase(&dlg);
 	open_messages.pop_back();
 	return r;
 }

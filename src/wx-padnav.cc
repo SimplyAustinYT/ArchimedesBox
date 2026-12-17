@@ -17,7 +17,7 @@
   For testing, ABOX_TEST_PAD plugs in a virtual controller and presses its
   buttons: "1500:down,300:a,..." (milliseconds to wait, then the button;
   each is held a tenth of a second; rsleft/rsright/rsup/rsdown push the
-  right stick for 300ms). Not a setting: only the test scripts
+  right stick and lsleft/lsright/lsup/lsdown the left stick for 300ms). Not a setting: only the test scripts
   use it.
 
   Licensed under GPL v2.0, see COPYING.*/
@@ -297,6 +297,29 @@ int TestPadThread(void *data)
 			continue;
 		SDL_Delay((Uint32)atoi(step.c_str()));
 		std::string name = step.substr(colon + 1);
+		/*name~ms: hold a stick push that long instead of 300ms (a short tap
+		  of the stick, to move a pointer a little)*/
+		int hold_ms = 300;
+		size_t tilde = name.find('~');
+		if (tilde != std::string::npos)
+		{
+			hold_ms = atoi(name.c_str() + tilde + 1);
+			if (hold_ms < 10)
+				hold_ms = 10;
+			name = name.substr(0, tilde);
+		}
+		/*A name the test controller doesn't have is a mistake in the test
+		  script: say so, so it can't pass silently by pressing nothing*/
+		{
+			bool known = name == "lt" || name == "rt" ||
+				     ((!name.compare(0, 2, "rs") || !name.compare(0, 2, "ls")) &&
+				      (name.substr(2) == "left" || name.substr(2) == "right" || name.substr(2) == "up" || name.substr(2) == "down"));
+			for (const auto &n : names)
+				if (name == n.name)
+					known = true;
+			if (!known)
+				fprintf(stderr, "abox: test controller: unknown button '%s' (d-pad is up/down/left/right; sticks lsleft.../rsleft...)\n", name.c_str());
+		}
 		if (!joy)
 			for (int i = 0; i < SDL_NumJoysticks() && !joy; i++)
 				if (SDL_JoystickIsVirtual(i))
@@ -310,15 +333,17 @@ int TestPadThread(void *data)
 				SDL_Delay(100);
 				SDL_JoystickSetVirtualButton(joy, n.button, 0);
 			}
-		/*right stick pushes (rsleft, rsright, rsup, rsdown): held for 300ms,
-		  for layouts where the right stick is the mouse*/
-		if (!name.compare(0, 2, "rs") && name.size() > 2)
+		/*stick pushes (rsleft... for the right stick, lsleft... for the
+		  left): held for 300ms, for layouts where a stick is the mouse*/
+		if ((!name.compare(0, 2, "rs") || !name.compare(0, 2, "ls")) && name.size() > 2)
 		{
 			std::string dir = name.substr(2);
-			int axis = (dir == "left" || dir == "right") ? SDL_CONTROLLER_AXIS_RIGHTX : SDL_CONTROLLER_AXIS_RIGHTY;
+			const bool left = name[0] == 'l';
+			int axis = (dir == "left" || dir == "right") ? (left ? SDL_CONTROLLER_AXIS_LEFTX : SDL_CONTROLLER_AXIS_RIGHTX)
+								     : (left ? SDL_CONTROLLER_AXIS_LEFTY : SDL_CONTROLLER_AXIS_RIGHTY);
 			int value = (dir == "left" || dir == "up") ? -32767 : 32767;
 			SDL_JoystickSetVirtualAxis(joy, axis, (Sint16)value);
-			SDL_Delay(300);
+			SDL_Delay(hold_ms);
 			SDL_JoystickSetVirtualAxis(joy, axis, 0);
 		}
 		if (name == "lt" || name == "rt")
