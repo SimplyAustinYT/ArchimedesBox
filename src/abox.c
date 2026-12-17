@@ -3235,7 +3235,12 @@ int abox_prepare_autoboot(const abox_profile_t *profile, const char *program_dir
 		char cmd[256];
 		abox_autoboot_command(disc_path, cmd, sizeof(cmd));
 		/*RISC OS line endings are LF; "|" starts a comment in Obey files*/
-		fprintf(f, "%s\n%s\n", ABOX_BOOT_MARKER, cmd);
+		fprintf(f, "%s\n", ABOX_BOOT_MARKER);
+		/*RISC OS 2 games abbreviate ChannelVoice as "*CH.", which RISC OS 3
+		  matches to ChangeDynamicArea ("Bad parameters": Confusion). An
+		  alias starting "CH" is matched first, as RISC OS 2 did.*/
+		fprintf(f, "Set Alias$CHVoice ChannelVoice %%*0\n");
+		fprintf(f, "%s\n", cmd);
 	}
 	if (fclose(f))
 	{

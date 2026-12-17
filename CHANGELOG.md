@@ -4,6 +4,7 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 `changes.txt` and the git log.
 
 ## [Unreleased] - 0.2.0-dev
+- RISC OS 2 games that set their sound with "*CH." (short for ChannelVoice) work again: RISC OS 3 took it for ChangeDynamicArea and stopped with "Bad parameters". Confusion now plays.
 - A game database start (boot.run) can name a program inside an archive file in the disc's root.
 - ABOX_LOG_DISC now logs every floppy sector read, whatever the disc format (for finding what a game waits for).
 - Games that grab sprites from the screen with *SGET or make a sprite area with *SNEW now get a system sprite area too (3D Bat'n'Ball no longer stops with "No memory in system sprite area").
