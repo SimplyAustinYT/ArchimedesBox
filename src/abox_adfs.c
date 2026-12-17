@@ -1189,7 +1189,7 @@ static void adffs_command(jfd_ctx_t *ctx, const char *cmd, char *out, size_t out
 	  this machine doesn't need, or nothing to do here*/
 	static const char *const nothing[] = { "ADFRemapVideoMemory", "ADFEmulateRISCOS", "GOARM3JIT", "JITMEMORYA",
 					       "ADFHideHourglass", "ADFPause", "RMAFree", "ADFMemorySize", "ADFFlush",
-					       "ADFSaveCMOS", "ADFLoadCMOS", "ADFBreak", "SpriteFree", "FontFree", NULL };
+					       "ADFSaveCMOS", "ADFLoadCMOS", "ADFBreak", "FontFree", NULL };
 	int k;
 	size_t n;
 	while (*cmd == ' ' || *cmd == '*')
@@ -1380,6 +1380,15 @@ static void adffs_command(jfd_ctx_t *ctx, const char *cmd, char *out, size_t out
 	  would stop the whole start-up file*/
 	if (!strncasecmp(cmd, "ScreenSize ", 11))
 		return;
+	/*SpriteFree 256: ADFFS making room in the system sprite area for the
+	  game's *SLOAD (Orion: "No memory in system sprite area")*/
+	if (!strncasecmp(cmd, "SpriteFree ", 11) && atoi(cmd + 11) > 0)
+	{
+		n = (size_t)snprintf(out + *o, out_size - *o, "ChangeDynamicArea -SpriteSize %dK\n", atoi(cmd + 11));
+		if (*o + n < out_size)
+			*o += n;
+		return;
+	}
 	/*RAMFSSize 32: the RAM disc's size in KB*/
 	if (!strncasecmp(cmd, "RAMFSSize ", 10))
 	{
