@@ -49,6 +49,17 @@ change any of them, or turn layouts off and play with keyboard and mouse.
 RISC OS 3 windows, in its own font from your ROM. Fullscreen comes in 4:3,
 and there are CRT shaders if you'd like the look of a monitor from the time.
 
+<img src="docs/images/icons/floppy.png" height="20" alt=""> **Whole disc sets, and add-ons.** Games on several discs are kept
+together and the complete set is offered first. A copy with a disc missing is
+marked ("Disc missing", or how many), add-on discs such as Stunt Racer 2000's
+Extra Tracks sit in the game's disc menu, and **Find manually...** in the
+in-game menu lists the game's folder so you can insert any disc yourself.
+
+<img src="docs/images/icons/acorn.png" height="40" alt=""> **Bezels.** Drop a 16:9 PNG with a see-through middle into the
+`bezels` folder and turn it on in the in-game menu or Options: the game fills
+the hole and the picture is stretched round it to fill your screen. One Acorn
+A3010 bezel comes with it.
+
 <img src="docs/images/icons/harddisc.png" height="20" alt=""> **Never touches your files.** Each game runs from its own copy, and its
 saves sit in one `user` folder next to the program, easy to back up.
 
