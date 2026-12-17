@@ -2391,7 +2391,14 @@ static int desktop_boot_and_run(const char *app, char *cmd, size_t size)
 			}
 	}
 	if (click)
+	{
+		/*The helper waits as a desktop task until the game's icon turns up
+		  (or 5 minutes pass): kept small, so a game that takes the whole
+		  machine over (Play It Again Sam 3's Zelanites: "I can't claim
+		  enough memory") finds its memory free*/
+		fprintf(f, "WimpSlot -min 64K -max 64K\n");
 		fprintf(f, "BASIC -quit HostFS:$.AboxClick\n"); /*boots the game first*/
+	}
 	else
 		fprintf(f, "Filer_Boot %s\nFiler_Run %s\n", app, app);
 	if (fclose(f))
