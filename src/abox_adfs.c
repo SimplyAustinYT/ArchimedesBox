@@ -1026,6 +1026,7 @@ static uint8_t *jfd_raw(const uint8_t *data, size_t size, size_t *raw_size)
 	return raw;
 }
 
+static const char *ci_strstr(const char *h, const char *n);
 /*"ADFFS$OSVersion>=&35000": 1 true, 0 false, -1 not a condition on ADFFS's
   variables*/
 static int adffs_condition(const char *c, int os_version, int cpu_id)
@@ -1036,6 +1037,13 @@ static int adffs_condition(const char *c, int os_version, int cpu_id)
 	char op[3] = "";
 	while (*c == ' ')
 		c++;
+	/*ADFFS's other settings (ADFFS$LCDGM: LCD game modes...) don't exist
+	  without ADFFS, so a test on one is false - and so is "it AND
+	  anything". RISC OS would stop on it with "Unknown operand" (Lotus
+	  Turbo Challenge 2).*/
+	if (!strncasecmp(c, "ADFFS$", 6) && strncasecmp(c, "ADFFS$OSVersion", 15) && strncasecmp(c, "ADFFS$CPUID", 11) &&
+	    !ci_strstr(c, " OR "))
+		return 0;
 	if (!strncasecmp(c, "ADFFS$OSVersion", 15))
 		value = os_version, v = c + 15;
 	else if (!strncasecmp(c, "ADFFS$CPUID", 11))
