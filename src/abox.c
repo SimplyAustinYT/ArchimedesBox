@@ -2597,7 +2597,22 @@ void abox_autoboot_command(const char *disc_path, char *cmd, size_t size)
 		}
 	}
 
-	/*A CD-ROM: open its top folder on the desktop once the Filer is going*/
+	/*A CD-ROM: a single game's CD (the database names its program, or the
+	  player picked one) starts that program as a floppy's would, clicking
+	  its icon-bar icon when it waits there; anything else (a collection, a
+	  magazine CD) opens its top folder on the desktop to choose from*/
+	if (abox_is_cd_image(disc_path) && strcmp(abox_launch_choice, "*disc"))
+	{
+		const char *pick = abox_launch_choice[0] ? abox_launch_choice : abox_boot_run_override;
+		if (pick[0] && plain_name(pick))
+		{
+			char app[160];
+			boot_disc = NULL; /*nothing to boot first from a floppy*/
+			snprintf(app, sizeof(app), "cdfs::0.$.%s", pick);
+			if (!desktop_boot_and_run(app, cmd, size))
+				return;
+		}
+	}
 	if (abox_is_cd_image(disc_path))
 	{
 		char start[ABOX_PATH_MAX];
