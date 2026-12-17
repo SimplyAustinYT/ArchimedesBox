@@ -4,6 +4,9 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 `changes.txt` and the git log.
 
 ## [Unreleased] - 0.2.0-dev
+- Multi-disc games from JASPP ("Sensible Soccer (1993) (Renegade) F1032601.jfd", "...F1032602.jfd") only got disc 1: the F-number's last two digits are the disc, and weren't read as one. They are now, and the library lists the set once with both discs.
+- When the names don't show which files are the other discs, the game database finds them by checksum in the same folder (any naming, renamed copies too).
+- A copy that's part of a set whose other discs you don't have is marked in the library like a bad dump: "DISC MISSING: you have 1 of 2" (or "2 DISCS MISSING"), sorted after complete copies, and Play says so first ("THIS COPY HAS A DISC MISSING.") with Play the complete copy, Play this one or Cancel. The database's sets now carry disc numbers for discs named _1/_2, A/B or Disc1/Disc2 (magazine cover discs and others), so these are counted too.
 - Adding a games folder now also installs the ROMs in it: RISC OS and Arthur ROMs you don't have yet, and a CD-ROM card's ROM if no working one is installed, recognised by what's in them whatever they're called (ROM311, aka35_scsi_cdfs.bin...), with one message saying what was added. Before, ROMs were only installed with Add ROM... or by dropping them on the window, so a whole collection folder with its ROMS folder added none.
 - A RISC OS ROM's version is read from its kernel: RISC OS 3.50 (a Risc PC ROM, which mentions 3.10) was taken for RISC OS 3.10. ROMs for the Risc PC aren't installed.
 - CD-ROM card ROMs are checked by what's in them on every way in (Add ROM..., the roms folder, dropping, games folders): a file merely called AKA32.ROM was installed by name, bad dump or not.

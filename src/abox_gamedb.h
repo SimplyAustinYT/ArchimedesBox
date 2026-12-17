@@ -129,6 +129,15 @@ typedef struct abox_dump_info_t
   every entry's when index is -1. Returns the entry index (0 or more) and
   fills info, or -1 if the image isn't known.*/
 int abox_gamedb_dump_info(int index, const char *sha1, abox_dump_info_t *info);
+/*The other discs of a set, found by the database rather than by name:
+  disc images in the same folder as game_path (sized like one of the
+  entry's other discs, then checked by checksum). Fills paths in disc
+  order with current set to game_path's place, and returns how many
+  (1 when nothing more is found or the entry has one disc).*/
+int abox_gamedb_disc_set(const char *game_path, char paths[][ABOX_PATH_MAX], int max, int *current);
+/*How many discs the set a dump belongs to has: the highest disc number
+  among the entry's dumps (0 if the dump isn't numbered as a disc)*/
+int abox_gamedb_set_size(int index, const char *sha1);
 /*The name a published list ("TOSEC", "No-Intro", "MAME", "Redump") gives
   this disc image; "" if it isn't in that list*/
 const char *abox_gamedb_dump_listed_as(int index, const char *sha1, const char *list);

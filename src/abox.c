@@ -1648,11 +1648,43 @@ static int has_ext(const char *path, const char *ext)
 
 /*Finds "Disk 2", "disc_1", "Side B"... in a file name. Returns the disc
   number (1-based) and where the number is, or 0.*/
+/*A JASPP preservation code on the end of a name: " F1032602.jfd" is F,
+  five digits for the title, then two for the disc (01, 02...). Returns
+  where the F is, or -1.*/
+static long jasp_code(const char *name)
+{
+	size_t n = strlen(name), i, k;
+	const char *dot = strrchr(name, '.');
+	size_t end = dot && !strchr(dot, ' ') && strlen(dot) <= 5 ? (size_t)(dot - name) : n;
+	if (end < 9)
+		return -1;
+	i = end - 8;
+	if (name[i - 1] != ' ' && name[i - 1] != '_')
+		return -1;
+	if (name[i] != 'F' && name[i] != 'f')
+		return -1;
+	for (k = i + 1; k < end; k++)
+		if (!isdigit((unsigned char)name[k]))
+			return -1;
+	return (long)i;
+}
+
 static int disc_number(const char *name, size_t *at, size_t *len)
 {
 	static const char *const words[] = { "disk", "disc", "side" };
 	size_t i, n = strlen(name);
 	int w;
+	long jf = jasp_code(name);
+	if (jf >= 0)
+	{
+		int v = (name[jf + 6] - '0') * 10 + (name[jf + 7] - '0');
+		if (v >= 1 && v <= 20)
+		{
+			*at = (size_t)jf + 6;
+			*len = 2;
+			return v;
+		}
+	}
 	for (i = 0; i < n; i++)
 		for (w = 0; w < 3; w++)
 		{
@@ -1704,6 +1736,17 @@ static void without_disc(const char *name, char *out, size_t size)
 	if (!disc_number(name, &at, &len))
 	{
 		snprintf(out, size, "%s", name);
+		return;
+	}
+	if (jasp_code(name) >= 0 && at == (size_t)jasp_code(name) + 6)
+	{
+		/*the whole JASPP code goes: it names the dump, not the game*/
+		from = (size_t)jasp_code(name) - 1;
+		to = from + 9;
+		for (i = 0; i < n && o + 1 < size; i++)
+			if (i < from || i >= to)
+				out[o++] = name[i];
+		out[o] = 0;
 		return;
 	}
 	from = at;

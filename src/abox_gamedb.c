@@ -18,6 +18,7 @@
 
 #include <ctype.h>
 #include <dirent.h>
+#include <sys/stat.h>
 #include <stdio.h>
 #ifdef _WIN32
 #include <direct.h>
@@ -28,6 +29,7 @@
 #include <string.h>
 #include <strings.h>
 #include "abox_gamedb.h"
+#include "abox.h"
 #include "abox_archive.h"
 #include "abox_update.h"
 #include <zlib.h>
@@ -1426,4 +1428,167 @@ int abox_layout_save(const char *payload, const char *out_path)
 	fputs(payload, f);
 	fputc('\n', f);
 	return fclose(f) ? -1 : 0;
+}
+
+/* ------------------------------------------------ discs found by checksum */
+
+int abox_gamedb_disc_set(const char *game_path, char paths[][ABOX_PATH_MAX], int max, int *current)
+{
+	abox_disc_info_t me, other;
+	abox_dump_info_t di;
+	char dir[ABOX_PATH_MAX];
+	int entry, numbers[ABOX_MAX_DISCS], n = 0, checked = 0, i, j;
+	uint32_t sizes[64];
+	int nsizes = 0, most = 0;
+	const cJSON *match, *dumps, *d;
+	const char *sep;
+	DIR *dh;
+	struct dirent *e;
+
+	*current = 0;
+	if (max < 1)
+		return 0;
+	snprintf(paths[0], ABOX_PATH_MAX, "%s", game_path);
+	if (max > ABOX_MAX_DISCS)
+		max = ABOX_MAX_DISCS;
+	memset(&me, 0, sizeof(me));
+	if (abox_disc_fingerprint(game_path, &me) || !me.sha1[0])
+		return 1;
+	entry = abox_gamedb_dump_info(-1, me.sha1, &di);
+	if (entry < 0 || di.disc < 1)
+		return 1;
+	/*the sizes of the entry's other discs*/
+	match = cJSON_GetObjectItemCaseSensitive(entries[entry], "match");
+	dumps = match ? cJSON_GetObjectItemCaseSensitive(match, "dumps") : NULL;
+	cJSON_ArrayForEach(d, dumps)
+	{
+		const cJSON *v = cJSON_GetObjectItemCaseSensitive(d, "disc"), *sz = cJSON_GetObjectItemCaseSensitive(d, "size");
+		int dn = cJSON_IsNumber(v) ? (int)v->valuedouble : 0;
+		if (dn > most)
+			most = dn;
+		if (dn > 0 && dn != di.disc && cJSON_IsNumber(sz) && nsizes < 64)
+			sizes[nsizes++] = (uint32_t)sz->valuedouble;
+	}
+	if (most < 2 || !nsizes)
+		return 1;
+	numbers[n++] = di.disc;
+	sep = strrchr(game_path, ABOX_SEP);
+#ifdef _WIN32
+	if (!sep || strrchr(game_path, '/') > sep)
+		sep = strrchr(game_path, '/');
+#endif
+	snprintf(dir, sizeof(dir), "%.*s", sep ? (int)(sep - game_path) : 1, sep ? game_path : ".");
+	if ((dh = opendir(dir)) == NULL)
+		return 1;
+	while ((e = readdir(dh)) != NULL && n < max && checked < 64)
+	{
+		char path[ABOX_PATH_MAX];
+		struct stat st;
+		int fits = 0, k;
+		if (e->d_name[0] == '.' || !abox_is_game_file(e->d_name))
+			continue;
+		if (snprintf(path, sizeof(path), "%s%c%s", dir, ABOX_SEP, e->d_name) >= (int)sizeof(path) ||
+		    !strcmp(path, game_path) || stat(path, &st) || !S_ISREG(st.st_mode))
+			continue;
+		for (k = 0; k < nsizes; k++)
+			if ((uint32_t)st.st_size == sizes[k])
+				fits = 1;
+		if (!fits)
+			continue;
+		checked++;
+		memset(&other, 0, sizeof(other));
+		if (abox_disc_fingerprint(path, &other) || abox_gamedb_dump_info(entry, other.sha1, &di) != entry || di.disc < 1)
+			continue;
+		for (k = 0; k < n; k++)
+			if (numbers[k] == di.disc)
+				break;
+		if (k < n)
+			continue;
+		numbers[n] = di.disc;
+		snprintf(paths[n++], ABOX_PATH_MAX, "%s", path);
+	}
+	closedir(dh);
+	if (n < 2)
+		return 1;
+	for (i = 1; i < n; i++)
+		for (j = i; j > 0 && numbers[j - 1] > numbers[j]; j--)
+		{
+			char tmp[ABOX_PATH_MAX];
+			int t = numbers[j];
+			numbers[j] = numbers[j - 1];
+			numbers[j - 1] = t;
+			memcpy(tmp, paths[j], ABOX_PATH_MAX);
+			memcpy(paths[j], paths[j - 1], ABOX_PATH_MAX);
+			memcpy(paths[j - 1], tmp, ABOX_PATH_MAX);
+		}
+	for (i = 0; i < n; i++)
+		if (!strcmp(paths[i], game_path))
+			*current = i;
+	return n;
+}
+
+/*A dump name with its disc marker taken out, for finding the other discs
+  of the same set among an entry's dumps (an entry can hold several sets:
+  a 2-disc release and a 15-disc one). Names without a "Disk 2" or JASPP
+  marker lose their last short token instead: "AW_1994-04_1", "AU 1997-10 B".*/
+static int set_key(const char *name, char *out, size_t size)
+{
+	const char *dot, *end, *t;
+	size_t n;
+	if (abox_game_disc_key(name, out, size) > 0)
+		return 0;
+	dot = strrchr(name, '.');
+	end = dot && !strchr(dot, ' ') && strlen(dot) <= 5 ? dot : name + strlen(name);
+	t = end;
+	while (t > name && isalnum((unsigned char)t[-1]))
+		t--;
+	n = (size_t)(end - t);
+	if (t == name || (t[-1] != ' ' && t[-1] != '_' && t[-1] != '-') || n < 1 || n > 2 ||
+	    (n == 2 && !(isdigit((unsigned char)t[0]) && isdigit((unsigned char)t[1]))) ||
+	    (n == 1 && !isdigit((unsigned char)t[0]) && toupper((unsigned char)t[0]) > 'H'))
+		return -1;
+	snprintf(out, size, "%.*s#%s", (int)(t - name), name, end);
+	for (char *c = out; *c; c++)
+		*c = (char)tolower((unsigned char)*c);
+	return 0;
+}
+
+/*"(Disk 1 of 15)": the 15, or 0*/
+static int of_total(const char *name)
+{
+	size_t i, n = strlen(name);
+	for (i = 1; i + 4 < n; i++)
+		if (!strncasecmp(name + i, " of ", 4) && isdigit((unsigned char)name[i - 1]))
+		{
+			int v = atoi(name + i + 4);
+			if (v >= 2 && v <= 20)
+				return v;
+		}
+	return 0;
+}
+
+int abox_gamedb_set_size(int index, const char *sha1)
+{
+	abox_dump_info_t di;
+	const cJSON *match, *dumps, *d;
+	char key[256], other[256];
+	int most;
+	if (index < 0 || index >= entry_count || abox_gamedb_dump_info(index, sha1, &di) != index || di.disc < 1)
+		return 0;
+	most = of_total(di.name);
+	if (di.disc > most)
+		most = di.disc;
+	if (set_key(di.name, key, sizeof(key)))
+		return most;
+	match = cJSON_GetObjectItemCaseSensitive(entries[index], "match");
+	dumps = match ? cJSON_GetObjectItemCaseSensitive(match, "dumps") : NULL;
+	cJSON_ArrayForEach(d, dumps)
+	{
+		const cJSON *v = cJSON_GetObjectItemCaseSensitive(d, "disc");
+		if (!cJSON_IsNumber(v) || (int)v->valuedouble <= most || (int)v->valuedouble > 20 ||
+		    set_key(str(d, "name"), other, sizeof(other)) || strcmp(key, other))
+			continue;
+		most = (int)v->valuedouble;
+	}
+	return most;
 }

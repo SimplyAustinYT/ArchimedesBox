@@ -322,6 +322,8 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 	{
 		static char first[ABOX_MAX_DISCS][ABOX_PATH_MAX];
 		int cur = 0, n = abox_disc_set(game_path.mb_str(), first, ABOX_MAX_DISCS, &cur);
+		if (n < 2)
+			n = abox_gamedb_disc_set(game_path.mb_str(), first, ABOX_MAX_DISCS, &cur);
 		if (n > 1 && cur > 0 && abox_file_exists(first[0]))
 		{
 			rpclog("Archimedes' Box: starting from the set's first disc, %s\n", first[0]);
@@ -385,7 +387,12 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 			abox_discs.current = 0;
 		}
 		else
+		{
 			n = abox_disc_set(game_path.mb_str(), set, ABOX_MAX_DISCS, &abox_discs.current);
+			/*discs named some other way: the database knows them by checksum*/
+			if (n < 2)
+				n = abox_gamedb_disc_set(game_path.mb_str(), set, ABOX_MAX_DISCS, &abox_discs.current);
+		}
 		abox_discs.count = 0;
 		for (c = 0; c < n; c++)
 		{

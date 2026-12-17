@@ -75,7 +75,11 @@ bottom right resizes it.
   games that share a name get a line each, and copies with different file
   names come together. Games on more than one disc are listed once and
   start from disc 1 (by the disc numbers in the lists where they have
-  them); the other discs are in the in-game menu.
+  them); the other discs are in the in-game menu. The other discs are found
+  by name ("Disk 2", "(Disk 2 of 3)", a "Disk 2" folder beside it, JASPP's
+  "F1032602"), or else by checksum in the same folder. A copy missing some
+  of its set's discs is marked **DISC MISSING: you have 1 of 2** (or how
+  many are missing), and Play asks before starting it.
 - **The chosen game** (on the right): its picture, its name, then year,
   publisher, kind of disc and how long you've played it, and where its
   controller layout comes from (**Controls: own layout, from the manual**,

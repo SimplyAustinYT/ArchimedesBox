@@ -25,6 +25,7 @@
 #include <atomic>
 #include <memory>
 #include <map>
+#include <set>
 #include <string>
 #include <algorithm>
 #include <cstring>
@@ -57,7 +58,20 @@ struct CopyInfo
 	int rank = 60;          /*abox_dump_rank: lower is better*/
 	wxString verdict;       /*"Good", "Cracked", "Bad dump", "Unknown"...*/
 	int mark = AboxRoMarkUnknown;
+	int missing = 0;        /*discs of its set you don't have (by the database)*/
+	int set_size = 0;       /*how many discs the set has*/
 };
+
+/*What the "Your copy" column says: a missing disc comes first, as it
+  stops the game part-way*/
+static wxString CopyShort(const CopyInfo &c)
+{
+	if (c.missing == 1)
+		return "Disc missing";
+	if (c.missing > 1)
+		return wxString::Format("%d discs missing", c.missing);
+	return c.verdict;
+}
 
 struct GameGroup
 {
@@ -229,6 +243,9 @@ static const wxUniChar DOT(0xb7);   /*the middle dot between details*/
 /*How good a copy is, in words: "Good dump \u00b7 TOSEC, No-Intro"*/
 static wxString CopyWords(const CopyInfo &c)
 {
+	if (c.missing > 0)
+		return (c.missing == 1 ? wxString("DISC MISSING") : wxString::Format("%d DISCS MISSING", c.missing)) +
+		       wxString::Format(": you have %d of %d", c.set_size - c.missing, c.set_size);
 	if (c.verdict == "Bad dump")
 		return "Bad dump: it may not load";
 	if (!c.known)
@@ -569,7 +586,7 @@ GameLibraryDialog::GameLibraryDialog(wxWindow *parent)
 			name += wxString(" ") + DOT + " " + more;
 		int year = g.entry >= 0 ? abox_gamedb_year(g.entry) : 0;
 		return name + "\t" + (year ? wxString::Format("%d", year) : wxString()) + "\t" +
-		       (g.copies.empty() ? wxString() : g.copies[0].verdict);
+		       (g.copies.empty() ? wxString() : CopyShort(g.copies[0]));
 	});
 	list->SetColumns({ 5, 13 });
 	list->SetRowStyle([this](size_t row, int col) -> wxColour {
@@ -1304,6 +1321,41 @@ void GameLibraryDialog::BuildGroups()
 		}
 		g.copies.push_back(copy_info(idx, sums[c], games.games[c].name));
 	}
+	/*Sets the database numbers: how many of their discs you have. A disc
+	  counts if it's in the same folder (or a sibling "Disk 2" folder, which
+	  the name check above already counted) and the database knows it as
+	  another disc of the same game.*/
+	{
+		std::map<std::string, std::set<int>> have; /*entry + folder -> disc numbers*/
+		auto folder_of = [](const char *path) {
+			const char *sep = strrchr(path, ABOX_SEP);
+			return std::string(path, sep ? (size_t)(sep - path) : 0);
+		};
+		for (int c = 0; c < games.count; c++)
+			if (disc_no[c] > 0)
+				have[wxString::Format("%d|", ids[c]).ToStdString() + folder_of(games.games[c].path)].insert(disc_no[c]);
+		for (GameGroup &g : groups)
+			for (size_t v = 0; v < g.versions.size(); v++)
+			{
+				int c = g.versions[v];
+				if (ids[c] < 0 || disc_no[c] < 1)
+					continue;
+				int size = abox_gamedb_set_size(ids[c], sums[c].c_str());
+				int found = (int)have[wxString::Format("%d|", ids[c]).ToStdString() + folder_of(games.games[c].path)].size();
+				if (g.discs[v] > found)
+					found = g.discs[v];
+				if (found > g.discs[v])
+					g.discs[v] = found;
+				CopyInfo &ci = g.copies[v];
+				ci.set_size = size;
+				ci.missing = size > found ? size - found : 0;
+				if (ci.missing)
+				{
+					ci.mark = AboxRoMarkBad;
+					ci.rank += 50; /*a whole set is played first*/
+				}
+			}
+	}
 	disc_ids_save();
 	/*A file the database didn't recognise whose title is a recognised game's
 	  name goes with that game ("Cycloids (1993) (Software 42) F1010301.jfd")*/
@@ -1636,7 +1688,7 @@ void GameLibraryDialog::ShowGameDetails()
 	if (rows == 1)
 	{
 		wxString w = mark_char(gr.copies[0].mark) + " " + CopyWords(gr.copies[0]);
-		if (!gr.discs.empty() && gr.discs[0] > 1)
+		if (!gr.discs.empty() && gr.discs[0] > 1 && !gr.copies[0].missing)
 			w += wxString(" ") + DOT + wxString::Format(" %d discs", gr.discs[0]);
 		dump_label->SetLabel(w);
 		dump_label->SetColour(mark_colour(gr.copies[0].mark));
@@ -1720,6 +1772,40 @@ void GameLibraryDialog::PlaySelected(const wxString &run_program)
 		return;
 	}
 	int g = SelectedGroup(), row = copy_list->GetSelection();
+	if (g >= 0 && row < 0 && !groups[g].copies.empty())
+		row = 0;
+	if (g >= 0 && row >= 0 && row < (int)groups[g].copies.size() && groups[g].copies[row].missing > 0)
+	{
+		/*Part of a set: offer a copy that has every disc*/
+		const CopyInfo &me = groups[g].copies[row];
+		int whole = -1;
+		for (size_t c = 0; c < groups[g].copies.size() && whole < 0; c++)
+			if (!groups[g].copies[c].missing && groups[g].copies[c].verdict != "Bad dump")
+				whole = (int)c;
+		wxArrayString buttons;
+		if (whole >= 0)
+			buttons.Add("Play the complete copy");
+		buttons.Add("Play this one");
+		buttons.Add("Cancel");
+		wxString head = me.missing == 1 ? wxString("THIS COPY HAS A DISC MISSING.")
+						: wxString::Format("THIS COPY HAS %d DISCS MISSING.", me.missing);
+		int pick = AboxRoMessage(this, groups[g].title,
+					 head + wxString::Format("\n\nYou have %d of its %d discs, so the game will stop when it asks "
+							       "for %s. ", me.set_size - me.missing, me.set_size,
+							       me.missing == 1 ? "the missing disc" : "a missing disc") +
+					 (whole >= 0 ? wxString("You have a complete copy of this game too.")
+						     : wxString("To fix it: put the other discs in the same folder as this one, then Refresh.")),
+					 buttons, nullptr, "error");
+		if (pick < 0 || buttons[pick] == "Cancel")
+			return;
+		if (whole >= 0 && pick == 0)
+		{
+			copy_list->SetSelection(whole);
+			version_pick[groups[g].title] = whole;
+			index = groups[g].versions[whole];
+			row = whole;
+		}
+	}
 	if (g >= 0 && row >= 0 && row < (int)groups[g].copies.size() && groups[g].copies[row].verdict == "Bad dump")
 	{
 		/*A bad dump: offer the best copy that isn't one*/

@@ -1417,6 +1417,14 @@ static void test_disc_sets(void)
 	CHECK(abox_disc_set("test_tmp/discs/Zarch.adf", set, ABOX_MAX_DISCS, &cur) == 1 && cur == 0);
 	CHECK(!strcmp(set[0], "test_tmp/discs/Zarch.adf"));
 
+	/*JASPP's flat sets: "Game (1993) (Maker) F1032601.jfd", "...02.jfd"*/
+	touch("test_tmp/discs/Sensible Soccer (1993) (Renegade) F1032601.jfd");
+	touch("test_tmp/discs/Sensible Soccer (1993) (Renegade) F1032602.jfd");
+	touch("test_tmp/discs/Cycloids (1993) (Software 42) F1010301.jfd");
+	CHECK(abox_disc_set("test_tmp/discs/Sensible Soccer (1993) (Renegade) F1032601.jfd", set, ABOX_MAX_DISCS, &cur) == 2);
+	CHECK(cur == 0 && strstr(set[1], "F1032602.jfd"));
+	CHECK(abox_disc_set("test_tmp/discs/Cycloids (1993) (Software 42) F1010301.jfd", set, ABOX_MAX_DISCS, &cur) == 1);
+
 	/*Each disc in its own folder (TOSEC / No-Intro sets unpacked)*/
 	CHECK(abox_mkdir_p("test_tmp/sets/E-Type (1989)(Fourth Dimension, The)(GB)(Disk 1 of 2)") == 0);
 	CHECK(abox_mkdir_p("test_tmp/sets/E-Type (1989)(Fourth Dimension, The)(GB)(Disk 2 of 2)") == 0);
@@ -1510,6 +1518,17 @@ static void test_library_names(void)
 	CHECK(!strcmp(t, "Zarch") && !strcmp(v, "Standard"));
 	CHECK(abox_game_disc_number("Chuck Rock (1991)(Krisalis)(Disk 2 Of 2)") == 2);
 	CHECK(abox_game_disc_number("Pac-Mania") == 0);
+	/*JASPP codes: F, five digits for the title, two for the disc*/
+	CHECK(abox_game_disc_number("Sensible Soccer (1993) (Renegade) F1032602.jfd") == 2);
+	CHECK(abox_game_disc_number("Sensible Soccer (1993) (Renegade) F1032601") == 1);
+	CHECK(abox_game_disc_number("Game v1.1 F1000103") == 3);
+	CHECK(abox_game_disc_number("Elite F12345") == 0);
+	CHECK(abox_game_disc_key("Sensible Soccer (1993) (Renegade) F1032601.jfd", k1, sizeof(k1)) == 1 &&
+	      abox_game_disc_key("Sensible Soccer (1993) (Renegade) F1032602.jfd", k2, sizeof(k2)) == 2 && !strcmp(k1, k2));
+	abox_game_title("Sensible Soccer (1993) (Renegade) F1032601", t, sizeof(t));
+	CHECK(!strcmp(t, "Sensible Soccer"));
+	abox_game_version("Sensible Soccer (1993) (Renegade) F1032602", t, sizeof(t));
+	CHECK(!strcmp(t, "(1993) (Renegade)"));
 	CHECK(abox_game_disc_key("Chuck Rock (Disk 1 of 2).adf", k1, sizeof(k1)) == 1 &&
 	      abox_game_disc_key("Chuck Rock (Disk 2 of 2).adf", k2, sizeof(k2)) == 2 && !strcmp(k1, k2));
 }
