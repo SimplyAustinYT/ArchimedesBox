@@ -4,6 +4,7 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 `changes.txt` and the git log.
 
 ## [Unreleased] - 0.2.0-dev
+- JFD start-up files that type into the computer with function keys (Minotaur, Cops) now have their keys typed from a file instead: long key strings no longer get cut off at RISC OS's 255-character command line, and a typed command that starts BASIC is run directly so the rest isn't lost.
 - RISC OS 2 games that set their sound with "*CH." (short for ChannelVoice) work again: RISC OS 3 took it for ChangeDynamicArea and stopped with "Bad parameters". Confusion now plays.
 - A game database start (boot.run) can name a program inside an archive file in the disc's root.
 - ABOX_LOG_DISC now logs every floppy sector read, whatever the disc format (for finding what a game waits for).

@@ -1114,6 +1114,9 @@ typedef struct jfd_ctx_t
 	char obey_dir[96];   /*Obey$Dir*/
 	int sets_dir;        /*the file changes directory itself*/
 	int dir_done;        /*...or one has been put in for it*/
+	char keys[16][2048]; /*function key strings it builds up with Set Key$n*/
+	int key_set[16];
+	char typed[8192];    /*what pressing them types, in order*/
 } jfd_ctx_t;
 
 /*A floppy path as the catalogue reader wants it ("!Game.File"), from
@@ -1157,6 +1160,28 @@ static int jfd_disc_path(const jfd_ctx_t *c, const char *in, char *out, size_t s
 	return 0;
 }
 
+/*Writes what the start-up file's function keys type to a file and reads
+  it in with Exec*/
+static void jfd_flush_typed(jfd_ctx_t *ctx, char *out, size_t out_size, size_t *o)
+{
+	char path[ABOX_PATH_MAX];
+	FILE *f;
+	size_t n;
+	abox_user_path(path, sizeof(path), "hostfs/AboxKeys,fff");
+	f = fopen(path, "wb");
+	if (f)
+	{
+		fwrite(ctx->typed, 1, strlen(ctx->typed), f);
+		if (!fclose(f))
+		{
+			n = (size_t)snprintf(out + *o, out_size - *o, "Exec HostFS:$.AboxKeys\n");
+			if (*o + n < out_size)
+				*o += n;
+		}
+	}
+	ctx->typed[0] = 0;
+}
+
 /*One command, after IF has been decided: what to write for it (or nothing)*/
 static void adffs_command(jfd_ctx_t *ctx, const char *cmd, char *out, size_t out_size, size_t *o)
 {
@@ -1171,6 +1196,100 @@ static void adffs_command(jfd_ctx_t *ctx, const char *cmd, char *out, size_t out
 		cmd++;
 	if (!*cmd)
 		return;
+	/*test scripts: keep the screen on (VDU 21 hides what the file types)*/
+	if (getenv("ABOX_JFD_SHOW") && !strncasecmp(cmd, "ECHO <21>", 9))
+		return;
+	/*Function keys that type into BASIC (Minotaur's patches): the file
+	  builds each one up with "Set Key$0 <Key$0>more", which soon passes
+	  RISC OS's 255-character command line and gets cut off. Collect the
+	  whole strings, then put each in as pieces on spare keys when the file
+	  presses the key with FX 138,0,128+n.*/
+	if (ctx && !strncasecmp(cmd, "Set Key$", 8) && isdigit((unsigned char)cmd[8]))
+	{
+		int kn = atoi(cmd + 8);
+		const char *v = cmd + 8;
+		while (isdigit((unsigned char)*v))
+			v++;
+		if (kn >= 0 && kn < 16 && *v == ' ')
+		{
+			char self[16];
+			size_t have, add;
+			while (*v == ' ')
+				v++;
+			snprintf(self, sizeof(self), "<Key$%d>", kn);
+			if (!strncasecmp(v, self, strlen(self)))
+				v += strlen(self);
+			else
+				ctx->keys[kn][0] = 0;
+			have = strlen(ctx->keys[kn]);
+			add = strlen(v);
+			if (have + add < sizeof(ctx->keys[kn]))
+			{
+				memcpy(ctx->keys[kn] + have, v, add + 1);
+				ctx->key_set[kn] = 1;
+				return;
+			}
+		}
+	}
+	if (ctx && (!strncasecmp(cmd, "FX 138,0,", 9) || !strncasecmp(cmd, "FX138,0,", 8)))
+	{
+		int code = atoi(cmd + (cmd[2] == ' ' ? 9 : 8)), kn = code - 128;
+		if (kn >= 0 && kn < 16 && ctx->key_set[kn])
+		{
+			/*The keys' text goes into a file read with Exec instead: RISC
+			  OS 3 drops what is left in the keyboard buffer when BASIC
+			  starts (only "BASIC -load MINOM" got typed). GSTrans by hand:
+			  |M is Return, |F Ctrl-F, || a bar.*/
+			const char *v = ctx->keys[kn];
+			size_t have = strlen(ctx->typed);
+			for (; *v && have + 2 < sizeof(ctx->typed); v++)
+			{
+				char ch = *v;
+				if (ch == '|' && v[1])
+				{
+					v++;
+					if (*v == '|')
+						ch = '|';
+					else if (*v == '?')
+						ch = 127;
+					else if (*v == '!')
+						ch = 0; /*top-bit prefix: not used by these files*/
+					else
+						ch = (char)(toupper((unsigned char)*v) & 31);
+					if (!ch)
+						continue;
+				}
+				ctx->typed[have++] = ch;
+			}
+			ctx->typed[have] = 0;
+			return;
+		}
+	}
+	/*the next command after the presses is what reads them: start the
+	  file of their text just before it*/
+	if (ctx && ctx->typed[0] && strncasecmp(cmd, "FX 225", 6) && strncasecmp(cmd, "FX225", 5) &&
+	    strncasecmp(cmd, "ECHO", 4))
+	{
+		/*GOS then a typed "BASIC -load MINOM": RISC OS 3 drops typed-ahead
+		  input when BASIC starts, so the first line runs from here as a
+		  command and BASIC reads the rest*/
+		char *cr = strchr(ctx->typed, '\r');
+		if (!strncasecmp(cmd, "GOS", 3) && (!cmd[3] || cmd[3] == ' ') && cr && cr - ctx->typed < 200)
+		{
+			char first[200];
+			size_t fl = (size_t)(cr - ctx->typed);
+			memcpy(first, ctx->typed, fl);
+			first[fl] = 0;
+			memmove(ctx->typed, cr + 1, strlen(cr + 1) + 1);
+			if (ctx->typed[0])
+				jfd_flush_typed(ctx, out, out_size, o);
+			n = (size_t)snprintf(out + *o, out_size - *o, "%s\n", first);
+			if (*o + n < out_size)
+				*o += n;
+			return;
+		}
+		jfd_flush_typed(ctx, out, out_size, o);
+	}
 	/*a newer floating point emulator from the disc (for later machines):
 	  RISC OS 3's own is used*/
 	if (!strncasecmp(cmd, "RMEnsure FPEmulator", 19))
@@ -1408,6 +1527,8 @@ size_t abox_jfd_boot_obey(const uint8_t *data, size_t size, int os_version, char
 		}
 		adffs_command(&ctx, t, out, out_size, &o);
 	}
+	if (ctx.typed[0])
+		jfd_flush_typed(&ctx, out, out_size, &o);
 	free(text);
 	free((void *)ctx.adf);
 	return o;
