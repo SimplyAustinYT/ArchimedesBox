@@ -899,7 +899,7 @@ static void test_boot_choice(void)
 	memset(img, 0, 0x3000);
 	CHECK(abox_adf_choose_boot(img, 0x3000, name, sizeof(name)) == -1);
 	abox_autoboot_command("test_tmp/boot.hfe", cmd, sizeof(cmd));
-	CHECK(!strcmp(cmd, ABOX_BOOT_COMMAND));
+	CHECK(!strcmp(cmd, "ADFS\nDir :0.$\n" ABOX_BOOT_COMMAND));
 }
 
 static void test_settings_and_controls(void)
