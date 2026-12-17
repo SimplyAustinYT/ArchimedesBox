@@ -457,3 +457,25 @@ an empty `!System` in `user/hostfs/!System`: put the module the message names
 into `user/hostfs/!System/Modules` (most public-domain discs that use one
 carry a copy, for example inside the game's own folder) and start the game
 again. Games that bring their own `!System` on the disc use that instead.
+
+Games written with Acorn's Toolbox (Syndicate's later release, BHP Brutal
+Horse Power and others) stop with `File 'System:Modules.Toolbox.Toolbox' not
+found`. They need the whole Toolbox set from RISC OS Open's free "System
+resources" archive (it is made for RISC OS 3.1 machines too): copy its
+`!System.310.Modules.Toolbox` folder into
+`user/hostfs/!System/Modules/Toolbox`.
+
+## Memory a game asks for
+
+A real machine's memory areas were set by its owner; the emulated one starts
+with RISC OS's defaults. Archimedes' Box reads each game's own start-up files
+and sets up what they ask for, so most games just start:
+
+- **Screen memory**: games that check it ("needs at least 160K screen
+  memory") or set it with Setspace (`-screen 320`) get it grown before they
+  start.
+- **Sprite area**: games that load sprites with `*SLOAD`, grab them with
+  `*SGET` or make an area with `*SNEW` get a system sprite area.
+- **RAM disc**: games that unpack into `%RAM:` get a small RAM disc.
+- **Bigger machines**: the game database moves games that need more than
+  2MB ("Application needs at least 1464K to start up") to the 4MB A5000.
