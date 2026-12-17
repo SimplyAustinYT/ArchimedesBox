@@ -4,6 +4,7 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 `changes.txt` and the git log.
 
 ## [Unreleased] - 0.2.0-dev
+- A log is always kept now, in `user/logs/archimedesbox.log`: each start, what was played and how it was recognised, the machine, card and layout, every message shown, errors and wxWidgets checks. Before, a log was only written by debug builds, so there was nothing to send with a problem report.
 - Dropping a ROM on the library while a message was open (such as the CD-ROM one, which asks for exactly that) could raise a wxWidgets "Exit() on not running loop" alert: the message was closed from the wrong event loop. It now closes only from its own loop, and only if it's still open.
 - The test scripts' virtual controller can push the left stick (lsleft, lsright, lsup, lsdown) and hold a stick push for a set time (lsdown~120), and it reports a button name it doesn't have instead of silently pressing nothing.
 - CD-ROM games work: raw CD dumps (a `.cue` with its `.bin`, how most CD dumps come) play as well as `.iso` images, and the library lists each CD once (by its `.cue`). Tested with the Logic Mania CD on both the Acorn and HCCS cards: the CD's window opens and Gloop runs from it.

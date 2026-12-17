@@ -7,6 +7,7 @@
 #include <wx/dnd.h>
 #include <wx/clipbrd.h>
 #include <cstring>
+extern "C" void rpclog(const char *format, ...);
 #include <map>
 #include <wx/evtloop.h>
 #include <wx/log.h>
@@ -1504,6 +1505,8 @@ int AboxRoMessage(wxWindow *parent, const wxString &title, const wxString &text,
 #ifdef _WIN32
 	dlg.SetIcon(wxICON(ICON_ACORN));
 #endif
+	rpclog("Archimedes' Box: message \"%s\": %s\n", (const char *)title.utf8_str(),
+	       (const char *)text.BeforeFirst('\n').Left(200).utf8_str());
 	open_messages.push_back(&dlg);
 	message_loops[&dlg] = nullptr;
 	/*runs first thing inside the dialog's own loop: note which loop it is*/

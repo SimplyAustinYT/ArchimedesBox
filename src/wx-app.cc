@@ -61,6 +61,14 @@ App::App()
 	this->frame = NULL;
 }
 
+void App::OnAssertFailure(const wxChar *file, int line, const wxChar *func, const wxChar *cond, const wxChar *msg)
+{
+	rpclog("Archimedes' Box: wxWidgets check failed: %s:%d in %s(): %s: %s\n",
+	       (const char *)wxString(file).utf8_str(), line, (const char *)wxString(func).utf8_str(),
+	       (const char *)wxString(cond).utf8_str(), (const char *)wxString(msg).utf8_str());
+	wxApp::OnAssertFailure(file, line, func, cond, msg);
+}
+
 bool App::OnInit()
 {
 	wxImage::AddHandler( new wxPNGHandler );

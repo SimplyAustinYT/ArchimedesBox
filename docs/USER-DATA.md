@@ -84,3 +84,12 @@ The only things outside the folder are Windows' own, not ours: the
 graphics driver's shader cache, and the file dialog remembering the last
 folder you browsed to.
 
+## The log
+
+`user/logs/archimedesbox.log` keeps a short record of what Archimedes' Box
+did: each start, the game and how it was recognised, the machine, card and
+layout used, every message it showed you, and any error or wxWidgets check
+that tripped. It never holds the emulator's own trace, so it stays small
+(past 512KB the old one becomes `archimedesbox.old.log`). If something goes
+wrong, that file is the one to send with your report. It stays on your PC:
+nothing is ever sent anywhere.

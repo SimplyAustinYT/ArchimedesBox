@@ -6,6 +6,7 @@
 #include <string.h>
 #include <stdarg.h>
 #include <sys/time.h>
+#include <time.h>
 
 #include "82c711.h"
 #include "82c711_fdc.h"
@@ -83,11 +84,75 @@ void updateins()
 }
 
 FILE *rlog = NULL;
+
+/*Archimedes' Box's own log, kept in every build: user/logs/archimedesbox.log.
+  Only the program's own lines go in (those starting "Archimedes' Box" or
+  "abox": what was started, on which machine and card, errors and alerts),
+  not the emulator's trace, so it stays small and readable and there is
+  always something to send with a problem report. Each run is added to the
+  end; past 512KB the old log becomes archimedesbox.old.log.*/
+static FILE *abox_log_f;
+static void abox_log_line(const char *line)
+{
+	if (!abox_log_f)
+	{
+		static int tried;
+		if (tried)
+			return;
+		tried = 1;
+		abox_log_f = abox_fopen_log("archimedesbox.log", "ab");
+		if (!abox_log_f)
+			return;
+		fseek(abox_log_f, 0, SEEK_END);
+		if (ftell(abox_log_f) > 512 * 1024)
+		{
+			FILE *old;
+			fclose(abox_log_f);
+			old = abox_fopen_log("archimedesbox.log", "rb");
+			if (old)
+			{
+				FILE *keep = abox_fopen_log("archimedesbox.old.log", "wb");
+				char b[8192];
+				size_t n;
+				while (keep && (n = fread(b, 1, sizeof(b), old)) > 0)
+					fwrite(b, 1, n, keep);
+				if (keep)
+					fclose(keep);
+				fclose(old);
+			}
+			abox_log_f = abox_fopen_log("archimedesbox.log", "wb");
+			if (!abox_log_f)
+				return;
+		}
+		{
+			time_t now = time(NULL);
+			char when[64];
+			strftime(when, sizeof(when), "%Y-%m-%d %H:%M:%S", localtime(&now));
+			fprintf(abox_log_f, "\n==== %s %s started %s ====\n", ABOX_NAME, ABOX_VERSION, when);
+		}
+	}
+	{
+		time_t now = time(NULL);
+		char when[16];
+		size_t l = strlen(line);
+		strftime(when, sizeof(when), "%H:%M:%S", localtime(&now));
+		fprintf(abox_log_f, "%s %s%s", when, line, (l && line[l - 1] == '\n') ? "" : "\n");
+		fflush(abox_log_f);
+	}
+}
+
 void rpclog(const char *format, ...)
 {
-#ifdef DEBUG_LOG
    char buf[1024];
+   va_list ap;
 
+   va_start(ap, format);
+   vsnprintf(buf, sizeof(buf), format, ap);
+   va_end(ap);
+
+   if (!strncmp(buf, "Archimedes' Box", 15) || !strncmp(buf, "abox", 4))
+	   abox_log_line(buf);
+#ifdef DEBUG_LOG
    if (!rlog)
    {
 	   rlog=abox_fopen_log("arclog.txt","wt");
@@ -97,11 +162,6 @@ void rpclog(const char *format, ...)
 		   exit(-1);
 	   }
    }
-
-   va_list ap;
-   va_start(ap, format);
-   vsprintf(buf, format, ap);
-   va_end(ap);
 
    fprintf(stderr, "[%08i]: %s", (uint32_t)(tsc >> 32), buf);
    fprintf(rlog, "[%08i]: %s", (uint32_t)(tsc >> 32), buf);
@@ -118,9 +178,15 @@ void fatal(const char *format, ...)
 
    va_list ap;
    va_start(ap, format);
-   vsprintf(buf, format, ap);
+   vsnprintf(buf, sizeof(buf), format, ap);
    va_end(ap);
-   fputs(buf,rlog);
+   {
+	   char line[1100];
+	   snprintf(line, sizeof(line), "Archimedes' Box: fatal error: %s", buf);
+	   abox_log_line(line);
+   }
+   if (rlog)
+	   fputs(buf,rlog);
    fflush(rlog);
 
    fprintf(stderr, "%s", buf);

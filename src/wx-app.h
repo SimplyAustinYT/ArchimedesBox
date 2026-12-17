@@ -103,6 +103,9 @@ class App: public wxApp
 public:
 	App();
 	virtual bool OnInit();
+	/*wxWidgets' debug checks: written to the log too, so a report can say
+	  what tripped*/
+	virtual void OnAssertFailure(const wxChar *file, int line, const wxChar *func, const wxChar *cond, const wxChar *msg) wxOVERRIDE;
 	Frame* GetFrame()
 	{
 		return frame;
