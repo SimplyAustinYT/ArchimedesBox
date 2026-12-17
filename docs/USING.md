@@ -447,3 +447,13 @@ does, is on the roadmap.
 
 - Keep game paths under 230 characters.
 - Install somewhere writable (not Program Files).
+
+## When a game asks for a module
+
+Some public-domain games expect shared modules that lived in a real
+machine's `!System` folder, and stop with a message such as
+`File 'System:Modules.MemAlloc' not found`. Archimedes' Box gives every game
+an empty `!System` in `user/hostfs/!System`: put the module the message names
+into `user/hostfs/!System/Modules` (most public-domain discs that use one
+carry a copy, for example inside the game's own folder) and start the game
+again. Games that bring their own `!System` on the disc use that instead.
