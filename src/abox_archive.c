@@ -314,6 +314,7 @@ typedef struct
 	int max_apps, n_apps;
 	int n_progs; /*runnable files (absolute, BASIC, Obey) near the top, for
 		       archives of a program with no !App folder round it*/
+	int n_nested; /*!Apps one folder down ("Tiles.!Tiles", "HardDisc.!Olympics")*/
 } out_t;
 
 static void leaf_name(const char *name, size_t len, uint32_t load, uint32_t exec, int is_dir, int typed_ok, char *out, size_t size)
@@ -370,6 +371,8 @@ static void note_app(out_t *o, const char *leaf, int depth, int is_dir)
 {
 	if (!is_dir && depth <= 1 && runnable_leaf(leaf))
 		o->n_progs++;
+	if (is_dir && depth == 1 && leaf[0] == '!')
+		o->n_nested++;
 	int k;
 	if (!o->apps || depth || !is_dir || leaf[0] != '!' || o->n_apps >= o->max_apps)
 		return;
@@ -440,7 +443,8 @@ static int spark_dir(out_t *o, const unsigned char *d, size_t n, const char *des
 			return -1; /*path too long*/
 		if (is_dir)
 		{
-			if (!o->apps_only && spark_dir(o, d + p + h, csize, path, depth + 1) < 0)
+			/*listing: look one folder down too, for !Apps inside a folder*/
+			if ((!o->apps_only || depth == 0) && spark_dir(o, d + p + h, csize, path, depth + 1) < 0)
 				return -1;
 		}
 		else if (!o->apps_only)
@@ -980,7 +984,7 @@ int abox_archive_is_app_game(const char *path)
 	r = run(d, n, "", &o, &has_image);
 	free(d);
 	/*an !App folder, or (with no disc image in it) a program on its own*/
-	return r == 0 && !has_image && (o.n_apps > 0 || o.n_progs > 0);
+	return r == 0 && !has_image && (o.n_apps > 0 || o.n_progs > 0 || o.n_nested > 0);
 }
 
 int abox_archive_extract_data(const unsigned char *data, size_t size, const char *dest_dir, char *err, size_t err_size)

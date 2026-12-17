@@ -2173,6 +2173,46 @@ int abox_installed_app(char *app, size_t size)
 	closedir(d);
 	if (found)
 		return 1;
+	/*An !App one folder down, as archives often have it ("Tiles.!Tiles");
+	  with a floppy and a hard disc copy, the hard disc one
+	  ("HardDisc.!Olympics" rather than "Floppy.Disc-1.!Olympics")*/
+	d = opendir(dir);
+	if (d)
+	{
+		int best = 0;
+		while ((e = readdir(d)) != NULL)
+		{
+			char sub[ABOX_PATH_MAX];
+			DIR *in;
+			struct dirent *f;
+			if (e->d_name[0] == '.' || e->d_name[0] == '!' || strlen(e->d_name) > 10 ||
+			    snprintf(sub, sizeof(sub), "%s%c%s", dir, ABOX_SEP, e->d_name) >= (int)sizeof(sub) || !is_dir_path(sub))
+				continue;
+			in = opendir(sub);
+			if (!in)
+				continue;
+			while ((f = readdir(in)) != NULL)
+			{
+				char app_dir[ABOX_PATH_MAX];
+				int score;
+				if (f->d_name[0] != '!' || strlen(f->d_name) > 10 ||
+				    snprintf(app_dir, sizeof(app_dir), "%s%c%s", sub, ABOX_SEP, f->d_name) >= (int)sizeof(app_dir) ||
+				    !is_dir_path(app_dir) || !has_run_file(app_dir))
+					continue;
+				score = 1 + (!strncasecmp(e->d_name, "hard", 4) || !strcasecmp(e->d_name, "HD")) +
+					2 * (abox_boot_run_override[0] && !strcasecmp(f->d_name, abox_boot_run_override));
+				if (score > best)
+				{
+					best = score;
+					snprintf(app, size, "%s.%s", e->d_name, f->d_name);
+				}
+			}
+			closedir(in);
+		}
+		closedir(d);
+		if (best)
+			return 1;
+	}
 	/*No !App: an archive of a program on its own (an absolute file, a BASIC
 	  program or an Obey file), at the top or in one folder*/
 	{
