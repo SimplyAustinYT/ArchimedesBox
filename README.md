@@ -52,9 +52,15 @@ and there are CRT shaders if you'd like the look of a monitor from the time.
 <img src="docs/images/icons/harddisc.png" height="20" alt=""> **Never touches your files.** Each game runs from its own copy, and its
 saves sit in one `user` folder next to the program, easy to back up.
 
+<img src="docs/images/icons/directory.png" height="34" alt=""> **CD-ROM games too.** Raw `.cue`/`.bin` dumps and `.iso` images play
+from an emulated CD-ROM card, on an A5000 with the slots a real CD drive
+needed. Drop your CD card's ROM on the library and it's checked (bad dumps
+are caught and explained) and installed for you.
+
 <img src="docs/images/icons/directory.png" height="34" alt=""> **Takes what you have:** `.adf`, `.apd`, `.hfe`, `.scp`, `.jfd` and
-other disc images, zips, CD-ROMs (`.iso`), the archives most freeware came in
-(Spark, ArcFS), games on several discs, and games that install to a hard disc.
+other disc images, zips, CD-ROMs (`.cue`/`.bin` and `.iso`), the archives most
+freeware came in (Spark, ArcFS), magazine cover discs, games on several discs,
+and games that install to a hard disc.
 
 <img src="docs/images/icons/configure.png" height="34" alt=""> **Front-end friendly.** LaunchBox and Big Box, Playnite, ES-DE, Pegasus,
 Steam and any other launcher can all start games directly, with RetroArch-style options
@@ -82,11 +88,66 @@ ArchimedesBox.exe --fullscreen "C:\Games\Archimedes\Zarch.adf"
 
 [docs/FRONTENDS.md](docs/FRONTENDS.md) has step-by-step setups for each launcher.
 
+## Saving your games
+
+Archimedes games saved the way they did in 1992: onto a disc. Archimedes' Box
+keeps that, and makes it safe:
+
+- **On the game's own disc.** The first time you play, the game is copied to
+  `user\saves\<game>\` and that copy is what runs, so a game that saves to
+  its disc (high scores, saved positions, options) keeps them there. Your
+  original file is never changed, and two versions of a game never share saves.
+- **On a save disc.** Games that ask for a separate save disc, and every CD-ROM
+  game, get a blank one, ready to put in the drive from the in-game menu
+  (**Ctrl+End** or the Guide button). It's kept with the game's saves.
+- **On the hard disc.** Games installed to the emulated hard disc (HostFS),
+  and applications unpacked from Spark or ArcFS archives, save in
+  `user\hostfs\` just as they would on a real machine's hard drive.
+- **The machine's own settings** (its battery-backed CMOS memory) are kept per
+  machine in `user\cmos\`.
+
+To start a game afresh, delete its folder in `user\saves\`. To back up
+everything, copy the `user` folder. [Your saves and settings](docs/USER-DATA.md)
+has the details.
+
+## Fully portable
+
+Everything lives in the program's own folder, and nothing is written anywhere
+else on your PC: no registry entries, no AppData, no installer. ROMs go in
+`roms\` and `podules\`, and your saves, settings, controller layouts,
+library and log go in `user\`. Copy the folder to a USB stick or another PC
+and it carries on exactly where you left off. Your game collection stays
+wherever you keep it; Archimedes' Box only reads it.
+
+## CD-ROMs
+
+An Archimedes read CDs through a drive on an expansion card, and the CD
+filing system lived in that card's ROM, so CD games need one of these:
+
+| Card | ROM |
+|---|---|
+| Acorn SCSI card with CDFS (AKA32 or AKA35) | 64KB, e.g. `aka35_scsi_cdfs.bin` |
+| HCCS Ultimate CD-ROM | 128KB, `ultimatecdrom.rom` |
+
+Drag the ROM onto the library (or use **Add ROM...**): it's recognised by
+what's inside it, checked, and put in the right place. If a game needs a CD
+ROM you don't have yet, a message says so up front and tells you what to get.
+The CD's window opens on the desktop so you can start what you like from it,
+with a controller layout that works the desktop pointer and the games.
+
+## If something goes wrong
+
+`user\logs\archimedesbox.log` records what happened: which game, how it was
+recognised, the machine and controls used, and any error. Attach it to an
+[issue](https://github.com/SimplyAustinYT/ArchimedesBox/issues) and we can
+see exactly what went on. It never leaves your PC unless you send it.
+
 ## The game database
 
 The games are described in an open database,
 [archimedes-gamedb](https://github.com/SimplyAustinYT/archimedes-gamedb): about
-3,800 entries covering the Archimedes Archive and the published lists, with
+3,900 entries covering the Archimedes Archive, magazine cover discs and the
+published lists, with
 the checksums used to recognise each disc, each game's controls and how it
 starts. It's public domain (CC0), so any emulator or website can use it, and
 updates arrive as signed releases. Nothing about you is ever sent
@@ -95,7 +156,8 @@ updates arrive as signed releases. Nothing about you is ever sent
 ## Status
 
 Early development (0.2.0-dev). The library, one-click play, controllers,
-shaders, CD-ROMs and front-end launching all work. It's tested on Windows
+shaders, CD-ROMs (including `.cue`/`.bin` dumps) and front-end launching all
+work. It's tested on Windows
 with real ROMs, and there's plenty still to come: see the
 [roadmap](docs/ROADMAP.md). Found a game that doesn't start, or controls
 that feel wrong? Please [open an issue](https://github.com/SimplyAustinYT/archimedesbox/issues).
@@ -121,22 +183,46 @@ historical puzzle, turned on its side.
 ## Credits and licence
 
 Archimedes' Box is free software under the **GNU General Public License v2.0**,
-the same licence as Arculator (see [COPYING](COPYING)).
+the same licence as Arculator (see [COPYING](COPYING)). It stands on the
+shoulders of some brilliant work:
 
-- **Emulation:** [Arculator](https://github.com/sarah-walker-pcem/arculator) by
-  Sarah Walker and contributors. Its own documentation is kept unchanged in
+**Emulation**
+- [Arculator](https://github.com/sarah-walker-pcem/arculator) by **Sarah Walker**
+  and contributors: the Archimedes emulation at the heart of it all, including
+  the expansion cards. Its own documentation is kept unchanged in
   `readme.txt`, `Readme-LINUX.txt`, `Readme-NETWORKING.txt` and `changes.txt`.
-- **Starting games by themselves** follows [Archimedes Live](https://archi.medes.live)
-  by Paul Stone and [arculator-libretro](https://github.com/kieranhj/arculator-libretro).
-- **RISC OS look:** the system font and desktop icons come from RISC OS
-  (Apache 2.0, RISC OS Developments); the font is read from your own ROM when
-  it's there.
-- **Shaders:** guest(r)'s CRT shaders (GPL), the CRT beam simulator (MIT) and
-  [librashader](https://github.com/SnowflakePowered/librashader) (MPL 2.0).
-  See `shaders/README.txt`.
-- **Libraries:** zlib, libarchive (BSD), cJSON (MIT), Monocypher (CC0/BSD), SDL2 and wxWidgets.
-- **Game database:** public domain (CC0).
-- **Logo:** original artwork made for this project (GPL v2, see `assets/`).
+- Starting games by themselves follows [Archimedes Live](https://archi.medes.live)
+  by **Paul Stone** and [arculator-libretro](https://github.com/kieranhj/arculator-libretro)
+  by **Kieran Connell**.
+
+**The RISC OS look**
+- The system font and desktop icons come from RISC OS, released under the
+  Apache 2.0 licence by [RISC OS Open](https://www.riscosopen.org/) and
+  RISC OS Developments. The font is read from your own ROM when it's there.
+
+**Shaders**
+- [crt-guest-advanced](https://github.com/libretro/slang-shaders) by **guest(r)** (GPL),
+  crt-geom by **cgwg, Themaister and DOLLS** (GPL), and the CRT beam simulator by
+  **Mark Rejhon** ([Blur Busters](https://blurbusters.com/)) and **Timothy Lottes** (MIT),
+  from libretro's [slang-shaders](https://github.com/libretro/slang-shaders).
+- Run by [librashader](https://github.com/SnowflakePowered/librashader) by
+  **SnowflakePowered** (MPL 2.0). See `shaders/README.txt`.
+
+**Libraries**
+- [SDL2](https://www.libsdl.org/) (zlib licence) and [wxWidgets](https://www.wxwidgets.org/) (wxWindows licence)
+- [zlib](https://zlib.net/) by **Jean-loup Gailly and Mark Adler**, [libarchive](https://libarchive.org/) (BSD)
+- [cJSON](https://github.com/DaveGamble/cJSON) by **Dave Gamble** (MIT)
+- [Monocypher](https://monocypher.org/) by **Loup Vaillant** (CC0/BSD), which checks the signatures on database updates
+
+**The game database draws on**
+- [The Archimedes Archive](https://arcarc.nl/) for the software itself and its details
+- [TOSEC](https://www.tosecdev.org/), [No-Intro](https://no-intro.org/), [Redump](http://redump.org/) and [MAME](https://www.mamedev.org/) for checksums and dump quality
+- [JASPP](https://jaspp.org.uk/), the Archimedes Software Preservation Project, for which joystick interfaces each game reads
+- The games' own manuals and instructions, for their controls
+
+**Logo:** original artwork made for this project (GPL v2, see `assets/`), after
+the Stomachion, the puzzle known as Archimedes' box. The game database is
+public domain (CC0).
 
 Arculator's maintainers don't accept AI-generated or AI-assisted code.
 Archimedes' Box is an independent fork developed with AI assistance, so its
