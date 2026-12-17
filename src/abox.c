@@ -2384,6 +2384,7 @@ static const char click_helper[] =
 "ON ERROR ON ERROR OFF:SYS \"XWimp_CloseDown\":END\n"
 "SYS \"Wimp_Initialise\",200,&4B534154,\"AboxStart\"\n"
 "PROClist(old%())\n"
+"IF grow%>0 THEN SYS \"OS_ReadDynamicArea\",2 TO ,s%:IF s%<grow% THEN SYS \"XOS_ChangeDynamicArea\",2,grow%-s%\n"
 "PROCboot\n"
 "OSCLI \"Filer_Run \"+app$\n"
 "start%=TIME:last%=0:seen%=-1:done%=FALSE:errs%=0\n"
@@ -2453,6 +2454,7 @@ static const char click_helper[] =
 "done%=TRUE\n"
 "ENDPROC\n";
 
+int abox_grow_screen_kb;
 int abox_write_click_helper(const char *path, const char *app)
 {
 	const char *leaf = strrchr(app, '.');
@@ -2461,7 +2463,7 @@ int abox_write_click_helper(const char *path, const char *app)
 	if (!f)
 		return -1;
 	leaf = leaf ? leaf + 1 : app;
-	fprintf(f, "app$=\"%s\"\nleaf$=\"", app);
+	fprintf(f, "grow%%=%d\napp$=\"%s\"\nleaf$=\"", abox_grow_screen_kb * 1024, app);
 	for (i = 0; leaf[i]; i++)
 		fputc(tolower((unsigned char)leaf[i]), f);
 	fprintf(f, "\"\n%s", click_helper);
@@ -2486,6 +2488,28 @@ static int desktop_boot_and_run(const char *app, char *cmd, size_t size)
 	int click;
 	abox_user_path(start, sizeof(start), "hostfs/AboxStart,feb");
 	abox_user_path(helper, sizeof(helper), "hostfs/AboxClick,ffb");
+	/*Games that check the screen memory before they start ("Program needs
+	  at least 160K Screen Memory to Run", "Alone in the Dark needs 84K of
+	  screen memory"): the click helper grows the screen area, as a user
+	  would by dragging its bar in the Task Manager, just before it starts
+	  the game (done earlier, the desktop's mode change shrinks it again)*/
+	abox_grow_screen_kb = 0;
+	{
+		int wants = disc_has_text(boot_disc, boot_disc_size, "screen memory");
+		if (!wants && !strncasecmp(app, "HostFS:$.", 9))
+		{
+			char rel[ABOX_PATH_MAX], dir[ABOX_PATH_MAX];
+			size_t k;
+			snprintf(rel, sizeof(rel), "hostfs/%s", app + 9);
+			for (k = 7; rel[k]; k++)
+				if (rel[k] == '.')
+					rel[k] = '/';
+			abox_user_path(dir, sizeof(dir), rel);
+			wants = folder_says(dir, "screen memory", 2);
+		}
+		if (wants)
+			abox_grow_screen_kb = 320;
+	}
 	click = !abox_no_icon_click && !abox_write_click_helper(helper, app);
 	f = fopen(start, "wb");
 	if (!f)

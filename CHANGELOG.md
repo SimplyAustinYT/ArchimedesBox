@@ -4,6 +4,7 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 `changes.txt` and the git log.
 
 ## [Unreleased] - 0.2.0-dev
+- Games that check the screen memory before they start get more of it, as you'd drag it up in the Task Manager: Alone in the Dark and AIWID now start instead of saying they need more screen memory.
 - Archives (zip, Spark, ArcFS) holding a program on its own, with no !App folder round it (an absolute file, BASIC program or Obey file), now play: the program is run straight from the game's hard disc folder (1K Death Valley).
 - Game database: about 150 more games booted and checked in the emulator, controls written for about 80 from their own help files and screens, and machine fixes (Swarm, Mirror Image, Silver Ball and Scrabble on the 4MB A5000; JFD start-up files on for the games that need them).
 - Games that *SLOAD their pictures into the system sprite area (Archienoid, Archanoid and many public-domain games) get one, instead of stopping with "No memory in system sprite area".
