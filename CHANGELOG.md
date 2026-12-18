@@ -5,6 +5,17 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 
 ## [Unreleased] - 0.2.0-dev
 
+### Compatibility at a glance
+- The library shows how each game ran when it was tested, under its
+  controls line:
+  - "● Works: played and checked here" or "● Starts: reaches its title screen";
+  - "✕ Known problem when tested", or "✕ Needs a Risc PC";
+  - "◐ Needs !System modules: ..." when your !System is missing something it uses;
+  - "? Not tested here yet" otherwise.
+- The 8MB A5000 is mentioned for the games that need it.
+- It comes from the game database's new `works` field (plays / starts /
+  problems), filled in for 543 games from their test notes.
+
 ### Start-up keys from the game database
 - A game whose loader waits for a key before the game itself starts can
   have it typed for you: the database's new `boot.keys` ({"after": seconds,

@@ -606,6 +606,7 @@ const char *abox_gamedb_id(int i)    { return (i >= 0 && i < entry_count) ? str(
 const char *abox_gamedb_title(int i) { return (i >= 0 && i < entry_count) ? str(entries[i], "title") : ""; }
 const char *abox_gamedb_notes(int i) { return (i >= 0 && i < entry_count) ? str(entries[i], "notes") : ""; }
 const char *abox_gamedb_status(int i) { return (i >= 0 && i < entry_count) ? str(entries[i], "status") : ""; }
+const char *abox_gamedb_works(int i) { return (i >= 0 && i < entry_count) ? str(entries[i], "works") : ""; }
 
 int abox_gamedb_install(int i)
 {

@@ -59,6 +59,8 @@ const char *abox_gamedb_id(int index);
 const char *abox_gamedb_title(int index);
 const char *abox_gamedb_notes(int index);   /*"" if none*/
 const char *abox_gamedb_status(int index);
+/*works: "plays", "starts", "problems", or "" when not tested here*/
+const char *abox_gamedb_works(int index);
 const char *abox_gamedb_boot_run(int index); /*"" if none*/
 /*The program that identifies the game on its disc ("!Cycloids"), when the
   entry lists exactly one; "" otherwise*/

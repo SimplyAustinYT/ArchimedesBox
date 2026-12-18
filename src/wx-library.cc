@@ -468,6 +468,7 @@ private:
 	CopyChoiceList *copy_list; /*the copies of the chosen game*/
 	AboxRoLabel *copy_heading, *copy_note, *meta_label, *programs_heading;
 	AboxRoLabel *controls_label; /*whose controller layout it has*/
+	AboxRoLabel *works_label;    /*compatibility: how it ran when tested*/
 	AboxRoLabel *dump_label;     /*one copy: how good a dump it is*/
 	AboxRoLabel *protect_label;  /*what the copy check asks for*/
 	AboxRoLabel *disc_note;      /*magazine discs: how they open*/
@@ -673,6 +674,8 @@ GameLibraryDialog::GameLibraryDialog(wxWindow *parent)
 	controls_label = new AboxRoLabel(this, "", true);
 	controls_label->SetColour(AboxRo::grey5);
 	right->Add(controls_label, 0, wxEXPAND);
+	works_label = new AboxRoLabel(this, "", true);
+	right->Add(works_label, 0, wxEXPAND);
 	protect_label = new AboxRoLabel(this, "", true);
 	protect_label->SetColour(AboxRo::grey5);
 	right->Add(protect_label, 0, wxEXPAND);
@@ -1685,7 +1688,7 @@ void GameLibraryDialog::ShowGameDetails()
 	if (g < 0)
 	{
 		game_title->SetLabel(games.count ? "" : "No games yet");
-		for (AboxRoLabel *l : { meta_label, dump_label, controls_label, protect_label })
+		for (AboxRoLabel *l : { meta_label, dump_label, controls_label, works_label, protect_label })
 			l->SetLabel("");
 		picture->SetPicture("");
 		picture->SetEmptyText("No game chosen", "Add a folder of games to start . . .");
@@ -1743,6 +1746,30 @@ void GameLibraryDialog::ShowGameDetails()
 			how = "Controls: the standard layout (not checked yet)";
 		controls_label->SetLabel(how);
 		controls_label->Show(!how.empty());
+	}
+	{
+		/*Compatibility badge: how it ran when tested here, and what it needs*/
+		wxString text;
+		int mark = AboxRoMarkUnknown;
+		const char *works = gr.entry >= 0 ? abox_gamedb_works(gr.entry) : "";
+		char missing[256] = "";
+		if (gr.entry >= 0 && abox_gamedb_cpu(gr.entry)[0])
+			mark = AboxRoMarkBad, text = "Needs a Risc PC: it won't run here";
+		else if (gr.entry >= 0 && abox_system_modules_missing(gr.entry, missing, sizeof(missing)) > 0)
+			mark = AboxRoMarkPartly, text = "Needs !System modules: " + wxString::FromUTF8(missing) + " (asked for when you play)";
+		else if (!strcmp(works, "plays"))
+			mark = AboxRoMarkGood, text = "Works: played and checked here";
+		else if (!strcmp(works, "starts"))
+			mark = AboxRoMarkGood, text = "Starts: reaches its title screen";
+		else if (!strcmp(works, "problems"))
+			mark = AboxRoMarkBad, text = "Known problem when tested: it may not run";
+		else if (!disc)
+			text = "Not tested here yet";
+		if (!text.empty() && gr.entry >= 0 && !strcmp(abox_gamedb_machine(gr.entry), "a5000-8mb") && mark != AboxRoMarkBad)
+			text += wxString(" ") + DOT + " 8MB A5000";
+		works_label->SetLabel(text.empty() ? wxString() : mark_char(mark) + " " + text);
+		works_label->SetColour(mark_colour(mark));
+		works_label->Show(!text.empty());
 	}
 	{
 		char pic[ABOX_PATH_MAX];
