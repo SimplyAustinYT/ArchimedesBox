@@ -5,6 +5,9 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 
 ## [Unreleased] - 0.2.0-dev
 
+### A RAM disc for games that use one
+- A game unpacked onto the hard disc that keeps files on the RAM disc (RAM::RamDisc0), which its player would have configured, now gets a 192K RAM disc, as games on floppies that use one already did.
+
 ### Sprite area for games that use the short commands
 - A game that loads its sprites with "*SLO." or grabs them with "*SG." (the short forms of SLoad and SGet) wasn't given a system sprite area, which RISC OS 3 leaves empty. Wally Varley's Patience stopped with "No memory in system sprite area at line 4370"; it now starts.
 

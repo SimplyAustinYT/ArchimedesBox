@@ -1055,9 +1055,40 @@ static void test_boot_choice(void)
 		abox_autoboot_command("discs/e_readme.adf", cmd, sizeof(cmd));
 		abox_user_path(path, sizeof(path), "hostfs/AboxStart,feb");
 		CHECK(file_contains(path, "ChangeDynamicArea -SpriteSize 21")); /*the file and some room*/
+		CHECK(!file_contains(path, "RamFsSize"));
 		abox_install_wanted = 0;
 		abox_install_name[0] = 0;
 		abox_machine_running_kb = 0;
+	}
+
+	/*A game that keeps its screen on the RAM disc its player had: a RAM disc
+	  (Evan R Lewis's MahJong: "File 'RAM::RamDisc0.$.Screen' not found")*/
+	{
+		char path[ABOX_PATH_MAX];
+		FILE *pf;
+		snprintf(abox_install_name, sizeof(abox_install_name), "MahJongEva");
+		abox_user_path(path, sizeof(path), "hostfs/Games/MahJongEva/!MahJongg");
+		CHECK(abox_mkdir_p(path) == 0);
+		abox_user_path(path, sizeof(path), "hostfs/Games/MahJongEva/!MahJongg/!Run,feb");
+		pf = fopen(path, "wb");
+		if (pf)
+		{
+			fputs("Run <Obey$Dir>.!RunImage\n", pf);
+			fclose(pf);
+		}
+		abox_user_path(path, sizeof(path), "hostfs/Games/MahJongEva/!MahJongg/!RunImage,ffb");
+		pf = fopen(path, "wb");
+		if (pf)
+		{
+			fputs("\r\x01\x64\x26*ScreenSave RAM::RamDisc0.$.Screen\r", pf);
+			fclose(pf);
+		}
+		abox_install_wanted = 1;
+		abox_autoboot_command("discs/e_readme.adf", cmd, sizeof(cmd));
+		abox_user_path(path, sizeof(path), "hostfs/AboxStart,feb");
+		CHECK(file_contains(path, "ChangeDynamicArea -RamFsSize 192K"));
+		abox_install_wanted = 0;
+		abox_install_name[0] = 0;
 	}
 
 	/*Not a disc image we can read*/

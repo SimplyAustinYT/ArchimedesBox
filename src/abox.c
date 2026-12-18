@@ -3388,7 +3388,7 @@ static int desktop_boot_and_run(const char *app, char *cmd, size_t size)
 	fprintf(f, "| %s: start the game as the desktop Filer would\n", ABOX_NAME);
 	write_scratch_lines(f);
 	/*an unpacked archive game on HostFS: look in its own folder*/
-	if (!strncasecmp(app, "HostFS:$.", 9) && !abox_disc_wants_sprite_area(boot_disc, boot_disc_size))
+	if (!strncasecmp(app, "HostFS:$.", 9))
 	{
 		char rel[ABOX_PATH_MAX], dir[ABOX_PATH_MAX];
 		size_t k;
@@ -3397,8 +3397,14 @@ static int desktop_boot_and_run(const char *app, char *cmd, size_t size)
 			if (rel[k] == '.')
 				rel[k] = '/';
 		abox_user_path(dir, sizeof(dir), rel);
-		if (folder_uses_sprite_area(dir, 2))
+		if (!abox_disc_wants_sprite_area(boot_disc, boot_disc_size) && folder_uses_sprite_area(dir, 2))
 			fprintf(f, "ChangeDynamicArea -SpriteSize %ldK\n", sprite_area_kb(dir));
+		/*a game that keeps things on the RAM disc its player would have
+		  configured (Evan R Lewis's MahJong saves the screen there as
+		  RAM::RamDisc0.$.Screen): one big enough for a screen*/
+		if (!abox_disc_wants_ramdisc(boot_disc, boot_disc_size) &&
+		    (folder_says(dir, "RAM::RamDisc0", 2) || folder_says(dir, "RAM::0.$", 2) || folder_says(dir, "RAM:$.", 2)))
+			fprintf(f, "ChangeDynamicArea -RamFsSize 192K\n");
 	}
 	if (boot_disc && !strncasecmp(app, "adfs::0.$.", 10))
 	{
