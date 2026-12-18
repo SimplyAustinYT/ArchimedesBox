@@ -36,6 +36,13 @@ static HMENU menu = 0;
 static HINSTANCE hinstance;
 static HANDLE main_thread_h;
 static HANDLE ui_thread_h;
+/*Archimedes' Box: set when each thread has really finished (the window
+  thread's arc_close saves the discs), so stopping can wait for both while
+  the window system keeps running; and the emulation loop's last time
+  round, for the freeze watchdog. (_beginthread handles close themselves
+  when the thread ends, so they can't be waited on.)*/
+static volatile int main_done = 1, ui_done = 1;
+static volatile unsigned int main_beat;
 static RECT arcclip, oldclip;
 
 static SDL_mutex *main_thread_mutex = NULL;
@@ -253,6 +260,24 @@ void mainthread(LPVOID param)
 	QueryPerformanceCounter(&old_time);
 	while (!quited)
 	{
+		main_beat = SDL_GetTicks();
+		/*test scripts: ABOX_TEST_CRASH=<seconds> crashes on purpose,
+		  ABOX_TEST_FREEZE=<seconds> stops this thread (see wx-sdl2.c)*/
+		{
+			static Uint32 test_t0;
+			static const char *crash_at = (const char *)-1, *freeze_at;
+			if (crash_at == (const char *)-1)
+			{
+				crash_at = getenv("ABOX_TEST_CRASH");
+				freeze_at = getenv("ABOX_TEST_FREEZE");
+				test_t0 = SDL_GetTicks();
+			}
+			if (crash_at && SDL_GetTicks() - test_t0 > (Uint32)atoi(crash_at) * 1000)
+				*(volatile int *)0 = 0;
+			if (freeze_at && SDL_GetTicks() - test_t0 > (Uint32)atoi(freeze_at) * 1000)
+				for (;;)
+					Sleep(1000);
+		}
 		QueryPerformanceCounter(&new_time);
 		draw_count += (new_time.QuadPart - old_time.QuadPart) * 1000000 / freq.QuadPart;
 		old_time = new_time;
@@ -449,6 +474,7 @@ void mainthread(LPVOID param)
 	ClipCursor(NULL);
 	AttachThreadInput(current_thread, window_thread, FALSE);
 	abox_timer_precision(0);
+	main_done = 1;
 }
 
 static void arc_main_thread(LPVOID wx_menu)
@@ -465,6 +491,8 @@ static void arc_main_thread(LPVOID wx_menu)
 
 		arc_close();
 		UnregisterClass(szClassName, hinstance);
+		main_done = 1; /*never started*/
+		ui_done = 1;
 		arc_stop_emulation();
 
 		return;
@@ -483,14 +511,24 @@ static void arc_main_thread(LPVOID wx_menu)
 
 	}
 
+	/*the window has gone: stop the emulation loop before arc_close frees
+	  what it is using (it used to carry on until the program's stop
+	  event was handled, racing arc_close)*/
+	quited = 1;
+	while (!main_done)
+		Sleep(5);
 	arc_close();
 	UnregisterClass(szClassName, hinstance);
+	ui_done = 1;
 }
 
 void arc_start_main_thread(void *wx_window, void *wx_menu)
 {
 	quited = 0;
 	pause_main_thread = 0;
+	main_done = 0;
+	ui_done = 0;
+	main_beat = SDL_GetTicks();
 	main_thread_mutex = SDL_CreateMutex();
 	wx_window_ptr = wx_window;
 	ui_thread_h = (HANDLE)_beginthread(arc_main_thread, 0, wx_menu);
@@ -499,9 +537,32 @@ void arc_start_main_thread(void *wx_window, void *wx_menu)
 void arc_stop_main_thread()
 {
 	quited = 1;
-	WaitForSingleObject(main_thread_h, INFINITE);
+	while (!main_done)
+		Sleep(5);
 	SDL_DestroyMutex(main_thread_mutex);
 	main_thread_mutex = NULL;
+}
+
+void arc_request_stop_main_thread()
+{
+	quited = 1;
+}
+
+/*both threads: the emulation loop, and the window thread's arc_close*/
+int arc_main_thread_stopped()
+{
+	return main_done && ui_done;
+}
+
+void arc_finish_stop_main_thread()
+{
+	SDL_DestroyMutex(main_thread_mutex);
+	main_thread_mutex = NULL;
+}
+
+unsigned int arc_main_thread_beat(void)
+{
+	return main_beat;
 }
 
 void arc_pause_main_thread()
