@@ -1,9 +1,14 @@
 name: Build
 
+# Builds only when asked for (Actions tab -> Build -> Run workflow), or
+# for a version tag. A build on every push used up the private repository's
+# free GitHub Actions minutes (about 15 billed minutes a build, Windows
+# counting double).
 on:
-  push:
-  pull_request:
   workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
 
 jobs:
   linux:
