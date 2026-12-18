@@ -7,6 +7,7 @@
 #include "wx-app.h"
 #include <SDL.h>
 #include <string>
+#include <clocale>
 #include <thread>
 #include <wx/filename.h>
 #include "wx-config_sel.h"
@@ -86,6 +87,11 @@ int main(int argc, char **argv)
 #ifndef _WIN32
 	XInitThreads();
 #endif
+	/*File names in the system's own character set: game files named with
+	  accents ("François", "1.00ß") are converted back to the same bytes
+	  when they are opened (only the character type, so numbers still use
+	  a decimal point)*/
+	setlocale(LC_CTYPE, "");
 
 	/*Archimedes' Box: find the program folder as an absolute path. Front
 	  ends often start emulators from another working folder, so argv[0]
@@ -267,7 +273,7 @@ int main(int argc, char **argv)
 	{
 		if (abox_is_launchable_file(target) || abox_is_playlist(target))
 		{
-			if (!AboxPrepareLaunch(wxString::FromUTF8(target), profile, ABOX_LAUNCH_DIRECT))
+			if (!AboxPrepareLaunch(wxString(target, wxConvLibc), profile, ABOX_LAUNCH_DIRECT))
 				exit(-1);
 		}
 		else
@@ -281,7 +287,7 @@ int main(int argc, char **argv)
 			}
 			else
 			{
-				AboxShowError("'" + wxString(target) + "' is not a game file Archimedes' Box recognises, "
+				AboxShowError("'" + wxString(target, wxConvLibc) + "' is not a game file Archimedes' Box recognises, "
 					"and no Arculator configuration has that name.");
 				exit(-1);
 			}
