@@ -2025,6 +2025,11 @@ void GameLibraryDialog::OnOptions(wxCommandEvent &event)
 	AboxRoCheck *fullscreen_check = new AboxRoCheck(&dlg, "Play fullscreen");
 	fullscreen_check->SetValue(abox_settings.fullscreen != 0);
 	content->Add(fullscreen_check, 0, wxBOTTOM, gap);
+	AboxRoCheck *frame_check = new AboxRoCheck(&dlg, "Window frame and title bar (when not fullscreen)");
+	frame_check->SetValue(abox_settings.borderless == 0);
+	frame_check->SetToolTip("Untick for a plain game window with no border, title bar or menu. "
+				"Can also be changed in the in-game menu (Picture).");
+	content->Add(frame_check, 0, wxBOTTOM, gap);
 	static const wxString size_note_ok("OK");
 	AboxRoChoice *size_choice = new AboxRoChoice(&dlg, 40);
 	size_choice->Append("Automatic (by screen size)");
@@ -2101,6 +2106,7 @@ void GameLibraryDialog::OnOptions(wxCommandEvent &event)
 	dlg.ShowModal();
 
 	abox_settings.fullscreen = fullscreen_check->GetValue() ? 1 : 0;
+	abox_settings.borderless = frame_check->GetValue() ? 0 : 1;
 	abox_settings.autoboot = autoboot_check->GetValue() ? 1 : 0;
 	abox_settings.fast_load = fastload_check->GetValue() ? 1 : 0;
 	abox_settings.pad_layouts = layouts_check->GetValue() ? 1 : 0;
@@ -2419,8 +2425,9 @@ void GameLibraryDialog::FirstStart()
 		"games you put there later show up by themselves.\n\n"
 		"Drag that folder onto this window, or click \"Choose folder...\".\n\n"
 		"Each game is listed once by its name. If you have more than one copy or version, pick which to play "
-		"next to the Play button. Games on more than one disc start from disc 1; swap discs from the in-game "
-		"menu (the Guide button on your controller).",
+		"next to the Play button. Games on more than one disc start from disc 1, and the next disc goes in "
+		"by itself when the game asks for it. You can also change discs in the in-game menu (the Guide "
+		"button on your controller).",
 		buttons, [this, &added](const wxArrayString &files) {
 			for (const wxString &f : files)
 				if (wxDirExists(f))

@@ -5,6 +5,14 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 
 ## [Unreleased] - 0.2.0-dev
 
+### Matching the signed-off design
+- Checked the library, Options and in-game menu against the approved design.
+  The in-game menu now dims the game behind it, as designed.
+- Options has a "Window frame and title bar" tick box (the borderless
+  setting), as well as the in-game menu item.
+- The first-run message now says discs change by themselves when a game
+  asks for the next one.
+
 ### Faster shader changes
 - Stepping through shaders in the in-game menu now just shows their names;
   the one you stop on loads 0.6 s later. Before, every shader passed on the
