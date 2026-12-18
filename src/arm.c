@@ -2626,6 +2626,13 @@ static void opSWI(uint32_t opcode)
 	  CD-ROM read goes through) - the CD drive is loading*/
 	if ((opcode & 0xFDFFFF) == 0x41241)
 		abox_drive_activity(ABOX_DRIVE_CD);
+	if ((opcode & 0x1FFFF) == 0x39 && getenv("ABOX_LOG_SWINAME"))
+	{
+		char t[64]; int k;
+		for (k = 0; k < 63; k++) { uint8_t c = readmemb(armregs[1] + k); if (c < 32) break; t[k] = c; }
+		t[k] = 0;
+		fprintf(stderr, "abox: swiname %s\n", t);
+	}
 	static int log_errors = -1;
 	if (log_errors < 0)
 		log_errors = getenv("ABOX_LOG_ERRSWI") != NULL;
