@@ -5,6 +5,9 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 
 ## [Unreleased] - 0.2.0-dev
 
+### IfThere for RISC OS 3.1
+- Many games' !Run files use IfThere ("IfThere <file> Then <command> Else <command>"), which came with RISC OS 3.5's !Boot, so on RISC OS 3.1 they stopped with "File 'IfThere' not found". Archimedes' Box now has its own small IfThere (a 452-byte ARM utility, source in abox.c) in HostFS:$.Library, at the end of Run$Path so a real one in your !Boot still comes first. Tested with existing and missing files and folders, path variables, "Then Else" and either case.
+
 ### Games with the same name no longer share a folder
 - A game that runs from the hard disc gets a folder named from its first ten letters, so Darren Salt's and M Edwards' Manic Miner both used ManicMiner, and the second ran the first one's program (it said "Failed to load the music"). Each copy now has a folder of its own (ManicMiner, ManicMine2...), remembered in user/installs.txt. Folders from before are kept for the game that's in them, so saved games stay where they are.
 
