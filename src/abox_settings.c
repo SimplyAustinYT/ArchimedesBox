@@ -208,6 +208,7 @@ void abox_settings_defaults(abox_settings_t *s)
 	s->ui_scale = 0;
 	s->update_gamedb = 1;
 	s->share_auto = 0;
+	s->ask_reports = 0;
 	s->pad_layouts = 1;
 	strcpy(s->share_url, ABOX_SHARE_URL);
 }
@@ -263,6 +264,8 @@ int abox_settings_load(abox_settings_t *s)
 			s->pad_layouts = atoi(value) != 0;
 		else if (!strcmp(name, "share_auto"))
 			s->share_auto = atoi(value) != 0;
+		else if (!strcmp(name, "ask_reports"))
+			s->ask_reports = atoi(value) != 0;
 		else if (!strcmp(name, "share_url") && strlen(value) < sizeof(s->share_url) &&
 			 (!value[0] || !strncmp(value, "https://", 8)))
 			strcpy(s->share_url, value);
@@ -319,6 +322,8 @@ int abox_settings_save(const abox_settings_t *s_in)
 	fprintf(f, "update_gamedb = %d\n", s->update_gamedb);
 	fprintf(f, "# share a game's controller layout when you save it (only the game name and buttons)\n");
 	fprintf(f, "share_auto = %d\n", s->share_auto);
+	fprintf(f, "# ask_reports: after a game, ask how it ran and send that to the game database (1) or never (0)\n");
+	fprintf(f, "ask_reports = %d\n", s->ask_reports);
 	fprintf(f, "# controller layouts: 1 = the controller presses each game's keys and moves its mouse,\n");
 	fprintf(f, "# 0 = it only works as the game's joystick (for keyboard and mouse players)\n");
 	fprintf(f, "pad_layouts = %d\n", s->pad_layouts);

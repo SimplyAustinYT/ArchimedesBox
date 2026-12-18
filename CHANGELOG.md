@@ -5,6 +5,15 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 
 ## [Unreleased] - 0.2.0-dev
 
+### Opt-in "how did it run?" reports
+- New Options tick box, off by default: "Ask how a game ran after playing
+  it". With it on, after three minutes of a game the database hasn't seen
+  played, the library asks once: played well, had problems, or didn't start.
+- The answer sends only the game, the answer and the emulated machine: to
+  the sharing service (new /v1/reports route, which refuses anything else)
+  or, without one, on a GitHub form. The reports go into the database's
+  `works` field after review. See docs/PRIVACY.md.
+
 ### Suggested controls from the keys a game checks
 - While a game runs, Archimedes' Box counts the keys it checks (OS_Byte
   129, how most games read their controls). When you stop, the ones it

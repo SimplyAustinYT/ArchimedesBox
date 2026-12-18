@@ -38,6 +38,7 @@
 #include "wx-riscos.h"
 #include "wx-padnav.h"
 #include "abox_gamedb.h"
+#include "abox_net.h"
 
 extern "C"
 {
@@ -154,6 +155,9 @@ static std::map<wxString, GameHistory> history;
 static bool history_loaded = false;
 static wxString playing_title; /*the game started from the library, for its play time*/
 static time_t playing_since;
+static int playing_entry = -1;  /*its game database entry*/
+static long long last_session_secs; /*how long the game just played ran*/
+static int last_session_entry = -1;
 
 static wxString history_file()
 {
@@ -218,6 +222,8 @@ static void history_finish_playing()
 	long long secs = (long long)(time(NULL) - playing_since);
 	if (secs > 0 && secs < 7 * 24 * 3600)
 		history[playing_title.Lower()].seconds += secs;
+	last_session_secs = secs;
+	last_session_entry = playing_entry;
 	playing_title.clear();
 	history_save();
 }
@@ -478,6 +484,7 @@ private:
 	AboxRoButton *play_button, *controls_button, *settings_button;
 	void ShowCopy();
 	void ShowAbout();
+	void AskHowItRan();
 	int ShowMode() { int s = show_list->GetSelection(); return s < 0 ? SHOW_GAMES : s; }
 	AboxRoPicture *picture;
 	AboxRoList *list;
@@ -827,6 +834,7 @@ GameLibraryDialog::GameLibraryDialog(wxWindow *parent)
 	CentreOnScreen();
 	list->SetFocus();
 	CallAfter(&GameLibraryDialog::FirstStart);
+	CallAfter(&GameLibraryDialog::AskHowItRan);
 }
 
 GameLibraryDialog::~GameLibraryDialog()
@@ -1953,6 +1961,7 @@ void GameLibraryDialog::PlaySelected(const wxString &run_program)
 		{
 			playing_title = groups[g].title;
 			playing_since = time(NULL);
+			playing_entry = groups[g].entry;
 			history[playing_title.Lower()].last_played = (long long)playing_since;
 			history_save();
 		}
@@ -2093,6 +2102,13 @@ void GameLibraryDialog::OnOptions(wxCommandEvent &event)
 				      "The library and the in-game menu still work with a controller.", true),
 		     0, wxEXPAND | wxBOTTOM, 3 * gap);
 
+	content->Add(heading(&dlg, "Game database"), 0, wxEXPAND | wxBOTTOM, gap);
+	AboxRoCheck *reports_check = new AboxRoCheck(&dlg, "Ask how a game ran after playing it");
+	reports_check->SetValue(abox_settings.ask_reports != 0);
+	reports_check->SetToolTip("After 3 minutes of a game the database hasn't seen played, asks once how it ran "
+				  "and sends the game, your answer and the emulated machine. Nothing about you or your PC.");
+	content->Add(reports_check, 0, wxBOTTOM, 3 * gap);
+
 	content->Add(heading(&dlg, "RISC OS ROMs"), 0, wxEXPAND | wxBOTTOM, gap);
 	{
 		wxBoxSizer *row = new wxBoxSizer(wxHORIZONTAL);
@@ -2137,6 +2153,7 @@ void GameLibraryDialog::OnOptions(wxCommandEvent &event)
 	abox_settings.autoboot = autoboot_check->GetValue() ? 1 : 0;
 	abox_settings.fast_load = fastload_check->GetValue() ? 1 : 0;
 	abox_settings.pad_layouts = layouts_check->GetValue() ? 1 : 0;
+	abox_settings.ask_reports = reports_check->GetValue() ? 1 : 0;
 	abox_settings.screen = screen_choice->GetSelection();
 	abox_settings.bezel_on = bezel_check->GetValue() && !bezel_files.empty();
 	if (bezel_choice->GetSelection() >= 0 && bezel_choice->GetSelection() < (int)bezel_files.size())
@@ -2697,6 +2714,86 @@ void GameLibraryDialog::ShowAbout()
 		if (r != 0)
 			return;
 	}
+}
+
+/*Opt-in reports: after a game has run for three minutes, ask how it ran
+  (once per game) and send the game, the answer and the emulated machine to
+  the game database: through the relay when there is one, else on the
+  GitHub form. Only for games the database hasn't seen played yet.*/
+void GameLibraryDialog::AskHowItRan()
+{
+	int e = last_session_entry;
+	long long secs = last_session_secs;
+	last_session_entry = -1;
+	last_session_secs = 0;
+	long long need = getenv("ABOX_REPORT_AFTER") ? atoll(getenv("ABOX_REPORT_AFTER")) : 180; /*(test scripts)*/
+	if (!abox_settings.ask_reports || e < 0 || secs < need || !strcmp(abox_gamedb_works(e), "plays"))
+		return;
+	char asked_path[ABOX_PATH_MAX], line[128];
+	const char *id = abox_gamedb_id(e);
+	abox_user_path(asked_path, sizeof(asked_path), "reports-asked.txt");
+	if (FILE *f = fopen(asked_path, "rt"))
+	{
+		bool seen = false;
+		while (!seen && fgets(line, sizeof(line), f))
+			seen = !strcmp(wxString::FromUTF8(line).Trim().utf8_str(), id);
+		fclose(f);
+		if (seen)
+			return;
+	}
+	wxArrayString buttons;
+	buttons.Add("It played well");
+	buttons.Add("It started, then had problems");
+	buttons.Add("It didn't start");
+	buttons.Add("Not this game");
+	wxString title = wxString::FromUTF8(abox_gamedb_title(e));
+	int r = AboxRoMessage(this, "How did it run?",
+		"HOW DID " + title.Upper() + " RUN? Your answer helps the game database say which games work.\n\n"
+		"Only the game's name, your answer and the emulated machine are sent: nothing about you, your PC or "
+		"your files. (Switch these questions off in Options.)", buttons, nullptr, "info");
+	if (FILE *f = fopen(asked_path, "at"))
+	{
+		fprintf(f, "%s\n", id);
+		fclose(f);
+	}
+	if (r < 0 || r > 2)
+		return;
+	static const char *const works[] = { "plays", "problems", "problems" };
+	char json[512];
+	char safe_title[96];
+	snprintf(safe_title, sizeof(safe_title), "%.80s", abox_gamedb_title(e));
+	for (char *q = safe_title; *q; q++)
+		if (*q == '"' || *q == '\\' || (unsigned char)*q < 32)
+			*q = '\'';
+	snprintf(json, sizeof(json), "{\"format\":\"archimedes-report\",\"version\":1,\"title\":\"%s\",\"game_id\":\"%.64s\","
+		 "\"works\":\"%s\"%s%s%s}", safe_title, id, works[r],
+		 abox_machine_running[0] ? ",\"machine\":\"" : "", abox_machine_running, abox_machine_running[0] ? "\"" : "");
+	/*the relay's report address sits beside its layout address*/
+	std::string relay = abox_settings.share_url;
+	size_t at = relay.rfind("/v1/layouts");
+	if (at != std::string::npos && abox_net_available())
+	{
+		relay.replace(at, 11, "/v1/reports");
+		int status = abox_http_post_json(relay.c_str(), json);
+		if (status >= 200 && status < 300)
+		{
+			AboxRoMessage(this, "Thanks", "Thanks! Your report has been sent.", wxArrayString(1, &buttons[0]), nullptr, "info");
+			return;
+		}
+	}
+	auto enc = [](const std::string &in) {
+		std::string out;
+		char hex[4];
+		for (unsigned char c : in)
+			if (isalnum(c) || strchr("-_.~", c))
+				out += (char)c;
+			else
+				snprintf(hex, sizeof(hex), "%%%02X", c), out += hex;
+		return out;
+	};
+	wxString encoded = wxString::FromUTF8((std::string("https://github.com/SimplyAustinYT/archimedes-gamedb/issues/new?template=report.yml&title=") +
+		enc((const char *)wxString("Report: " + title).utf8_str()) + "&report=" + enc(json)).c_str());
+	wxLaunchDefaultBrowser(encoded);
 }
 
 /*Marks or unmarks the chosen game as a favourite (X on a controller, F on

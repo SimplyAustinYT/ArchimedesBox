@@ -351,6 +351,7 @@ typedef struct abox_settings_t
 	char bezel[96];    /*the picture: a PNG in the bezels folder*/
 	int update_gamedb; /*fetch signed game database updates, at most daily*/
 	int share_auto;    /*share a game's controller layout when it's saved (opt-in)*/
+	int ask_reports;   /*after a game, ask how it ran, to send to the game database (opt-in)*/
 	char share_url[256]; /*layout relay; "" = use the GitHub form*/
 	/*Controller layouts (on by default): the controller presses the game's
 	  keys and moves its mouse, by the layout made for each game. Off: it
