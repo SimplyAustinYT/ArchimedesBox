@@ -2621,6 +2621,10 @@ static void opSWI(uint32_t opcode)
 		if (k)
 			abox_disc_wanted(name);
 	}
+	/*Archimedes' Box: CD_ReadData (&41241, the CDFSDriver SWI that every
+	  CD-ROM read goes through) - the CD drive is loading*/
+	if ((opcode & 0xFDFFFF) == 0x41241)
+		abox_drive_activity(ABOX_DRIVE_CD);
 	static int log_errors = -1;
 	if (log_errors < 0)
 		log_errors = getenv("ABOX_LOG_ERRSWI") != NULL;

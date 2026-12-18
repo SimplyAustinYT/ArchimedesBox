@@ -3447,6 +3447,23 @@ int abox_fast_load = 1;
 static volatile int disc_motor_on = 0;
 static volatile int fast_load_budget_ms = 0;
 
+static volatile int drive_busy_ms = 0, busy_drive = 0;
+
+void abox_drive_activity(int drive)
+{
+	if (drive_busy_ms <= 0)
+		fast_load_budget_ms = ABOX_FAST_LOAD_MAX_MS;
+	drive_busy_ms = 400;
+	busy_drive = drive;
+}
+
+int abox_load_drive(void)
+{
+	if (disc_motor_on)
+		return ABOX_DRIVE_FLOPPY;
+	return drive_busy_ms > 0 ? busy_drive : 0;
+}
+
 void abox_disc_motor_changed(int on)
 {
 	if (on && !disc_motor_on)
@@ -3458,7 +3475,7 @@ abox_turbo_state_t abox_turbo_state(void)
 {
 	if (abox_turbo_ms > 0)
 		return ABOX_TURBO_STARTING;
-	if (abox_fast_load && abox_launch_mode != ABOX_LAUNCH_NONE && disc_motor_on && fast_load_budget_ms > 0)
+	if (abox_fast_load && abox_launch_mode != ABOX_LAUNCH_NONE && (disc_motor_on || drive_busy_ms > 0) && fast_load_budget_ms > 0)
 		return ABOX_TURBO_LOADING;
 	return ABOX_TURBO_OFF;
 }
@@ -3479,8 +3496,10 @@ void abox_turbo_tick(void)
 {
 	if (abox_turbo_ms > 0)
 		abox_turbo_ms -= 10;
-	else if (disc_motor_on && fast_load_budget_ms > 0)
+	else if ((disc_motor_on || drive_busy_ms > 0) && fast_load_budget_ms > 0)
 		fast_load_budget_ms -= 10;
+	if (drive_busy_ms > 0)
+		drive_busy_ms -= 10;
 }
 
 /* -------------------------------------------------------------- portability */

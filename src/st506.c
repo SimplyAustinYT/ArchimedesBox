@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include "arc.h"
+#include "abox.h"
 #include "config.h"
 #include "ioc.h"
 #include "st506.h"
@@ -261,6 +262,7 @@ void st506_writel(st506_t *st506, uint32_t a, uint32_t v)
 			st506->lsect = st506->param[5];
 			st506->oplen = (st506->param[6] << 8) | st506->param[7];
 			rpclog("Read data : cylinder %i head %i sector %i   length %i sectors\n",st506->lcyl,st506->lhead,st506->lsect,st506->oplen);
+			abox_drive_activity(ABOX_DRIVE_HARD_DISC);
 			if (check_chs_params(st506, st506->drive))
 				return;
 			fseek(st506->hdfile[st506->drive], (((((st506->lcyl*st506->hpc[st506->drive])+st506->lhead)*st506->spt[st506->drive])+st506->lsect)*256), SEEK_SET);

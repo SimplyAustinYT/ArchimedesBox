@@ -290,6 +290,14 @@ void abox_turbo_tick(void);
 #define ABOX_FAST_LOAD_MAX_MS 60000
 extern int abox_fast_load;
 void abox_disc_motor_changed(int on); /*called by disc.c*/
+/*The other slow drives count too: a hard disc image (IDE or ST506) and a
+  CD (its CD_ReadData SWI). Each read keeps the drive "busy" for a moment;
+  a new burst after a pause gets a fresh fast-load allowance, as a floppy
+  spin-up does. (HostFS, the program's own folder, reads at PC speed
+  already, so it doesn't need it.)*/
+enum { ABOX_DRIVE_FLOPPY = 1, ABOX_DRIVE_HARD_DISC, ABOX_DRIVE_CD };
+void abox_drive_activity(int drive);
+int abox_load_drive(void); /*which drive the current load is from*/
 
 /*Fast loading per game: Always (start-up and every disc load), Start-up
   only (past RISC OS starting, then real speed, so loading music and

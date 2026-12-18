@@ -779,7 +779,6 @@ static void ov_led(int cx, int cy, int r, int lit)
   lifts it off the game. With a disc light when the disc is being read.*/
 static void ov_bar(const char *title, const char *label, int progress, int animate, int disc_light)
 {
-	extern int motoron;
 	int ch = ov_char_h(), cw = ov_char_w(), pad = 8 * ov_px, t = ov_px;
 	int title_h = ch + 8 * ov_px, bar_h = 7 * ov_px, led = disc_light ? 2 * cw : 0;
 	int tw = ov_text_w(label) + led, nw = ov_text_w(title) + 4 * cw;
@@ -801,7 +800,7 @@ static void ov_bar(const char *title, const char *label, int progress, int anima
 	/*what's happening, with the disc light in front*/
 	ly = by + title_h + t + pad;
 	if (disc_light)
-		ov_led(bx + (bw - tw) / 2 + cw / 2, ly + ch / 2, (cw * 2) / 5, motoron);
+		ov_led(bx + (bw - tw) / 2 + cw / 2, ly + ch / 2, (cw * 2) / 5, abox_load_drive() != 0);
 	ov_text(bx + (bw - tw) / 2 + led, ly, label, RO_BLACK);
 	/*the bar*/
 	x0 = bx + pad;
@@ -1094,7 +1093,11 @@ static void abox_draw_overlays(void)
 	if (turbo == ABOX_TURBO_STARTING)
 		ov_bar(ov_game_name(), "Starting the machine...", abox_turbo_progress(), 0, 0);
 	else if (turbo == ABOX_TURBO_LOADING)
-		ov_bar(ov_game_name(), "Loading from disc, sped up", 0, 1, 1);
+	{
+		int d = abox_load_drive();
+		ov_bar(ov_game_name(), d == ABOX_DRIVE_CD ? "Loading from CD, sped up" :
+		       d == ABOX_DRIVE_HARD_DISC ? "Loading from hard disc, sped up" : "Loading from floppy disc, sped up", 0, 1, 1);
+	}
 	if (abox_overlay.quit_progress > 0)
 		ov_bar("Quit", "Keep holding Select + Start to quit", abox_overlay.quit_progress, 0, 0);
 	if (abox_overlay.kb_open)

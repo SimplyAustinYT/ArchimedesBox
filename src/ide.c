@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "arc.h"
+#include "abox.h"
 #include "config.h"
 #include "ide.h"
 #include "ioc.h"
@@ -404,6 +405,7 @@ void callbackide(void *p)
 		rpclog("Seek to %08X\n",addr);
 		fseek(ide->hdfile[ide->drive],addr,SEEK_SET);
 		fread(ide->idebuffer,512,1,ide->hdfile[ide->drive]);
+		abox_drive_activity(ABOX_DRIVE_HARD_DISC);
 		ide->pos=0;
 		ide->atastat = READY_STAT | DRQ_STAT | DSC_STAT;
 //                rpclog("Read sector callback %i %i %i offset %08X %i left %i\n",ide->sector,ide->cylinder,ide->head,addr,ide->secount,ide->spt[ide->drive]);

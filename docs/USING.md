@@ -190,8 +190,9 @@ start-up. A **STARTING GAME...** bar at the bottom of the screen shows the
 progress.
 
 **Fast loading:** with **Fast loading** ticked (the default), the emulator
-also speeds up whenever the floppy drive is loading, shown by **FAST
-LOADING...** at the bottom of the screen. Sound is muted while it does this.
+also speeds up whenever a floppy disc, hard disc image or CD is loading. A
+small window at the bottom says which ("Loading from CD, sped up"). Games
+run from a folder load at PC speed already. Sound is muted while it does this.
 If a game misbehaves (for example it plays music from disc), untick **Fast
 loading** or use `--no-fast-load`.
 
