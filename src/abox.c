@@ -2459,6 +2459,15 @@ static void write_scratch_lines(FILE *f)
 		{
 			fprintf(f, "If \"<System$Dir>\" = \"\" Then Set System$Dir HostFS:$.!System\n");
 			fprintf(f, "If \"<System$Path>\" = \"\" Then Run HostFS:$.!System.SysPaths\n");
+			/*...and, as its !Run does on RISC OS 3.1, the newer shared C
+			  library: programs built with it stop with "Unknown library
+			  chunk" on the ROM's (BHP, Gareth Moore's Connect 4). Not its
+			  floating point emulator: games keep the ROM's.*/
+			if (abox_machine_running_ro3)
+			{
+				fprintf(f, "RMEnsure CallASWI 0.20 RMLoad System:Modules.CallASWI\n");
+				fprintf(f, "RMEnsure SharedCLibrary 6.19 RMLoad System:Modules.CLib\n");
+			}
 		}
 	}
 	/*modules the game needs from !System loaded first (if the player has
