@@ -3569,11 +3569,11 @@ static int find_leaf(const char *dir, const char *leaf, int depth)
 		return 0;
 	while (!found && (e = readdir(d)) != NULL)
 	{
-		char path[ABOX_PATH_MAX], base[256];
+		char path[ABOX_PATH_MAX], base[300];
 		size_t n;
 		if (e->d_name[0] == '.')
 			continue;
-		snprintf(base, sizeof(base), "%s", e->d_name);
+		snprintf(base, sizeof(base), "%.255s", e->d_name);
 		n = strlen(base);
 		if (n > 4 && base[n - 4] == ',')
 			base[n - 4] = 0;
