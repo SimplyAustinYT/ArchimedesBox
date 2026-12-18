@@ -2571,7 +2571,7 @@ static const char click_helper[] =
 "SYS \"Wimp_Initialise\",200,&4B534154,\"AboxStart\"\n"
 "PROClist(old%())\n"
 "IF grow%>0 THEN SYS \"OS_ReadDynamicArea\",2 TO ,s%:IF s%<grow% THEN SYS \"XOS_ChangeDynamicArea\",2,grow%-s%\n"
-"PROCboot\n"
+"IF boot% THEN PROCboot\n"
 "OSCLI \"Filer_Run \"+app$\n"
 "start%=TIME:last%=0:seen%=-1:done%=FALSE:errs%=0\n"
 "SYS \"OS_ReadModeVariable\",-1,11 TO ,,xw%:SYS \"OS_ReadModeVariable\",-1,4 TO ,,xe%\n"
@@ -2644,6 +2644,66 @@ static const char click_helper[] =
 "ENDPROC\n";
 
 int abox_grow_screen_kb;
+/*Whether booting an application on HostFS is safe: its !Boot only sets
+  things up (the icon, paths), and one that names a file the copy hasn't got
+  ("IconSprites <Obey$Dir>.!Sprites" with no !Sprites: Giana Sisters) would
+  stop the desktop's start-up file with an error box before the game ever
+  ran. A real Filer would show that once and still let the game be run, so
+  such a !Boot is skipped and the game is just run.*/
+static int hostfs_app_boot_ok(const char *app)
+{
+	char rel[ABOX_PATH_MAX], dir[ABOX_PATH_MAX], boot[ABOX_PATH_MAX + 16], line[256];
+	size_t k;
+	FILE *f;
+	if (strncasecmp(app, "HostFS:$.", 9))
+		return 1;
+	snprintf(rel, sizeof(rel), "hostfs/%s", app + 9);
+	for (k = 7; rel[k]; k++)
+		if (rel[k] == '.')
+			rel[k] = '/';
+	abox_user_path(dir, sizeof(dir), rel);
+	snprintf(boot, sizeof(boot), "%s%c!Boot,feb", dir, ABOX_SEP);
+	if (!(f = fopen(boot, "rb")))
+		return 1;
+	while (fgets(line, sizeof(line), f))
+	{
+		const char *at = strstr(line, "IconSprites <Obey$Dir>.");
+		if (!at)
+			at = strstr(line, "iconsprites <Obey$Dir>.");
+		if (at)
+		{
+			char name[64], want[ABOX_PATH_MAX + 80];
+			size_t n = strcspn(at + 23, " \r\n\t");
+			DIR *d;
+			struct dirent *e;
+			int found = 0;
+			if (n == 0 || n >= sizeof(name))
+				continue;
+			memcpy(name, at + 23, n);
+			name[n] = 0;
+			/*the file, with or without its ",ff9" type*/
+			snprintf(want, sizeof(want), "%s", name);
+			if ((d = opendir(dir)) != NULL)
+			{
+				while (!found && (e = readdir(d)) != NULL)
+				{
+					size_t l = strlen(e->d_name);
+					found = !strcasecmp(e->d_name, want) ||
+						(l == strlen(want) + 4 && e->d_name[l - 4] == ',' && !strncasecmp(e->d_name, want, l - 4));
+				}
+				closedir(d);
+			}
+			if (!found)
+			{
+				fclose(f);
+				return 0;
+			}
+		}
+	}
+	fclose(f);
+	return 1;
+}
+
 int abox_write_click_helper(const char *path, const char *app)
 {
 	const char *leaf = strrchr(app, '.');
@@ -2652,7 +2712,8 @@ int abox_write_click_helper(const char *path, const char *app)
 	if (!f)
 		return -1;
 	leaf = leaf ? leaf + 1 : app;
-	fprintf(f, "grow%%=%d\napp$=\"%s\"\nleaf$=\"", abox_grow_screen_kb * 1024, app);
+	fprintf(f, "grow%%=%d\nboot%%=%s\napp$=\"%s\"\nleaf$=\"", abox_grow_screen_kb * 1024,
+		hostfs_app_boot_ok(app) ? "TRUE" : "FALSE", app);
 	for (i = 0; leaf[i]; i++)
 		fputc(tolower((unsigned char)leaf[i]), f);
 	fprintf(f, "\"\n%s", click_helper);
@@ -2766,7 +2827,11 @@ static int desktop_boot_and_run(const char *app, char *cmd, size_t size)
 		fprintf(f, "BASIC -quit HostFS:$.AboxClick\n"); /*boots the game first*/
 	}
 	else
-		fprintf(f, "Filer_Boot %s\nFiler_Run %s\n", app, app);
+	{
+		if (hostfs_app_boot_ok(app))
+			fprintf(f, "Filer_Boot %s\n", app);
+		fprintf(f, "Filer_Run %s\n", app);
+	}
 	if (fclose(f))
 		return -1;
 	snprintf(cmd, size, "desktop -file HostFS:$.AboxStart");

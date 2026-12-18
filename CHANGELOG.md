@@ -22,6 +22,7 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 - CRT shaders no longer show faint vertical stripes: with a shader on, the picture is a whole number of screen pixels per game pixel across (narrowed slightly, centred), so the shadow mask no longer beats against the game's pixel columns.
 - Library labels make more sense: the main column is now Status, how the game runs from testing (Plays, Starts, Problems, Not tested), with a bad copy or missing disc shown first in red. Whether a file matches a published checksum list ("Good", "Unlisted") moved to Copy to play. "Not in any list" on the left became "Not tested yet".
 - Games only lists games the database knows. A disc it doesn't recognise goes where its folder or name says (Magazine discs for "Magazine Discs" or "Acorn User Cover CD", Educational, Other discs for ROM and OS images), or to Unknown discs; never to Games.
+- Games installed on the hard disc whose !Boot names a file the copy hasn't got (an icon sprite file) no longer stop at an error box before starting: that !Boot is skipped and the game is run, as a real Filer would let you (The Great Giana Sisters).
 - Long messages at the top of the screen now wrap onto more lines instead of running off the edge.
 
 ### Save states
