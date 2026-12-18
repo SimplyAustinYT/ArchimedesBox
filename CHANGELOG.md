@@ -5,6 +5,9 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 
 ## [Unreleased] - 0.2.0-dev
 
+### The Archimedes copy before a Risc PC version
+- When you have both, the library plays a game's Archimedes copy rather than its Risc PC version (No-Intro's "RPC Version" of Lemmings, Oh No! More Lemmings and Populous), which can't run on the Archimedes machines.
+
 ### Stable releases and nightly builds
 - Releases now come in two kinds. **Stable releases** are made from a version tag (the first is Alpha release 1, v0.2.0-alpha.1) and are what the website offers. **Nightly builds** are made every night from the newest work, whenever it has changed, and published as the "nightly" pre-release. Working on the next version never changes the stable download.
 - Each build checks for newer builds of its own kind: a stable build tells you about the next stable release, and a nightly build about the next nightly.

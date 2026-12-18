@@ -1326,6 +1326,10 @@ static int copy_rank(const char *name)
 	/*source code or an editor filed beside the game: never the one played*/
 	if (lower.Contains("source code") || lower.Contains("editor)") || lower.Contains(" editor "))
 		rank += 80;
+	/*a Risc PC version (No-Intro's "(RPC Version)") can't run on the
+	  Archimedes machines here: the Archimedes copy is played if there is one*/
+	if (lower.Contains("rpc version") || lower.Contains("risc pc version"))
+		rank += 60;
 	static const char *const flags[] = { "[a", "[h", "[cr", "[t", "[f", "[m", "[o", "[p", "(Alt)", NULL };
 	for (int k = 0; flags[k]; k++)
 		if (strstr(name, flags[k]))
