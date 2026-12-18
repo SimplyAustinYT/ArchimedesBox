@@ -70,6 +70,9 @@ int abox_gamedb_player2(int index, abox_player2_t *p2);
 /*The entry's boot.commands joined with newlines into out ("" if none or
   too long)*/
 int abox_gamedb_click_icon(int i);
+/*"boot": {"load_modules": [...]}, comma separated into out ("" if none or
+  a name isn't a plain module name)*/
+void abox_gamedb_load_modules(int i, char *out, size_t size);
 int abox_gamedb_jfd_startup(int i);
 int abox_gamedb_rma_kb(int i);
 int abox_gamedb_sprite_kb(int i);

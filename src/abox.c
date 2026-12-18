@@ -2461,6 +2461,20 @@ static void write_scratch_lines(FILE *f)
 			fprintf(f, "If \"<System$Path>\" = \"\" Then Run HostFS:$.!System.SysPaths\n");
 		}
 	}
+	/*modules the game needs from !System loaded first (if the player has
+	  them: otherwise the library has already said how to add them)*/
+	{
+		char list[sizeof(abox_boot_load_modules)], *one = list, *next;
+		snprintf(list, sizeof(list), "%s", abox_boot_load_modules);
+		for (; one && *one; one = next)
+		{
+			next = strchr(one, ',');
+			if (next)
+				*next++ = 0;
+			if (abox_system_module_present(one))
+				fprintf(f, "RMLoad System:Modules.%s\n", one);
+		}
+	}
 	abox_user_path(dir, sizeof(dir), "hostfs/!System/Modules");
 	abox_mkdir_p(dir);
 	fprintf(f, "If \"<System$Path>\" = \"\" Then Set System$Path HostFS:$.!System.\n");
@@ -2760,6 +2774,7 @@ int abox_no_jfd_obey;
 int abox_jfd_startup;
 int abox_os_version = 0x31100;
 char abox_boot_commands[1024];
+char abox_boot_load_modules[256];
 
 static int ci_prefix(const char *s, const char *p)
 {

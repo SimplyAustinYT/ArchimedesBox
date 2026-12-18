@@ -14,6 +14,7 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 - The library has an "Unknown discs" list on the left, counting the discs the database doesn't know yet; they no longer pile into Games.
 - Scrolling the library is smooth again: what each game is on (floppy, CD, hard disc, folder) is worked out once during the scan and kept in the scan cache, instead of opening each zip as its row came into view.
 - A zipped RISC OS "System resources" (RISC OS Open's universal !System) in a games folder is installed automatically, with its RISC OS file types, and its SysPaths sets System: up for each machine, so games needing ABCLib, CLib, FilterMgr or the Toolbox start. It can also be dropped onto the "needs a module" message.
+- Games can have modules from the player's !System loaded before they start (database field boot.load_modules), as a real machine's !Boot would: Tank Duel, written for RISC OS 3.5's newer BASIC, now plays on RISC OS 3.11 with RISC OS Open's universal !System.
 - Long messages at the top of the screen now wrap onto more lines instead of running off the edge.
 
 ### Save states

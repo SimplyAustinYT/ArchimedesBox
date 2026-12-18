@@ -794,6 +794,9 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 			snprintf(abox_boot_run_override, sizeof(abox_boot_run_override), "%s", abox_gamedb_disc_app(entry));
 		if (entry >= 0)
 			abox_gamedb_boot_commands(entry, abox_boot_commands, sizeof(abox_boot_commands));
+		abox_boot_load_modules[0] = 0;
+		if (entry >= 0)
+			abox_gamedb_load_modules(entry, abox_boot_load_modules, sizeof(abox_boot_load_modules));
 		abox_no_icon_click = entry >= 0 && !abox_gamedb_click_icon(entry);
 		abox_jfd_startup = entry >= 0 && abox_gamedb_jfd_startup(entry);
 		/*Started by a front end: magazine discs and collections open on the

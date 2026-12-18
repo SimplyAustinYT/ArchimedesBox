@@ -176,6 +176,11 @@ int abox_installed_app(char *app, size_t size);
 /*If set (from the game database), auto-boot runs this application instead,
   when it exists on the disc.*/
 extern char abox_boot_run_override[96];
+/*Modules from the player's !System to load before the game starts (the
+  database's "boot": {"load_modules": ["BASIC"]}), comma separated: a game
+  written for a later RISC OS (Tank Duel's GCOL r,g,b needs the newer BASIC
+  that RISC OS Open's !System has), as a real machine's !Boot would load*/
+extern char abox_boot_load_modules[256];
 /*The library's choice for a magazine disc or collection, for the next start
   only: "*disc" opens the disc on the desktop, else a program on it to run
   ("!Gyrinus"); "" for the usual start*/

@@ -686,6 +686,37 @@ int abox_gamedb_click_icon(int i)
 	return !(boot && cJSON_IsFalse(cJSON_GetObjectItemCaseSensitive(boot, "click_icon")));
 }
 
+void abox_gamedb_load_modules(int i, char *out, size_t size)
+{
+	const cJSON *boot, *list, *one;
+	size_t used = 0;
+	out[0] = 0;
+	if (i < 0 || i >= entry_count)
+		return;
+	boot = cJSON_GetObjectItemCaseSensitive(entries[i], "boot");
+	list = boot ? cJSON_GetObjectItemCaseSensitive(boot, "load_modules") : NULL;
+	if (!cJSON_IsArray(list))
+		return;
+	cJSON_ArrayForEach(one, list)
+	{
+		const char *n = cJSON_IsString(one) ? one->valuestring : "";
+		size_t k, len = strlen(n);
+		/*only a module's name or path (Toolbox.Window): nothing to run*/
+		for (k = 0; k < len; k++)
+			if (!isalnum((unsigned char)n[k]) && n[k] != '.' && n[k] != '_')
+				len = 0;
+		if (!len || used + len + 2 > size)
+		{
+			out[0] = 0;
+			return;
+		}
+		if (used)
+			out[used++] = ',';
+		memcpy(out + used, n, len + 1);
+		used += len;
+	}
+}
+
 void abox_gamedb_boot_commands(int i, char *out, size_t size)
 {
 	const cJSON *boot, *list, *line;
