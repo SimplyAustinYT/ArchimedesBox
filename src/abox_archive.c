@@ -566,10 +566,8 @@ static int arcfs(out_t *o, const unsigned char *d, size_t n, const char *dest)
 			char path[ABOX_PATH_MAX + 96];
 			unsigned char *data;
 			if (at + clen > n)
-			{
-				snprintf(o->err, o->err_size, "Damaged ArcFS archive");
-				return -1;
-			}
+				continue; /*cut off at the end of a damaged copy (the James
+					    Pond 2 demo loses only its ReadMe): keep the rest*/
 			data = unpack(method, d + at, clen, olen, (attr >> 8) & 0xff);
 			/*a CRC of 0 means none was stored (older ArcFS)*/
 			if (!data || ((attr >> 16) && crc16(data, olen) != (attr >> 16)))

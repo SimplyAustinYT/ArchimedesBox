@@ -5,6 +5,9 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 
 ## [Unreleased] - 0.2.0-dev
 
+### Cut-off ArcFS archives still unpack
+- An ArcFS archive whose last file was cut off (the James Pond 2 demo's copy is missing the end of its ReadMe) used to fail as "Damaged" and leave an empty game folder. Now the cut-off file is skipped and everything else is unpacked, so the demo starts.
+
 ### A RAM disc for games that use one
 - A game unpacked onto the hard disc that keeps files on the RAM disc (RAM::RamDisc0), which its player would have configured, now gets a 192K RAM disc, as games on floppies that use one already did.
 

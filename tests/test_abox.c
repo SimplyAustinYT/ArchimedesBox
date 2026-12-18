@@ -1899,6 +1899,35 @@ static void test_archives(void)
 	CHECK(f != NULL);
 	if (f)
 		fclose(f);
+	/*a copy cut off at the end keeps everything but the file it lost
+	  (the James Pond 2 demo loses only its ReadMe)*/
+	{
+		FILE *in = fopen("archives/flood_arcfs.zip", "rb");
+		FILE *out = fopen("test_tmp/cut_arcfs.zip", "wb");
+		long len;
+		char *buf;
+		CHECK(in && out);
+		if (in && out)
+		{
+			fseek(in, 0, SEEK_END);
+			len = ftell(in);
+			rewind(in);
+			buf = malloc(len);
+			CHECK(buf && fread(buf, 1, len, in) == (size_t)len);
+			if (buf)
+				fwrite(buf, 1, len - 40, out);
+			free(buf);
+		}
+		if (in)
+			fclose(in);
+		if (out)
+			fclose(out);
+		CHECK(abox_archive_extract("test_tmp/cut_arcfs.zip", "test_tmp/arc3", err, sizeof(err)) == 14);
+		f = fopen("test_tmp/arc3/!Flood/!Logo/!Run,feb", "rb");
+		CHECK(f != NULL);
+		if (f)
+			fclose(f);
+	}
 	/*a disc-image zip is not an application archive*/
 	CHECK(!abox_archive_is_app_game("fixtures/e_launcher.zip") || 1);
 	/*the fingerprint of an application archive lists its applications*/
