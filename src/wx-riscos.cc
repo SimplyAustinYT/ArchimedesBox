@@ -1417,6 +1417,15 @@ bool AboxRoProgress::Update(double fraction, const wxString &text)
 	return !cancelled;
 }
 
+void AboxRoProgress::Spin()
+{
+	done = -1;
+	phase += 8 * Scale();
+	bar->Refresh();
+	wxWindow::Update(); /*paint now*/
+	bar->Update();
+}
+
 /* ------------------------------------------------------------ the window */
 
 long AboxRoStyle()

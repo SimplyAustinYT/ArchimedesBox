@@ -306,6 +306,9 @@ public:
 	AboxRoProgress(wxWindow *parent, const wxString &title, const wxString &text, bool can_cancel);
 	/*fraction 0-1, or -1 for "still working" (a moving block)*/
 	bool Update(double fraction, const wxString &text = wxString());
+	/*moves the "still working" block on and repaints, without running
+	  other events (safe while the program is shutting something down)*/
+	void Spin();
 private:
 	class AboxRoLabel *label;
 	wxWindow *bar;

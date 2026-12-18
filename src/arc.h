@@ -243,6 +243,10 @@ void arc_close();
 
 void arc_start_main_thread(void *wx_window, void *wx_menu);
 void arc_stop_main_thread();
+void arc_request_stop_main_thread();
+int arc_main_thread_stopped();
+void arc_finish_stop_main_thread();
+unsigned int arc_main_thread_beat(void); /*SDL_GetTicks() of its last time round*/
 void arc_pause_main_thread();
 void arc_resume_main_thread();
 

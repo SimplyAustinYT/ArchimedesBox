@@ -19,6 +19,7 @@ extern "C"
 {
 	#include "abox_gamedb.h"
 	#include "abox_update.h"
+	#include "abox_crash.h"
 }
 
 extern "C"
@@ -367,10 +368,15 @@ int main(int argc, char **argv)
 	SDL_SetHint(SDL_HINT_WINDOWS_DISABLE_THREAD_NAMING, "1");
 #endif
 
+	/*from here on a crash leaves a report, and the next start says how
+	  this run ended*/
+	abox_crash_init();
 	wxApp::SetInstance(new App());
 	/*Our own arguments have been handled above; don't pass them on.*/
 	int wx_argc = 1;
 	wxEntry(wx_argc, argv);
 
+	rpclog("Archimedes' Box: closed\n");
+	abox_hard_exit(0);
 	return 0;
 }

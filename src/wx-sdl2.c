@@ -52,8 +52,17 @@ static volatile int pause_main_thread = 0;
 
 static SDL_mutex *main_thread_mutex = NULL;
 
+static volatile int main_thread_done = 1;
+/*Archimedes' Box: SDL_GetTicks() each time round the loop, so the window
+  side can tell a frozen emulator from a busy one*/
+static volatile Uint32 main_thread_beat;
+Uint32 arc_main_thread_beat(void)
+{
+	return main_thread_beat;
+}
 static int arc_main_thread(void *p)
 {
+	main_thread_done = 0;
 	rpclog("Arculator startup\n");
 
 	arc_init();
@@ -71,6 +80,7 @@ static int arc_main_thread(void *p)
 
 	while (!quited)
 	{
+		main_thread_beat = SDL_GetTicks();
 		LOG_EVENT_LOOP("event loop\n");
 		if (gettimeofday(&tp, NULL) == -1)
 		{
@@ -245,6 +255,25 @@ static int arc_main_thread(void *p)
 				fatal("Video renderer init failed");
 		}
 
+		/*test scripts: ABOX_TEST_CRASH=<seconds> crashes on purpose, to
+		  check the crash report; ABOX_TEST_FREEZE=<seconds> stops the
+		  emulation thread, to check closing and the watchdog*/
+		{
+			static Uint32 test_t0;
+			static const char *crash_at = (const char *)-1, *freeze_at;
+			if (crash_at == (const char *)-1)
+			{
+				crash_at = getenv("ABOX_TEST_CRASH");
+				freeze_at = getenv("ABOX_TEST_FREEZE");
+				test_t0 = SDL_GetTicks();
+			}
+			if (crash_at && SDL_GetTicks() - test_t0 > (Uint32)atoi(crash_at) * 1000)
+				*(volatile int *)0 = 0;
+			if (freeze_at && SDL_GetTicks() - test_t0 > (Uint32)atoi(freeze_at) * 1000)
+				for (;;)
+					SDL_Delay(1000);
+		}
+
 		// Run for 10 ms of processor time
 		SDL_LockMutex(main_thread_mutex);
 		if (!pause_main_thread)
@@ -296,6 +325,7 @@ static int arc_main_thread(void *p)
 
 	SDL_DestroyWindow(sdl_main_window);
 
+	main_thread_done = 1;
 	return 0;
 }
 
@@ -304,6 +334,8 @@ void arc_start_main_thread(void *wx_window, void *wx_menu)
 {
 	quited = 0;
 	pause_main_thread = 0;
+	main_thread_done = 0;
+	main_thread_beat = SDL_GetTicks();
 	main_thread_mutex = SDL_CreateMutex();
 	main_thread = SDL_CreateThread(arc_main_thread, "Main Thread", (void *)NULL);
 }
@@ -311,6 +343,26 @@ void arc_start_main_thread(void *wx_window, void *wx_menu)
 void arc_stop_main_thread()
 {
 	quited = 1;
+	SDL_WaitThread(main_thread, NULL);
+	SDL_DestroyMutex(main_thread_mutex);
+	main_thread_mutex = NULL;
+}
+
+/*Archimedes' Box: stopping in two halves, so the window system keeps
+  running (and a "closing" window can be shown) while the emulation
+  thread saves discs and shuts down*/
+void arc_request_stop_main_thread()
+{
+	quited = 1;
+}
+
+int arc_main_thread_stopped()
+{
+	return main_thread_done;
+}
+
+void arc_finish_stop_main_thread()
+{
 	SDL_WaitThread(main_thread, NULL);
 	SDL_DestroyMutex(main_thread_mutex);
 	main_thread_mutex = NULL;

@@ -330,6 +330,22 @@ extern "C" void arc_start_main_thread(void *wx_window, void *wx_menu)
 	main_thread = SDL_CreateThread(arc_main_thread, "Main Thread", (void *)NULL);
 }
 
+static int stopped_by_request = 0;
+extern "C" void arc_stop_main_thread();
+extern "C" void arc_request_stop_main_thread()
+{
+	/*this build only stops by waiting*/
+	arc_stop_main_thread();
+	stopped_by_request = 1;
+}
+
+extern "C" int arc_main_thread_stopped()
+{
+	return 1;
+}
+
+extern "C" void arc_finish_stop_main_thread();
+
 extern "C" void arc_stop_main_thread()
 {
 	quited = 1;
@@ -457,4 +473,16 @@ extern "C" void get_mouse_deltas(int *x, int *y, int *b)
 
 	*b = canvas->b;
 //	printf("get_mouse_deltas: x=%i y=%i\n", *x, *y);
+}
+
+extern "C" void arc_finish_stop_main_thread()
+{
+	if (!stopped_by_request)
+		arc_stop_main_thread();
+	stopped_by_request = 0;
+}
+
+extern "C" unsigned int arc_main_thread_beat(void)
+{
+	return SDL_GetTicks(); /*this build has no watchdog*/
 }

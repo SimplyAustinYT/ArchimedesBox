@@ -2,6 +2,8 @@
   wxApp implementation
   Menus are also handled here*/
 #include <sstream>
+#include <thread>
+#include <chrono>
 #include <SDL.h>
 
 #ifdef _WIN32
@@ -9,6 +11,7 @@
 #include "wx-app.h"
 #include <wx/xrc/xmlres.h>
 #include <wx/event.h>
+#include <wx/filename.h>
 
 #include <windows.h>
 #include <windowsx.h>
@@ -30,6 +33,8 @@ extern "C"
 {
 	#include "arc.h"
 	#include "abox.h"
+	#include "abox_crash.h"
+	#include "abox_gamedb.h"
 	#include "abox_pad.h"
 	#include "config.h"
 	#include "debugger.h"
@@ -75,6 +80,61 @@ void App::OnAssertFailure(const wxChar *file, int line, const wxChar *func, cons
 	wxApp::OnAssertFailure(file, line, func, cond, msg);
 }
 
+/*Archimedes' Box: how the last run ended, said plainly once. If it keeps
+  crashing as it starts, offer one start without the display extras
+  (shader, bezel, fullscreen), which are the settings most likely to stop a
+  graphics driver.*/
+static void TellAboutLastRun()
+{
+	const abox_crash_previous_t *p = abox_crash_previous();
+	wxString game;
+	if (p->game[0])
+	{
+		/*the layout key "db-<id>": the game's own title from the database*/
+		const char *id = !strncmp(p->game, "db-", 3) ? p->game + 3 : p->game;
+		int e = abox_gamedb_find(id);
+		game = wxString::Format(" while running %s", wxString::FromUTF8(e >= 0 ? abox_gamedb_title(e) : id));
+	}
+	char logs[ABOX_PATH_MAX];
+	abox_user_path(logs, sizeof(logs), "logs");
+	if (p->happened == ABOX_LAST_RUN_OK)
+		return;
+	if (!strcmp(p->phase, "starting") && p->start_count >= 2 && p->happened != ABOX_LAST_RUN_STOPPED)
+	{
+		wxArrayString b;
+		b.Add("Start safely");
+		b.Add("Start normally");
+		if (AboxRoMessage(nullptr, "Archimedes' Box",
+			wxString::Format("ARCHIMEDES' BOX HAS CRASHED AS IT STARTED %d TIMES IN A ROW. START ONCE WITHOUT THE SHADER, BEZEL AND FULLSCREEN?\n\n"
+					 "Your settings aren't changed: this start just leaves them out. If it works, try switching them back on one at a time.",
+					 p->start_count), b, nullptr, "error") == 0)
+		{
+			abox_settings_keep_mask |= ABOX_KEEP_SHADER | ABOX_KEEP_BEZEL | ABOX_KEEP_FULLSCREEN;
+			abox_settings.shader[0] = 0;
+			abox_settings.bezel_on = 0;
+			abox_settings.fullscreen = 0;
+			abox_start_fullscreen = 0;
+			rpclog("Archimedes' Box: safe start (no shader, bezel or fullscreen)\n");
+		}
+		return;
+	}
+	wxString text;
+	if (p->happened == ABOX_LAST_RUN_CRASHED)
+		text = wxString::Format("ARCHIMEDES' BOX CRASHED LAST TIME%s. A REPORT WAS SAVED: SENDING IT HELPS FIX IT.\n\n"
+					"It's %s in the logs folder. Post it in the Simply Austin Discord, or attach it to an issue on GitHub.",
+					game, wxFileName(wxString::FromUTF8(p->report)).GetFullName());
+	else if (p->happened == ABOX_LAST_RUN_STOPPED)
+		text = wxString::Format("ARCHIMEDES' BOX HAD TO CLOSE LAST TIME%s: %s.\n\nThe details are in archimedesbox.log in the logs folder.",
+					game, wxString::FromUTF8(p->reason));
+	else
+		return; /*ended from outside (Task Manager, power cut): nothing useful to say*/
+	wxArrayString b;
+	b.Add("OK");
+	b.Add("Open the logs folder");
+	if (AboxRoMessage(nullptr, "Archimedes' Box", text, b, nullptr, "error") == 1)
+		wxLaunchDefaultApplication(wxString::FromUTF8(logs));
+}
+
 bool App::OnInit()
 {
 	AboxStartModalTracking(); /*every modal window is seen opening and closing*/
@@ -100,6 +160,7 @@ bool App::OnInit()
 #ifdef _WIN32
 	frame->SetIcon(wxICON(ICON_ACORN));
 #endif
+	TellAboutLastRun();
 	frame->Start();
 	return true;
 }
@@ -147,6 +208,8 @@ Frame::~Frame()
 	main_frame = NULL;
 }
 
+static void StartWatchdog();
+
 /*Archimedes' Box: starts the selected game, entering fullscreen if asked.*/
 void Frame::RunEmulator()
 {
@@ -169,7 +232,12 @@ void Frame::RunEmulator()
 	abox_overlay_reset_font();
 	if (abox_launch_mode != ABOX_LAUNCH_NONE && abox_launch_note[0])
 		abox_toast_ms(abox_launch_note, 6000);
+	/*"starting" until the game has run for a few seconds: a crash before
+	  then (a shader or graphics driver failing as the window opens) counts
+	  towards offering a safe start*/
+	abox_crash_phase("starting");
 	arc_start_main_thread(this, this->menu);
+	StartWatchdog();
 	if (abox_start_fullscreen)
 		arc_enter_fullscreen();
 }
@@ -178,6 +246,7 @@ void Frame::RunEmulator()
   button opens Arculator's classic configuration picker.*/
 void Frame::ShowStartScreen()
 {
+	abox_crash_phase("library");
 	switch (ShowGameLibrary(this))
 	{
 		case LIBRARY_PLAY:
@@ -208,16 +277,122 @@ void Frame::Start()
 		ShowStartScreen();
 }
 
+/*Archimedes' Box: however the program is closed, it is gone within a few
+  seconds. If anything holds it open (a window left hidden, a thread stuck
+  in a driver), it is ended anyway, after writing why to the log.*/
+static void ExitWithin(int seconds)
+{
+	static bool started = false;
+	if (started)
+		return;
+	started = true;
+	std::thread([seconds]() {
+		std::this_thread::sleep_for(std::chrono::seconds(seconds));
+		rpclog("Archimedes' Box: still open %d s after closing; ending it\n", seconds);
+		abox_hard_exit(0);
+	}).detach();
+}
+
+/*Archimedes' Box: the freeze watchdog. The emulation thread notes the time
+  each time round its loop (every 10 ms); if that stops for 15 seconds the
+  game has frozen the emulator (its window no longer answers, even to being
+  closed), so the player is told and can close the program cleanly instead
+  of having to end it in Task Manager.*/
+static wxTimer *watchdog;
+static wxLongLong watchdog_started;
+static bool game_settled;
+static void StartWatchdog()
+{
+	watchdog_started = wxGetLocalTimeMillis();
+	game_settled = false;
+	if (!watchdog)
+	{
+		watchdog = new wxTimer();
+		watchdog->Bind(wxEVT_TIMER, [](wxTimerEvent &) {
+			static bool asking;
+			Uint32 quiet = SDL_GetTicks() - arc_main_thread_beat();
+			if (!game_settled && quiet < 2000 && wxGetLocalTimeMillis() - watchdog_started > 6000)
+			{
+				game_settled = true;
+				abox_crash_phase("playing");
+			}
+			if (asking || quiet < 15000 || arc_main_thread_stopped())
+				return;
+			asking = true;
+			rpclog("Archimedes' Box: the emulator hasn't run for %u s (frozen)\n", (unsigned)(quiet / 1000));
+			wxArrayString b;
+			b.Add("Close Archimedes' Box");
+			b.Add("Wait");
+			if (AboxRoMessage(nullptr, "Archimedes' Box",
+				"THE GAME HAS STOPPED RESPONDING. CLOSE ARCHIMEDES' BOX, THEN START THE GAME AGAIN.\n\n"
+				"The emulator hasn't run for 15 seconds, so the game window won't answer, even to being closed. "
+				"Choose Wait if it's loading something big from a slow network drive.", b, nullptr, "error") == 0)
+			{
+				abox_note_unclean_exit("the game stopped responding");
+				abox_hard_exit(1);
+			}
+			asking = false;
+		});
+	}
+	watchdog->Start(1000);
+}
+
 void Frame::Quit(bool stop_emulator)
 {
+	ExitWithin(10);
 	Destroy();
+	/*don't rely on this being the last window: end the program's loop*/
+	wxTheApp->ExitMainLoop();
+}
+
+/*Stops the emulation thread while the window system keeps running. After
+  a moment a small window says what's happening, so a game window that has
+  gone never looks like a program that has quit. Returns false if the
+  thread doesn't stop at all (the game has frozen the emulator).*/
+static bool StopEmulation(bool closing_program)
+{
+	wxLongLong t0 = wxGetLocalTimeMillis();
+	AboxRoProgress *dlg = nullptr;
+	arc_request_stop_main_thread();
+	while (!arc_main_thread_stopped())
+	{
+		long ms = (long)(wxGetLocalTimeMillis() - t0).GetValue();
+		if (!dlg && ms > 400)
+			dlg = new AboxRoProgress(nullptr, "Archimedes' Box",
+				closing_program ? "CLOSING ARCHIMEDES' BOX.\n\nSaving the game's discs and settings. This window goes when it has finished."
+						: "STOPPING THE GAME.\n\nSaving its discs and settings.", false);
+		if (dlg)
+			dlg->Spin();
+		if (ms > 20000)
+		{
+			rpclog("Archimedes' Box: the emulation thread didn't stop in 20 s\n");
+			if (dlg)
+				dlg->Destroy();
+			return false;
+		}
+		wxMilliSleep(25);
+	}
+	arc_finish_stop_main_thread();
+	if (dlg)
+		dlg->Destroy();
+	return true;
 }
 
 void Frame::OnStopEmulationEvent(wxCommandEvent &event)
 {
 	wxLongLong t0 = wxGetLocalTimeMillis();
 	CloseConsoleWindow();
-	arc_stop_main_thread();
+	if (watchdog)
+		watchdog->Stop();
+	if (!StopEmulation(abox_launch_mode == ABOX_LAUNCH_DIRECT && !abox_machine_retry[0]))
+	{
+		/*the game froze the emulator: it can't be stopped cleanly, so the
+		  program closes (the next start says what happened)*/
+		abox_note_unclean_exit("the game stopped responding and couldn't be stopped");
+		AboxShowError("THE GAME STOPPED RESPONDING, SO ARCHIMEDES' BOX HAS TO CLOSE. START IT AGAIN TO CARRY ON.\n\n"
+			      "The game's discs may not have been saved. The details are in the logs folder (archimedesbox.log).", nullptr);
+		abox_hard_exit(1);
+	}
 	rpclog("Archimedes' Box: game stopped in %d ms\n", (int)(wxGetLocalTimeMillis() - t0).GetValue());
 
 	debug_end();

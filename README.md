@@ -176,6 +176,13 @@ recognised, the machine and controls used, and any error. Attach it to an
 [issue](https://github.com/SimplyAustinYT/ArchimedesBox/issues) and we can
 see exactly what went on. It never leaves your PC unless you send it.
 
+If the program crashes, it saves a crash report next to it
+(`crash-<date>.txt`) and tells you about it the next time it starts. If a
+game freezes, a message after 15 seconds offers to close the program
+cleanly. And if it keeps crashing as a game starts, it offers to start once
+without the shader, bezel and fullscreen, so a graphics setting can't lock
+you out.
+
 ## The game database
 
 The games are described in an open database,

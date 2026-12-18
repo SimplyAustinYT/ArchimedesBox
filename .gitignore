@@ -54,3 +54,4 @@ tests/test_pad
 tests/test_abox
 tests/test_cdimage
 tests/test_cd.iso
+tests/boot/
