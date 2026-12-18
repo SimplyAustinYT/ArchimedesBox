@@ -5,6 +5,9 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 
 ## [Unreleased] - 0.2.0-dev
 
+### Games that need a write-protected disc
+- Some games check that their disc is write-protected, as it was in the box: Ibix the Viking stopped at "This disk MUST be write-protected". Games marked so in the database now get their discs write-protected (their save disc stays writable), and the A3010 and A5000's disc controller reports it the way the real one did.
+
 ### Games that check whether they're on a hard disc
 - Asked to describe the HostFS disc (where games unpacked onto the hard disc live), ADFS used to ask for a disc called "HostFS" again and again. The Last Offence demo does this to see whether it runs from a floppy or a hard disc. Archimedes' Box now answers the way a real hard disc install would, so the demo starts.
 

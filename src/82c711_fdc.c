@@ -499,6 +499,8 @@ static void c82c711_fdc_callback(void *p)
 		fdc->res[10] = (fdc->params[0] & 7) | 0x28;
 		if (!fdc->track[curdrive])
 			fdc->res[10] |= 0x10;
+		if (writeprot[fdc->params[0] & 3])
+			fdc->res[10] |= 0x40; /*ST3: write protected*/
 		fdc->stat = (fdc->stat & 0xf) | 0xd0;
 		fdc->paramstogo = 1;
 		fdc->discint = 0;

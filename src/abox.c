@@ -1623,6 +1623,7 @@ int abox_cmos_physical(int logical)
   doesn't start at all. RISC OS's own default is &60: no drives, 32K.*/
 #define CMOS_CDFS         0x8a
 int abox_two_drives = 0;
+int abox_write_protect = 0;
 int abox_sprite_kb = 0; /*game database: system sprite area to reserve, in KB*/
 
 /*Module area (RMA) to reserve before the game starts, from the game

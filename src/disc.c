@@ -82,6 +82,20 @@ loaders[]=
 
 static int driveloaders[4];
 
+/*Archimedes' Box: a game that checks its disc is write-protected, as it was
+  in the box, gets its discs that way (requires.write_protected); its save
+  disc stays writable*/
+static void abox_disc_protect(int drive, const char *fn)
+{
+	extern int abox_write_protect;
+	const char *leaf = strrchr(fn, '/'), *bs = strrchr(fn, '\\');
+	if (bs && (!leaf || bs > leaf))
+		leaf = bs;
+	leaf = leaf ? leaf + 1 : fn;
+	if (abox_write_protect && strncasecmp(leaf, "Save disc", 9))
+		writeprot[drive] = 1;
+}
+
 void disc_load(int drive, char *fn)
 {
 	int c = 0, size;
@@ -106,6 +120,7 @@ void disc_load(int drive, char *fn)
 			rpclog("Loading as %s\n", p);
 			driveloaders[drive] = c;
 			loaders[c].load(drive, fn);
+			abox_disc_protect(drive, fn);
 			return;
 		}
 		c++;

@@ -853,6 +853,7 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 		abox_rma_kb = entry >= 0 ? abox_gamedb_rma_kb(entry) : 0;
 		abox_sprite_kb = entry >= 0 ? abox_gamedb_sprite_kb(entry) : 0;
 		abox_two_drives = entry >= 0 && abox_gamedb_drives(entry) == 2;
+		abox_write_protect = entry >= 0 && abox_gamedb_write_protect(entry);
 		/*Software that needs a Risc PC (its screen modes, VRAM or StrongARM)
 		  can't run on the Archimedes machines emulated here: say so first, and
 		  let the player try anyway*/

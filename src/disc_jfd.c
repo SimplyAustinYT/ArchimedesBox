@@ -279,6 +279,11 @@ static void jfd_writesector(int drive, int sector, int track, int side, int dens
 		jfd_notfound = 500;
 		return;
 	}
+	if (writeprot[drive])
+	{
+		fdc_funcs->writeprotect(fdc_p);
+		return;
+	}
 	jfd_inwrite = 1;
 	jfd_readpos = 0;
 	jfd_state   = JFD_FIND_SECTOR;

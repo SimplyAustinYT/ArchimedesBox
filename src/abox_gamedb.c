@@ -625,6 +625,16 @@ int abox_gamedb_sprite_kb(int i)
 	v = cJSON_GetObjectItemCaseSensitive(entries[i], "sprite_kb");
 	return (cJSON_IsNumber(v) && v->valueint > 0 && v->valueint <= 4096) ? v->valueint : 0;
 }
+/*requires.write_protected: the game checks that its disc is write-protected,
+  as it was in the box (Ibix the Viking: "This disk MUST be write-protected")*/
+int abox_gamedb_write_protect(int i)
+{
+	const cJSON *r;
+	if (i < 0 || i >= entry_count)
+		return 0;
+	r = cJSON_GetObjectItemCaseSensitive(entries[i], "requires");
+	return r && cJSON_IsTrue(cJSON_GetObjectItemCaseSensitive(r, "write_protected"));
+}
 /*requires.drives: 2 for games that read their second disc from drive 1*/
 int abox_gamedb_drives(int i)
 {
