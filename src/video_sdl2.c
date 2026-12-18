@@ -192,11 +192,116 @@ static char bezel_loaded[96];
 static int bezel_failed;
 static int bezel_w, bezel_h, bezel_hole_x, bezel_hole_y, bezel_hole_w, bezel_hole_h, bezel_has_hole;
 
+/*Lights on the bezel, from the picture's own settings file (the PNG's name
+  with .cfg, e.g. "Acorn A3010.cfg"): "disk_light = x y radius r g b", in the
+  picture's pixels. The disc light follows the drive's motor, as the drive
+  sound does and as the real one did. Bezels without the file have none.*/
+static int disk_light_x, disk_light_y, disk_light_r, disk_light_rgb[3], has_disk_light;
+static SDL_Texture *glow_tex;
+static float disk_light_level; /*0 off .. 1 fully lit, eased so it glows on and off like an LED*/
+static Uint32 disk_light_ticks;
+
+static void bezel_lights_load(const char *png_path)
+{
+	char path[ABOX_PATH_MAX], line[160];
+	size_t n = strlen(png_path);
+	FILE *f;
+	has_disk_light = 0;
+	if (n < 4 || n + 1 > sizeof(path))
+		return;
+	memcpy(path, png_path, n - 4);
+	strcpy(path + n - 4, ".cfg");
+	if (!(f = fopen(path, "rt")))
+		return;
+	while (fgets(line, sizeof(line), f))
+	{
+		int x, y, r, c[3];
+		if (sscanf(line, " disk_light = %d %d %d %d %d %d", &x, &y, &r, &c[0], &c[1], &c[2]) == 6 &&
+		    x >= 0 && y >= 0 && r > 0 && r < 500)
+		{
+			disk_light_x = x;
+			disk_light_y = y;
+			disk_light_r = r;
+			memcpy(disk_light_rgb, c, sizeof(c));
+			has_disk_light = 1;
+		}
+	}
+	fclose(f);
+}
+
+/*A soft round glow (white, see-through at the edge), tinted when drawn*/
+static SDL_Texture *glow_texture(void)
+{
+	enum { G = 64 };
+	static uint32_t px[G * G];
+	int x, y;
+	if (glow_tex || !renderer)
+		return glow_tex;
+	for (y = 0; y < G; y++)
+		for (x = 0; x < G; x++)
+		{
+			float dx = (x + 0.5f - G / 2.0f) / (G / 2.0f), dy = (y + 0.5f - G / 2.0f) / (G / 2.0f);
+			float d = dx * dx + dy * dy, a = d >= 1.0f ? 0.0f : (1.0f - d) * (1.0f - d);
+			px[y * G + x] = ((uint32_t)(a * 255.0f) << 24) | 0xffffff;
+		}
+	glow_tex = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STATIC, G, G);
+	if (glow_tex)
+	{
+		SDL_UpdateTexture(glow_tex, NULL, px, G * 4);
+		SDL_SetTextureBlendMode(glow_tex, SDL_BLENDMODE_ADD);
+#if SDL_VERSION_ATLEAST(2, 0, 12)
+		SDL_SetTextureScaleMode(glow_tex, SDL_ScaleModeLinear);
+#endif
+	}
+	return glow_tex;
+}
+
+/*The disc light, drawn over the bezel (scaled with it)*/
+static void bezel_draw_lights(const SDL_Rect *whole)
+{
+	extern int motoron;
+	Uint32 now = SDL_GetTicks();
+	float dt = disk_light_ticks ? (now - disk_light_ticks) / 1000.0f : 0.0f, target = motoron ? 1.0f : 0.0f;
+	SDL_Texture *g;
+	disk_light_ticks = now;
+	if (!has_disk_light || bezel_w <= 0 || bezel_h <= 0)
+		return;
+	/*about a tenth of a second to light up or go out*/
+	if (dt > 0.2f)
+		dt = 0.2f;
+	disk_light_level += (target - disk_light_level) * (dt * 12.0f > 1.0f ? 1.0f : dt * 12.0f);
+	if (disk_light_level < 0.02f || !(g = glow_texture()))
+		return;
+	{
+		float sx = (float)whole->w / bezel_w, sy = (float)whole->h / bezel_h;
+		int cx = (int)(disk_light_x * sx), cy = (int)(disk_light_y * sy);
+		int core = (int)(disk_light_r * 1.3f * sx), halo = (int)(disk_light_r * 4.0f * sx);
+		SDL_Rect r;
+		if (core < 2)
+			core = 2;
+		if (halo < 6)
+			halo = 6;
+		/*the halo round it, then the bright lens*/
+		SDL_SetTextureColorMod(g, disk_light_rgb[0], disk_light_rgb[1], disk_light_rgb[2]);
+		SDL_SetTextureAlphaMod(g, (Uint8)(110 * disk_light_level));
+		r.x = cx - halo; r.y = cy - halo; r.w = r.h = 2 * halo;
+		SDL_RenderCopy(renderer, g, NULL, &r);
+		SDL_SetTextureAlphaMod(g, (Uint8)(255 * disk_light_level));
+		r.x = cx - core; r.y = cy - core; r.w = r.h = 2 * core;
+		SDL_RenderCopy(renderer, g, NULL, &r);
+		SDL_RenderCopy(renderer, g, NULL, &r);
+	}
+}
+
 static void bezel_release(void)
 {
 	if (bezel_tex)
 		SDL_DestroyTexture(bezel_tex);
 	bezel_tex = NULL;
+	if (glow_tex)
+		SDL_DestroyTexture(glow_tex);
+	glow_tex = NULL;
+	has_disk_light = 0;
 	bezel_loaded[0] = 0;
 	bezel_failed = 0;
 }
@@ -234,6 +339,7 @@ static SDL_Texture *bezel_current(void)
 		return NULL;
 	}
 	bezel_has_hole = !abox_png_window(rgba, bezel_w, bezel_h, &bezel_hole_x, &bezel_hole_y, &bezel_hole_w, &bezel_hole_h);
+	bezel_lights_load(path);
 	bezel_tex = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ABGR8888, SDL_TEXTUREACCESS_STATIC, bezel_w, bezel_h);
 	if (bezel_tex)
 	{
@@ -637,31 +743,132 @@ static void ov_text(int x, int y, const char *t, int r, int g, int b)
 	}
 }
 
-/*Progress box near the bottom: black text on light grey, green progress.*/
-static void ov_bar(const char *label, int progress, int animate)
+/*A sunk (slabbed-in) RISC OS well: dark edge top-left, white bottom-right*/
+static void ov_well(int x, int y, int w, int h)
 {
-	int ch = ov_char_h(), tw = ov_text_w(label), pad = 6 * ov_px;
-	int bw = tw + 2 * pad, bh = ch + 3 * pad, bx, by, x0, w, ty;
+	int t = ov_px;
+	ov_fill(x - t, y - t, w + 2 * t, t, RO_GREY4, 255);
+	ov_fill(x - t, y - t, t, h + 2 * t, RO_GREY4, 255);
+	ov_fill(x - t, y + h, w + 2 * t, t, RO_WHITE, 255);
+	ov_fill(x + w, y - t, t, h + 2 * t, RO_WHITE, 255);
+	ov_fill(x, y, w, h, RO_GREY3, 255);
+}
+
+/*A little round light (the disc light on the popup), amber while the
+  drive runs, as on an A3010's front*/
+static void ov_led(int cx, int cy, int r, int lit)
+{
+	int dy;
+	for (dy = -r; dy <= r; dy++)
+	{
+		int dx = 0;
+		while ((dx + 1) * (dx + 1) + dy * dy <= r * r)
+			dx++;
+		if (lit)
+			ov_fill(cx - dx, cy + dy, 2 * dx + 1, 1, 0xff, 0x96, 0x14, 255);
+		else
+			ov_fill(cx - dx, cy + dy, 2 * dx + 1, 1, 0x55, 0x3c, 0x14, 255);
+	}
+	if (lit)
+		ov_fill(cx - r / 3, cy - r / 2, r / 2 > 1 ? r / 2 : 1, r / 3 > 1 ? r / 3 : 1, 0xff, 0xe6, 0xaa, 255);
+}
+
+/*A small RISC OS window near the bottom: the game's name in the cream
+  title band, what's happening in black on light grey, and a sunk green
+  progress bar (sweeping while the length isn't known). A drop shadow
+  lifts it off the game. With a disc light when the disc is being read.*/
+static void ov_bar(const char *title, const char *label, int progress, int animate, int disc_light)
+{
+	extern int motoron;
+	int ch = ov_char_h(), cw = ov_char_w(), pad = 8 * ov_px, t = ov_px;
+	int title_h = ch + 8 * ov_px, bar_h = 7 * ov_px, led = disc_light ? 2 * cw : 0;
+	int tw = ov_text_w(label) + led, nw = ov_text_w(title) + 4 * cw;
+	int bw = (tw > nw ? tw : nw) + 2 * pad, bh, bx, by, x0, w, ty, ly;
 
 	if (bw < ov_w / 3)
 		bw = ov_w / 3;
+	if (bw > ov_w - 8 * ov_px)
+		bw = ov_w - 8 * ov_px;
+	bh = title_h + t + pad + ch + pad + bar_h + pad;
 	bx = (ov_w - bw) / 2;
-	by = ov_h - bh - 10 * ov_px;
+	by = ov_h - bh - 14 * ov_px;
+	/*shadow, window, title band*/
+	ov_fill(bx + 4 * ov_px, by + 4 * ov_px, bw + 2 * t, bh + 2 * t, 0, 0, 0, 110);
 	ov_box(bx, by, bw, bh, RO_GREY1);
-	ov_text(bx + (bw - tw) / 2, by + pad / 2, label, RO_BLACK);
+	ov_fill(bx, by, bw, title_h, RO_CREAM, 255);
+	ov_text(bx + (bw - ov_text_w(title)) / 2, by + (title_h - ch) / 2, title, RO_BLACK);
+	ov_fill(bx, by + title_h, bw, t, RO_BLACK, 255);
+	/*what's happening, with the disc light in front*/
+	ly = by + title_h + t + pad;
+	if (disc_light)
+		ov_led(bx + (bw - tw) / 2 + cw / 2, ly + ch / 2, (cw * 2) / 5, motoron);
+	ov_text(bx + (bw - tw) / 2 + led, ly, label, RO_BLACK);
+	/*the bar*/
 	x0 = bx + pad;
 	w = bw - 2 * pad;
-	ty = by + ch + pad;
-	ov_box(x0, ty, w, pad, RO_GREY3);
+	ty = ly + ch + pad;
+	ov_well(x0, ty, w, bar_h);
 	if (animate)
 	{
 		int seg = w / 4, pos = (int)((SDL_GetTicks() / 4) % (Uint32)(w + seg)) - seg;
 		int sx = pos < 0 ? 0 : pos, ex = pos + seg > w ? w : pos + seg;
 		if (ex > sx)
-			ov_fill(x0 + sx, ty, ex - sx, pad, RO_GREEN, 255);
+			ov_fill(x0 + sx, ty, ex - sx, bar_h, RO_GREEN, 255);
 	}
 	else if (progress > 0)
-		ov_fill(x0, ty, w * progress / 1000, pad, RO_GREEN, 255);
+		ov_fill(x0, ty, w * (progress > 1000 ? 1000 : progress) / 1000, bar_h, RO_GREEN, 255);
+}
+
+/*The game's name for a popup's title band*/
+static const char *ov_game_name(void)
+{
+	static char name[64];
+	snprintf(name, sizeof(name), "%.60s", abox_layout_choice.game_title[0] ? abox_layout_choice.game_title : "Archimedes' Box");
+	return name;
+}
+
+/*A message at the top: a cream RISC OS box, its text wrapped at spaces to
+  fit the screen rather than running off the edge*/
+static void ov_toast(const char *msg)
+{
+	int cw = ov_char_w(), ch = ov_char_h(), m = 10 * ov_px, pad = 6 * ov_px;
+	int max_chars = (ov_w - 2 * m - 2 * pad) / cw, lines = 0, widest = 0, i;
+	const char *starts[8];
+	int lens[8];
+	const char *p = msg;
+
+	if (max_chars < 8)
+		max_chars = 8;
+	while (*p && lines < 8)
+	{
+		int n = (int)strlen(p), cut = n;
+		if (n > max_chars)
+		{
+			cut = max_chars;
+			while (cut > 0 && p[cut] != ' ')
+				cut--;
+			if (cut == 0)
+				cut = max_chars;
+		}
+		starts[lines] = p;
+		lens[lines] = cut;
+		if (cut > widest)
+			widest = cut;
+		lines++;
+		p += cut;
+		while (*p == ' ')
+			p++;
+	}
+	ov_fill(m + 3 * ov_px, m + 3 * ov_px, widest * cw + 2 * pad + 2 * ov_px, lines * ch + pad + 2 * ov_px, 0, 0, 0, 110);
+	ov_box(m, m, widest * cw + 2 * pad, lines * ch + pad, RO_CREAM);
+	for (i = 0; i < lines; i++)
+	{
+		char line[256];
+		int n = lens[i] < (int)sizeof(line) - 1 ? lens[i] : (int)sizeof(line) - 1;
+		memcpy(line, starts[i], n);
+		line[n] = 0;
+		ov_text(m + pad, m + pad / 2 + i * ch, line, RO_BLACK);
+	}
 }
 
 /*In-game menu, like a RISC OS menu: the game's name in a cream title
@@ -885,21 +1092,17 @@ static void abox_draw_overlays(void)
 	SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
 
 	if (turbo == ABOX_TURBO_STARTING)
-		ov_bar("Starting game...", abox_turbo_progress(), 0);
+		ov_bar(ov_game_name(), "Starting the machine...", abox_turbo_progress(), 0, 0);
 	else if (turbo == ABOX_TURBO_LOADING)
-		ov_bar("Fast loading...", 0, 1);
+		ov_bar(ov_game_name(), "Loading from disc, sped up", 0, 1, 1);
 	if (abox_overlay.quit_progress > 0)
-		ov_bar("Keep holding Select + Start to quit", abox_overlay.quit_progress, 0);
+		ov_bar("Quit", "Keep holding Select + Start to quit", abox_overlay.quit_progress, 0, 0);
 	if (abox_overlay.kb_open)
 		ov_keyboard();
 	if (abox_overlay.menu_open)
 		ov_menu();
 	if (abox_overlay.toast[0] && !SDL_TICKS_PASSED(SDL_GetTicks(), abox_overlay.toast_until))
-	{
-		int tw = ov_text_w(abox_overlay.toast), ch = ov_char_h();
-		ov_box(10 * ov_px, 10 * ov_px, tw + 12 * ov_px, ch + 6 * ov_px, RO_CREAM);
-		ov_text(16 * ov_px, 13 * ov_px, abox_overlay.toast, RO_BLACK);
-	}
+		ov_toast(abox_overlay.toast);
 	SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_NONE);
 	/*Arculator clears the screen with the current draw colour: put black back*/
 	SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
@@ -1059,6 +1262,15 @@ void video_renderer_present(int src_x, int src_y, int src_w, int src_h, int dbls
 	SDL_Texture *bezel = bezel_current();
 	SDL_Rect whole = { 0, 0, 0, 0 };
 	SDL_GetWindowSize(sdl_main_window, &whole.w, &whole.h);
+	/*Only on a screen of the bezel's own shape (a 16:9 bezel on a 16:9
+	  screen): on a 4:3 or 16:10 monitor it would be squashed or stretched,
+	  so the game is shown without it. (The window is made the bezel's shape.)*/
+	if (bezel && fullscreen && bezel_h > 0 && whole.h > 0)
+	{
+		double screen = (double)whole.w / whole.h, picture = (double)bezel_w / bezel_h;
+		if (screen < picture * 0.97 || screen > picture * 1.03)
+			bezel = NULL;
+	}
 	if (bezel && bezel_has_hole && bezel_w > 0 && bezel_h > 0)
 	{
 		window_rect.x = (int)((long long)bezel_hole_x * whole.w / bezel_w);
@@ -1076,7 +1288,10 @@ void video_renderer_present(int src_x, int src_y, int src_w, int src_h, int dbls
 	if (!abox_settings.shader[0] || abox_shader_present(&window_rect, dblscan))
 		SDL_RenderCopy(renderer, texture, &texture_rect, &window_rect);
 	if (bezel)
+	{
 		SDL_RenderCopy(renderer, bezel, NULL, &whole);
+		bezel_draw_lights(&whole);
+	}
 	if (abox_overlay_visible())
 		abox_draw_overlays();
 	/*Present backbuffer to window*/

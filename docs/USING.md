@@ -213,8 +213,18 @@ bezel round the game"), and choose which with **Bezel picture** / **Bezel**.
 
 Your own bezels go in the `bezels` folder in the program folder: PNG pictures
 with a see-through middle where the game should show (the usual size is
-3840x2160, a 16:9 screen with a 4:3 hole). The picture is stretched to fill
-the screen whatever its shape, and the game is stretched to fill the hole.
+3840x2160, a 16:9 screen with a 4:3 hole). The game is stretched to fill the
+hole. In full screen the bezel is shown only when the screen is the
+picture's shape (a 16:9 bezel on a 16:9 screen); on a 4:3 or 16:10 monitor
+it would be squashed or stretched, so the game is shown on its own instead.
+In a window, the window is made the bezel's shape.
+
+**Disc light:** on the A3010 bezel that comes with the program, the DISK
+light glows amber while the disc drive runs, just as the real A3010's did
+(it follows the same signal as the drive sound). Other bezels have no light
+unless they come with a settings file: a `.cfg` with the PNG's name, such as
+`Acorn A3010.cfg`, holding `disk_light = x y radius red green blue` in the
+picture's own pixels.
 
 ## 4. Controllers
 

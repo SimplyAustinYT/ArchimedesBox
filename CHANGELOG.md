@@ -5,6 +5,12 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 
 ## [Unreleased] - 0.2.0-dev
 
+### Bezel and popups
+- The A3010 bezel's DISK light now glows amber while the disc drive runs, as the real machine's did, scaled with the bezel and fading on and off like an LED. Other bezels are unchanged; a bezel can add its own light with a small .cfg file (see bezels/README.txt).
+- In full screen a bezel is only shown on a screen of its own shape (16:9 for the A3010 one), so it is never squashed on a 4:3 or 16:10 monitor.
+- The "Starting game" / "Fast loading" popup is now a small RISC OS window: the game's name in a cream title band, a sunk green progress bar, a drop shadow, and a disc light while the disc is read.
+- Long messages at the top of the screen now wrap onto more lines instead of running off the edge.
+
 ### Save states
 - The in-game menu has "Save state" and "Load state", with four slots per
   game (Left/Right picks the slot; Load shows when each was saved). They're
