@@ -2630,7 +2630,7 @@ void GameLibraryDialog::ShowAbout()
 		r = AboxRoMessage(this, "Credits",
 		      wxString::FromUTF8(
 		      "ARCHIMEDES' BOX\n"
-		      "Made by SimplyAustins (youtube.com/@SimplyAustins). Choose YouTube to visit the channel.\n\n"
+		      "Made by Simply Austin (youtube.com/@SimplyAustins). Choose YouTube to visit the channel.\n\n"
 		      "EMULATION\n"
 		      "Arculator by Sarah Walker and contributors: the Archimedes emulation at the heart of it all "
 		      "(github.com/sarah-walker-pcem/arculator).\n"

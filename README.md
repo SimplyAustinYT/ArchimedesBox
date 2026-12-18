@@ -197,7 +197,7 @@ Archimedes' Box is free software under the **GNU General Public License v2.0**,
 the same licence as Arculator (see [COPYING](COPYING)). It stands on the
 shoulders of some brilliant work:
 
-**Archimedes' Box** is made by **SimplyAustins**: [youtube.com/@SimplyAustins](https://www.youtube.com/@SimplyAustins?sub_confirmation=1)
+**Archimedes' Box** is made by **Simply Austin**: [youtube.com/@SimplyAustins](https://www.youtube.com/@SimplyAustins?sub_confirmation=1)
 
 **Emulation**
 - [Arculator](https://github.com/sarah-walker-pcem/arculator) by **Sarah Walker**
