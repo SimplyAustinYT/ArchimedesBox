@@ -2587,6 +2587,45 @@ uint8_t abox_read_byte(uint32_t a) /*test hooks (ABOX_DUMP_APP)*/
 	return (readmemf_debug(a & ~3) >> ((a & 3) * 8)) & 0xff;
 }
 
+/*Archimedes' Box: ADFS_DescribeDisc (&40245) asked about HostFS, where the
+  games unpacked onto the hard disc live. Games check this to see whether
+  they run from a floppy or a hard disc (the Last Offence demo reads the
+  density byte: 0 is a hard disc); ADFS would ask for a disc called
+  "HostFS" for ever. Answer as a real hard disc install would: an ADFS
+  hard disc's record.*/
+static int abox_describe_hostfs(void)
+{
+	static const uint8_t record[] = {
+		9,    /*log2 sector size: 512*/
+		63,   /*sectors per track*/
+		16,   /*heads*/
+		0,    /*density: 0 is a hard disc*/
+		15,   /*id length*/
+		10,   /*log2 bytes per map bit*/
+		0, 0, 0, 1 /*skew, boot option, low sector, zones*/
+	};
+	char name[8];
+	int k;
+	/*"HostFS:$", or ":HostFS" (the disc name from a full path such as
+	  HostFS::HostFS.$.Games)*/
+	uint32_t at = armregs[0] + (readmemb(armregs[0]) == ':');
+	for (k = 0; k < 7; k++)
+	{
+		uint8_t c = readmemb(at + k);
+		name[k] = (c >= 'a' && c <= 'z') ? c - 32 : c;
+	}
+	name[7] = 0;
+	if (memcmp(name, "HOSTFS", 6) || (name[6] != ':' && name[6] != '.' && name[6] >= 32) || armregs[1] < 0x8000)
+		return 0;
+	for (k = 0; k < 64; k++)
+		writememb(armregs[1] + k, k < (int)sizeof(record) ? record[k] : 0);
+	writememl(armregs[1] + 12, 0x203); /*root directory*/
+	writememl(armregs[1] + 16, 512u << 20); /*disc size: 512MB*/
+	for (k = 0; k < 6; k++)
+		writememb(armregs[1] + 22 + k, "HostFS"[k]);
+	return 1;
+}
+
 static void opSWI(uint32_t opcode)
 {
 	if ((opcode & 0x1FFFF) == 6)
@@ -2738,6 +2777,10 @@ static void opSWI(uint32_t opcode)
 		memmode = MEMMODE_SUPER;
 		hostfs(&state);
 		memmode = templ;
+	}
+	else if ((opcode & 0xdffff) == 0x40245 && abox_describe_hostfs())
+	{
+		armregs[15] &= ~VFLAG;
 	}
 	else if ((opcode&0xFFFF)==0x1C && mousehack)
 	{

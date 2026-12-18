@@ -5,6 +5,9 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 
 ## [Unreleased] - 0.2.0-dev
 
+### Games that check whether they're on a hard disc
+- Asked to describe the HostFS disc (where games unpacked onto the hard disc live), ADFS used to ask for a disc called "HostFS" again and again. The Last Offence demo does this to see whether it runs from a floppy or a hard disc. Archimedes' Box now answers the way a real hard disc install would, so the demo starts.
+
 ### Cut-off ArcFS archives still unpack
 - An ArcFS archive whose last file was cut off (the James Pond 2 demo's copy is missing the end of its ReadMe) used to fail as "Damaged" and leave an empty game folder. Now the cut-off file is skipped and everything else is unpacked, so the demo starts.
 
