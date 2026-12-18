@@ -1497,7 +1497,18 @@ void GameLibraryDialog::BuildGroups()
 			GameGroup g;
 			g.title = t;
 			g.entry = idx;
-			g.show = idx >= 0 ? show_for_category(abox_gamedb_category(idx)) : SHOW_UNKNOWN;
+			/*a disc the database doesn't know goes where its folder or
+			  name says (a magazine's cover CD under Magazine discs);
+			  Unknown discs only when nothing says*/
+			{
+				const char *kind = idx >= 0 ? abox_gamedb_category(idx) : abox_guess_kind_from_path(games.games[c].path);
+				g.show = kind[0] ? show_for_category(kind) : SHOW_UNKNOWN;
+				/*...but never Games (or playable demos) unless the database
+				  knows it: an unrecognised disc in a Games folder waits in
+				  Unknown discs, so Games holds only known games*/
+				if (idx < 0 && (g.show == SHOW_GAMES || g.show == SHOW_PLAYABLE_DEMOS))
+					g.show = SHOW_UNKNOWN;
+			}
 			groups.push_back(g);
 		}
 		GameGroup &g = groups[by_title[k]];

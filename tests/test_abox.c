@@ -87,6 +87,12 @@ static void test_game_file_detection(void)
 	CHECK(abox_game_media("disc.iso", 0) == ABOX_MEDIA_CD);
 	CHECK(abox_game_media("Dune II (Disk 1 of 8).adf", 1) == ABOX_MEDIA_HARD_DISC);
 	CHECK(abox_game_media("", 0) == ABOX_MEDIA_FLOPPY);
+	/*an unrecognised disc's kind from where it's kept*/
+	CHECK(!strcmp(abox_guess_kind_from_path("\\\\server\\Archive\\Magazine Discs\\Acorn User\\Acorn User Cover CD 5 (1998).iso.zip"), "magazine"));
+	CHECK(!strcmp(abox_guess_kind_from_path("D:/arc/archive/ROMS/OS/4.00/RISC OS 4.00 (1998).zip"), "other"));
+	CHECK(!strcmp(abox_guess_kind_from_path("D:/arc/archive/Educational/S/Seashore Life.iso.zip"), "educational"));
+	CHECK(!strcmp(abox_guess_kind_from_path("D:/arc/archive/Games/A/Ankh/Ankh.bincue.zip"), "game"));
+	CHECK(!strcmp(abox_guess_kind_from_path("D:/stuff/mystery.adf"), ""));
 	CHECK(!abox_is_cd_image("folder.iso/readme"));
 	CHECK(!abox_is_cd_image(NULL));
 	CHECK(abox_card_is_cd("aka32") && abox_card_is_cd("ultimatecdrom"));

@@ -596,6 +596,12 @@ int abox_game_media(const char *path, int install_wanted);
 /*The same without opening any file: from what the scan found (known, or
   -1) and the name alone*/
 int abox_game_media_quick(const char *path, int known, int install_wanted);
+/*What kind of disc a file the database doesn't know is, from the folders
+  and name it's kept under ("Magazine Discs", "Acorn User Cover CD 5",
+  "Educational", "ROMS\OS"...): a database category ("magazine",
+  "educational", "application", "demo", "game", "other"), or "" when they
+  don't say*/
+const char *abox_guess_kind_from_path(const char *path);
 /*A System resources archive (!System, zipped) the last library scan found
   in a games folder, or "": the library installs it rather than listing it*/
 extern char abox_system_pack_found[ABOX_PATH_MAX];

@@ -4178,3 +4178,40 @@ int abox_game_media(const char *path, int install_wanted)
 		return ABOX_MEDIA_HARD_DISC;
 	return ABOX_MEDIA_FLOPPY;
 }
+
+/* ------------------------------------------- kind of an unrecognised disc */
+
+static int path_has(const char *lower, const char *word)
+{
+	return strstr(lower, word) != NULL;
+}
+
+const char *abox_guess_kind_from_path(const char *path)
+{
+	char lower[ABOX_PATH_MAX];
+	size_t k;
+	if (!path)
+		return "";
+	for (k = 0; path[k] && k < sizeof(lower) - 2; k++)
+		lower[k] = path[k] == '\\' ? '/' : (char)tolower((unsigned char)path[k]);
+	lower[k] = 0;
+	/*system software and ROMs: not something to play*/
+	if (path_has(lower, "/roms/") || path_has(lower, "/os/") || path_has(lower, "/podule") ||
+	    path_has(lower, "risc os ") || path_has(lower, "riscbsd") || path_has(lower, "netbsd"))
+		return "other";
+	if (path_has(lower, "magazine") || path_has(lower, "cover cd") || path_has(lower, "cover disc") ||
+	    path_has(lower, "coverdisc") || path_has(lower, "acorn user") || path_has(lower, "risc user") ||
+	    path_has(lower, "risc world") || path_has(lower, "archimedes world") || path_has(lower, "micro user") ||
+	    path_has(lower, "risc domain") || path_has(lower, "/eureka") || path_has(lower, "drag 'n drop") ||
+	    path_has(lower, "wrocc"))
+		return "magazine";
+	if (path_has(lower, "/educational/") || path_has(lower, "/education/"))
+		return "educational";
+	if (path_has(lower, "/applications/") || path_has(lower, "/utilities/") || path_has(lower, "/apps/"))
+		return "application";
+	if (path_has(lower, "/demos/"))
+		return "demo";
+	if (path_has(lower, "/games/"))
+		return "game";
+	return "";
+}
