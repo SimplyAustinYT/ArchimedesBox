@@ -182,8 +182,9 @@ jobs:
 
   release:
     name: Publish the latest build
-    # every change that reaches main, once both builds have passed
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    # a build asked for on main (Run workflow) or a version tag, once both
+    # builds have passed
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
     needs: [linux, windows]
     runs-on: ubuntu-24.04
     permissions:
