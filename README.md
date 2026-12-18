@@ -10,7 +10,8 @@ Add your ROM, point it at your games, pick one and play.</p>
 <p align="center">
   <a href="https://github.com/SimplyAustinYT/ArchimedesBox/releases/latest/download/ArchimedesBox-windows-x64.zip"><b>Download for Windows</b></a> ·
   <a href="https://github.com/SimplyAustinYT/ArchimedesBox/releases/latest/download/ArchimedesBox-linux-x64.tar.gz"><b>Download for Linux</b></a> ·
-  <a href="https://github.com/SimplyAustinYT/ArchimedesBox/releases/latest">Release notes</a><br>
+  <a href="https://github.com/SimplyAustinYT/ArchimedesBox/releases/latest">Release notes</a> ·
+  <a href="https://archimedesbox.com/"><b>Website: archimedesbox.com</b></a><br>
   <sub>These are the stable release (alpha release 1). The newest work is in the <a href="https://github.com/SimplyAustinYT/ArchimedesBox/releases/tag/nightly">nightly build</a>, made every night from main.</sub>
 </p>
 
