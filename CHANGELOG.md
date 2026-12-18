@@ -5,6 +5,12 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 
 ## [Unreleased] - 0.2.0-dev
 
+### Start-up keys from the game database
+- A game whose loader waits for a key before the game itself starts can
+  have it typed for you: the database's new `boot.keys` ({"after": seconds,
+  "type": text}) is typed that long after the game starts. It's only for
+  loaders and prompts: a game's own "press Space to start" is left to you.
+
 ### Matching the signed-off design
 - Checked the library, Options and in-game menu against the approved design.
   The disc page of the in-game menu is now "Disc drive", listing

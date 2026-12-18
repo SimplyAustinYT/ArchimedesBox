@@ -169,6 +169,7 @@ static bool all_present(const char *list)
   in the player's !System: what's missing, where to get it, and a drop
   target that installs it. Returns false to cancel the launch.*/
 static bool system_asked; /*this launch has shown it already*/
+static int launch_entry = -1; /*the game database's entry for the game starting*/
 
 static bool CheckSystemResources(int entry, const char *missing_now, bool before, wxWindow *parent)
 {
@@ -447,6 +448,7 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 {
 	relaunch_path = game_path_in;
 	system_asked = false;
+	launch_entry = -1;
 	relaunch_mode = mode;
 	abox_machine_retry[0] = 0;
 	abox_machine_retry_allowed = profile == NULL; /*set again once the machine is chosen*/
@@ -656,6 +658,7 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 		abox_boot_commands[0] = 0;
 		if (abox_disc_fingerprint(game_path.mb_str(), &info) == 0)
 			entry = abox_gamedb_identify(&info, &how);
+			launch_entry = entry;
 		abox_layout_key(entry, game_file.GetName().utf8_str(), abox_current_game_id, sizeof(abox_current_game_id));
 
 		ch->have[ABOX_LAYOUT_OWN] = abox_controls_load_game(&ch->layout[ABOX_LAYOUT_OWN], abox_current_game_id, file_id);
@@ -940,6 +943,12 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 			/*The game's !Run loads modules from System: that nothing here has
 			  (the database's list was checked above)*/
 			snprintf(rom_dir, sizeof(rom_dir), "%sroms%c%s", exname, ABOX_SEP, profile->rom_set);
+			/*keys the game's loader waits for (boot.keys in the database)*/
+			{
+				char keys[64];
+				int after = launch_entry >= 0 ? abox_gamedb_boot_keys(launch_entry, keys, sizeof(keys)) : 0;
+				abox_autotype_start(after ? keys : "", after);
+			}
 			if (abox_run_file_missing_modules(rom_dir, missing, sizeof(missing)) > 0)
 			{
 				rpclog("Archimedes' Box: !Run needs from System: %s\n", missing);

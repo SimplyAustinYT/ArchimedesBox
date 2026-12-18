@@ -1887,3 +1887,20 @@ int abox_system_modules_missing(int entry, char *out, size_t size)
 		}
 	return missing;
 }
+
+int abox_gamedb_boot_keys(int index, char *out, size_t size)
+{
+	const cJSON *boot, *keys, *after, *type;
+	out[0] = 0;
+	if (index < 0 || index >= entry_count)
+		return 0;
+	boot = cJSON_GetObjectItemCaseSensitive(entries[index], "boot");
+	keys = boot ? cJSON_GetObjectItemCaseSensitive(boot, "keys") : NULL;
+	after = keys ? cJSON_GetObjectItemCaseSensitive(keys, "after") : NULL;
+	type = keys ? cJSON_GetObjectItemCaseSensitive(keys, "type") : NULL;
+	if (!cJSON_IsNumber(after) || !cJSON_IsString(type) || after->valueint < 1 || after->valueint > 300 ||
+	    !type->valuestring[0] || strlen(type->valuestring) >= size)
+		return 0;
+	snprintf(out, size, "%s", type->valuestring);
+	return after->valueint * 1000;
+}

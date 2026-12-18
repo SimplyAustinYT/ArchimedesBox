@@ -103,6 +103,11 @@ const char *abox_gamedb_cpu(int index); /*"risc-pc", "strongarm" or ""*/
   resources (!System), such as "ABCLib" or "Toolbox.Toolbox", that RISC OS
   3.11's ROM doesn't have. Returns how many were copied to out.*/
 int abox_gamedb_system_modules(int index, char out[][40], int max);
+/*boot.keys: keys typed for the player once the game has started, for
+  loaders and prompts that wait for one before the game itself ({"after":
+  seconds, "type": text, with "\r" for Return}). Returns the delay in ms
+  (0 if none) and the text in out.*/
+int abox_gamedb_boot_keys(int index, char *out, size_t size);
 /*What a copy check asks for, in words ("a word from the manual"), or NULL*/
 const char *abox_protection_words(const char *protection);              /*0 if not known*/
 const char *abox_gamedb_publisher(int index); /*"" if not known*/
