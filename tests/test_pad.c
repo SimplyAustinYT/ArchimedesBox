@@ -229,9 +229,14 @@ int main(void)
 		int resets = renderer_resets;
 		abox_settings.shader[0] = 0;
 		CHECK(go_to("Shader"));
+		/*stepping only shows the name; the shader you stop on is loaded
+		  0.6 s later, so passing others on the way costs nothing*/
 		press(SDL_CONTROLLER_BUTTON_DPAD_RIGHT, 1); slice(); press(SDL_CONTROLLER_BUTTON_DPAD_RIGHT, 0); slice();
+		CHECK(abox_settings.shader[0] == 0);
+		SDL_Delay(650); slice();
 		CHECK(!strcmp(abox_settings.shader, "CRT Beam.slangp") && renderer_resets == resets);
 		press(SDL_CONTROLLER_BUTTON_DPAD_RIGHT, 1); slice(); press(SDL_CONTROLLER_BUTTON_DPAD_RIGHT, 0); slice();
+		SDL_Delay(650); slice();
 		CHECK(abox_settings.shader[0] == 0);
 	}
 	/*Button guide: what each button does, with the game's own names*/

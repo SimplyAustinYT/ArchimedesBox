@@ -5,6 +5,12 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 
 ## [Unreleased] - 0.2.0-dev
 
+### Faster shader changes
+- Stepping through shaders in the in-game menu now just shows their names;
+  the one you stop on loads 0.6 s later. Before, every shader passed on the
+  way was built in turn (each CRT preset takes a few seconds), so getting
+  from CRT Beam back to None took ages.
+
 ### RISC OS System resources, only when a game needs them
 - Some games load modules from the !System folder every Archimedes had on
   disc (ABCLib, a newer C library, the Toolbox...), and RISC OS 3.11's ROM

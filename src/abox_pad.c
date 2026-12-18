@@ -54,6 +54,9 @@ static SDL_GameController *pads[MAX_PADS];
 static int pad_count_shown = -1;
 static int poll_count = 0;
 static int machine_retry_quit_at; /*bigger machine: when to quit for the restart*/
+static char shader_pick[96];       /*the shader chosen in the menu, applied once you stop on it*/
+static int shader_pick_pending;
+static Uint32 shader_pick_at;
 static Uint32 game_started_ms;    /*set when a game starts (abox_pad_apply_controls)*/
 /*Reads of the emulated joystick ports by the running program (joystick.c,
   ioeb.c), for the test scripts (ABOX_LOG_JOY)*/
@@ -1218,7 +1221,8 @@ void abox_menu_label(int i, char *out, size_t size)
 		case MI_SHADER:
 		{
 			char name[ABOX_SHADER_NAME_MAX];
-			snprintf(name, sizeof(name), "%s", abox_settings.shader[0] ? abox_settings.shader : "None");
+			const char *s = shader_pick_pending ? shader_pick : abox_settings.shader;
+			snprintf(name, sizeof(name), "%s", s[0] ? s : "None");
 			if (strlen(name) > 7 && !SDL_strcasecmp(name + strlen(name) - 7, ".slangp"))
 				name[strlen(name) - 7] = 0;
 			snprintf(out, size, "Shader: < %.24s >", name);
@@ -1456,21 +1460,20 @@ static void menu_change(int i, int dir)
 			abox_shader_folder(folder, sizeof(folder));
 			count = abox_shader_list(folder, names, ABOX_MAX_SHADERS);
 			for (c = 0; c < count; c++)
-				if (!strcmp(names[c], abox_settings.shader))
+				if (!strcmp(names[c], shader_pick_pending ? shader_pick : abox_settings.shader))
 					cur = c;
 			cur += dir < 0 ? -1 : 1;
 			if (cur >= count)
 				cur = -1;
 			if (cur < -1)
 				cur = count - 1;
-			snprintf(abox_settings.shader, sizeof(abox_settings.shader), "%s", cur >= 0 ? names[cur] : "");
-			abox_settings_save(&abox_settings);
-			if (cur >= 0 && !abox_shader_available())
-				abox_toast("Shaders need librashader.dll in the program folder");
-			/*the shader changes on the next frame; a new renderer only if
-			  this one isn't OpenGL*/
-			if (cur >= 0 && abox_shader_available() && !video_renderer_is_opengl())
-				arc_renderer_reset();
+			/*Stepping through the list only shows the names: the one you stop
+			  on is loaded 0.6 s later. Loading each one on the way (a CRT
+			  preset takes a few seconds to build) made getting back to None
+			  take ages.*/
+			snprintf(shader_pick, sizeof(shader_pick), "%s", cur >= 0 ? names[cur] : "");
+			shader_pick_pending = 1;
+			shader_pick_at = SDL_GetTicks();
 			break;
 		}
 		case MI_BEZEL:
@@ -2008,6 +2011,18 @@ void abox_pad_poll(void)
 	int joy_dir[2][4], joy_fire[2][8];
 	autotype_poll();
 	disc_wanted_poll();
+	if (shader_pick_pending && SDL_GetTicks() - shader_pick_at >= 600)
+	{
+		shader_pick_pending = 0;
+		snprintf(abox_settings.shader, sizeof(abox_settings.shader), "%s", shader_pick);
+		abox_settings_save(&abox_settings);
+		if (shader_pick[0] && !abox_shader_available())
+			abox_toast("Shaders need librashader.dll in the program folder");
+		/*the shader changes on the next frame; a new renderer only if
+		  this one isn't OpenGL*/
+		if (shader_pick[0] && abox_shader_available() && !video_renderer_is_opengl())
+			arc_renderer_reset();
+	}
 	if (machine_retry_quit_at && poll_count >= machine_retry_quit_at)
 	{
 		machine_retry_quit_at = 0;
