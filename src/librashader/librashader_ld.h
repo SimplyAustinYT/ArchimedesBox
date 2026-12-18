@@ -74,7 +74,13 @@ typedef void *_LIBRASHADER_IMPL_HANDLE;
         }                                                \
     }
 typedef void *_LIBRASHADER_IMPL_HANDLE;
+/*Archimedes' Box: the program can name the file (its own folder, so the
+  portable copy works without installing anything)*/
+#ifdef LIBRASHADER_SO_PATH
+#define _LIBRASHADER_LOAD dlopen(LIBRASHADER_SO_PATH, RTLD_LAZY)
+#else
 #define _LIBRASHADER_LOAD dlopen("librashader.so", RTLD_LAZY)
+#endif
 #endif
 
 #include "librashader.h"

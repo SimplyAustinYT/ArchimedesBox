@@ -15,6 +15,21 @@
 #include <dirent.h>
 
 #define LIBRA_RUNTIME_OPENGL
+#ifndef _WIN32
+/*librashader.so from the program folder first, then the system's*/
+extern char exname[512];
+static const char *abox_librashader_so(void)
+{
+	static char path[600];
+	snprintf(path, sizeof(path), "%slibrashader.so", exname);
+	FILE *f = fopen(path, "rb");
+	if (!f)
+		return "librashader.so";
+	fclose(f);
+	return path;
+}
+#define LIBRASHADER_SO_PATH abox_librashader_so()
+#endif
 #include "librashader/librashader_ld.h"
 
 #include "arc.h"
