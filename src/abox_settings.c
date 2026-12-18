@@ -221,6 +221,8 @@ int abox_settings_load(abox_settings_t *s)
 			strcpy(s->profile, value);
 		else if (!strcmp(name, "fullscreen"))
 			s->fullscreen = atoi(value) != 0;
+		else if (!strcmp(name, "borderless"))
+			s->borderless = atoi(value) != 0;
 		else if (!strcmp(name, "autoboot"))
 			s->autoboot = atoi(value) != 0;
 		else if (!strcmp(name, "fast_load"))
@@ -288,6 +290,8 @@ int abox_settings_save(const abox_settings_t *s_in)
 	fprintf(f, "# %s settings (also changed from the library and the in-game menu)\n", ABOX_NAME);
 	fprintf(f, "profile = %s\n", s->profile);
 	fprintf(f, "fullscreen = %d\n", s->fullscreen);
+	fprintf(f, "# borderless: the game window without its frame and title bar (1) or with them (0)\n");
+	fprintf(f, "borderless = %d\n", s->borderless);
 	fprintf(f, "autoboot = %d\n", s->autoboot);
 	fprintf(f, "fast_load = %d\n", s->fast_load);
 	fprintf(f, "# screen: stretch, 4:3, square or integer\n");

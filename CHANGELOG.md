@@ -4,6 +4,12 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 `changes.txt` and the git log.
 
 ## [Unreleased] - 0.2.0-dev
+
+### Borderless window
+- New in-game menu option on the Picture page: "Window frame: On/Off". Off
+  shows the game in a plain window with no border, title bar or menu (for a
+  clean window beside other programs or for capturing). It's saved in
+  settings.cfg as `borderless` and comes back after leaving fullscreen.
 - Games whose file names have accented letters ("François", "1.00ß") now start when a front end launches them; before, the name was read wrongly and Archimedes' Box said it couldn't find the game file.
 - When a game's folder holds the game beside its editor or designer (!Bounder and !BounderEd, !BarMaze and !BM_Design), the game is started now, not whichever came first.
 - Game archives with the game one folder down ("Tiles.!Tiles", or a "Floppy" and a "HardDisc" copy side by side) are now recognised and started; with both copies, the hard disc one runs. The Olympics and Solitaire (Ian Macfarlane) now start.

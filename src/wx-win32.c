@@ -291,6 +291,27 @@ void mainthread(LPVOID param)
 					win_doresize = 1;
 			}
 		}
+		/*Archimedes' Box: the window frame setting (in-game menu, Picture):
+		  without it the window has no border, title bar or menu, for a
+		  clean window beside other programs or for capture*/
+		if (abox_frame_request && !fullscreen)
+		{
+			abox_frame_request = 0;
+			/*The game window is ours (SDL draws into it), so its frame is
+			  changed the Windows way: the same style it was made with, or
+			  a plain popup window with no frame, title bar or menu*/
+			{
+				LONG style = GetWindowLong(ghwnd, GWL_STYLE);
+				const LONG framed = WS_OVERLAPPEDWINDOW & ~(WS_MAXIMIZEBOX | WS_SIZEBOX);
+				style &= ~(framed | WS_POPUP);
+				style |= abox_settings.borderless ? WS_POPUP : framed;
+				SetMenu(ghwnd, abox_settings.borderless ? NULL : menu);
+				SetWindowLong(ghwnd, GWL_STYLE, style);
+				SetWindowPos(ghwnd, NULL, 0, 0, 0, 0,
+				             SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
+			}
+			win_doresize = 1;
+		}
 		if (!fullscreen && win_doresize)
 		{
 			SDL_Rect rect;
@@ -391,7 +412,9 @@ void mainthread(LPVOID param)
 		{
 			mouse_capture_disable();
 			SDL_SetWindowFullscreen(sdl_main_window, 0);
-			SetMenu(ghwnd, menu);
+			if (!abox_settings.borderless)
+				SetMenu(ghwnd, menu);
+			abox_frame_request = 1;
 
 			fullscreen=0;
 			if (fullborders) updatewindowsize(800,600);

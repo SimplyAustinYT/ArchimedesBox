@@ -318,6 +318,7 @@ typedef struct abox_settings_t
 	int monitor;    /*-1 automatic, else 0-based monitor number*/
 	int smoothing;  /*linear filtering*/
 	int vsync;      /*wait for the display refresh (no tearing, may add a little lag)*/
+	int borderless; /*game window without its frame, title bar and menu (not in fullscreen)*/
 	int ui_scale;   /*the windows' pixel size: 0 = automatic, else 1-4 screen pixels per RISC OS pixel*/
 	char shader[96]; /*slang preset file in the shaders folder; "" = none*/
 	int bezel_on;      /*draw a bezel picture around the game*/

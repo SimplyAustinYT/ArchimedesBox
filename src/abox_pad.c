@@ -44,6 +44,7 @@ extern int key[512];
 
 abox_overlay_t abox_overlay;
 volatile int abox_fullscreen_request = 0;
+volatile int abox_frame_request = 1; /*apply the saved setting once the window exists*/
 volatile int abox_quit_request = 0;
 volatile int abox_reset_request = 0;
 volatile int abox_mouse_request = ABOX_MOUSE_NONE;
@@ -525,7 +526,7 @@ static const char *const pad_short[ABOX_PAD_COUNT] = { "A", "B", "X", "Y", "Back
 
 /*The menu has three pages: the main one, controller settings (the
   technical options, kept out of the way), and the button guide.*/
-enum { MI_RESUME, MI_LAYOUT, MI_GUIDE, MI_DISC, MI_SCREEN, MI_FULLSCREEN, MI_MONITOR, MI_SMOOTH, MI_VSYNC, MI_PICTURE_SAVE, MI_SHADER, MI_BEZEL, MI_BEZEL_PICK, MI_FASTLOAD,
+enum { MI_RESUME, MI_LAYOUT, MI_GUIDE, MI_DISC, MI_SCREEN, MI_FULLSCREEN, MI_FRAME, MI_MONITOR, MI_SMOOTH, MI_VSYNC, MI_PICTURE_SAVE, MI_SHADER, MI_BEZEL, MI_BEZEL_PICK, MI_FASTLOAD,
        MI_PADSETTINGS, MI_KEYBOARD, MI_RESET, MI_QUIT, MI_CARD, MI_DISCFIND, MI_FIND_PREV, MI_FIND_NEXT,
        MI_BACK, MI_CONTROLLER, MI_MOUSE, MI_STICK, MI_STYLE, MI_NOTE, MI_PICTURE, MI_PADLAYOUTS, MI_PADNOTE, MI_ABOUT,
        MI_LINE, /*guide lines: MI_LINE + n*/
@@ -725,6 +726,8 @@ static int page_items(int *ids)
 		case PAGE_PICTURE: /*how the game looks*/
 		ids[n++] = MI_BACK;
 		ids[n++] = MI_FULLSCREEN;
+		if (!fullscreen)
+			ids[n++] = MI_FRAME;
 		ids[n++] = MI_SCREEN;
 		ids[n++] = MI_SHADER;
 		ids[n++] = MI_BEZEL;
@@ -930,6 +933,7 @@ void abox_menu_label(int i, char *out, size_t size)
 		}
 		case MI_SCREEN:     snprintf(out, size, "Screen: < %s >", screen_short[abox_settings.screen % ABOX_SCREEN_COUNT]); break;
 		case MI_FULLSCREEN: snprintf(out, size, "Fullscreen: < %s >", fullscreen ? "On" : "Off"); break;
+		case MI_FRAME:      snprintf(out, size, "Window frame: < %s >", abox_settings.borderless ? "Off" : "On"); break;
 		case MI_MONITOR:
 		{
 			int n = SDL_GetNumVideoDisplays();
@@ -1261,6 +1265,11 @@ static void menu_change(int i, int dir)
 			abox_overlay.menu_open = 0;
 			abox_picture_request = 2;
 		}
+		break;
+		case MI_FRAME:
+		abox_settings.borderless = !abox_settings.borderless;
+		abox_settings_save(&abox_settings);
+		abox_frame_request = 1;
 		break;
 		case MI_VSYNC:
 		abox_settings.vsync = !abox_settings.vsync;

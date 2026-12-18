@@ -140,6 +140,13 @@ static int arc_main_thread(void *p)
 					win_doresize = 1;
 			}
 		}
+		/*Archimedes' Box: the window frame setting (in-game menu, Picture)*/
+		if (abox_frame_request && !fullscreen)
+		{
+			abox_frame_request = 0;
+			SDL_SetWindowBordered(sdl_main_window, abox_settings.borderless ? SDL_FALSE : SDL_TRUE);
+			win_doresize = 1;
+		}
 		if (!fullscreen && win_doresize)
 		{
 			SDL_Rect rect;
@@ -207,6 +214,7 @@ static int arc_main_thread(void *p)
 			sdl_disable_mouse_capture();
 
 			fullscreen=0;
+			abox_frame_request = 1;
 			if (fullborders) updatewindowsize(800,600);
 			else             updatewindowsize(672,544);
 		}

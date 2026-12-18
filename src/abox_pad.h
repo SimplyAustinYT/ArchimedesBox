@@ -41,6 +41,8 @@ extern abox_overlay_t abox_overlay;
 /*Requests handled by the main loops (wx-win32.c / wx-sdl2.c)*/
 enum { ABOX_FS_NONE = 0, ABOX_FS_ENTER, ABOX_FS_LEAVE, ABOX_FS_MOVE };
 extern volatile int abox_fullscreen_request;
+/*Set when the window frame setting changes: the window thread applies it*/
+extern volatile int abox_frame_request;
 extern volatile int abox_quit_request;
 extern volatile int abox_reset_request;
 /*The in-game menu frees the mouse to click it, and takes it back after*/
