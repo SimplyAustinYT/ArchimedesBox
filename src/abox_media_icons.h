@@ -5,7 +5,7 @@
 #ifndef ABOX_MEDIA_ICONS_H
 #define ABOX_MEDIA_ICONS_H
 
-enum { ABOX_MEDIA_FLOPPY, ABOX_MEDIA_HARD_DISC, ABOX_MEDIA_CD, ABOX_MEDIA_FOLDER, ABOX_MEDIA_COUNT };
+#include "abox.h" /*ABOX_MEDIA_...*/
 
 static const char *const abox_media_icon[ABOX_MEDIA_COUNT][16] = {
 	{ /*floppy*/

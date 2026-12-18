@@ -10,6 +10,7 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 - In full screen a bezel is only shown on a screen of its own shape (16:9 for the A3010 one), so it is never squashed on a 4:3 or 16:10 monitor.
 - The "Starting game" / "Fast loading" popup is now a small RISC OS window: the game's name in a cream title band, a sunk green progress bar, a drop shadow, and a little RISC OS style picture of the drive being read (floppy disc, hard disc or CD).
 - Fast loading now also covers hard disc images and CD-ROMs (it follows their reads, as it follows the floppy motor), and the popup says which drive it is loading from: floppy disc, hard disc or CD. Games run from a folder already load at PC speed.
+- The library shows a little RISC OS style picture before each game's name, and before each copy in "Copy to play", saying what it is kept on: floppy disc, CD-ROM, hard disc (games the database says are installed onto it, such as Dune II) or a folder (archives of applications, run from HostFS). It is worked out from the file itself, looking inside zips, and follows the copy you pick.
 - Long messages at the top of the screen now wrap onto more lines instead of running off the edge.
 
 ### Save states

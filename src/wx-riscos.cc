@@ -1,6 +1,7 @@
 /*Archimedes' Box - RISC OS 3 look for the program's own windows.
   See wx-riscos.h. Licensed under GPL v2.0, see COPYING.*/
 #include "wx-riscos.h"
+#include "abox_media_icons.h"
 #include <wx/display.h>
 #include <wx/dcgraph.h>
 #include <wx/dcbuffer.h>
@@ -1194,14 +1195,45 @@ void AboxRoList::OnDrawItem(wxDC &dc, const wxRect &rect, size_t n) const
 	if ((int)n == separator)
 		r.height -= SeparatorSpace();
 	DrawColumns(dc, r, row_text(n), columns, [this, n](int col) { return colour ? colour(n, col) : black; },
-		    mark ? mark(n) : AboxRoMarkNone);
+		    mark ? mark(n) : AboxRoMarkNone, media ? media(n) : -1);
+}
+
+/*The media pictures, made once per size: each picture pixel a square of
+  screen pixels, see-through where the picture has none*/
+void AboxRoList::DrawMedia(wxDC &dc, int x, int y, int which)
+{
+	static std::map<int, wxBitmap> made;
+	int p = Scale();
+	if (which < 0 || which >= ABOX_MEDIA_COUNT)
+		return;
+	auto it = made.find(which * 64 + p);
+	if (it == made.end())
+	{
+		wxImage img(16, 16);
+		img.InitAlpha();
+		for (int py = 0; py < 16; py++)
+			for (int px = 0; px < 16; px++)
+			{
+				long c = abox_media_rgb(abox_media_icon[which][py][px]);
+				img.SetRGB(px, py, c < 0 ? 0 : (c >> 16) & 0xff, c < 0 ? 0 : (c >> 8) & 0xff, c < 0 ? 0 : c & 0xff);
+				img.SetAlpha(px, py, c < 0 ? 0 : 255);
+			}
+		img.Rescale(16 * p, 16 * p, wxIMAGE_QUALITY_NEAREST);
+		it = made.emplace(which * 64 + p, wxBitmap(img)).first;
+	}
+	dc.DrawBitmap(it->second, x, y, true);
+}
+
+int AboxRoList::MediaWidth()
+{
+	return 16 * Scale() + CharWidth() / 2 + 2 * Scale();
 }
 
 /*A row's columns: the first takes what the others leave; each of the rest
   is so many characters wide. In the last column a mark (a coloured dot,
   half dot, cross or question mark) can come before the text.*/
 void AboxRoList::DrawColumns(wxDC &dc, const wxRect &rect, const wxString &text, const std::vector<int> &widths,
-			     std::function<wxColour(int)> colour, int mark)
+			     std::function<wxColour(int)> colour, int mark, int media)
 {
 	int p = Scale(), x = rect.x + 8 * p, y = rect.y + (rect.height - LineHeight()) / 2;
 	wxArrayString cols = wxSplit(text, '\t', 0);
@@ -1214,6 +1246,15 @@ void AboxRoList::DrawColumns(wxDC &dc, const wxRect &rect, const wxString &text,
 		int w = c == 0 ? first : (c - 1 < widths.size() ? widths[c - 1] * CharWidth() : rect.width);
 		wxString s = cols[c];
 		int room = w / CharWidth();
+		if (c == 0 && media >= 0)
+		{
+			/*the media picture before the name*/
+			int mw = MediaWidth();
+			DrawMedia(dc, x, rect.y + (rect.height - 16 * p) / 2, media);
+			x += mw;
+			w -= mw;
+			room = w / CharWidth();
+		}
 		if (c == cols.size() - 1 && c > 0 && mark != AboxRoMarkNone)
 		{
 			/*the mark, 2 characters wide*/

@@ -272,9 +272,9 @@ class CopyChoiceList : public wxVListBox
 {
 public:
 	CopyChoiceList(wxWindow *parent, std::function<wxString(size_t)> line1, std::function<wxString(size_t)> line2,
-		       std::function<int(size_t)> mark)
+		       std::function<int(size_t)> mark, std::function<int(size_t)> media = nullptr)
 		: wxVListBox(parent, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxBORDER_SIMPLE | wxWANTS_CHARS | wxFULL_REPAINT_ON_RESIZE),
-		  line1(line1), line2(line2), mark(mark)
+		  line1(line1), line2(line2), mark(mark), media(media)
 	{
 		SetBackgroundColour(AboxRo::white);
 		Bind(wxEVT_KEY_DOWN, [this](wxKeyEvent &e) {
@@ -294,6 +294,7 @@ public:
 private:
 	std::function<wxString(size_t)> line1, line2;
 	std::function<int(size_t)> mark;
+	std::function<int(size_t)> media; /*what each copy is kept on (its picture)*/
 	wxCoord OnMeasureItem(size_t) const override { return RowHeight(); }
 	void OnDrawBackground(wxDC &dc, const wxRect &rect, size_t n) const override
 	{
@@ -316,7 +317,14 @@ private:
 			dc.SetBrush(wxBrush(wxColour(0x00, 0x66, 0xcc)));
 			dc.DrawEllipse(rx + 3 * p, ry + 3 * p, d - 6 * p, d - 6 * p);
 		}
-		int x = rx + d + 10 * p, room = (rect.GetRight() - x - 4 * p) / AboxRo::CharWidth();
+		int x = rx + d + 10 * p;
+		if (media)
+		{
+			/*the copy's media picture, level with its name*/
+			AboxRoList::DrawMedia(dc, x, y + (lh - 16 * p) / 2, media(n));
+			x += AboxRoList::MediaWidth();
+		}
+		int room = (rect.GetRight() - x - 4 * p) / AboxRo::CharWidth();
 		auto fit = [room](wxString s) { return room > 3 && (int)s.length() > room ? s.Left(room - 3) + "..." : s; };
 		dc.SetPen(*wxTRANSPARENT_PEN);
 		AboxRo::DrawText(dc, x, y, fit(line1(n)), AboxRo::black);
@@ -465,6 +473,31 @@ private:
 	std::vector<GameGroup> groups;
 	std::vector<int> shown;              /*list row -> index into groups*/
 	std::map<wxString, int> version_pick; /*title -> chosen version, this session*/
+	/*What each copy is kept on (floppy, hard disc, CD, folder), worked out
+	  from its file the first time its row is drawn (a zip is looked
+	  inside), then remembered*/
+	std::map<wxString, int> media_known;
+	int CopyMedia(int group, int version)
+	{
+		const GameGroup &gr = groups[group];
+		const char *path = games.games[gr.versions[version]].path;
+		auto it = media_known.find(path);
+		if (it != media_known.end())
+			return it->second;
+		int m = abox_game_media(path, gr.entry >= 0 ? abox_gamedb_install(gr.entry) : 0);
+		media_known[path] = m;
+		return m;
+	}
+	/*the copy that Play would start: the one picked this session, else the best*/
+	int RowMedia(size_t row)
+	{
+		if (row >= shown.size() || groups[shown[row]].versions.empty())
+			return -1;
+		const GameGroup &gr = groups[shown[row]];
+		auto p = version_pick.find(gr.title);
+		int v = p != version_pick.end() && p->second >= 0 && p->second < (int)gr.versions.size() ? p->second : 0;
+		return CopyMedia(shown[row], v);
+	}
 	bool scan_cancelled = false;
 	wxString rom_message; /*ROMs just installed, or problems found*/
 
@@ -624,6 +657,7 @@ GameLibraryDialog::GameLibraryDialog(wxWindow *parent)
 		       (g.copies.empty() ? wxString() : CopyShort(g.copies[0]));
 	});
 	list->SetColumns({ 5, 13 });
+	list->SetRowMedia([this](size_t row) { return RowMedia(row); });
 	list->SetRowStyle([this](size_t row, int col) -> wxColour {
 		if (col != 2 || row >= shown.size() || list->IsSelected(row))
 			return AboxRo::black;
@@ -709,6 +743,9 @@ GameLibraryDialog::GameLibraryDialog(wxWindow *parent)
 	}, [this](size_t row) -> int {
 		int g = SelectedGroup();
 		return g < 0 || row >= groups[g].copies.size() ? AboxRoMarkNone : groups[g].copies[row].mark;
+	}, [this](size_t row) -> int {
+		int g = SelectedGroup();
+		return g < 0 || row >= groups[g].versions.size() ? -1 : CopyMedia(g, (int)row);
 	});
 	copy_list->SetToolTip("Each copy of this game you have, best first. Pick one to play it; the choice is remembered while the program runs.");
 	right->Add(copy_list, 0, wxEXPAND);
@@ -1872,6 +1909,7 @@ void GameLibraryDialog::OnVersion(wxCommandEvent &event)
 	int g = SelectedGroup();
 	if (g >= 0)
 		version_pick[groups[g].title] = copy_list->GetSelection();
+	list->Refresh(); /*its picture follows the copy picked*/
 	ShowCopy();
 	LoadGameMachine();
 	UpdateStatus();

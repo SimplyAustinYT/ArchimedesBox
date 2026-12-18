@@ -82,6 +82,11 @@ static void test_game_file_detection(void)
 	CHECK(abox_is_cd_image("C:\\CDs\\APDL Maze Games.ISO"));
 	CHECK(abox_is_cd_image("disc.cdr"));
 	CHECK(!abox_is_cd_image("Zarch.adf"));
+	/*the library's media pictures, from the file*/
+	CHECK(abox_game_media("Zarch.adf", 0) == ABOX_MEDIA_FLOPPY);
+	CHECK(abox_game_media("disc.iso", 0) == ABOX_MEDIA_CD);
+	CHECK(abox_game_media("Dune II (Disk 1 of 8).adf", 1) == ABOX_MEDIA_HARD_DISC);
+	CHECK(abox_game_media("", 0) == ABOX_MEDIA_FLOPPY);
 	CHECK(!abox_is_cd_image("folder.iso/readme"));
 	CHECK(!abox_is_cd_image(NULL));
 	CHECK(abox_card_is_cd("aka32") && abox_card_is_cd("ultimatecdrom"));

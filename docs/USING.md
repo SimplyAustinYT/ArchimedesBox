@@ -205,6 +205,21 @@ loading** or use `--no-fast-load`.
 - If you still see the start-up, or the fast-forward skips past something
   you wanted to see, change its length with `--boot-ff` (see below).
 
+### What a game is on
+
+Each game in the library has a little picture before its name saying what
+it is kept on, worked out from the file itself (zips are looked inside):
+
+- a floppy disc: disc images such as `.adf`, `.jfd` or `.apd`
+- a CD: CD-ROM images (`.iso`, or `.cue` with its `.bin`)
+- a hard disc: games the database says are installed onto the hard disc
+  first (Dune II, Wolfenstein 3D...)
+- a folder: archives of applications rather than a disc, run from the
+  emulated hard disc's folder (HostFS)
+
+The picture follows the copy you pick in **Copy to play**, and the same
+pictures show in the loading window while a game loads.
+
 ### Bezels
 
 A bezel is a picture round the game, such as the A3010's keyboard and case,

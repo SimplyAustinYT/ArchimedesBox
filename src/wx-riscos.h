@@ -246,7 +246,14 @@ public:
 		mark = row_mark;
 	}
 	static void DrawColumns(wxDC &dc, const wxRect &rect, const wxString &text, const std::vector<int> &widths,
-				std::function<wxColour(int)> colour, int mark);
+				std::function<wxColour(int)> colour, int mark, int media = -1);
+	/*A little picture before each row's name: what the game is kept on
+	  (ABOX_MEDIA_..., -1 for none)*/
+	void SetRowMedia(std::function<int(size_t)> row_media) { media = row_media; Refresh(); }
+	/*Draws a media picture (16x16 RISC OS pixels, so many screen pixels
+	  each) with its top-left at x, y*/
+	static void DrawMedia(wxDC &dc, int x, int y, int which);
+	static int MediaWidth(); /*the picture and the gap after it*/
 	/*Flat: rows on the window's grey with no border (a menu-like list,
 	  such as the library's Show list). separator: a dotted line after
 	  that row.*/
@@ -258,6 +265,7 @@ private:
 	std::vector<int> columns;
 	std::function<wxColour(size_t, int)> colour;
 	std::function<int(size_t)> mark;
+	std::function<int(size_t)> media;
 	void OnDrawItem(wxDC &dc, const wxRect &rect, size_t n) const override;
 	void OnDrawBackground(wxDC &dc, const wxRect &rect, size_t n) const override;
 	wxCoord OnMeasureItem(size_t n) const override;

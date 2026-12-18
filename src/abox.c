@@ -4086,3 +4086,18 @@ int abox_keys_suggest(char names[][24], int n, abox_controls_t *c)
 		}
 	return set;
 }
+
+/* ---------------------------------------------------------- media pictures */
+
+int abox_game_media(const char *path, int install_wanted)
+{
+	if (!path || !path[0])
+		return ABOX_MEDIA_FLOPPY;
+	if (abox_is_cd_image(path) || (abox_is_zip_file(path) && abox_zip_game_is_cd(path)))
+		return ABOX_MEDIA_CD;
+	if (abox_archive_is_app_game(path))
+		return ABOX_MEDIA_FOLDER;
+	if (install_wanted)
+		return ABOX_MEDIA_HARD_DISC;
+	return ABOX_MEDIA_FLOPPY;
+}

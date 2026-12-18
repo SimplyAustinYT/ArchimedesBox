@@ -577,6 +577,13 @@ extern int abox_experimental_jfd;
 /* --------------------------------------------------------------------- zip */
 
 int abox_is_zip_file(const char *path);
+/*What a library copy is kept on, for its little picture (ABOX_MEDIA_...
+  in abox_media_icons.h), from the file itself: a CD-ROM image (or a zip
+  holding one) is a CD; an archive of application folders is played from a
+  folder on HostFS; a game the database says is installed on the hard disc
+  (install_wanted nonzero) is a hard disc game; anything else is a floppy.*/
+enum { ABOX_MEDIA_FLOPPY, ABOX_MEDIA_HARD_DISC, ABOX_MEDIA_CD, ABOX_MEDIA_FOLDER, ABOX_MEDIA_COUNT };
+int abox_game_media(const char *path, int install_wanted);
 int abox_zip_contains_game(const char *zip_path);
 int abox_zip_game_is_cd(const char *zip_path);
 /*Extracts the game disc image from a zip (the supported image whose name
