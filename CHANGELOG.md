@@ -5,6 +5,9 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 
 ## [Unreleased] - 0.2.0-dev
 
+### "*CH." in unpacked games
+- RISC OS 2 games that abbreviate ChannelVoice as "*CH." got RISC OS 3's ChangeDynamicArea instead ("Bad parameters"). Archimedes' Box already fixed this for disc images; games unpacked from archives onto the hard disc now get the same fix (BoxIt now starts).
+
 ### Sprite area big enough for the game's sprites
 - Games run from the hard disc that load sprites with *SLOAD were always given a 96K system sprite area, which also undid a bigger area asked for by the game database. It's now sized to fit the sprite file the game names in its *SLOAD (or the database's size, if bigger), at most half the machine's memory: Phineas, which loads 366K of sprites, used to stop with "Not enough memory in sprite area" and now starts, on the A3010 too.
 

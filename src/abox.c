@@ -4032,7 +4032,8 @@ int abox_prepare_autoboot(const abox_profile_t *profile, const char *program_dir
 		  alias starting "CH" is matched first, as RISC OS 2 did,*/
 		/*only for discs that use it: the alias upsets other games (Super
 		  Snail stops with an address exception)*/
-		if (disc_has_text(boot_disc, boot_disc_size, "*CH."))
+		if (disc_has_text(boot_disc, boot_disc_size, "*CH.") ||
+		    (abox_install_name[0] && installed_files_say("*CH."))) /*unpacked archives too (BoxIt)*/
 			fprintf(f, "Set Alias$CHVoice ChannelVoice %%*0\n");
 		fprintf(f, "%s\n", cmd);
 	}
