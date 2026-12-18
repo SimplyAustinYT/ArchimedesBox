@@ -52,6 +52,7 @@ volatile int abox_fullscreen_request = 0;
 volatile int abox_frame_request = 1; /*apply the saved setting once the window exists*/
 volatile int abox_quit_request = 0;
 volatile int abox_state_request = ABOX_STATE_NONE;
+volatile int abox_rewind_held = 0; /*Select + LB or Ctrl+Home held (abox_rewind.c)*/
 int abox_state_slot = 1;
 volatile int abox_reset_request = 0;
 volatile int abox_mouse_request = ABOX_MOUSE_NONE;

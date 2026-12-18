@@ -29,7 +29,6 @@
 #define REWIND_STEP 15          /*slices between steps back while held*/
 #define REWIND_SETTLE 1000      /*slices of quiet play before the first snapshot*/
 
-volatile int abox_rewind_held = 0;
 
 static struct
 {
