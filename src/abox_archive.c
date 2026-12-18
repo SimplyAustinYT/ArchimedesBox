@@ -358,9 +358,9 @@ static void same_folder_as_before(const char *parent, char *leaf, size_t size)
 	if (!d)
 		return;
 	while ((e = readdir(d)) != NULL)
-		if (strcmp(e->d_name, leaf) && !strcasecmp(e->d_name, leaf))
+		if (strcmp(e->d_name, leaf) && !strcasecmp(e->d_name, leaf) && strlen(e->d_name) < size)
 		{
-			snprintf(leaf, size, "%s", e->d_name);
+			memcpy(leaf, e->d_name, strlen(e->d_name) + 1); /*same length: the same name in another case*/
 			break;
 		}
 	closedir(d);
