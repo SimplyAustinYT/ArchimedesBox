@@ -3547,6 +3547,14 @@ const char *abox_bigger_machine_for(const char *text, const char *running, int k
 			is_screen = 1;
 	if (!is_mem && !is_screen)
 		return NULL;
+	/*"needs at least 6000K": straight to a machine with room for it (about
+	  900K of a machine's memory goes to RISC OS, the screen and modules)*/
+	{
+		const char *at = strstr(low, "at least ");
+		int need = at ? atoi(at + 9) : 0;
+		if (need > 0 && strstr(at, "k") && need + 900 > 4096 && kb < 8192)
+			return "a5000-8mb";
+	}
 	if (!ro3 || kb < 4096)
 		return "a5000";
 	if (is_mem && kb < 8192)

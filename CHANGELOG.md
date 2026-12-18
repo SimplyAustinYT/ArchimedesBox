@@ -42,7 +42,9 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 - When a game says it needs more memory or a screen mode the machine hasn't
   got ("Application needs at least 1500K to start up", "Not enough memory",
   "No room", "Bad screen mode"), it starts again by itself on the A5000.
-  From the A5000 with 4MB it goes to the 8MB A5000 for memory.
+  From the A5000 with 4MB it goes to the 8MB A5000 for memory, and a game
+  that asks for more than the 4MB machine can give ("at least 6000K") goes
+  straight to the 8MB one.
 - The new machine is saved for that game, and its controls stay the same.
 - This only happens in a game's first five minutes, once per start, and not
   when you chose the machine yourself.
