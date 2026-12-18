@@ -7,7 +7,8 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 
 ### Matching the signed-off design
 - Checked the library, Options and in-game menu against the approved design.
-  The in-game menu now dims the game behind it, as designed.
+  The disc page of the in-game menu is now "Disc drive", listing
+  "Disc 2 · name" with "in drive" beside the disc that's in, as designed.
 - Options has a "Window frame and title bar" tick box (the borderless
   setting), as well as the in-game menu item.
 - The first-run message now says discs change by themselves when a game

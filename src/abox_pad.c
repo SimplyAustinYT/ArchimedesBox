@@ -1099,7 +1099,7 @@ const char *abox_menu_title(void)
 	if (abox_overlay.menu_page == PAGE_PICTURE)
 		return "Picture";
 	if (abox_overlay.menu_page == PAGE_DISCS)
-		return "Change disc";
+		return "Disc drive";
 	if (abox_overlay.menu_page == PAGE_FIND)
 		return "Find a disc in the game's folder";
 	if (abox_overlay.menu_page == PAGE_ABOUT)
@@ -1281,20 +1281,22 @@ void abox_menu_label(int i, char *out, size_t size)
 			const char *path = abox_discs.path[k], *base = path + strlen(path);
 			while (base > path && base[-1] != '/' && base[-1] != '\\')
 				base--;
+			/*as in the signed-off design: "Disc 2 · name", with "in drive" on
+			  the right of the one in the drive*/
+			const char *in = k == abox_discs.current ? "\tin drive" : "";
 			if (k >= game_discs())
-				snprintf(out, size, "%s Save disc (blank, for games that save to disc)", k == abox_discs.current ? ">" : " ");
+				snprintf(out, size, "Save disc (blank, for games that save)%s", in);
 			else if (abox_discs.found[k])
-				snprintf(out, size, "%s Found: %.44s", k == abox_discs.current ? ">" : " ", base);
+				snprintf(out, size, "Found \xb7 %.40s%s", base, in);
 			else if (abox_discs.game_count > 0 && k >= abox_discs.game_count)
-				snprintf(out, size, "%s Add-on: %.40s", k == abox_discs.current ? ">" : " ",
-					 abox_discs.addon_name[k][0] ? abox_discs.addon_name[k] : base);
+				snprintf(out, size, "Add-on \xb7 %.38s%s", abox_discs.addon_name[k][0] ? abox_discs.addon_name[k] : base, in);
 			else
-				snprintf(out, size, "%s Disc %d: %.48s", k == abox_discs.current ? ">" : " ", k + 1, base);
+				snprintf(out, size, "Disc %d \xb7 %.44s%s", k + 1, base, in);
 		}
 		else if (item >= MI_FINDITEM && item - MI_FINDITEM < find_count)
 			snprintf(out, size, "%s %.56s", find_is_current(item - MI_FINDITEM) ? ">" : " ", find_names[item - MI_FINDITEM]);
 		else if (item == MI_DISCFIND)
-			snprintf(out, size, "  Find manually...");
+			snprintf(out, size, "Find manually...");
 		else if (item == MI_FIND_PREV)
 			snprintf(out, size, "  ^ Earlier ones");
 		else if (item == MI_FIND_NEXT)

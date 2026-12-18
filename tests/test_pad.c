@@ -317,9 +317,9 @@ int main(void)
 	{
 		char label[160];
 		abox_menu_label(1, label, sizeof(label));
-		CHECK(!strcmp(label, "  Disc 1: disc1.adf"));
+		CHECK(!strcmp(label, "Disc 1 \xb7 disc1.adf"));
 		abox_menu_label(2, label, sizeof(label));
-		CHECK(!strcmp(label, "> Disc 2: disc2.adf"));
+		CHECK(!strcmp(label, "Disc 2 \xb7 disc2.adf\tin drive"));
 	}
 	press(SDL_CONTROLLER_BUTTON_DPAD_UP, 1); slice(); press(SDL_CONTROLLER_BUTTON_DPAD_UP, 0); slice();
 	press(SDL_CONTROLLER_BUTTON_A, 1); slice(); press(SDL_CONTROLLER_BUTTON_A, 0); slice();

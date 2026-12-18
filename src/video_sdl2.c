@@ -827,12 +827,7 @@ static void abox_draw_overlays(void)
 	if (abox_overlay.kb_open)
 		ov_keyboard();
 	if (abox_overlay.menu_open)
-	{
-		/*the game dimmed behind the menu, as in the signed-off design*/
-		SDL_SetRenderDrawColor(renderer, 0, 0, 0, 115);
-		SDL_RenderFillRect(renderer, NULL);
 		ov_menu();
-	}
 	if (abox_overlay.toast[0] && !SDL_TICKS_PASSED(SDL_GetTicks(), abox_overlay.toast_until))
 	{
 		int tw = ov_text_w(abox_overlay.toast), ch = ov_char_h();
