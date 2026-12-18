@@ -1,0 +1,39 @@
+name: Website
+
+# Publishes archimedesbox.com (the site/ folder) with GitHub Pages: whenever the
+# site changes, and every hour so its compatibility list follows the game
+# database. Repository Settings -> Pages -> Source must be "GitHub Actions",
+# with archimedesbox.com as the custom domain.
+on:
+  push:
+    branches: [main]
+    paths: ["site/**", "tools/site_games.py", ".github/workflows/site.yml"]
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: The latest compatibility list
+        run: python3 tools/site_games.py || echo "Kept the last list"
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4
