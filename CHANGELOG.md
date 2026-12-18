@@ -4,6 +4,7 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 `changes.txt` and the git log.
 
 ## [Unreleased] - 0.2.0-dev
+- When a game's folder holds the game beside its editor or designer (!Bounder and !BounderEd, !BarMaze and !BM_Design), the game is started now, not whichever came first.
 - Game archives with the game one folder down ("Tiles.!Tiles", or a "Floppy" and a "HardDisc" copy side by side) are now recognised and started; with both copies, the hard disc one runs. The Olympics and Solitaire (Ian Macfarlane) now start.
 - The RISC OS 2 A3000 now starts games by itself. RISC OS 2 can't run a start-up file (it has no HostFS), so once the desktop is up Archimedes' Box types the start command at the F12 command line, as a player would ("Run adfs::0.$.!Game"). X-Run, which only works on RISC OS 2, now starts and plays.
 - Games that ask for their second disc by path (Son of Gyrinus loads "adfs:$.!Gyrn2Mapz") now find it after the swap. Archimedes' Box no longer sets the floppy as the current directory before starting a game from the desktop, which tied "$" to the first disc's name, so RISC OS kept looking for disc 1 and never read disc 2. Now drive 0 is the default with no directory set, as when you double-click a game in the Filer.

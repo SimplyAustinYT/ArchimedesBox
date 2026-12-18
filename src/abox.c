@@ -2131,6 +2131,25 @@ static int has_run_file(const char *dir)
 	return found;
 }
 
+/*How likely an !App in a game's folder is the game itself (higher is
+  better), for archives that hold the game beside its editor*/
+static int app_choice_score(const char *name)
+{
+	static const char *const tools[] = { "ed", "edit", "editor", "design", "designer", "maker", "creator", "setup", "install", "help", "readme", "docs", NULL };
+	const char *n = name[0] == '!' ? name + 1 : name;
+	size_t len = strlen(n), k;
+	int score = 2;
+	for (k = 0; tools[k]; k++)
+	{
+		size_t t = strlen(tools[k]);
+		if (len >= t && !strcasecmp(n + len - t, tools[k]))
+			score = 0;
+	}
+	if (abox_install_name[0] && !strncasecmp(n, abox_install_name, len < 4 ? len : 4) && score)
+		score += 1 + (!strcasecmp(n, abox_install_name));
+	return score;
+}
+
 int abox_installed_app(char *app, size_t size)
 {
 	/*RISC OS's own folders that come on game discs: never the game*/
@@ -2147,6 +2166,7 @@ int abox_installed_app(char *app, size_t size)
 	d = opendir(dir);
 	if (!d)
 		return 0;
+	int best_score = 0;
 	while ((e = readdir(d)) != NULL && found < 2)
 	{
 		char sub[ABOX_PATH_MAX];
@@ -2164,10 +2184,18 @@ int abox_installed_app(char *app, size_t size)
 			snprintf(app, size, "%s", e->d_name);
 			found = 2;
 		}
-		else if (!found)
+		else
 		{
-			snprintf(app, size, "%s", e->d_name);
-			found = 1;
+			/*else the game rather than its editor: an app named like the
+			  game's folder ("Bounder" -> !Bounder, not !BounderEd) wins,
+			  and editors and designers (!BM_Design) come last*/
+			int score = app_choice_score(e->d_name);
+			if (!found || score > best_score)
+			{
+				snprintf(app, size, "%s", e->d_name);
+				best_score = score;
+				found = 1;
+			}
 		}
 	}
 	closedir(d);
