@@ -909,6 +909,30 @@ static void test_boot_choice(void)
 		abox_install_name[0] = 0;
 	}
 
+	/*An archive with the game and a tool one folder down: the game, not
+	  the tool (Burn 'Out comes with !SpeedCtrl beside it)*/
+	{
+		static const char *const runs[] = { "hostfs/Games/BurnOut/Burn_Out/!SpeedCtrl/!Run,feb",
+			"hostfs/Games/BurnOut/Burn_Out/!Burn'Out/!Run,feb", NULL };
+		char path[ABOX_PATH_MAX], app[64];
+		int k;
+		snprintf(abox_install_name, sizeof(abox_install_name), "BurnOut");
+		for (k = 0; runs[k]; k++)
+		{
+			FILE *rf;
+			abox_user_path(path, sizeof(path), runs[k]);
+			*strrchr(path, ABOX_SEP) = 0;
+			CHECK(abox_mkdir_p(path) == 0);
+			abox_user_path(path, sizeof(path), runs[k]);
+			rf = fopen(path, "wb");
+			CHECK(rf != NULL);
+			if (rf)
+				fclose(rf);
+		}
+		CHECK(abox_installed_app(app, sizeof(app)) == 1 && !strcmp(app, "Burn_Out.!Burn'Out"));
+		abox_install_name[0] = 0;
+	}
+
 	/*Not a disc image we can read*/
 	memset(img, 0, 0x3000);
 	CHECK(abox_adf_choose_boot(img, 0x3000, name, sizeof(name)) == -1);

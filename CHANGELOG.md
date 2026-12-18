@@ -5,6 +5,9 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 
 ## [Unreleased] - 0.2.0-dev
 
+### The game, not the tool beside it
+- When an archive keeps its programs one folder down, Archimedes' Box now starts the one named like the game, as it already did at the top level. Burn 'Out comes with a Speed Control tool beside it, and that tool opened instead of the game; now the game starts.
+
 ### Folders that differ only in letter case (Linux)
 - A zip made on RISC OS can name one folder in two ways ("alphabet" and "alphAbet": RISC OS doesn't mind case). On Linux they were unpacked as two folders and the game found only half its files (Hive: "Couldn't find resource"). They're now unpacked into the one folder, as Windows always did.
 

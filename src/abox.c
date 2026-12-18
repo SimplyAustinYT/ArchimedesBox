@@ -2407,8 +2407,12 @@ int abox_installed_app(char *app, size_t size)
 				    snprintf(app_dir, sizeof(app_dir), "%s%c%s", sub, ABOX_SEP, f->d_name) >= (int)sizeof(app_dir) ||
 				    !is_dir_path(app_dir) || !has_run_file(app_dir))
 					continue;
+				/*the program the database names, then the game rather than
+				  a tool beside it (Burn_Out.!Burn'Out, not Burn_Out.!SpeedCtrl),
+				  then the hard disc copy*/
 				score = 1 + (!strncasecmp(e->d_name, "hard", 4) || !strcasecmp(e->d_name, "HD")) +
-					2 * (abox_boot_run_override[0] && !strcasecmp(f->d_name, abox_boot_run_override));
+					2 * app_choice_score(f->d_name) +
+					100 * (abox_boot_run_override[0] && !strcasecmp(f->d_name, abox_boot_run_override));
 				if (score > best)
 				{
 					best = score;
