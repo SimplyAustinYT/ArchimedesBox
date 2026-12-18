@@ -6,7 +6,7 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 ## [Unreleased] - 0.2.0-dev
 
 ### Sprite area big enough for the game's sprites
-- Games run from the hard disc that load sprites with *SLOAD were always given a 96K system sprite area, which also undid a bigger area asked for by the game database. It's now sized to fit the game's biggest sprite file (or the database's size, if bigger), at most half the machine's memory: Phineas, which loads 366K of sprites, used to stop with "Not enough memory in sprite area" and now starts, on the A3010 too.
+- Games run from the hard disc that load sprites with *SLOAD were always given a 96K system sprite area, which also undid a bigger area asked for by the game database. It's now sized to fit the sprite file the game names in its *SLOAD (or the database's size, if bigger), at most half the machine's memory: Phineas, which loads 366K of sprites, used to stop with "Not enough memory in sprite area" and now starts, on the A3010 too.
 
 ### The screen mode a desktop game needs
 - A game whose database entry gives `requires.screen_mode` now has the desktop changed to that mode (`WimpMode`) before it starts, as its player would have done. Risk, which says "cannot display in modes with less than 256 colours" in the usual mode, now opens its map in mode 15.

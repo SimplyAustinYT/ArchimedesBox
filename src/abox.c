@@ -2575,9 +2575,66 @@ static int folder_says(const char *dir, const char *text, int depth)
 	closedir(d);
 	return found;
 }
-/*The biggest sprite file (,ff9) in a folder, in KB (not the application's
-  own icons, !Sprites)*/
-static long folder_biggest_sprites_kb(const char *dir, int depth)
+/*The leaf names a game *SLOADs (or *SMERGEs): "SLOAD <Phin$Dir>.PHINsprtes"
+  gives "PHINsprtes". Found in the small files of its folder.*/
+#define SLOAD_NAMES 8
+static void sload_names_in(const char *dir, int depth, char names[][32], int *count)
+{
+	DIR *d = opendir(dir);
+	struct dirent *e;
+	static uint8_t buf[256 * 1024];
+	if (!d)
+		return;
+	while ((e = readdir(d)) != NULL && *count < SLOAD_NAMES)
+	{
+		char path[ABOX_PATH_MAX];
+		FILE *f;
+		size_t n, i;
+		if (e->d_name[0] == '.')
+			continue;
+		snprintf(path, sizeof(path), "%s/%s", dir, e->d_name);
+		if (abox_dir_exists(path))
+		{
+			if (depth > 0)
+				sload_names_in(path, depth - 1, names, count);
+			continue;
+		}
+		f = fopen(path, "rb");
+		if (!f)
+			continue;
+		n = fread(buf, 1, sizeof(buf), f);
+		fclose(f);
+		for (i = 0; i + 6 < n && *count < SLOAD_NAMES; i++)
+		{
+			size_t k, start, end, leaf;
+			if (strncasecmp((const char *)buf + i, "SLOAD", 5) && strncasecmp((const char *)buf + i, "SMERGE", 6))
+				continue;
+			k = i + (toupper(buf[i + 1]) == 'M' ? 6 : 5);
+			if (buf[k] != ' ')
+				continue;
+			while (k < n && buf[k] == ' ')
+				k++;
+			if (k < n && buf[k] == '"')
+				k++;
+			start = k;
+			while (k < n && buf[k] > ' ' && buf[k] != '"' && buf[k] < 127)
+				k++;
+			end = k;
+			for (leaf = start, k = start; k < end; k++)
+				if (buf[k] == '.' || buf[k] == ':' || buf[k] == '>')
+					leaf = k + 1;
+			if (end > leaf && end - leaf < 31)
+			{
+				memcpy(names[*count], buf + leaf, end - leaf);
+				names[(*count)++][end - leaf] = 0;
+			}
+		}
+	}
+	closedir(d);
+}
+
+/*The biggest of those sprite files in the folder, in KB (0 if none found)*/
+static long sloaded_sprites_kb(const char *dir, int depth, char names[][32], int count)
 {
 	DIR *d = opendir(dir);
 	struct dirent *e;
@@ -2587,27 +2644,33 @@ static long folder_biggest_sprites_kb(const char *dir, int depth)
 	while ((e = readdir(d)) != NULL)
 	{
 		char path[ABOX_PATH_MAX];
-		size_t len = strlen(e->d_name);
+		size_t len = strcspn(e->d_name, ",");
+		int k;
 		if (e->d_name[0] == '.')
 			continue;
 		snprintf(path, sizeof(path), "%s/%s", dir, e->d_name);
-		if (depth > 0 && abox_dir_exists(path))
+		if (abox_dir_exists(path))
 		{
-			long k = folder_biggest_sprites_kb(path, depth - 1);
-			if (k > best)
-				best = k;
-		}
-		else if (len > 4 && !strcasecmp(e->d_name + len - 4, ",ff9") && strncasecmp(e->d_name, "!Sprites", 8))
-		{
-			FILE *f = fopen(path, "rb");
-			if (f)
+			if (depth > 0)
 			{
-				long size = (fseek(f, 0, SEEK_END) == 0) ? ftell(f) : 0;
-				fclose(f);
-				if (size / 1024 + 1 > best)
-					best = size / 1024 + 1;
+				long sub = sloaded_sprites_kb(path, depth - 1, names, count);
+				if (sub > best)
+					best = sub;
 			}
+			continue;
 		}
+		for (k = 0; k < count; k++)
+			if (strlen(names[k]) == len && !strncasecmp(e->d_name, names[k], len))
+			{
+				FILE *f = fopen(path, "rb");
+				if (f)
+				{
+					long size = fseek(f, 0, SEEK_END) == 0 ? ftell(f) : 0;
+					fclose(f);
+					if (size / 1024 + 1 > best)
+						best = size / 1024 + 1;
+				}
+			}
 	}
 	closedir(d);
 	return best;
@@ -2615,12 +2678,24 @@ static long folder_biggest_sprites_kb(const char *dir, int depth)
 
 /*The system sprite area a game that *SLOADs its sprites needs: 96K
   (what most asked for), or the game database's sprite_kb, or room for
-  its biggest sprite file (Phineas loads 366K), whichever is most; at most
-  1MB. "ChangeDynamicArea -SpriteSize" sets the size, so it must never be
-  smaller than what was reserved for the game.*/
+  the sprite file it loads (Phineas loads 366K), whichever is most; at
+  most half the machine's memory or 1MB. "ChangeDynamicArea -SpriteSize"
+  sets the size, so it must never be smaller than what was reserved.*/
 static long sprite_area_kb(const char *dir)
 {
-	long kb = 96, files = dir ? folder_biggest_sprites_kb(dir, 3) + 16 : 0;
+	char names[SLOAD_NAMES][32];
+	int count = 0;
+	long kb = 96, files = 0;
+	if (dir)
+	{
+		sload_names_in(dir, 3, names, &count);
+		if (count)
+		{
+			files = sloaded_sprites_kb(dir, 3, names, count);
+			if (files)
+				files += 16;
+		}
+	}
 	if (abox_sprite_kb > kb)
 		kb = abox_sprite_kb;
 	if (files > kb)
