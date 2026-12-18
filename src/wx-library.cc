@@ -2608,10 +2608,14 @@ void GameLibraryDialog::ShowAbout()
 	about_buttons.Add("Credits");
 	about_buttons.Add("OK");
 	credit_buttons.Add("Back");
+	credit_buttons.Add("YouTube");
 	credit_buttons.Add("OK");
+	bool credits_again = false;
 	for (;;)
 	{
-		int r = AboxRoMessage(this, "About Archimedes' Box",
+		int r = 0;
+		if (!credits_again)
+			r = AboxRoMessage(this, "About Archimedes' Box",
 		      wxString::FromUTF8("Archimedes' Box " ABOX_VERSION "\n"
 		      "Acorn Archimedes games, ready to play.\n\n") +
 		      wxString::Format("Game database: %d entries, ", abox_gamedb_count()) +
@@ -2620,10 +2624,13 @@ void GameLibraryDialog::ShowAbout()
 		      "Choose Credits to see everyone whose work it uses.\n\n"
 		      "The logo is Archimedes' Stomachion, the 14-piece puzzle the Romans called "
 		      "\"Archimedes' box\".", about_buttons, nullptr, "info");
+		credits_again = false;
 		if (r != 0)
 			return;
 		r = AboxRoMessage(this, "Credits",
 		      wxString::FromUTF8(
+		      "ARCHIMEDES' BOX\n"
+		      "Made by SimplyAustins (youtube.com/@SimplyAustins). Choose YouTube to visit the channel.\n\n"
 		      "EMULATION\n"
 		      "Arculator by Sarah Walker and contributors: the Archimedes emulation at the heart of it all "
 		      "(github.com/sarah-walker-pcem/arculator).\n"
@@ -2645,6 +2652,14 @@ void GameLibraryDialog::ShowAbout()
 		      "and the games' own manuals and instructions.\n\n"
 		      "And thanks to everyone who made these games, and the people who keep them safe."),
 		      credit_buttons, nullptr, "info");
+		if (r == 1)
+		{
+			/*sub_confirmation asks people who aren't subscribed yet
+			  whether to subscribe; it never unsubscribes anyone*/
+			wxLaunchDefaultBrowser("https://www.youtube.com/@SimplyAustins?sub_confirmation=1");
+			credits_again = true;
+			continue;
+		}
 		if (r != 0)
 			return;
 	}
