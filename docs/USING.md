@@ -363,6 +363,27 @@ never changed and your saved games are kept together for easy backup. To
 start a game afresh, delete its folder in `user\saves\`. See
 [USER-DATA.md](USER-DATA.md) for details and backup tips.
 
+### Save states
+
+Open the in-game menu (Guide button or Ctrl+End). **Save state** saves the
+whole machine to the slot shown (Left/Right picks slot 1 to 4); **Load
+state** puts it back, and shows when that slot was saved. Each game has its
+own four slots, kept in `user\states\`, and they still work after you close
+the program: the disc that was in the drive goes back in too.
+
+- If the disc drive is running, or the game has a file open, it says so:
+  try again a moment later.
+- A state works with the program version and machine it was made with. After
+  updating Archimedes' Box, or changing a game's machine, old states are
+  refused (with a message) rather than loaded wrongly.
+- Not yet with an expansion card fitted (CD-ROM games).
+
+### Instructions
+
+When a game's disc has its own help (`!Help`, `ReadMe` and so on), the
+in-game menu has **Instructions**: read it a page at a time with More and
+Earlier.
+
 ## Command line and front ends
 
 ```
@@ -449,6 +470,12 @@ does, is on the roadmap.
 - Install somewhere writable (not Program Files).
 
 ## When a game asks for a module
+
+Archimedes' Box spots most of these before the game starts (from the game
+database and the game's own `!Run`) and shows a message naming the module:
+drag your `!System` folder (or a `!Boot`, or the folder that holds `!System`)
+onto that message and it is copied into place. The rest of this section is
+the same thing by hand.
 
 Some public-domain games expect shared modules that lived in a real
 machine's `!System` folder, and stop with a message such as
