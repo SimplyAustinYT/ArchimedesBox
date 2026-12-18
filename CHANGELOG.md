@@ -5,6 +5,11 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 
 ## [Unreleased] - 0.2.0-dev
 
+### Credits
+- The About box (the information icon in the library) has a Credits page
+  listing everyone whose work Archimedes' Box uses: emulation, the RISC OS
+  look, shaders, libraries and the game database's sources.
+
 ### Discs change themselves
 - When a game wants its other disc, Archimedes' Box puts it in for you, two ways:
   - **Asked for by name:** RISC OS asks for a disc by its name ("Please insert disc

@@ -205,6 +205,7 @@ shoulders of some brilliant work:
 - Starting games by themselves follows [Archimedes Live](https://archi.medes.live)
   by **Paul Stone** and [arculator-libretro](https://github.com/kieranhj/arculator-libretro)
   by **Kieran Connell**.
+- Copy protection and disc research from [ADFFS and JASPP](https://jaspp.org.uk/) by **Jon Abbott**.
 
 **The RISC OS look**
 - The system font and desktop icons come from RISC OS, released under the

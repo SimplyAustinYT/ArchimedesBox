@@ -2600,20 +2600,54 @@ bool GameLibraryDialog::OnPad(const AboxPadPress &p)
 	return p.left || p.b; /*B in the list doesn't close the library*/
 }
 
-/*The information icon: what Archimedes' Box is, and whose work it uses*/
+/*The information icon: what Archimedes' Box is, with a Credits page for
+  everyone whose work it uses (the same list as the README)*/
 void GameLibraryDialog::ShowAbout()
 {
-	wxArrayString ok;
-	ok.Add("OK");
-	AboxRoMessage(this, "About Archimedes' Box",
+	wxArrayString about_buttons, credit_buttons;
+	about_buttons.Add("Credits");
+	about_buttons.Add("OK");
+	credit_buttons.Add("Back");
+	credit_buttons.Add("OK");
+	for (;;)
+	{
+		int r = AboxRoMessage(this, "About Archimedes' Box",
 		      wxString::FromUTF8("Archimedes' Box " ABOX_VERSION "\n"
 		      "Acorn Archimedes games, ready to play.\n\n") +
 		      wxString::Format("Game database: %d entries, ", abox_gamedb_count()) +
 		      "checked against TOSEC, No-Intro, MAME and Redump.\n\n"
-		      "Emulation by Arculator (Sarah Walker and contributors). RISC OS desktop look and icons from "
-		      "RISC OS (Apache 2.0, RISC OS Developments). Licensed under the GPL v2.\n\n"
+		      "Free software under the GNU GPL v2, built on Arculator. "
+		      "Choose Credits to see everyone whose work it uses.\n\n"
 		      "The logo is Archimedes' Stomachion, the 14-piece puzzle the Romans called "
-		      "\"Archimedes' box\".", ok, nullptr, "info");
+		      "\"Archimedes' box\".", about_buttons, nullptr, "info");
+		if (r != 0)
+			return;
+		r = AboxRoMessage(this, "Credits",
+		      wxString::FromUTF8(
+		      "EMULATION\n"
+		      "Arculator by Sarah Walker and contributors: the Archimedes emulation at the heart of it all "
+		      "(github.com/sarah-walker-pcem/arculator).\n"
+		      "Starting games by themselves follows Archimedes Live by Paul Stone (archi.medes.live) "
+		      "and arculator-libretro by Kieran Connell.\n"
+		      "Copy protection and disc research: ADFFS and JASPP by Jon Abbott (jaspp.org.uk).\n\n"
+		      "THE RISC OS LOOK\n"
+		      "RISC OS by Acorn Computers. Its system font and desktop icons are released under the Apache 2.0 "
+		      "licence by RISC OS Open (riscosopen.org) and RISC OS Developments.\n\n"
+		      "SHADERS\n"
+		      "crt-guest-advanced by guest(r), crt-geom by cgwg, Themaister and DOLLS, and the CRT beam "
+		      "simulator by Mark Rejhon (Blur Busters) and Timothy Lottes, from libretro's slang-shaders. "
+		      "Run by librashader by SnowflakePowered.\n\n"
+		      "LIBRARIES\n"
+		      "SDL2, wxWidgets, zlib by Jean-loup Gailly and Mark Adler, libarchive, cJSON by Dave Gamble, "
+		      "Monocypher by Loup Vaillant.\n\n"
+		      "THE GAME DATABASE\n"
+		      "The Archimedes Archive (arcarc.nl), TOSEC, No-Intro, Redump, MAME, JASPP, "
+		      "and the games' own manuals and instructions.\n\n"
+		      "And thanks to everyone who made these games, and the people who keep them safe."),
+		      credit_buttons, nullptr, "info");
+		if (r != 0)
+			return;
+	}
 }
 
 /*Marks or unmarks the chosen game as a favourite (X on a controller, F on
