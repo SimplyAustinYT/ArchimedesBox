@@ -3773,13 +3773,29 @@ int abox_ro2_start_line(const char *disc_path, char *out, size_t size)
 	FILE *f;
 
 	out[0] = 0;
-	if (!disc_path || !(has_ext(disc_path, "adf") || has_ext(disc_path, "adl")))
+	if (!disc_path || !(has_ext(disc_path, "adf") || has_ext(disc_path, "adl") || has_ext(disc_path, "jfd")))
 		return -1;
 	f = fopen(disc_path, "rb");
 	if (!f)
 		return -1;
 	got = fread(disc, 1, sizeof(disc), f);
 	fclose(f);
+	/*a JFD's sectors laid out as a plain disc, to read its catalogue (Fine
+	  Racer, a RISC OS 2 game, comes as one)*/
+	if (has_ext(disc_path, "jfd"))
+	{
+		size_t adf_size = 0;
+		uint8_t *adf = got ? abox_jfd_to_adf(disc, got, &adf_size) : NULL;
+		got = 0;
+		if (adf && adf_size <= sizeof(disc))
+		{
+			memcpy(disc, adf, adf_size);
+			got = adf_size;
+		}
+		free(adf);
+		if (!got)
+			return -1;
+	}
 	kind = abox_adf_boot_plan(disc, got, &plan);
 	if (abox_boot_run_override[0] && override_on_disc(disc, got, abox_boot_run_override))
 		snprintf(out, size, "Run adfs::0.$.%s", abox_boot_run_override);

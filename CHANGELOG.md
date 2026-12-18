@@ -5,6 +5,9 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 
 ## [Unreleased] - 0.2.0-dev
 
+### RISC OS 2 games on .jfd discs start
+- On the RISC OS 2 machine, a game whose disc is a .jfd image wasn't started, leaving you at the desktop. Its catalogue is now read the same way as on RISC OS 3, so its !Boot or program is run for you. Fine Racer, which needs RISC OS 2, now starts and plays.
+
 ### --no-fast-load works again
 - Starting a game with `--no-fast-load` (or `--fast-load`) from the command line or a front end was overridden by the game's own fast-loading choice. The command line now wins for that run, so you can watch and hear a game load at real speed.
 
