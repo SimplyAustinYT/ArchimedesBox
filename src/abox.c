@@ -2575,6 +2575,63 @@ static int folder_says(const char *dir, const char *text, int depth)
 	closedir(d);
 	return found;
 }
+/*The biggest sprite file (,ff9) in a folder, in KB (not the application's
+  own icons, !Sprites)*/
+static long folder_biggest_sprites_kb(const char *dir, int depth)
+{
+	DIR *d = opendir(dir);
+	struct dirent *e;
+	long best = 0;
+	if (!d)
+		return 0;
+	while ((e = readdir(d)) != NULL)
+	{
+		char path[ABOX_PATH_MAX];
+		size_t len = strlen(e->d_name);
+		if (e->d_name[0] == '.')
+			continue;
+		snprintf(path, sizeof(path), "%s/%s", dir, e->d_name);
+		if (depth > 0 && abox_dir_exists(path))
+		{
+			long k = folder_biggest_sprites_kb(path, depth - 1);
+			if (k > best)
+				best = k;
+		}
+		else if (len > 4 && !strcasecmp(e->d_name + len - 4, ",ff9") && strncasecmp(e->d_name, "!Sprites", 8))
+		{
+			FILE *f = fopen(path, "rb");
+			if (f)
+			{
+				long size = (fseek(f, 0, SEEK_END) == 0) ? ftell(f) : 0;
+				fclose(f);
+				if (size / 1024 + 1 > best)
+					best = size / 1024 + 1;
+			}
+		}
+	}
+	closedir(d);
+	return best;
+}
+
+/*The system sprite area a game that *SLOADs its sprites needs: 96K
+  (what most asked for), or the game database's sprite_kb, or room for
+  its biggest sprite file (Phineas loads 366K), whichever is most; at most
+  1MB. "ChangeDynamicArea -SpriteSize" sets the size, so it must never be
+  smaller than what was reserved for the game.*/
+static long sprite_area_kb(const char *dir)
+{
+	long kb = 96, files = dir ? folder_biggest_sprites_kb(dir, 3) + 16 : 0;
+	if (abox_sprite_kb > kb)
+		kb = abox_sprite_kb;
+	if (files > kb)
+		kb = files;
+	/*never so much that the change fails (which would stop the start-up
+	  script before the game): at most half the machine's memory, or 1MB*/
+	if (abox_machine_running_kb > 0 && kb > abox_machine_running_kb / 2)
+		kb = abox_machine_running_kb / 2 > 96 ? abox_machine_running_kb / 2 : 96;
+	return kb > 1024 ? 1024 : kb;
+}
+
 static int installed_files_say(const char *text)
 {
 	char dir[ABOX_PATH_MAX];
@@ -2843,10 +2900,15 @@ static void write_scratch_lines(FILE *f)
 	fprintf(f, "If \"<System$Dir>\" = \"\" Then Set System$Dir HostFS:$.!System\n");
 	if (abox_disc_wants_ramdisc(boot_disc, boot_disc_size))
 		fprintf(f, "ChangeDynamicArea -RamFsSize 128K\n");
-	if (abox_disc_wants_sprite_area(boot_disc, boot_disc_size) ||
-	    (!boot_disc && abox_install_name[0] && (installed_files_say("SLOAD ") || installed_files_say("*SGET ") ||
-	                                                installed_files_say("*SNEW"))))
-		fprintf(f, "ChangeDynamicArea -SpriteSize 96K\n");
+	if (abox_disc_wants_sprite_area(boot_disc, boot_disc_size))
+		fprintf(f, "ChangeDynamicArea -SpriteSize %ldK\n", sprite_area_kb(NULL));
+	else if (!boot_disc && abox_install_name[0] && (installed_files_say("SLOAD ") || installed_files_say("*SGET ") ||
+	                                                   installed_files_say("*SNEW")))
+	{
+		char dir[ABOX_PATH_MAX];
+		install_dir(dir, sizeof(dir));
+		fprintf(f, "ChangeDynamicArea -SpriteSize %ldK\n", sprite_area_kb(dir));
+	}
 }
 
 /*Archimedes' Box: Computer Concepts' compressed filing system (CFS), used
@@ -3138,7 +3200,7 @@ static int desktop_boot_and_run(const char *app, char *cmd, size_t size)
 				rel[k] = '/';
 		abox_user_path(dir, sizeof(dir), rel);
 		if (folder_says(dir, "SLOAD ", 2) || folder_says(dir, "*SGET ", 2) || folder_says(dir, "*SNEW", 2))
-			fprintf(f, "ChangeDynamicArea -SpriteSize 96K\n");
+			fprintf(f, "ChangeDynamicArea -SpriteSize %ldK\n", sprite_area_kb(dir));
 	}
 	if (boot_disc && !strncasecmp(app, "adfs::0.$.", 10))
 	{
