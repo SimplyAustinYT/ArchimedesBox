@@ -304,6 +304,31 @@ long abox_program_build(const char *program_dir)
 	return v;
 }
 
+int abox_program_nightly(const char *program_dir)
+{
+	char path[ABOX_PATH_MAX];
+	uint8_t *data = NULL;
+	size_t size = 0;
+	int nightly = 0;
+	if (snprintf(path, sizeof(path), "%s%cbuild.txt", program_dir, ABOX_SEP) >= (int)sizeof(path))
+		return 0;
+	if (read_file(path, &data, &size, 256))
+		return 0;
+	{
+		char text[257];
+		memcpy(text, data, size);
+		text[size] = 0;
+		nightly = strstr(text, "nightly") != NULL;
+	}
+	free(data);
+	return nightly;
+}
+
+const char *abox_program_page_url(const char *program_dir)
+{
+	return abox_program_nightly(program_dir) ? ABOX_NIGHTLY_PAGE_URL : ABOX_PROGRAM_PAGE_URL;
+}
+
 static long seen_build(void)
 {
 	char path[ABOX_PATH_MAX];
@@ -335,7 +360,7 @@ long abox_program_update_check_with(const char *program_dir, abox_fetch_fn fetch
 	size_t size = 0;
 	if (mine <= 0)
 		return 0; /*built at home: nothing to compare with*/
-	if (fetch(ABOX_PROGRAM_BUILD_URL, &data, &size, 256))
+	if (fetch(abox_program_nightly(program_dir) ? ABOX_NIGHTLY_BUILD_URL : ABOX_PROGRAM_BUILD_URL, &data, &size, 256))
 		return 0;
 	latest = build_number_of(data, size);
 	free(data);

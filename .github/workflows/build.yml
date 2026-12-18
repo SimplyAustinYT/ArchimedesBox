@@ -1,18 +1,44 @@
 name: Build
 
-# Builds only when asked for (Actions tab -> Build -> Run workflow), or
-# for a version tag. A build on every push used up the private repository's
-# free GitHub Actions minutes (about 15 billed minutes a build, Windows
-# counting double).
+# Two kinds of build:
+# - Stable releases, from a version tag (git tag v0.2.0-alpha.1 && git push
+#   --tags): published as GitHub's "latest" release, which the website and
+#   the program's update check point at. Working on main never changes them.
+# - Nightly builds, of whatever is on main: every night at 02:41 UTC if
+#   main has changed since the last one, or whenever asked for (Actions tab ->
+#   Build -> Run workflow). Published as the pre-release "nightly".
+# The game database is separate: it publishes a new signed release every time
+# it changes, and both kinds of build pick it up by themselves.
 on:
   workflow_dispatch:
+  schedule:
+    - cron: '41 2 * * *'
   push:
     tags:
       - 'v*'
 
 jobs:
+  check:
+    name: Anything new to build?
+    runs-on: ubuntu-24.04
+    outputs:
+      build: ${{ steps.c.outputs.build }}
+    steps:
+      - id: c
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # a scheduled nightly is skipped when main hasn't changed since the last one
+          if [ "${{ github.event_name }}" = schedule ]; then
+            last=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/nightly" --jq .object.sha 2>/dev/null || true)
+            if [ "$last" = "$GITHUB_SHA" ]; then echo "build=false" >> "$GITHUB_OUTPUT"; echo "Nothing new since the last nightly"; exit 0; fi
+          fi
+          echo "build=true" >> "$GITHUB_OUTPUT"
+
   linux:
     name: Linux build and unit tests
+    needs: check
+    if: needs.check.outputs.build == 'true'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
@@ -67,6 +93,8 @@ jobs:
 
   windows:
     name: Windows build (MSYS2 UCRT64)
+    needs: check
+    if: needs.check.outputs.build == 'true'
     runs-on: windows-latest
     defaults:
       run:
@@ -185,9 +213,9 @@ jobs:
           echo "== Package OK"
 
   release:
-    name: Publish the latest build
-    # a build asked for on main (Run workflow) or a version tag, once both
-    # builds have passed
+    name: Publish the build
+    # a version tag: a stable release; main (a nightly or one asked for): the
+    # nightly pre-release. Only once both builds have passed.
     if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
     needs: [linux, windows]
     runs-on: ubuntu-24.04
@@ -198,24 +226,45 @@ jobs:
         with:
           path: art
 
-      - name: Publish as the latest release
+      - name: Publish
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           cd art
           mv ArchimedesBox-windows-x64 ArchimedesBox
+          if [ "${GITHUB_REF#refs/tags/}" != "$GITHUB_REF" ]; then
+            kind=stable; tag="${GITHUB_REF#refs/tags/}"
+          else
+            kind=nightly; tag=nightly
+          fi
+          echo "${{ github.run_number }} ${GITHUB_SHA::7} $kind" > build.txt
+          cp build.txt ArchimedesBox/build.txt
           zip -qr ArchimedesBox-windows-x64.zip ArchimedesBox
-          cp ArchimedesBox-linux-x64/ArchimedesBox-linux-x64.tar.gz .
-          notes="The latest build of Archimedes' Box, made from every change that passes its tests.
-
-          **Windows:** download ArchimedesBox-windows-x64.zip, unzip it somewhere you can write to (such as C:\\Emulators\\ArchimedesBox) and run ArchimedesBox.exe.
+          # the Linux package gets the same build.txt (it says which kind of build it is)
+          mkdir lx && tar -xzf ArchimedesBox-linux-x64/ArchimedesBox-linux-x64.tar.gz -C lx
+          cp build.txt lx/ArchimedesBox/build.txt
+          tar -czf ArchimedesBox-linux-x64.tar.gz -C lx ArchimedesBox
+          how="**Windows:** download ArchimedesBox-windows-x64.zip, unzip it somewhere you can write to (such as C:\\Emulators\\ArchimedesBox) and run ArchimedesBox.exe.
 
           **Linux:** download ArchimedesBox-linux-x64.tar.gz, unpack it and run ./archimedesbox (it needs SDL2 and wxWidgets 3.2, as on Ubuntu 24.04).
 
-          Add your own RISC OS ROM the first time: Archimedes' Box doesn't include one. See the user guide in docs/USING.md.
+          Add your own RISC OS ROM the first time: Archimedes' Box doesn't include one. See the user guide in docs/USING.md. The game database updates itself, whichever build you use."
+          if [ $kind = stable ]; then
+            notes="A stable release of Archimedes' Box (alpha). What's new is in CHANGELOG.md.
+
+          $how
 
           Built from ${GITHUB_SHA::7}."
-          gh release delete latest --yes --cleanup-tag -R "$GITHUB_REPOSITORY" || true
-          echo "${{ github.run_number }} ${GITHUB_SHA::7}" > build.txt
-          gh release create latest ArchimedesBox-windows-x64.zip ArchimedesBox-linux-x64.tar.gz build.txt \
-            -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Archimedes' Box (latest build)" --notes "$notes" --latest
+            gh release delete "$tag" --yes -R "$GITHUB_REPOSITORY" || true
+            gh release create "$tag" ArchimedesBox-windows-x64.zip ArchimedesBox-linux-x64.tar.gz build.txt \
+              -R "$GITHUB_REPOSITORY" --verify-tag --title "Archimedes' Box $tag" --notes "$notes" --latest
+          else
+            notes="**The nightly build: the newest work, not yet a release.** It has the latest fixes and features, and possibly new bugs. For the stable version, use the latest release instead.
+
+          $how
+
+          Built from ${GITHUB_SHA::7} on $(date -u '+%d %b %Y')."
+            gh release delete nightly --yes --cleanup-tag -R "$GITHUB_REPOSITORY" || true
+            gh release create nightly ArchimedesBox-windows-x64.zip ArchimedesBox-linux-x64.tar.gz build.txt \
+              -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Archimedes' Box nightly build" --notes "$notes" --prerelease --latest=false
+          fi

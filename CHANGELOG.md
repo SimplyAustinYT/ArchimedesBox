@@ -5,6 +5,11 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 
 ## [Unreleased] - 0.2.0-dev
 
+### Stable releases and nightly builds
+- Releases now come in two kinds. **Stable releases** are made from a version tag (the first is Alpha release 1, v0.2.0-alpha.1) and are what the website offers. **Nightly builds** are made every night from the newest work, whenever it has changed, and published as the "nightly" pre-release. Working on the next version never changes the stable download.
+- Each build checks for newer builds of its own kind: a stable build tells you about the next stable release, and a nightly build about the next nightly.
+- The game database is separate from both: it updates itself whenever it changes, whichever build you use.
+
 ### RISC OS 2 games on .jfd discs start
 - On the RISC OS 2 machine, a game whose disc is a .jfd image wasn't started, leaving you at the desktop. Its catalogue is now read the same way as on RISC OS 3, so its !Boot or program is run for you. Fine Racer, which needs RISC OS 2, now starts and plays.
 

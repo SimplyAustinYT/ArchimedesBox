@@ -40,8 +40,13 @@ int abox_gamedb_update_with(const char *program_dir, int force, abox_fetch_fn fe
   the player hasn't already been told about it, else 0 (also for a build
   made at home, which has no build.txt). Only that small file is fetched;
   nothing is downloaded or changed. Safe from a background thread.*/
+/*Stable releases (version tags) are GitHub's "latest" release; nightly builds
+  are a pre-release tagged "nightly". A build checks for newer builds of its
+  own kind: its build.txt says "nightly" on the nightly builds.*/
 #define ABOX_PROGRAM_BUILD_URL "https://github.com/SimplyAustinYT/ArchimedesBox/releases/latest/download/build.txt"
 #define ABOX_PROGRAM_PAGE_URL "https://github.com/SimplyAustinYT/ArchimedesBox/releases/latest"
+#define ABOX_NIGHTLY_BUILD_URL "https://github.com/SimplyAustinYT/ArchimedesBox/releases/download/nightly/build.txt"
+#define ABOX_NIGHTLY_PAGE_URL "https://github.com/SimplyAustinYT/ArchimedesBox/releases/tag/nightly"
 long abox_program_update_check(const char *program_dir);
 /*Set by the start-up check when there is a newer build to tell the player about*/
 extern volatile long abox_program_update_found;
@@ -50,6 +55,8 @@ long abox_program_update_check_with(const char *program_dir, abox_fetch_fn fetch
 void abox_program_update_seen(long build);
 /*This program's build number (0 if built at home)*/
 long abox_program_build(const char *program_dir);
+int abox_program_nightly(const char *program_dir); /*1 if this is a nightly build (its build.txt says so)*/
+const char *abox_program_page_url(const char *program_dir); /*where to download a newer build of this kind*/
 
 #ifdef __cplusplus
 }

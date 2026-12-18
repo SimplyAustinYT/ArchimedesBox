@@ -2082,9 +2082,11 @@ static void test_key_suggestion(void)
 
 /*Program updates: build.txt numbers compared, each newer build mentioned once*/
 static const char *fake_build = "";
+static const char *fake_build_url = "";
 static int fake_build_fetch(const char *url, uint8_t **data, size_t *size, size_t max)
 {
 	size_t n = strlen(fake_build);
+	fake_build_url = url;
 	CHECK(strncmp(url, "https://", 8) == 0 && strchr(url, '?') == NULL);
 	if (!n || n > max)
 		return -1;
@@ -2120,6 +2122,18 @@ static void test_program_update(void)
 	CHECK(abox_program_update_check_with("test_tmp/pu/prog", fake_build_fetch) == 0);
 	fake_build = "58 def5678\n";
 	CHECK(abox_program_update_check_with("test_tmp/pu/prog", fake_build_fetch) == 58);
+	CHECK(strstr(fake_build_url, "/releases/latest/") != NULL);
+	CHECK(!abox_program_nightly("test_tmp/pu/prog"));
+	CHECK(strstr(abox_program_page_url("test_tmp/pu/prog"), "/releases/latest") != NULL);
+	/*a nightly build checks the nightly builds, and sends you to them*/
+	f = fopen("test_tmp/pu/prog/build.txt", "wb");
+	if (f) { fputs("60 aaa1111 nightly\n", f); fclose(f); }
+	CHECK(abox_program_build("test_tmp/pu/prog") == 60);
+	CHECK(abox_program_nightly("test_tmp/pu/prog"));
+	fake_build = "61 bbb2222 nightly\n";
+	CHECK(abox_program_update_check_with("test_tmp/pu/prog", fake_build_fetch) == 61);
+	CHECK(strstr(fake_build_url, "/download/nightly/") != NULL);
+	CHECK(strstr(abox_program_page_url("test_tmp/pu/prog"), "/tag/nightly") != NULL);
 }
 
 

@@ -275,7 +275,7 @@ static void WatchForProgramUpdate()
 				  "A NEWER ARCHIMEDES' BOX IS READY TO DOWNLOAD.\n\n"
 				  "Download it from its page, unzip it and copy it over this folder: your games, "
 				  "saves and settings in the user folder stay as they are.", buttons) == 0)
-			wxLaunchDefaultBrowser(ABOX_PROGRAM_PAGE_URL);
+			wxLaunchDefaultBrowser(abox_program_page_url(exname));
 	});
 	t->Start(1000);
 }
