@@ -448,6 +448,19 @@ extern char abox_missing_module[40];
 /*What an error message asks of the machine: "a5000", "a5000-8mb" or NULL*/
 const char *abox_bigger_machine_for(const char *text, const char *running, int kb, int ro3);
 extern char abox_current_game_id[ABOX_GAME_ID_MAX]; /*the running game's layout key, "" if none*/
+/*Suggested controls: the keys a game checked while it ran (OS_Byte 129
+  scans of one key, counted by the CPU), saved per game when it stops as
+  user/games/<id>-keys.txt, most-checked first in the Controls window's
+  names ("Z", "Return", "Left Shift"...).*/
+extern unsigned abox_keys_read_count[128];
+void abox_keys_read_reset(void);
+int abox_keys_read_names(char names[][24], int max); /*most checked first; returns how many*/
+void abox_keys_save(const char *game_id);
+int abox_keys_load(const char *game_id, char names[][24], int max);
+/*A layout from those keys: arrows or Z/X, O/P, Q/A pairs on the d-pad, the
+  rest on A, B, X, Y and the shoulders. Fills c's actions; returns how many
+  buttons it set.*/
+int abox_keys_suggest(char names[][24], int n, abox_controls_t *c);
 
 const char *abox_pad_button_name(int b);   /*file name, e.g. "lb"*/
 const char *abox_pad_button_label(int b);  /*e.g. "Left bumper (LB / L1)"*/

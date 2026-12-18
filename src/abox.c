@@ -3928,3 +3928,140 @@ int abox_read_disc_instructions(void)
 		abox_help_count--;
 	return abox_help_count;
 }
+
+/*INKEY numbers (the key number for OS_Byte 129, -1-n) to the Controls
+  window's key names; NULL for keys a controller layout doesn't use*/
+static const char *const inkey_names[128] = {
+	"Left Shift", "Left Ctrl", "Left Alt", "Left Shift", "Left Ctrl", "Left Alt", "Right Shift", "Right Ctrl", "Right Alt",
+	"Mouse Select", "Mouse Menu", "Mouse Adjust", 0, 0, 0, 0,
+	"Q", "3", "4", "5", "F4", "8", "F7", "-", 0, "Left", "Keypad 6", "Keypad 7", "F11", "F12", "F10", 0,
+	0, "W", "E", "T", "7", "I", "9", "0", 0, "Down", "Keypad 8", "Keypad 9", 0, "`", 0, "Backspace",
+	"1", "2", "D", "R", "6", "U", "O", "P", "[", "Up", "Keypad +", "Keypad -", "Keypad Enter", "Insert", "Home", "PageUp",
+	0, "A", "X", "F", "Y", "J", "K", 0, 0, "Return", "Keypad /", 0, "Keypad .", 0, "PageDown", "'",
+	0, "S", "C", "G", "H", "N", "L", ";", "]", "Delete", 0, "Keypad *", 0, "=", "\\", 0,
+	"Tab", "Z", "Space", "V", "B", "M", ",", ".", "/", "End", "Keypad 0", "Keypad 1", "Keypad 3", 0, 0, 0,
+	"Escape", "F1", "F2", "F3", "F5", "F6", "F8", "F9", 0, "Right", "Keypad 4", "Keypad 5", "Keypad 2", 0, 0, 0 };
+
+void abox_keys_read_reset(void)
+{
+	memset(abox_keys_read_count, 0, sizeof(abox_keys_read_count));
+}
+
+int abox_keys_read_names(char names[][24], int max)
+{
+	unsigned c[128], best = 0;
+	int k, n = 0;
+	memcpy(c, abox_keys_read_count, sizeof(c));
+	for (k = 0; k < 128; k++)
+		if (inkey_names[k] && c[k] > best)
+			best = c[k];
+	/*a game's own controls are checked again and again; a key checked a
+	  few times (a "press any key" sweep, a loader) isn't one*/
+	while (n < max && best >= 50)
+	{
+		int top = -1, d;
+		for (k = 0; k < 128; k++)
+			if (inkey_names[k] && c[k] && (top < 0 || c[k] > c[top]))
+				top = k;
+		if (top < 0 || c[top] * 20 < best || c[top] < 50)
+			break;
+		for (d = 0; d < n && strcmp(names[d], inkey_names[top]); d++)
+			;
+		if (d == n && strcmp(inkey_names[top], "Escape"))
+			snprintf(names[n++], 24, "%s", inkey_names[top]);
+		c[top] = 0;
+	}
+	return n;
+}
+
+void abox_keys_save(const char *game_id)
+{
+	char names[16][24], rel[ABOX_PATH_MAX], path[ABOX_PATH_MAX];
+	int n = abox_keys_read_names(names, 16), k;
+	FILE *f;
+	if (!game_id || !game_id[0] || n <= 0)
+		return;
+	abox_user_path(path, sizeof(path), "games");
+	abox_mkdir_p(path);
+	snprintf(rel, sizeof(rel), "games/%s-keys.txt", game_id);
+	abox_user_path(path, sizeof(path), rel);
+	if (!(f = fopen(path, "wt")))
+		return;
+	fprintf(f, "# The keys this game checked most when it last ran, most first\n");
+	for (k = 0; k < n; k++)
+		fprintf(f, "%s\n", names[k]);
+	fclose(f);
+}
+
+int abox_keys_load(const char *game_id, char names[][24], int max)
+{
+	char rel[ABOX_PATH_MAX], path[ABOX_PATH_MAX], line[64];
+	int n = 0;
+	FILE *f;
+	if (!game_id || !game_id[0])
+		return 0;
+	snprintf(rel, sizeof(rel), "games/%s-keys.txt", game_id);
+	abox_user_path(path, sizeof(path), rel);
+	if (!(f = fopen(path, "rt")))
+		return 0;
+	while (n < max && fgets(line, sizeof(line), f))
+	{
+		line[strcspn(line, "\r\n")] = 0;
+		if (line[0] && line[0] != '#')
+			snprintf(names[n++], 24, "%.23s", line);
+	}
+	fclose(f);
+	return n;
+}
+
+static int key_in(char names[][24], int n, const char *k)
+{
+	int i;
+	for (i = 0; i < n; i++)
+		if (!strcmp(names[i], k))
+			return i;
+	return -1;
+}
+
+int abox_keys_suggest(char names[][24], int n, abox_controls_t *c)
+{
+	static const char *const pairs[][2] = { {"Left", "Right"}, {"Z", "X"}, {"O", "P"}, {",", "."}, {"Keypad 4", "Keypad 6"} };
+	static const char *const vpairs[][2] = { {"Up", "Down"}, {"Q", "A"}, {"'", "/"}, {"Keypad 8", "Keypad 2"} };
+	static const int fire[] = { ABOX_PAD_A, ABOX_PAD_B, ABOX_PAD_X, ABOX_PAD_Y, ABOX_PAD_RB, ABOX_PAD_LB };
+	int used[32] = {0}, k, set = 0, f = 0;
+	if (n > 32)
+		n = 32;
+	for (k = 0; k < (int)(sizeof(pairs) / sizeof(pairs[0])); k++)
+	{
+		int a = key_in(names, n, pairs[k][0]), b = key_in(names, n, pairs[k][1]);
+		if (a >= 0 && b >= 0)
+		{
+			snprintf(c->action[ABOX_PAD_LEFT], sizeof(c->action[0]), "%s", names[a]);
+			snprintf(c->action[ABOX_PAD_RIGHT], sizeof(c->action[0]), "%s", names[b]);
+			used[a] = used[b] = 1;
+			set += 2;
+			break;
+		}
+	}
+	for (k = 0; k < (int)(sizeof(vpairs) / sizeof(vpairs[0])); k++)
+	{
+		int a = key_in(names, n, vpairs[k][0]), b = key_in(names, n, vpairs[k][1]);
+		if (a >= 0 && b >= 0 && !used[a] && !used[b])
+		{
+			snprintf(c->action[ABOX_PAD_UP], sizeof(c->action[0]), "%s", names[a]);
+			snprintf(c->action[ABOX_PAD_DOWN], sizeof(c->action[0]), "%s", names[b]);
+			used[a] = used[b] = 1;
+			set += 2;
+			break;
+		}
+	}
+	/*the rest, most checked first, on the face buttons then the shoulders*/
+	for (k = 0; k < n && f < (int)(sizeof(fire) / sizeof(fire[0])); k++)
+		if (!used[k])
+		{
+			snprintf(c->action[fire[f++]], sizeof(c->action[0]), "%s", names[k]);
+			used[k] = 1;
+			set++;
+		}
+	return set;
+}

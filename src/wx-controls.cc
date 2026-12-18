@@ -38,6 +38,9 @@ private:
 	void OnGameChoice(wxCommandEvent &event);
 	void OnUseDatabase(wxCommandEvent &event);
 	void OnShare(wxCommandEvent &event);
+	void OnSuggest(wxCommandEvent &event);
+	char keys_read[16][24];
+	int keys_read_n = 0;
 	void ShareTitleAndId(wxString &title, std::string &id);
 	int ChosenEntry();
 	void SaveGameChoice();
@@ -56,7 +59,7 @@ private:
 	AboxRoChoice *mouse_style;
 };
 
-enum { ID_SAVE_GAME = wxID_HIGHEST + 300, ID_SAVE_DEFAULT, ID_RESTORE, ID_USE_DB, ID_SHARE };
+enum { ID_SAVE_GAME = wxID_HIGHEST + 300, ID_SAVE_DEFAULT, ID_RESTORE, ID_USE_DB, ID_SHARE, ID_SUGGEST };
 
 /*Every key, mouse button and joystick action, grouped into submenus*/
 static wxArrayString ActionChoices()
@@ -183,6 +186,23 @@ ControlsDialog::ControlsDialog(wxWindow *parent, const wxString &name, const cha
 			top->Add(new AboxRoLabel(this, wxString::FromUTF8(abox_gamedb_notes(recognised)), true), 0, wxEXPAND | wxBOTTOM, 8);
 	}
 
+	/*The keys the game checked when it last ran: a starting point for a
+	  layout of your own (you try it, then save it)*/
+	if (!game_id.empty() && (keys_read_n = abox_keys_load(game_id.c_str(), keys_read, 16)) > 0)
+	{
+		wxString list;
+		for (int k = 0; k < keys_read_n && k < 10; k++)
+			list += (k ? ", " : "") + wxString::FromUTF8(keys_read[k]);
+		wxBoxSizer *keys_row = new wxBoxSizer(wxHORIZONTAL);
+		keys_row->Add(new AboxRoLabel(this, "Keys it checked when you last played: " + list, true), 1,
+			      wxALIGN_CENTER_VERTICAL | wxRIGHT, 6);
+		AboxRoButton *suggest = new AboxRoButton(this, ID_SUGGEST, "Suggest a layout");
+		suggest->SetToolTip("Puts those keys on the controller: pairs like Left/Right or Z/X on the d-pad, "
+				    "the others on A, B, X, Y and the shoulders. Try it, then save it if it plays well.");
+		keys_row->Add(suggest, 0, wxALIGN_CENTER_VERTICAL);
+		top->Add(keys_row, 0, wxEXPAND | wxBOTTOM, 8);
+	}
+
 	mode = new AboxRoChoice(this, 30);
 	for (int m = 0; m < ABOX_CTRL_MODE_COUNT; m++)
 		mode->Append(wxString::FromUTF8(abox_controls_mode_label(m)));
@@ -255,6 +275,7 @@ ControlsDialog::ControlsDialog(wxWindow *parent, const wxString &name, const cha
 	Bind(wxEVT_BUTTON, &ControlsDialog::OnRestore, this, ID_RESTORE);
 	Bind(wxEVT_BUTTON, &ControlsDialog::OnUseDatabase, this, ID_USE_DB);
 	Bind(wxEVT_BUTTON, &ControlsDialog::OnShare, this, ID_SHARE);
+	Bind(wxEVT_BUTTON, &ControlsDialog::OnSuggest, this, ID_SUGGEST);
 	if (game_choice)
 		game_choice->Bind(wxEVT_CHOICE, &ControlsDialog::OnGameChoice, this);
 	CentreOnParent();
@@ -536,6 +557,15 @@ void ControlsDialog::OnShare(wxCommandEvent &event)
 	}
 	abox_layout_free(pretty);
 	abox_layout_free(compact);
+}
+
+void ControlsDialog::OnSuggest(wxCommandEvent &event)
+{
+	abox_controls_t c;
+	Read(c);
+	c.mode = ABOX_CTRL_KEYS; /*the keys it reads, not a joystick interface*/
+	if (abox_keys_suggest(keys_read, keys_read_n, &c) > 0)
+		Fill(c);
 }
 
 void ControlsDialog::OnSaveGame(wxCommandEvent &event)

@@ -1824,6 +1824,28 @@ static void test_rom_modules(void)
 	CHECK(abox_rom_module_version(rom, sizeof(rom), "ABCLib") == -1);
 }
 
+static void test_key_suggestion(void)
+{
+	char names[6][24] = { "Z", "Return", "X", "Space", "Q", "A" };
+	abox_controls_t c;
+	memset(&c, 0, sizeof(c));
+	CHECK(abox_keys_suggest(names, 6, &c) == 6);
+	CHECK(!strcmp(c.action[ABOX_PAD_LEFT], "Z") && !strcmp(c.action[ABOX_PAD_RIGHT], "X"));
+	CHECK(!strcmp(c.action[ABOX_PAD_UP], "Q") && !strcmp(c.action[ABOX_PAD_DOWN], "A"));
+	CHECK(!strcmp(c.action[ABOX_PAD_A], "Return") && !strcmp(c.action[ABOX_PAD_B], "Space"));
+	/*counted scans: the most checked first, one-off checks left out*/
+	abox_keys_read_reset();
+	abox_keys_read_count[57] = 900; /*Up*/
+	abox_keys_read_count[41] = 880; /*Down*/
+	abox_keys_read_count[98] = 400; /*Space*/
+	abox_keys_read_count[16] = 3;   /*Q, once*/
+	{
+		char got[8][24];
+		int n = abox_keys_read_names(got, 8);
+		CHECK(n == 3 && !strcmp(got[0], "Up") && !strcmp(got[1], "Down") && !strcmp(got[2], "Space"));
+	}
+}
+
 int main(void)
 {
 	CHECK(abox_mkdir_p("test_tmp") == 0);
@@ -1854,6 +1876,7 @@ int main(void)
 	test_playlists_and_run_options();
 	test_bigger_machine();
 	test_rom_modules();
+	test_key_suggestion();
 	test_jfd_catalogue();
 	if (failures)
 	{

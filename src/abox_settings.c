@@ -24,6 +24,7 @@ int abox_machine_running_kb, abox_machine_running_ro3;
 int abox_machine_retry_allowed;
 char abox_machine_retry[32];
 char abox_missing_module[40];
+unsigned abox_keys_read_count[128]; /*INKEY scans per key since the game started (counted in arm.c)*/
 char abox_help_text[ABOX_HELP_LINES][ABOX_HELP_WIDTH + 1];
 int abox_help_count;
 char abox_help_file[64];

@@ -225,6 +225,9 @@ void Frame::OnStopEmulationEvent(wxCommandEvent &event)
 	/*Archimedes' Box: a game started by a front end or the command line
 	  closes the program when it stops (what front ends expect); a game
 	  started from the library returns to the library.*/
+	/*the keys it checked, for the Controls window's suggestion*/
+	if (abox_launch_mode != ABOX_LAUNCH_NONE && abox_current_game_id[0])
+		abox_keys_save(abox_current_game_id);
 	/*The game said it needs a bigger machine: remember that machine for
 	  it (as if chosen in the library, controls unchanged) and start it again*/
 	if (abox_machine_retry[0] && abox_launch_mode != ABOX_LAUNCH_NONE)

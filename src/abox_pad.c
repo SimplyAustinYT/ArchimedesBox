@@ -240,6 +240,7 @@ void abox_pad_apply_controls(void)
 {
 	game_started_ms = SDL_GetTicks();
 	abox_missing_module[0] = 0;
+	abox_keys_read_reset();
 	machine_retry_quit_at = 0;
 	/*The emulated joystick interface follows the layout's mode. (A3010
 	  ports only exist on the A3010; ioeb.c ignores them elsewhere.)*/

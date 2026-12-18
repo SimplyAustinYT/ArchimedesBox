@@ -5,6 +5,17 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 
 ## [Unreleased] - 0.2.0-dev
 
+### Suggested controls from the keys a game checks
+- While a game runs, Archimedes' Box counts the keys it checks (OS_Byte
+  129, how most games read their controls). When you stop, the ones it
+  kept checking are saved for that game (user/games/<game>-keys.txt).
+- The Controls window then shows "Keys it checked when you last played:
+  Z, X, Return..." with a "Suggest a layout" button. It puts pairs such as
+  Left/Right, Z/X, O/P or Q/A on the d-pad and the other keys on A, B, X, Y
+  and the shoulders. You try it, then save it if it plays well.
+- Suggestions only ever go into your own layout, never into the shared
+  game database: the database keeps only controls that have been checked.
+
 ### The game's own instructions in the in-game menu
 - New "Instructions" item in the in-game menu when the game's disc has its
   own help: the application's !Help, Help or ReadMe (then the disc's), shown

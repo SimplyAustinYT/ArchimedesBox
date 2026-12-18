@@ -2535,6 +2535,8 @@ static void opMRC(uint32_t opcode)
 /*Archimedes' Box: ABOX_LOG_KEYS=1 logs (to user/logs/keys-read.txt) the keys a game reads through
   OS_Byte 129 (INKEY with a negative number), for finding a game's controls
   when nothing documents them. Off unless the variable is set.*/
+
+
 static void log_keys_read(void)
 {
 	static const char *const names[128] = {
@@ -2550,7 +2552,12 @@ static void log_keys_read(void)
 	static unsigned count[128], calls;
 	if (on < 0)
 		on = getenv("ABOX_LOG_KEYS") != NULL;
-	if (!on || (armregs[0] & 0xff) != 129 || (armregs[2] & 0xff) != 0xff || (armregs[1] & 0xff) < 0x80)
+	if ((armregs[0] & 0xff) != 129 || (armregs[2] & 0xff) != 0xff || (armregs[1] & 0xff) < 0x80)
+		return;
+	/*Archimedes' Box: every game's key checks are counted, for suggesting
+	  a controller layout from them (abox_keys_suggest)*/
+	abox_keys_read_count[(armregs[1] & 0xff) ^ 0xff]++;
+	if (!on)
 		return;
 	count[(armregs[1] & 0xff) ^ 0xff]++;
 	if (++calls % 3000 == 0)
