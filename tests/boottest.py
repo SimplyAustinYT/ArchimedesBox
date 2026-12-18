@@ -21,7 +21,7 @@ contains or downloads games.
 
 games.txt: one game per line, "<id> <seconds> <path to the game file>".
 """
-import argparse, os, shutil, signal, subprocess, sys, time
+import argparse, os, re, shutil, signal, subprocess, sys, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REFS = os.path.join(HERE, 'boot', 'refs')
@@ -109,7 +109,9 @@ def run_game(prog, display, gid, secs, path, update, tmp):
     for line in open(errfile, errors='replace'):
         # the emulator reports each error box the game shows (but RISC OS's
         # own start-up banner also passes through there)
-        if 'abox: game error:' in line and 'RISC OS 3.' not in line and 'RISC OS 2.' not in line:
+        # (the start-up banner is "RISC OS 3.11 (29 Sep 1992)"; a game's own
+        # "needs RISC OS 3.50 or later" is a real error)
+        if 'abox: game error:' in line and not re.search(r'game error: RISC OS [23]\.\d+ \(', line):
             problems.append('the game showed an error: ' + line.split('game error:', 1)[1].split(' (machine')[0].strip())
             break
     if p.poll() is not None:
