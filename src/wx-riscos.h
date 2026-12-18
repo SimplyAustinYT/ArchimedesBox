@@ -247,12 +247,15 @@ public:
 	}
 	static void DrawColumns(wxDC &dc, const wxRect &rect, const wxString &text, const std::vector<int> &widths,
 				std::function<wxColour(int)> colour, int mark, int media = -1);
-	/*A little picture before each row's name: what the game is kept on
-	  (ABOX_MEDIA_..., -1 for none)*/
+	/*Little pictures before each row's name: what the game is kept on
+	  (ABOX_MEDIA_... in the low byte, 255 for none) and how sure its
+	  controls are (ABOX_PADSTATE_... + 1 in the next byte, 0 for none);
+	  -1 for neither*/
 	void SetRowMedia(std::function<int(size_t)> row_media) { media = row_media; Refresh(); }
 	/*Draws a media picture (16x16 RISC OS pixels, so many screen pixels
 	  each) with its top-left at x, y*/
 	static void DrawMedia(wxDC &dc, int x, int y, int which);
+	static void DrawPadState(wxDC &dc, int x, int y, int which);
 	static int MediaWidth(); /*the picture and the gap after it*/
 	/*Flat: rows on the window's grey with no border (a menu-like list,
 	  such as the library's Show list). separator: a dotted line after

@@ -502,7 +502,16 @@ private:
 		const GameGroup &gr = groups[shown[row]];
 		auto p = version_pick.find(gr.title);
 		int v = p != version_pick.end() && p->second >= 0 && p->second < (int)gr.versions.size() ? p->second : 0;
-		return CopyMedia(shown[row], v);
+		int media = CopyMedia(shown[row], v), pad = 0;
+		/*how sure its controls are (a quick look in the database, no files)*/
+		if (gr.entry >= 0 && (gr.show == SHOW_GAMES || gr.show == SHOW_PLAYABLE_DEMOS))
+		{
+			const char *st = abox_gamedb_status(gr.entry);
+			pad = 1 + (!strcmp(st, "tested") ? ABOX_PADSTATE_CONFIRMED
+				   : (!strcmp(st, "from-manual") || !strcmp(st, "from-reference")) ? ABOX_PADSTATE_WORKED_OUT
+				   : ABOX_PADSTATE_UNCHECKED);
+		}
+		return (media < 0 ? 0xff : media) | (pad << 8);
 	}
 	bool scan_cancelled = false;
 	wxString rom_message; /*ROMs just installed, or problems found*/

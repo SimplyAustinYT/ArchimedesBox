@@ -220,6 +220,12 @@ it is kept on, worked out from the file itself (zips are looked inside):
 The picture follows the copy you pick in **Copy to play**, and the same
 pictures show in the loading window while a game loads.
 
+Next to it, a little controller shows how sure the game's controller layout
+is: a **green tick** means its controls have been tested and confirmed on a
+pad; **amber** means they were worked out from the manual or other published
+sources but not tested yet; a **grey question mark** means the game still has
+the standard layout and hasn't been checked.
+
 ### Bezels
 
 A bezel is a picture round the game, such as the A3010's keyboard and case,

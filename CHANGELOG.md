@@ -16,6 +16,8 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 - A zipped RISC OS "System resources" (RISC OS Open's universal !System) in a games folder is installed automatically, with its RISC OS file types, and its SysPaths sets System: up for each machine, so games needing ABCLib, CLib, FilterMgr or the Toolbox start. It can also be dropped onto the "needs a module" message.
 - Games can have modules from the player's !System loaded before they start (database field boot.load_modules), as a real machine's !Boot would: Tank Duel, written for RISC OS 3.5's newer BASIC, now plays on RISC OS 3.11 with RISC OS Open's universal !System.
 - With the universal !System installed, the newer shared C library (and CallASWI) is loaded at start-up on RISC OS 3.11 machines, as the pack's own !Run does: programs built with it (BHP Brutal Horse Power, Gareth Moore's Connect 4) no longer stop with "Unknown library chunk".
+- The controller picture in the menus is now a square NES-style pad (the round one looked odd at small sizes).
+- The library shows how sure each game's controls are, with a small pad beside the name: green tick for tested and confirmed, amber for worked out from the manual or published sources, grey question mark for not checked yet. It comes straight from the database, so scrolling stays smooth.
 - Long messages at the top of the screen now wrap onto more lines instead of running off the edge.
 
 ### Save states

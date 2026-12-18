@@ -1200,13 +1200,11 @@ void AboxRoList::OnDrawItem(wxDC &dc, const wxRect &rect, size_t n) const
 
 /*The media pictures, made once per size: each picture pixel a square of
   screen pixels, see-through where the picture has none*/
-void AboxRoList::DrawMedia(wxDC &dc, int x, int y, int which)
+static void draw_icon16(wxDC &dc, int x, int y, const char *const *rows, int key)
 {
 	static std::map<int, wxBitmap> made;
-	int p = Scale();
-	if (which < 0 || which >= ABOX_MEDIA_COUNT)
-		return;
-	auto it = made.find(which * 64 + p);
+	int p = AboxRo::Scale();
+	auto it = made.find(key * 64 + p);
 	if (it == made.end())
 	{
 		wxImage img(16, 16);
@@ -1214,14 +1212,26 @@ void AboxRoList::DrawMedia(wxDC &dc, int x, int y, int which)
 		for (int py = 0; py < 16; py++)
 			for (int px = 0; px < 16; px++)
 			{
-				long c = abox_media_rgb(abox_media_icon[which][py][px]);
+				long c = abox_media_rgb(rows[py][px]);
 				img.SetRGB(px, py, c < 0 ? 0 : (c >> 16) & 0xff, c < 0 ? 0 : (c >> 8) & 0xff, c < 0 ? 0 : c & 0xff);
 				img.SetAlpha(px, py, c < 0 ? 0 : 255);
 			}
 		img.Rescale(16 * p, 16 * p, wxIMAGE_QUALITY_NEAREST);
-		it = made.emplace(which * 64 + p, wxBitmap(img)).first;
+		it = made.emplace(key * 64 + p, wxBitmap(img)).first;
 	}
 	dc.DrawBitmap(it->second, x, y, true);
+}
+
+void AboxRoList::DrawMedia(wxDC &dc, int x, int y, int which)
+{
+	if (which >= 0 && which < ABOX_MEDIA_COUNT)
+		draw_icon16(dc, x, y, abox_media_icon[which], which);
+}
+
+void AboxRoList::DrawPadState(wxDC &dc, int x, int y, int which)
+{
+	if (which >= 0 && which < ABOX_PADSTATE_COUNT)
+		draw_icon16(dc, x, y, abox_padstate_icon[which], 32 + which);
 }
 
 int AboxRoList::MediaWidth()
@@ -1248,11 +1258,20 @@ void AboxRoList::DrawColumns(wxDC &dc, const wxRect &rect, const wxString &text,
 		int room = w / CharWidth();
 		if (c == 0 && media >= 0)
 		{
-			/*the media picture before the name*/
-			int mw = MediaWidth();
-			DrawMedia(dc, x, rect.y + (rect.height - 16 * p) / 2, media);
-			x += mw;
-			w -= mw;
+			/*the media picture, then the controls one, before the name*/
+			int mw = MediaWidth(), iy = rect.y + (rect.height - 16 * p) / 2;
+			if ((media & 0xff) != 0xff)
+			{
+				DrawMedia(dc, x, iy, media & 0xff);
+				x += mw;
+				w -= mw;
+			}
+			if (media >> 8)
+			{
+				DrawPadState(dc, x, iy, (media >> 8) - 1);
+				x += mw;
+				w -= mw;
+			}
 			room = w / CharWidth();
 		}
 		if (c == cols.size() - 1 && c > 0 && mark != AboxRoMarkNone)

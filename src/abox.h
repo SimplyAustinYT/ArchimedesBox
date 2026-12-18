@@ -588,6 +588,9 @@ int abox_is_zip_file(const char *path);
   folder on HostFS; a game the database says is installed on the hard disc
   (install_wanted nonzero) is a hard disc game; anything else is a floppy.*/
 enum { ABOX_MEDIA_FLOPPY, ABOX_MEDIA_HARD_DISC, ABOX_MEDIA_CD, ABOX_MEDIA_FOLDER, ABOX_MEDIA_COUNT };
+/*how sure a game's controls are (the library's pad picture)*/
+enum { ABOX_PADSTATE_CONFIRMED, ABOX_PADSTATE_WORKED_OUT, ABOX_PADSTATE_UNCHECKED, ABOX_PADSTATE_COUNT };
+
 int abox_game_media(const char *path, int install_wanted);
 /*The same without opening any file: from what the scan found (known, or
   -1) and the name alone*/

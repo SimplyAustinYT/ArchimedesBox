@@ -82,6 +82,67 @@ static const char *const abox_media_icon[ABOX_MEDIA_COUNT][16] = {
 	},
 };
 
+/*How sure the game's controller layout is, for the library: a small pad
+  with a badge. Confirmed (tested: green tick), worked out from the manual
+  or published sources but not tested (amber), or not checked yet (grey ?)*/
+
+static const char *const abox_padstate_icon[ABOX_PADSTATE_COUNT][16] = {
+	{ /*confirmed*/
+		"................",
+		"................",
+		"kkkkkkkkkkkkkkkk",
+		"kssssssssssssssk",
+		"kskkkkkkkkkkkksk",
+		"kskkmkkkkkkkkksk",
+		"kskmmmkllklrkrsk",
+		"kskkmkkkkkkkkksk",
+		"kskkkkkkkkkkkksk",
+		"kssssssssskkkkkk",
+		"kkkkkkkkkkGGGGGk",
+		".........kGGGGwk",
+		".........kwGGwGk",
+		".........kGwwGGk",
+		".........kGGGGGk",
+		"..........kkkkk.",
+	},
+	{ /*manual*/
+		"................",
+		"................",
+		"kkkkkkkkkkkkkkkk",
+		"kssssssssssssssk",
+		"kskkkkkkkkkkkksk",
+		"kskkmkkkkkkkkksk",
+		"kskmmmkllklrkrsk",
+		"kskkmkkkkkkkkksk",
+		"kskkkkkkkkkkkksk",
+		"kssssssssskkkkkk",
+		"kkkkkkkkkkoooooo",
+		".........koooook",
+		".........kowwwok",
+		".........koooook",
+		".........koooook",
+		"..........kkkkk.",
+	},
+	{ /*unchecked*/
+		"................",
+		"................",
+		"kkkkkkkkkkkkkkkk",
+		"kssssssssssssssk",
+		"kskkkkkkkkkkkksk",
+		"kskkmkkkkkkkkksk",
+		"kskmmmkllklrkrsk",
+		"kskkmkkkkkkkkksk",
+		"kskkkkkkkkkkkksk",
+		"kssssssssskkkkkk",
+		"kkkkkkkkkkmwwwmk",
+		".........kmmmwmk",
+		".........kmmwwmk",
+		".........kmmmmmk",
+		".........kmmwmmk",
+		"..........kkkkk.",
+	},
+};
+
 /*the colour of one letter, as 0xRRGGBB; -1 for see-through*/
 static inline long abox_media_rgb(char c)
 {
