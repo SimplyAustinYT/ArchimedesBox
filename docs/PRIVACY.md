@@ -3,7 +3,7 @@
 Archimedes' Box doesn't collect anything about you. It has no accounts, no
 analytics, no tracking and no install number.
 
-It only goes online for three things, all optional:
+It only goes online for four things, all optional:
 
 **Game database updates** (on by default; `update_gamedb = 0` in
 `user\settings.cfg` turns them off). Each time the program starts (not
@@ -12,6 +12,13 @@ GitHub, and only when that has changed downloads the public database file.
 A new database is used from the next start. Nothing is added to the request: no
 version, no ID, no details of your PC or games. GitHub's servers see the
 download as they would from any browser.
+
+**Is there a newer build?** (on by default; `check_updates = 0` turns it
+off). When the program starts on its own (not from a front end) it fetches
+`build.txt`, a few bytes with the latest build's number, from the GitHub
+release, and if that's newer than yours the library says so once. Nothing is
+added to the request, nothing is downloaded or installed, and the program
+never updates itself.
 
 **Sharing a controller layout** (only when you choose to). What's sent is
 only the game's name, its database id (if it has one) and which controller

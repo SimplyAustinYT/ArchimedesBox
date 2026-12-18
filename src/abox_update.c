@@ -270,3 +270,83 @@ int abox_gamedb_update(const char *program_dir, int force)
 		return -1;
 	return abox_gamedb_update_with(program_dir, force, abox_http_get);
 }
+
+/* ------------------------------------------------------- program updates */
+
+volatile long abox_program_update_found = 0;
+
+static long build_number_of(const uint8_t *data, size_t size)
+{
+	char text[64];
+	size_t n = size < sizeof(text) - 1 ? size : sizeof(text) - 1;
+	long v;
+	if (!data || !n)
+		return 0;
+	memcpy(text, data, n);
+	text[n] = 0;
+	if (sscanf(text, "%ld", &v) != 1 || v <= 0)
+		return 0;
+	return v;
+}
+
+long abox_program_build(const char *program_dir)
+{
+	char path[ABOX_PATH_MAX];
+	uint8_t *data = NULL;
+	size_t size = 0;
+	long v;
+	if (snprintf(path, sizeof(path), "%s%cbuild.txt", program_dir, ABOX_SEP) >= (int)sizeof(path))
+		return 0;
+	if (read_file(path, &data, &size, 256))
+		return 0;
+	v = build_number_of(data, size);
+	free(data);
+	return v;
+}
+
+static long seen_build(void)
+{
+	char path[ABOX_PATH_MAX];
+	uint8_t *data = NULL;
+	size_t size = 0;
+	long v;
+	cache_path(path, sizeof(path), "program-update-seen");
+	if (read_file(path, &data, &size, 256))
+		return 0;
+	v = build_number_of(data, size);
+	free(data);
+	return v;
+}
+
+void abox_program_update_seen(long build)
+{
+	char path[ABOX_PATH_MAX], text[32], dir[ABOX_PATH_MAX];
+	abox_user_path(dir, sizeof(dir), "gamedb-cache");
+	abox_mkdir_p(dir);
+	cache_path(path, sizeof(path), "program-update-seen");
+	snprintf(text, sizeof(text), "%ld\n", build);
+	write_file(path, (const uint8_t *)text, strlen(text));
+}
+
+long abox_program_update_check_with(const char *program_dir, abox_fetch_fn fetch)
+{
+	long mine = abox_program_build(program_dir), latest;
+	uint8_t *data = NULL;
+	size_t size = 0;
+	if (mine <= 0)
+		return 0; /*built at home: nothing to compare with*/
+	if (fetch(ABOX_PROGRAM_BUILD_URL, &data, &size, 256))
+		return 0;
+	latest = build_number_of(data, size);
+	free(data);
+	if (latest <= mine || latest <= seen_build())
+		return 0;
+	return latest;
+}
+
+long abox_program_update_check(const char *program_dir)
+{
+	if (!abox_net_available())
+		return 0;
+	return abox_program_update_check_with(program_dir, abox_http_get);
+}

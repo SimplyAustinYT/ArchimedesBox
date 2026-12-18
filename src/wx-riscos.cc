@@ -1694,4 +1694,9 @@ bool AboxRoAsk(wxWindow *parent, const wxString &text, const wxString &yes, cons
 	b.Add(yes);
 	b.Add(no);
 	return AboxRoMessage(parent, wxString::FromUTF8("Archimedes' Box"), text, b, nullptr, "!help") == 0;
+}int AboxModalDepth(void)
+{
+	return (int)modal_stack.size();
 }
+
+

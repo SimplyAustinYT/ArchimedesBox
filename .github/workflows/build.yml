@@ -52,6 +52,9 @@ jobs:
           ls -R pkg/ArchimedesBox/podules | head -40
           cp -r roms cmos configs hostfs ddnoise frontends gamedb shaders bezels licenses pkg/ArchimedesBox/
           cp README.md COPYING CHANGELOG.md pkg/ArchimedesBox/
+          # which build this is: the program compares it with the latest
+          # release's build.txt to say when a newer one is ready
+          echo "${{ github.run_number }} ${GITHUB_SHA::7}" > pkg/ArchimedesBox/build.txt
           cp -r docs assets pkg/ArchimedesBox/
           # a tarball keeps the program's permission to run
           tar -czf ArchimedesBox-linux-x64.tar.gz -C pkg ArchimedesBox
@@ -127,6 +130,7 @@ jobs:
         run: |
           mkdir -p dist/ArchimedesBox
           cp archimedesbox.exe dist/ArchimedesBox/ArchimedesBox.exe
+          echo "${{ github.run_number }} ${GITHUB_SHA::7}" > dist/ArchimedesBox/build.txt
           # MSYS2's SDL2 is sdl2-compat, which loads SDL3.dll at run time, so
           # ldd can't see it: bundle it explicitly.
           for extra in SDL3.dll; do
@@ -212,5 +216,6 @@ jobs:
 
           Built from ${GITHUB_SHA::7}."
           gh release delete latest --yes --cleanup-tag -R "$GITHUB_REPOSITORY" || true
-          gh release create latest ArchimedesBox-windows-x64.zip ArchimedesBox-linux-x64.tar.gz \
+          echo "${{ github.run_number }} ${GITHUB_SHA::7}" > build.txt
+          gh release create latest ArchimedesBox-windows-x64.zip ArchimedesBox-linux-x64.tar.gz build.txt \
             -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Archimedes' Box (latest build)" --notes "$notes" --latest

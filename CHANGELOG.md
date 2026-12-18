@@ -5,6 +5,9 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 
 ## [Unreleased] - 0.2.0-dev
 
+### Told when a newer build is out
+- Each build now carries build.txt (its build number), and the latest release has the same file. At start-up the program fetches just that tiny file (nothing identifying is sent, nothing is downloaded or changed) and, if a newer build is out, the library says so once, with a button for its download page. `check_updates = 0` in settings.cfg turns it off; it's never shown over a game or when a front end starts one.
+
 ### Rewind
 - Hold Select + LB on the controller (or Ctrl+Home on the keyboard) to run the game backwards, up to the last 30 seconds, about six seconds for each second held, as RetroArch's rewind does. Let go and play carries on from there.
 - A snapshot of the whole machine is kept in memory each second, using the save-state code (now able to save into memory as well as to a file). Seconds when the disc drive is running or the game has a file open are skipped, and none are kept until 10 s after the start-up fast-forward and loading are over (rewinding into RISC OS starting up left the desktop without the game). Up to about 130 MB of memory; `rewind = 0` in settings.cfg turns it off.

@@ -28,6 +28,7 @@
 #include "wx-library.h"
 #include "wx-launch.h"
 #include "wx-riscos.h"
+#include "abox_update.h"
 
 extern "C"
 {
@@ -244,10 +245,49 @@ void Frame::RunEmulator()
 
 /*Archimedes' Box: the game library is the start screen. Its "Advanced"
   button opens Arculator's classic configuration picker.*/
+/*Archimedes' Box: a newer build is mentioned once, while the library is
+  open (never over a game): the start-up check runs in the background, so
+  this looks for its answer every second for the first half minute.*/
+static int library_open;
+static void WatchForProgramUpdate()
+{
+	static wxTimer *t;
+	static int ticks;
+	if (t)
+		return;
+	t = new wxTimer();
+	t->Bind(wxEVT_TIMER, [](wxTimerEvent &) {
+		long b = abox_program_update_found;
+		if (++ticks > 30)
+		{
+			t->Stop();
+			return;
+		}
+		if (b <= 0 || !library_open || AboxModalDepth() > 1)
+			return;
+		t->Stop();
+		abox_program_update_found = 0;
+		abox_program_update_seen(b); /*said once, whatever the answer*/
+		wxArrayString buttons;
+		buttons.Add("Open the download page");
+		buttons.Add("Not now");
+		if (AboxRoMessage(nullptr, "Archimedes' Box",
+				  "A NEWER ARCHIMEDES' BOX IS READY TO DOWNLOAD.\n\n"
+				  "Download it from its page, unzip it and copy it over this folder: your games, "
+				  "saves and settings in the user folder stay as they are.", buttons) == 0)
+			wxLaunchDefaultBrowser(ABOX_PROGRAM_PAGE_URL);
+	});
+	t->Start(1000);
+}
+
 void Frame::ShowStartScreen()
 {
 	abox_crash_phase("library");
-	switch (ShowGameLibrary(this))
+	WatchForProgramUpdate();
+	library_open = 1;
+	int r = ShowGameLibrary(this);
+	library_open = 0;
+	switch (r)
 	{
 		case LIBRARY_PLAY:
 		RunEmulator();

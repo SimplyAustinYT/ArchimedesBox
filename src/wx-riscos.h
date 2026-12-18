@@ -330,6 +330,7 @@ void AboxRoCloseMessage(int code);
   Every EndModal in Archimedes' Box goes through this.*/
 void AboxEndModal(wxDialog *dlg, int code);
 void AboxStartModalTracking(void); /*called once the GUI is up*/
+int AboxModalDepth(void); /*how many modal windows are open now*/
 class wxEventLoopBase;
 void AboxNoteLoopEnter(wxEventLoopBase *loop); /*from App::OnEventLoopEnter*/
 int AboxRoMessage(wxWindow *parent, const wxString &title, const wxString &text,

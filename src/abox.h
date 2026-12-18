@@ -365,6 +365,7 @@ typedef struct abox_settings_t
 	int rewind;        /*keep the last 30 s in memory: Select + LB rewinds*/
 	char bezel[96];    /*the picture: a PNG in the bezels folder*/
 	int update_gamedb; /*fetch signed game database updates at start-up (used from the next start)*/
+	int check_updates; /*say once when a newer build of the program is ready to download*/
 	int share_auto;    /*share a game's controller layout when it's saved (opt-in)*/
 	int ask_reports;   /*after a game, ask how it ran, to send to the game database (opt-in)*/
 	char share_url[256]; /*layout relay; "" = use the GitHub form*/

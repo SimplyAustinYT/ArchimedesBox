@@ -66,7 +66,8 @@ in-game menu, and suggested controls from the keys a game actually checks.
 
 <img src="docs/images/icons/configure.png" height="34" alt=""> **Always up to date.** The game database is checked each time the
 program starts and updated in the background, signed so only genuine
-updates are used.
+updates are used. When a newer build of the program itself is out, the
+library says so once, with a link to download it.
 
 <img src="docs/images/icons/acorn.png" height="40" alt=""> **Looks like a real Archimedes.** The library and menus are drawn like
 RISC OS 3 windows, in its own font from your ROM. Fullscreen comes in 4:3,

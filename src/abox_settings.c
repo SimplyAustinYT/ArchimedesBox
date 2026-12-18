@@ -208,6 +208,7 @@ void abox_settings_defaults(abox_settings_t *s)
 	s->vsync = 0;
 	s->ui_scale = 0;
 	s->update_gamedb = 1;
+	s->check_updates = 1;
 	s->share_auto = 0;
 	s->ask_reports = 0;
 	s->pad_layouts = 1;
@@ -261,6 +262,8 @@ int abox_settings_load(abox_settings_t *s)
 		else if (!strcmp(name, "shader") && strlen(value) < sizeof(s->shader) && !strpbrk(value, "/\\:"))
 			/*"PS2 CRT" was renamed "CRT Beam"*/
 			snprintf(s->shader, sizeof(s->shader), "%s", !strcmp(value, "PS2 CRT.slangp") ? "CRT Beam.slangp" : value);
+		else if (!strcmp(name, "check_updates"))
+			s->check_updates = atoi(value) != 0;
 		else if (!strcmp(name, "update_gamedb"))
 			s->update_gamedb = atoi(value) != 0;
 		else if (!strcmp(name, "pad_layouts"))
@@ -330,6 +333,8 @@ int abox_settings_save(const abox_settings_t *s_in)
 	fprintf(f, "shader = %s\n", s->shader);
 	fprintf(f, "# download reviewed, signed game database updates (only a plain file download)\n");
 	fprintf(f, "update_gamedb = %d\n", s->update_gamedb);
+	fprintf(f, "# check_updates: say once (in the library) when a newer Archimedes' Box is ready to download\n");
+	fprintf(f, "check_updates = %d\n", s->check_updates);
 	fprintf(f, "# share a game's controller layout when you save it (only the game name and buttons)\n");
 	fprintf(f, "share_auto = %d\n", s->share_auto);
 	fprintf(f, "# ask_reports: after a game, ask how it ran and send that to the game database (1) or never (0)\n");

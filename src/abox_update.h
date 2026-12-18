@@ -34,6 +34,23 @@ int abox_gamedb_update(const char *program_dir, int force);
 typedef int (*abox_fetch_fn)(const char *url, uint8_t **data, size_t *size, size_t max);
 int abox_gamedb_update_with(const char *program_dir, int force, abox_fetch_fn fetch);
 
+/*Program updates: each build carries build.txt ("<build number> <commit>",
+  written by the build) and the latest release has the same file. Returns
+  the newer build's number if the latest release is newer than this one and
+  the player hasn't already been told about it, else 0 (also for a build
+  made at home, which has no build.txt). Only that small file is fetched;
+  nothing is downloaded or changed. Safe from a background thread.*/
+#define ABOX_PROGRAM_BUILD_URL "https://github.com/SimplyAustinYT/ArchimedesBox/releases/latest/download/build.txt"
+#define ABOX_PROGRAM_PAGE_URL "https://github.com/SimplyAustinYT/ArchimedesBox/releases/latest"
+long abox_program_update_check(const char *program_dir);
+/*Set by the start-up check when there is a newer build to tell the player about*/
+extern volatile long abox_program_update_found;
+long abox_program_update_check_with(const char *program_dir, abox_fetch_fn fetch);
+/*Don't mention this build again*/
+void abox_program_update_seen(long build);
+/*This program's build number (0 if built at home)*/
+long abox_program_build(const char *program_dir);
+
 #ifdef __cplusplus
 }
 #endif

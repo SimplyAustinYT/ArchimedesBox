@@ -1857,6 +1857,49 @@ static void test_key_suggestion(void)
 	}
 }
 
+
+/*Program updates: build.txt numbers compared, each newer build mentioned once*/
+static const char *fake_build = "";
+static int fake_build_fetch(const char *url, uint8_t **data, size_t *size, size_t max)
+{
+	size_t n = strlen(fake_build);
+	CHECK(strncmp(url, "https://", 8) == 0 && strchr(url, '?') == NULL);
+	if (!n || n > max)
+		return -1;
+	*data = malloc(n);
+	memcpy(*data, fake_build, n);
+	*size = n;
+	return 0;
+}
+
+static void test_program_update(void)
+{
+	FILE *f;
+	CHECK(abox_mkdir_p("test_tmp/pu/prog") == 0);
+	CHECK(abox_init_user_dir("test_tmp/pu/prog/") == 0);
+	/*built at home (no build.txt): never says anything*/
+	fake_build = "57 abc1234\n";
+	CHECK(abox_program_build("test_tmp/pu/prog") == 0);
+	CHECK(abox_program_update_check_with("test_tmp/pu/prog", fake_build_fetch) == 0);
+	f = fopen("test_tmp/pu/prog/build.txt", "wb");
+	if (f) { fputs("42 1c8ec19\n", f); fclose(f); }
+	CHECK(abox_program_build("test_tmp/pu/prog") == 42);
+	/*same or older: nothing; offline: nothing; rubbish: nothing*/
+	fake_build = "42 1c8ec19\n";
+	CHECK(abox_program_update_check_with("test_tmp/pu/prog", fake_build_fetch) == 0);
+	fake_build = "";
+	CHECK(abox_program_update_check_with("test_tmp/pu/prog", fake_build_fetch) == 0);
+	fake_build = "<html>Not Found</html>";
+	CHECK(abox_program_update_check_with("test_tmp/pu/prog", fake_build_fetch) == 0);
+	/*newer: said once, then not again; a later one again*/
+	fake_build = "57 abc1234\n";
+	CHECK(abox_program_update_check_with("test_tmp/pu/prog", fake_build_fetch) == 57);
+	abox_program_update_seen(57);
+	CHECK(abox_program_update_check_with("test_tmp/pu/prog", fake_build_fetch) == 0);
+	fake_build = "58 def5678\n";
+	CHECK(abox_program_update_check_with("test_tmp/pu/prog", fake_build_fetch) == 58);
+}
+
 int main(void)
 {
 	CHECK(abox_mkdir_p("test_tmp") == 0);
@@ -1875,6 +1918,7 @@ int main(void)
 	test_settings_and_controls();
 	test_gamedb();
 	test_gamedb_update();
+	test_program_update();
 	test_library_overlap();
 	test_layout_keys();
 	test_library_names();

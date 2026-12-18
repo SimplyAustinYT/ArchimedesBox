@@ -260,6 +260,17 @@ int main(int argc, char **argv)
 		std::string dir = exname;
 		std::thread([dir]() { abox_gamedb_update(dir.c_str(), 0); }).detach();
 	}
+	if (abox_settings.check_updates && abox_launch_mode == ABOX_LAUNCH_NONE)
+	{
+		/*Is there a newer build? Only a tiny text file is fetched; the
+		  library mentions it once (wx-app.cc), nothing is downloaded*/
+		std::string dir = exname;
+		std::thread([dir]() {
+			/*test scripts: ABOX_TEST_UPDATE=<build> pretends that build is out*/
+			const char *t = getenv("ABOX_TEST_UPDATE");
+			abox_program_update_found = t ? atol(t) : abox_program_update_check(dir.c_str());
+		}).detach();
+	}
 	/*Options for this run only: the saved settings stay as they were*/
 	abox_settings_keep = abox_settings;
 	if (opt_screen >= 0)
