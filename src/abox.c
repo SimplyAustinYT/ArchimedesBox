@@ -2326,7 +2326,16 @@ static int app_choice_score(const char *name)
 			score = 0;
 	}
 	if (abox_install_name[0] && !strncasecmp(n, abox_install_name, len < 4 ? len : 4) && score)
-		score += 1 + (!strcasecmp(n, abox_install_name));
+	{
+		/*the longer the name it shares with the game's folder, the likelier
+		  it's the game: MonopolyDA holds !Monopoly beside !MonoMaps, and
+		  ParadoxDem holds !ParaDemo beside !ParaScrap*/
+		size_t same = 0;
+		while (n[same] && abox_install_name[same] &&
+		       tolower((unsigned char)n[same]) == tolower((unsigned char)abox_install_name[same]))
+			same++;
+		score += 1 + (int)same + 20 * (!strcasecmp(n, abox_install_name));
+	}
 	return score;
 }
 

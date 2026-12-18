@@ -933,6 +933,30 @@ static void test_boot_choice(void)
 		abox_install_name[0] = 0;
 	}
 
+	/*Programs that start like the game's folder: the one sharing the most
+	  of its name (MonopolyDA: !Monopoly, not !MonoMaps)*/
+	{
+		static const char *const runs[] = { "hostfs/Games/MonopolyDA/!MonoMaps/!Run,feb",
+			"hostfs/Games/MonopolyDA/!MonoEdit/!Run,feb", "hostfs/Games/MonopolyDA/!Monopoly/!Run,feb", NULL };
+		char path[ABOX_PATH_MAX], app[64];
+		int k;
+		snprintf(abox_install_name, sizeof(abox_install_name), "MonopolyDA");
+		for (k = 0; runs[k]; k++)
+		{
+			FILE *rf;
+			abox_user_path(path, sizeof(path), runs[k]);
+			*strrchr(path, ABOX_SEP) = 0;
+			CHECK(abox_mkdir_p(path) == 0);
+			abox_user_path(path, sizeof(path), runs[k]);
+			rf = fopen(path, "wb");
+			CHECK(rf != NULL);
+			if (rf)
+				fclose(rf);
+		}
+		CHECK(abox_installed_app(app, sizeof(app)) == 1 && !strcmp(app, "!Monopoly"));
+		abox_install_name[0] = 0;
+	}
+
 	/*A game copied from several discs: the other discs' programs are booted
 	  first, as the Filer did when its player opened their folders (Birds of
 	  War asks for disc 'BOWSound' otherwise)*/
