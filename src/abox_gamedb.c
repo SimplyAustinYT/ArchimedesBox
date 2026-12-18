@@ -1023,6 +1023,13 @@ int abox_gamedb_required_programs(int index, char out[][64], int max)
 }
 
 /*requires.cpu: "risc-pc" or "strongarm" for software that needs a Risc PC*/
+/*requires.monitor: "vga" for games that need a multisync/VGA monitor's modes*/
+const char *abox_gamedb_monitor(int index)
+{
+	const cJSON *r = index >= 0 && index < entry_count ? cJSON_GetObjectItemCaseSensitive(entries[index], "requires") : NULL;
+	return r ? str(r, "monitor") : "";
+}
+
 /*requires.screen_mode: the desktop mode it needs (-1 if none)*/
 int abox_gamedb_screen_mode(int index)
 {

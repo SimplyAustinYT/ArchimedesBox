@@ -3340,6 +3340,7 @@ int abox_os_version = 0x31100;
 char abox_boot_commands[1024];
 char abox_boot_load_modules[256];
 int abox_boot_wimp_mode = -1;
+int abox_boot_multisync;
 
 static int ci_prefix(const char *s, const char *p)
 {
@@ -3989,6 +3990,16 @@ int abox_prepare_autoboot(const abox_profile_t *profile, const char *program_dir
 				if ((*b & 127) < pages)
 					*b = (uint8_t)((*b & 128) | pages);
 			}
+		cmos[abox_cmos_physical(CMOS_CHECKSUM)] = abox_cmos_checksum(cmos);
+	}
+	/*Games that need the VGA-style modes (25-28: "Modes 21, 27 and 28 are
+	  not available"): MonitorType multisync rather than auto, as the
+	  player of the time would have configured; the emulated monitor is
+	  a multisync one, so they display. Bits 2-6 of VduCMOS (&85).*/
+	if (abox_boot_multisync)
+	{
+		uint8_t *b = &cmos[abox_cmos_physical(0x85)];
+		*b = (uint8_t)((*b & ~0x7c) | (1 << 2));
 		cmos[abox_cmos_physical(CMOS_CHECKSUM)] = abox_cmos_checksum(cmos);
 	}
 

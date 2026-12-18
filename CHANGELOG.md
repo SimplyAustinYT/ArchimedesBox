@@ -5,6 +5,9 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 
 ## [Unreleased] - 0.2.0-dev
 
+### VGA modes for the games that need them
+- A game whose database entry says `requires.monitor: "vga"` now gets a multisync monitor configured (MonitorType 1, not auto), so RISC OS lets it use modes 25-28. Chris Hall's Fruit Machine, which said "Modes 21, 27 and 28 are not available", now runs.
+
 ### "*CH." in unpacked games
 - RISC OS 2 games that abbreviate ChannelVoice as "*CH." got RISC OS 3's ChangeDynamicArea instead ("Bad parameters"). Archimedes' Box already fixed this for disc images; games unpacked from archives onto the hard disc now get the same fix (BoxIt now starts).
 
