@@ -1883,6 +1883,10 @@ static void test_bigger_machine(void)
 	CHECK(!strcmp(abox_bigger_machine_for("Bad screen mode", "a3000-ro2", 1024, 0), "a5000"));
 	/*too much for the 4MB A5000: straight to the 8MB one*/
 	CHECK(!strcmp(abox_bigger_machine_for("Application needs at least 6000K to start up", "a3010", 2048, 1), "a5000-8mb"));
+	/*the newer shared C library isn't loaded on 2MB machines: a program that
+	  needs it goes to the A5000, where it is*/
+	CHECK(!strcmp(abox_bigger_machine_for("Unknown library chunk", "a3010", 2048, 1), "a5000"));
+	CHECK(abox_bigger_machine_for("Unknown library chunk", "a5000", 4096, 1) == NULL);
 	/*4MB RISC OS 3 and still short of memory: the 8MB A5000*/
 	CHECK(!strcmp(abox_bigger_machine_for("Not enough memory", "a5000", 4096, 1), "a5000-8mb"));
 	/*nothing bigger for a screen mode on RISC OS 3, and other errors leave it alone*/

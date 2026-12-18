@@ -2935,8 +2935,12 @@ static void write_scratch_lines(FILE *f)
 			/*...and, as its !Run does on RISC OS 3.1, the newer shared C
 			  library: programs built with it stop with "Unknown library
 			  chunk" on the ROM's (BHP, Gareth Moore's Connect 4). Not its
-			  floating point emulator: games keep the ROM's.*/
-			if (abox_machine_running_ro3)
+			  floating point emulator: games keep the ROM's. Not on a 2MB
+			  machine either: the two take about 190K, and older games
+			  that need 680K or 800K then don't fit (Diggers, Ground Hog);
+			  a game that needs the newer library says so, and is started
+			  again on the A5000 (abox_bigger_machine_for)*/
+			if (abox_machine_running_ro3 && (abox_machine_running_kb == 0 || abox_machine_running_kb >= 4096))
 			{
 				fprintf(f, "RMEnsure CallASWI 0.20 RMLoad System:Modules.CallASWI\n");
 				fprintf(f, "RMEnsure SharedCLibrary 6.19 RMLoad System:Modules.CLib\n");
@@ -4275,6 +4279,10 @@ const char *abox_bigger_machine_for(const char *text, const char *running, int k
 		"needs more memory", "not enough room", "memory is needed", "more memory", NULL };
 	static const char *screen[] = { "bad screen mode", "bad mode", "mode not available", "screen mode not available",
 		"not enough screen memory", NULL };
+	/*a program built with the newer shared C library, which a 2MB machine
+	  doesn't load (to leave room for older games)*/
+	if (text && strstr(text, "nknown library chunk") && kb > 0 && kb < 4096)
+		return "a5000";
 	char low[256];
 	int k, is_mem = 0, is_screen = 0;
 	(void)running;
