@@ -88,12 +88,23 @@ def run_game(prog, display, gid, secs, path, update, tmp):
     if os.path.exists(marker):
         os.remove(marker)  # no "last time" message in the way
     env = dict(os.environ, DISPLAY=display)
+    log_start = os.path.getsize(log) if os.path.exists(log) else 0
     errfile = os.path.join(tmp, gid + '.stderr.txt')
     errf = open(errfile, 'w')
     p = subprocess.Popen([os.path.join(prog, 'archimedesbox'), '-w', path], cwd=prog, env=env,
                          stdout=subprocess.DEVNULL, stderr=errf)
     time.sleep(secs)
     problems = []
+    # a popup from Archimedes' Box itself (the game needs a Risc PC, a
+    # module that isn't in !System...): what it said, so the reason shows
+    # rather than only "couldn't find the game window"
+    if os.path.exists(log):
+        with open(log, errors='replace') as lf:
+            lf.seek(log_start if os.path.getsize(log) >= log_start else 0)
+            for line in lf:
+                if "Archimedes' Box: message " in line:
+                    problems.append("Archimedes' Box said: " + line.split('": ', 1)[-1].strip())
+                    break
     errf.flush()
     for line in open(errfile, errors='replace'):
         # the emulator reports each error box the game shows (but RISC OS's
