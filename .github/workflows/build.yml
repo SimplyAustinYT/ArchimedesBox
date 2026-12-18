@@ -1,8 +1,8 @@
 name: Build
 
 # Two kinds of build:
-# - Stable releases, from a version tag (git tag v0.2.0-alpha.1 && git push
-#   --tags): published as GitHub's "latest" release, which the website and
+# - Stable releases: Actions tab -> Build -> Run workflow, with the version
+#   typed in (such as v0.2.0-alpha.1), or a pushed version tag. Published as GitHub's "latest" release, which the website and
 #   the program's update check point at. Working on main never changes them.
 # - Nightly builds, of whatever is on main: every night at 02:41 UTC if
 #   main has changed since the last one, or whenever asked for (Actions tab ->
@@ -11,6 +11,11 @@ name: Build
 # it changes, and both kinds of build pick it up by themselves.
 on:
   workflow_dispatch:
+    inputs:
+      release:
+        description: "For a stable release, its version (such as v0.2.0-alpha.1). Leave empty for a nightly build."
+        required: false
+        default: ""
   schedule:
     - cron: '41 2 * * *'
   push:
@@ -234,6 +239,8 @@ jobs:
           mv ArchimedesBox-windows-x64 ArchimedesBox
           if [ "${GITHUB_REF#refs/tags/}" != "$GITHUB_REF" ]; then
             kind=stable; tag="${GITHUB_REF#refs/tags/}"
+          elif [ -n "${{ inputs.release }}" ]; then
+            kind=stable; tag="${{ inputs.release }}"
           else
             kind=nightly; tag=nightly
           fi
@@ -257,7 +264,9 @@ jobs:
           Built from ${GITHUB_SHA::7}."
             gh release delete "$tag" --yes -R "$GITHUB_REPOSITORY" || true
             gh release create "$tag" ArchimedesBox-windows-x64.zip ArchimedesBox-linux-x64.tar.gz build.txt \
-              -R "$GITHUB_REPOSITORY" --verify-tag --title "Archimedes' Box $tag" --notes "$notes" --latest
+              -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Archimedes' Box $tag" --notes "$notes" --latest
+            # the old "latest"-tagged build from before stable releases existed
+            gh release delete latest --yes --cleanup-tag -R "$GITHUB_REPOSITORY" || true
           else
             notes="**The nightly build: the newest work, not yet a release.** It has the latest fixes and features, and possibly new bugs. For the stable version, use the latest release instead.
 
