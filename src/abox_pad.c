@@ -53,6 +53,8 @@ volatile int abox_mouse_request = ABOX_MOUSE_NONE;
 static SDL_GameController *pads[MAX_PADS];
 static int pad_count_shown = -1;
 static int poll_count = 0;
+static int machine_retry_quit_at; /*bigger machine: when to quit for the restart*/
+static Uint32 game_started_ms;    /*set when a game starts (abox_pad_apply_controls)*/
 /*Reads of the emulated joystick ports by the running program (joystick.c,
   ioeb.c), for the test scripts (ABOX_LOG_JOY)*/
 int abox_joystick_reads;
@@ -233,6 +235,8 @@ static act_t resolve_action(int b, const char *a)
 
 void abox_pad_apply_controls(void)
 {
+	game_started_ms = SDL_GetTicks();
+	machine_retry_quit_at = 0;
 	/*The emulated joystick interface follows the layout's mode. (A3010
 	  ports only exist on the A3010; ioeb.c ignores them elsewhere.)*/
 	if (abox_controls.mode != ABOX_CTRL_KEYS)
@@ -865,6 +869,30 @@ void abox_disc_file_wanted(const char *name)
 	abox_insert_disc_hook(abox_discs.path[found]);
 	disc_inserted();
 	fprintf(stderr, "abox: game looked for %s: disc %d put in\n", name, found + 1);
+}
+
+/*A game said it needs more memory or a screen mode this machine hasn't
+  got: start it again on a bigger one, once, in its first five minutes,
+  unless the player chose the machine. The quit waits 2 s so the message
+  is seen.*/
+
+
+void abox_game_error(const char *text)
+{
+	const char *bigger;
+	char msg[160];
+	const abox_profile_t *p;
+	fprintf(stderr, "abox: game error: %s (machine %s %dK, retry %s)\n", text, abox_machine_running, abox_machine_running_kb, abox_machine_retry_allowed ? "allowed" : "off");
+	if (!abox_machine_retry_allowed || abox_machine_retry[0] || SDL_GetTicks() - game_started_ms > 5 * 60 * 1000)
+		return;
+	bigger = abox_bigger_machine_for(text, abox_machine_running, abox_machine_running_kb, abox_machine_running_ro3);
+	if (!bigger || !strcmp(bigger, abox_machine_running) || !(p = abox_profile_find(bigger)))
+		return;
+	snprintf(abox_machine_retry, sizeof(abox_machine_retry), "%s", bigger);
+	snprintf(msg, sizeof(msg), "This game needs a bigger machine: starting it again on the %s", p->label);
+	abox_toast_ms(msg, 4000);
+	machine_retry_quit_at = poll_count + 200;
+	fprintf(stderr, "abox: restarting on %s\n", bigger);
 }
 
 /*"Find manually...": the disc images in the folder the game came from,
@@ -1959,6 +1987,11 @@ void abox_pad_poll(void)
 	int joy_dir[2][4], joy_fire[2][8];
 	autotype_poll();
 	disc_wanted_poll();
+	if (machine_retry_quit_at && poll_count >= machine_retry_quit_at)
+	{
+		machine_retry_quit_at = 0;
+		abox_quit_request = 1;
+	}
 
 	desk_menu_input();
 	if (!ready)

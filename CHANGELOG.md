@@ -5,6 +5,18 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 
 ## [Unreleased] - 0.2.0-dev
 
+### Bigger machine when a game asks for one
+- When a game says it needs more memory or a screen mode the machine hasn't
+  got ("Application needs at least 1500K to start up", "Not enough memory",
+  "No room", "Bad screen mode"), it starts again by itself on the A5000.
+  From the A5000 with 4MB it goes to the 8MB A5000 for memory.
+- The new machine is saved for that game, and its controls stay the same.
+- This only happens in a game's first five minutes, once per start, and not
+  when you chose the machine yourself.
+- Tested with Blurp on the A3010: "needs at least 1500K" restarts it on the
+  A5000 within seconds.
+- Test hook: ABOX_LOG_ERRSWI lists the errors a game looks up and reports.
+
 ### Credits
 - The About box (the information icon in the library) has a Credits page
   listing everyone whose work Archimedes' Box uses: emulation, the RISC OS

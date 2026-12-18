@@ -2614,6 +2614,36 @@ static void opSWI(uint32_t opcode)
 		if (k)
 			abox_disc_wanted(name);
 	}
+	static int log_errors = -1;
+	if (log_errors < 0)
+		log_errors = getenv("ABOX_LOG_ERRSWI") != NULL;
+	/*test scripts (ABOX_LOG_ERRSWI): MessageTrans_ErrorLookup's tokens*/
+	if ((opcode & 0xFDFFFF) == 0x41506 && log_errors)
+	{
+		char t[64]; int k;
+		for (k = 0; k < 63; k++) { uint8_t c = readmemb(armregs[0] + 4 + k); if (c < 32) break; t[k] = c; }
+		t[k] = 0;
+		fprintf(stderr, "abox: errlookup %X token %s r2=%X r4=%X\n", readmeml(armregs[0]), t, armregs[2], armregs[4]);
+	}
+	/*Archimedes' Box: an error the game reports (OS_GenerateError,
+	  Wimp_ReportError): "needs at least 2000K" starts it again on a bigger
+	  machine*/
+	if (((opcode & 0xFDFFFF) == 0x2B || (opcode & 0xFDFFFF) == 0x400DF))
+	{
+		if (log_errors) fprintf(stderr, "abox: errswi %X r0=%X r1=%X\n", opcode & 0x1FFFF, armregs[0], armregs[1]);
+		char text[200];
+		int k;
+		for (k = 0; k < 199; k++)
+		{
+			uint8_t c = readmemb(armregs[0] + 4 + k);
+			if (c < 32)
+				break;
+			text[k] = c;
+		}
+		text[k] = 0;
+		if (k)
+			abox_game_error(text);
+	}
 	/*...and a file loaded or looked up by name that's on another of the
 	  game's discs (OS_File load/read info, OS_Find open for reading)*/
 	if ((((opcode & 0x1FFFF & ~0x20000) == 0x08 &&

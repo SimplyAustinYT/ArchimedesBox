@@ -225,6 +225,19 @@ void Frame::OnStopEmulationEvent(wxCommandEvent &event)
 	/*Archimedes' Box: a game started by a front end or the command line
 	  closes the program when it stops (what front ends expect); a game
 	  started from the library returns to the library.*/
+	/*The game said it needs a bigger machine: remember that machine for
+	  it (as if chosen in the library, controls unchanged) and start it again*/
+	if (abox_machine_retry[0] && abox_launch_mode != ABOX_LAUNCH_NONE)
+	{
+		if (abox_current_game_id[0])
+			abox_game_setting_set(abox_current_game_id, "machine", abox_machine_retry);
+		if (AboxRelaunchBigger(this))
+		{
+			RunEmulator();
+			return;
+		}
+		abox_machine_retry[0] = 0;
+	}
 	if (abox_launch_mode == ABOX_LAUNCH_DIRECT)
 	{
 		Quit(0);

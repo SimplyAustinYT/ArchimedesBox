@@ -28,6 +28,9 @@ struct AboxGameMachine
 	char card[32];    /*the player's expansion card choice ("" = automatic, "none")*/
 	char db_card[32]; /*the card the game database asks for, "" = none*/
 };
+/*Starts the last game again on abox_machine_retry (it said it needs a
+  bigger machine). False if it can't.*/
+bool AboxRelaunchBigger(wxWindow *parent);
 bool AboxGetGameMachine(const wxString &game_path, AboxGameMachine *out);
 
 /*Installs any ROM archives/files waiting in the roms folder (see

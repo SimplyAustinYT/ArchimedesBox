@@ -271,9 +271,25 @@ bool AboxGetGameMachine(const wxString &game_path, AboxGameMachine *out)
 	return true;
 }
 
+/*The game last started, for starting it again on a bigger machine*/
+static wxString relaunch_path;
+static abox_launch_mode_t relaunch_mode;
+
+bool AboxRelaunchBigger(wxWindow *parent)
+{
+	const abox_profile_t *p = abox_profile_find(abox_machine_retry);
+	if (!p || relaunch_path.empty())
+		return false;
+	return AboxPrepareLaunch(relaunch_path, p, relaunch_mode, parent);
+}
+
 bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profile,
 		       abox_launch_mode_t mode, wxWindow *parent)
 {
+	relaunch_path = game_path_in;
+	relaunch_mode = mode;
+	abox_machine_retry[0] = 0;
+	abox_machine_retry_allowed = profile == NULL; /*set again once the machine is chosen*/
 	char err[1024], save_path[ABOX_PATH_MAX], cfg_path[ABOX_PATH_MAX];
 	wxFileName game_file(game_path_in);
 	game_file.MakeAbsolute();
@@ -580,10 +596,14 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 				profile = abox_profile_find("a5000");
 				why = ABOX_MACHINE_WHY_STANDARD;
 			}
+			abox_machine_retry_allowed = why != ABOX_MACHINE_WHY_PLAYER;
 			rpclog("Archimedes' Box: machine %s (%s)\n", profile->id,
 			       why == ABOX_MACHINE_WHY_PLAYER ? "chosen for this game" : why == ABOX_MACHINE_WHY_DATABASE ? "game database"
 			       : why == ABOX_MACHINE_WHY_JOYSTICK ? "joystick port" : "standard");
 		}
+		snprintf(abox_machine_running, sizeof(abox_machine_running), "%s", profile->id);
+		abox_machine_running_kb = profile->mem_size_kb;
+		abox_machine_running_ro3 = !strcmp(profile->rom_set, "riscos311");
 		if (entry >= 0 && abox_gamedb_boot_run(entry)[0])
 			snprintf(abox_boot_run_override, sizeof(abox_boot_run_override), "%s", abox_gamedb_boot_run(entry));
 		/*A disc whose catalogue can't be read before it starts (.jfd, .hfe...):

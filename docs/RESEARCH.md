@@ -278,3 +278,14 @@ bigger module area, which the database gives with `rma_kb`.
   variable points at the application on disc 2 (`!Gyrn2Mapz`). Seeing that
   OS_File name on entry, and finding it only on disc 2, is enough to swap
   before FileSwitch reads the disc.
+
+
+## How a game says the machine is too small
+
+- `*WimpSlot -min 1500K` in a !Run file fails with "Application needs at
+  least 1500K to start up". The desktop shows that through
+  Wimp_ReportError (SWI &400DF), with r0 pointing to the error block (number,
+  then text). Errors a program raises itself go through OS_GenerateError (&2B).
+- SWI numbers are 24 bits (bits 0-23 of the instruction; bit 17 is the X
+  flag), so a check on only the low 17 bits misses module SWIs like
+  Wimp_ReportError and MessageTrans_ErrorLookup (&41506).

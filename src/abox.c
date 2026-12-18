@@ -3511,3 +3511,38 @@ void abox_picture_file(const char *title, char *out, size_t size)
 	snprintf(rel, sizeof(rel), "pictures%c%s.bmp", ABOX_SEP, n ? name : "game");
 	abox_user_path(out, size, rel);
 }
+
+/*What an error message asks of the machine. Games and their !Run files
+  say "Application needs at least 2000K to start up" (*WimpSlot), "Not
+  enough memory", "No room", or "Bad screen mode" when the machine is too
+  small or its RISC OS too old. The answer is the A5000 (RISC OS 3, 4MB)
+  from anything smaller or older, then the 8MB A5000 for memory.*/
+const char *abox_bigger_machine_for(const char *text, const char *running, int kb, int ro3)
+{
+	static const char *memory[] = { "needs at least", "requires at least", "not enough memory", "insufficient memory",
+		"no room", "out of memory", "not enough application memory", "not enough free memory", "need more memory",
+		"needs more memory", "not enough room", "memory is needed", "more memory", NULL };
+	static const char *screen[] = { "bad screen mode", "bad mode", "mode not available", "screen mode not available",
+		"not enough screen memory", NULL };
+	char low[256];
+	int k, is_mem = 0, is_screen = 0;
+	(void)running;
+	if (!text)
+		return NULL;
+	for (k = 0; text[k] && k < 255; k++)
+		low[k] = (char)tolower((unsigned char)text[k]);
+	low[k] = 0;
+	for (k = 0; memory[k]; k++)
+		if (strstr(low, memory[k]))
+			is_mem = 1;
+	for (k = 0; screen[k]; k++)
+		if (strstr(low, screen[k]))
+			is_screen = 1;
+	if (!is_mem && !is_screen)
+		return NULL;
+	if (!ro3 || kb < 4096)
+		return "a5000";
+	if (is_mem && kb < 8192)
+		return "a5000-8mb";
+	return NULL;
+}

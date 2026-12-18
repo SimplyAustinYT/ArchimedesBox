@@ -1799,6 +1799,19 @@ static void test_playlists_and_run_options(void)
 	}
 }
 
+static void test_bigger_machine(void)
+{
+	/**WimpSlot's error on a 1MB A3000: the A5000*/
+	CHECK(!strcmp(abox_bigger_machine_for("Application needs at least 2000K to start up", "a3000", 1024, 1), "a5000"));
+	CHECK(!strcmp(abox_bigger_machine_for("Bad screen mode", "a3000-ro2", 1024, 0), "a5000"));
+	/*4MB RISC OS 3 and still short of memory: the 8MB A5000*/
+	CHECK(!strcmp(abox_bigger_machine_for("Not enough memory", "a5000", 4096, 1), "a5000-8mb"));
+	/*nothing bigger for a screen mode on RISC OS 3, and other errors leave it alone*/
+	CHECK(abox_bigger_machine_for("Bad mode", "a5000", 4096, 1) == NULL);
+	CHECK(abox_bigger_machine_for("File 'Data' not found", "a3000", 1024, 1) == NULL);
+	CHECK(abox_bigger_machine_for("Not enough memory", "a5000-8mb", 8192, 1) == NULL);
+}
+
 int main(void)
 {
 	CHECK(abox_mkdir_p("test_tmp") == 0);
@@ -1827,6 +1840,7 @@ int main(void)
 	test_write_config();
 	test_archives();
 	test_playlists_and_run_options();
+	test_bigger_machine();
 	test_jfd_catalogue();
 	if (failures)
 	{

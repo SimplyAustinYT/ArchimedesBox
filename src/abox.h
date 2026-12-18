@@ -406,6 +406,18 @@ typedef struct abox_controls_t
 
 #define ABOX_GAME_ID_MAX 96
 extern abox_controls_t abox_controls;            /*layout of the running game*/
+/*Bigger machine on request: the running machine, and the one to start
+  the game again on when it says it needs more memory or a screen mode
+  the machine hasn't got (set by abox_game_error, "" if none)*/
+extern char abox_machine_running[32];
+extern int abox_machine_running_kb, abox_machine_running_ro3;
+extern int abox_machine_retry_allowed; /*the player didn't choose the machine*/
+extern char abox_machine_retry[32];
+/*An error the game reported (OS_GenerateError, Wimp_ReportError): a
+  machine too small for it asks for a restart on a bigger one*/
+void abox_game_error(const char *text);
+/*What an error message asks of the machine: "a5000", "a5000-8mb" or NULL*/
+const char *abox_bigger_machine_for(const char *text, const char *running, int kb, int ro3);
 extern char abox_current_game_id[ABOX_GAME_ID_MAX]; /*the running game's layout key, "" if none*/
 
 const char *abox_pad_button_name(int b);   /*file name, e.g. "lb"*/
