@@ -5,6 +5,9 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 
 ## [Unreleased] - 0.2.0-dev
 
+### --no-fast-load works again
+- Starting a game with `--no-fast-load` (or `--fast-load`) from the command line or a front end was overridden by the game's own fast-loading choice. The command line now wins for that run, so you can watch and hear a game load at real speed.
+
 ### Games that need a write-protected disc
 - Some games check that their disc is write-protected, as it was in the box: Ibix the Viking stopped at "This disk MUST be write-protected". Games marked so in the database now get their discs write-protected (their save disc stays writable), and the A3010 and A5000's disc controller reports it the way the real one did.
 

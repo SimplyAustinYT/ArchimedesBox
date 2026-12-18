@@ -4208,6 +4208,7 @@ void abox_remove_autoboot_file(void)
 /* ------------------------------------------------------------- fast-forward */
 
 int abox_fast_load = 1;
+int abox_cli_fast_load = -1; /*--fast-load (1) / --no-fast-load (0) for this run, -1 if not given*/
 static volatile int disc_motor_on = 0;
 static volatile int fast_load_budget_ms = 0;
 

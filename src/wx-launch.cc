@@ -795,6 +795,9 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 				fm = abox_fast_mode_from_name(abox_gamedb_fast_load(entry));
 			if (fm == ABOX_FAST_DEFAULT)
 				fm = abox_settings.fast_load ? ABOX_FAST_ALWAYS : ABOX_FAST_STARTUP;
+			/*--fast-load / --no-fast-load on the command line win for this run*/
+			if (abox_cli_fast_load >= 0)
+				fm = abox_cli_fast_load ? ABOX_FAST_ALWAYS : ABOX_FAST_OFF;
 			abox_game_fast_mode = fm;
 			abox_fast_load = fm == ABOX_FAST_ALWAYS;
 		}

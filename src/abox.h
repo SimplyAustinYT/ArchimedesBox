@@ -314,6 +314,7 @@ void abox_turbo_tick(void);
   for Archimedes' Box launches; --no-fast-load turns it off.*/
 #define ABOX_FAST_LOAD_MAX_MS 60000
 extern int abox_fast_load;
+extern int abox_cli_fast_load; /*--fast-load / --no-fast-load given for this run (1/0), else -1*/
 void abox_disc_motor_changed(int on); /*called by disc.c*/
 /*The other slow drives count too: a hard disc image (IDE or ST506) and a
   CD (its CD_ReadData SWI). Each read keeps the drive "busy" for a moment;

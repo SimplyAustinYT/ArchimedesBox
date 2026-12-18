@@ -345,6 +345,7 @@ int main(int argc, char **argv)
 	if (opt_fullscreen >= 0)
 		abox_settings_keep_mask |= ABOX_KEEP_FULLSCREEN;
 	abox_fast_load = opt_fast_load >= 0 ? opt_fast_load : abox_settings.fast_load;
+	abox_cli_fast_load = opt_fast_load;
 	abox_autoboot = opt_autoboot >= 0 ? opt_autoboot : abox_settings.autoboot;
 	abox_start_fullscreen = opt_fullscreen >= 0 ? opt_fullscreen : abox_settings.fullscreen;
 

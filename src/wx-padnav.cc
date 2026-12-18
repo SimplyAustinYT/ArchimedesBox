@@ -25,6 +25,7 @@
 
 #include <SDL.h>
 #include <map>
+#include <vector>
 #include <string>
 #include <wx/wx.h>
 #include "wx-padnav.h"
@@ -321,6 +322,8 @@ int TestPadThread(void *data)
 			for (const auto &n : names)
 				if (name == n.name)
 					known = true;
+			if (name.find('+') != std::string::npos)
+				known = true; /*buttons held together: "back+lb"*/
 			if (!known)
 				fprintf(stderr, "abox: test controller: unknown button '%s' (d-pad is up/down/left/right; sticks lsleft.../rsleft...)\n", name.c_str());
 		}
@@ -337,6 +340,28 @@ int TestPadThread(void *data)
 				SDL_Delay(press_ms);
 				SDL_JoystickSetVirtualButton(joy, n.button, 0);
 			}
+		/*several buttons held together ("back+lb~3000": Select + LB, rewind)*/
+		if (name.find('+') != std::string::npos)
+		{
+			std::vector<int> held;
+			size_t from = 0;
+			while (from <= name.size())
+			{
+				size_t plus = name.find('+', from);
+				std::string one = name.substr(from, plus == std::string::npos ? std::string::npos : plus - from);
+				for (const auto &n : names)
+					if (one == n.name)
+						held.push_back(n.button);
+				if (plus == std::string::npos)
+					break;
+				from = plus + 1;
+			}
+			for (int b : held)
+				SDL_JoystickSetVirtualButton(joy, b, 1);
+			SDL_Delay(press_ms);
+			for (int b : held)
+				SDL_JoystickSetVirtualButton(joy, b, 0);
+		}
 		/*stick pushes (rsleft... for the right stick, lsleft... for the
 		  left): held for 300ms, for layouts where a stick is the mouse*/
 		if ((!name.compare(0, 2, "rs") || !name.compare(0, 2, "ls")) && name.size() > 2)
