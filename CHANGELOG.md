@@ -9,7 +9,7 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 - When a game's folder holds several programs whose names start like the game's, Archimedes' Box now starts the one that shares the most of the game's name. Deskopoly (MonopolyDA) opened its map folder !MonoMaps instead of !Monopoly, and the Paradox demo could start its !ParaScrap helper instead of !ParaDemo.
 
 ### More room for games on the 2MB machines
-- With RISC OS Open's !System added, its newer shared C library was loaded before every game, taking about 190K. On the 2MB A3010 that left too little for some older games ("Application needs at least 680K", Diggers; 800K, Ground Hog). It's now loaded only on the 4MB machines; a program that needs it ("Unknown library chunk") is started again on the A5000, where it is.
+- With RISC OS Open's !System added, its newer shared C library was loaded before every game, taking about 175K. On the 2MB A3010 that left too little for some older games ("Application needs at least 680K", Diggers; 800K, Ground Hog). It's now loaded only on the 4MB machines (its small CallASWI module still on all of them: Mice needs it); a program that needs the newer library ("Unknown library chunk") is started again on the A5000, where it is.
 
 ### Games copied from several discs find their other discs
 - A game copied from several floppies onto the hard disc keeps each disc in its own folder, and finds the others through settings their programs make when the Filer first sees them. Archimedes' Box now lets the Filer see the programs in the game's other folders before the game starts, as opening those folders did on a real machine. Birds of War, which waited for "Please insert disc 'BOWSound'", now reaches its flight roster.

@@ -992,6 +992,34 @@ static void test_boot_choice(void)
 		abox_install_name[0] = 0;
 	}
 
+	/*RISC OS Open's !System added: its CallASWI always, its newer C library
+	  only on a 4MB machine (on a 2MB one it would leave too little memory
+	  for older games; a program that needs it is moved to the A5000)*/
+	{
+		char path[ABOX_PATH_MAX];
+		FILE *sp;
+		abox_user_path(path, sizeof(path), "hostfs/!System");
+		CHECK(abox_mkdir_p(path) == 0);
+		abox_user_path(path, sizeof(path), "hostfs/!System/SysPaths,ffb");
+		sp = fopen(path, "wb");
+		CHECK(sp != NULL);
+		if (sp)
+			fclose(sp);
+		abox_machine_running_ro3 = 1;
+		abox_machine_running_kb = 2048;
+		abox_autoboot_command("discs/e_readme.adf", cmd, sizeof(cmd));
+		abox_user_path(path, sizeof(path), "hostfs/AboxStart,feb");
+		CHECK(file_contains(path, "RMEnsure CallASWI 0.20 RMLoad System:Modules.CallASWI"));
+		CHECK(!file_contains(path, "SharedCLibrary 6.19"));
+		abox_machine_running_kb = 4096;
+		abox_autoboot_command("discs/e_readme.adf", cmd, sizeof(cmd));
+		CHECK(file_contains(path, "RMEnsure SharedCLibrary 6.19 RMLoad System:Modules.CLib"));
+		abox_machine_running_ro3 = 0;
+		abox_machine_running_kb = 0;
+		abox_user_path(path, sizeof(path), "hostfs/!System/SysPaths,ffb");
+		remove(path);
+	}
+
 	/*Not a disc image we can read*/
 	memset(img, 0, 0x3000);
 	CHECK(abox_adf_choose_boot(img, 0x3000, name, sizeof(name)) == -1);

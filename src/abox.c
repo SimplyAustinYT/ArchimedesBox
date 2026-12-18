@@ -2949,11 +2949,10 @@ static void write_scratch_lines(FILE *f)
 			  that need 680K or 800K then don't fit (Diggers, Ground Hog);
 			  a game that needs the newer library says so, and is started
 			  again on the A5000 (abox_bigger_machine_for)*/
-			if (abox_machine_running_ro3 && (abox_machine_running_kb == 0 || abox_machine_running_kb >= 4096))
-			{
+			if (abox_machine_running_ro3)
 				fprintf(f, "RMEnsure CallASWI 0.20 RMLoad System:Modules.CallASWI\n");
+			if (abox_machine_running_ro3 && (abox_machine_running_kb == 0 || abox_machine_running_kb >= 4096))
 				fprintf(f, "RMEnsure SharedCLibrary 6.19 RMLoad System:Modules.CLib\n");
-			}
 		}
 	}
 	/*!PlayIt, if the player has added it: booted as the desktop would have
