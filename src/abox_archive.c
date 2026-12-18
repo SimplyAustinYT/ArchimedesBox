@@ -11,6 +11,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <dirent.h>
 #include <zlib.h>
 #include "abox.h"
 #include "abox_archive.h"
@@ -342,6 +343,32 @@ static void leaf_name(const char *name, size_t len, uint32_t load, uint32_t exec
 	}
 	else
 		snprintf(out, size, "%s,%x-%x", clean, (unsigned)load, (unsigned)exec);
+}
+
+/*RISC OS names are case-insensitive, so an archive made on it can hold
+  "Graphics/alphabet/33" and "Graphics/alphAbet/89" for one folder (Hive).
+  On a case-sensitive disc they'd become two folders and the game would
+  find only one: a folder already made under another case is used again.
+  (Windows' own folders already work this way.)*/
+static void same_folder_as_before(const char *parent, char *leaf, size_t size)
+{
+#ifndef _WIN32
+	DIR *d = opendir(parent);
+	struct dirent *e;
+	if (!d)
+		return;
+	while ((e = readdir(d)) != NULL)
+		if (strcmp(e->d_name, leaf) && !strcasecmp(e->d_name, leaf))
+		{
+			snprintf(leaf, size, "%s", e->d_name);
+			break;
+		}
+	closedir(d);
+#else
+	(void)parent;
+	(void)leaf;
+	(void)size;
+#endif
 }
 
 static int write_file(out_t *o, const char *path, const unsigned char *d, size_t n)
@@ -859,6 +886,7 @@ static int zip(out_t *o, const unsigned char *d, size_t n, const char *dest, int
 				{
 					leaf_name(segs[k], strlen(segs[k]), 0, 0, 1, 0, leaf, sizeof(leaf));
 					note_app(o, leaf, k, 1);
+					same_folder_as_before(built, leaf, sizeof(leaf));
 				}
 				q = strlen(built);
 				snprintf(built + q, sizeof(built) - q, "%c%s", ABOX_SEP, leaf);

@@ -5,6 +5,9 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 
 ## [Unreleased] - 0.2.0-dev
 
+### Folders that differ only in letter case (Linux)
+- A zip made on RISC OS can name one folder in two ways ("alphabet" and "alphAbet": RISC OS doesn't mind case). On Linux they were unpacked as two folders and the game found only half its files (Hive: "Couldn't find resource"). They're now unpacked into the one folder, as Windows always did.
+
 ### VGA modes for the games that need them
 - A game whose database entry says `requires.monitor: "vga"` now gets a multisync monitor configured (MonitorType 1, not auto), so RISC OS lets it use modes 25-28. Chris Hall's Fruit Machine, which said "Modes 21, 27 and 28 are not available", now runs.
 
