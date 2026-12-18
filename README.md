@@ -45,6 +45,27 @@ copy is a good dump, a cracked one or a bad one, and picks the best copy for you
 manuals and instructions, so the buttons do what the game expects. You can
 change any of them, or turn layouts off and play with keyboard and mouse.
 
+<img src="docs/images/icons/harddisc.png" height="20" alt=""> **Save states.** Save the whole machine to one of four slots per
+game from the in-game menu, and carry on from exactly there later, even
+after closing the program and with the right disc put back in the drive.
+
+<img src="docs/images/icons/floppy.png" height="20" alt=""> **Discs change themselves.** When a game asks for its next disc,
+by name or by looking for a file that's only on it, that disc goes in for you.
+
+<img src="docs/images/icons/app.png" height="34" alt=""> **Sorts out what a game needs.** A game that says it needs more
+memory or another screen mode starts again on a bigger machine by itself.
+One that needs modules from RISC OS's `!System` says so before it starts,
+and you can drop your `!System` onto the message to add it. The library
+shows how each game ran when it was tested, and anything that could stop
+you playing (a code from the manual, a Risc PC-only game) is in red.
+
+<img src="docs/images/icons/directory.png" height="34" alt=""> **The game's own instructions,** read from its disc, in the
+in-game menu, and suggested controls from the keys a game actually checks.
+
+<img src="docs/images/icons/configure.png" height="34" alt=""> **Always up to date.** The game database is checked each time the
+program starts and updated in the background, signed so only genuine
+updates are used.
+
 <img src="docs/images/icons/acorn.png" height="40" alt=""> **Looks like a real Archimedes.** The library and menus are drawn like
 RISC OS 3 windows, in its own font from your ROM. Fullscreen comes in 4:3,
 and there are CRT shaders if you'd like the look of a monitor from the time.
