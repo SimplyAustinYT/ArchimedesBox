@@ -6,7 +6,7 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 ## [Unreleased] - 0.2.0-dev
 
 ### The right program when several start like the game
-- When a game's folder holds several programs whose names start like the game's, Archimedes' Box now starts the one that shares the most of the game's name. Deskopoly (MonopolyDA) opened its map folder !MonoMaps instead of !Monopoly, and the Paradox demo its scrap folder instead of !ParaDemo.
+- When a game's folder holds several programs whose names start like the game's, Archimedes' Box now starts the one that shares the most of the game's name. Deskopoly (MonopolyDA) opened its map folder !MonoMaps instead of !Monopoly, and the Paradox demo could start its !ParaScrap helper instead of !ParaDemo.
 
 ### More room for games on the 2MB machines
 - With RISC OS Open's !System added, its newer shared C library was loaded before every game, taking about 190K. On the 2MB A3010 that left too little for some older games ("Application needs at least 680K", Diggers; 800K, Ground Hog). It's now loaded only on the 4MB machines; a program that needs it ("Unknown library chunk") is started again on the A5000, where it is.
