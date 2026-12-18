@@ -229,6 +229,10 @@ extern char abox_boot_commands[1024];
   floppy (adfs::0.$.) or under a path variable set to the floppy by an
   earlier line. paths holds those variables' names, separated by spaces.*/
 int abox_boot_line_ok(const char *line, char *paths, size_t paths_size);
+/*A disc image's name (what FileCore asks for when it wants that disc). 0 if found.*/
+int abox_adf_disc_name(const uint8_t *data, size_t size, char out[11]);
+/*The same for a disc image file (ADF, ADL or JFD). 0 if found.*/
+int abox_disc_file_name(const char *path, char out[11]);
 int abox_adf_root_names(const uint8_t *data, size_t size, char names[][11], int max);
 /*Copies everything on an L, D or E format floppy into dest_dir (made if
   needed), as HostFS stores files (",xxx" filetypes). Folders that are there

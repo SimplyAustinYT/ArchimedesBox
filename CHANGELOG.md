@@ -5,6 +5,19 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 
 ## [Unreleased] - 0.2.0-dev
 
+### Discs change themselves
+- When a game wants its other disc, Archimedes' Box puts it in for you, two ways:
+  - **Asked for by name:** RISC OS asks for a disc by its name ("Please insert disc
+    Fred_08", an OS_UpCall from FileCore). If one of the game's discs has
+    that name, it goes in. If none does, a message names the disc it wants.
+  - **A file on another disc:** the game loads or looks up a file that isn't on the
+    disc in the drive but is on another of its discs. Tested with Son of Gyrinus:
+    at its "insert disc two" screen, pressing Space now carries straight on.
+- Only the game's own discs are swapped; the save disc never is. You can still
+  change discs by hand in the in-game menu.
+- Test hooks: ABOX_LOG_FILES lists the files a game asks for, ABOX_LOG_SWI
+  the SWIs it calls after its first level loads.
+
 ### Borderless window
 - New in-game menu option on the Picture page: "Window frame: On/Off". Off
   shows the game in a plain window with no border, title bar or menu (for a

@@ -20,6 +20,7 @@
 
 #include <math.h>
 #include <stdlib.h>
+#include <ctype.h>
 #include <stdio.h>
 #include <string.h>
 #include <dirent.h>
@@ -658,6 +659,212 @@ static void disc_inserted(void)
 	snprintf(msg, sizeof(msg), "%s is in the drive%s", name,
 		 abox_discs.current >= game_discs() ? " (blank: let the game format it if it asks)" : "");
 	abox_toast(msg);
+}
+
+/*Automatic disc swap. FileCore asks for a disc by its name with OS_UpCall
+  (MediumNotPresent / MediumNotKnown) and keeps asking until it's there, as
+  a real machine shows "Please insert disc X" until the player swaps. The
+  name is noted here (CPU thread) and matched against the names of the
+  game's discs in abox_pad_poll.*/
+static volatile int disc_wanted_new;
+static char disc_wanted_name[16];
+
+void abox_disc_wanted(const char *name)
+{
+	if (strcmp(disc_wanted_name, name) || !disc_wanted_new)
+	{
+		snprintf(disc_wanted_name, sizeof(disc_wanted_name), "%s", name);
+		disc_wanted_new = 1;
+	}
+}
+
+static int name_same(const char *a, const char *b)
+{
+	for (; *a && *b; a++, b++)
+		if (tolower((unsigned char)*a) != tolower((unsigned char)*b))
+			return 0;
+	return !*a && !*b;
+}
+
+static void disc_wanted_poll(void)
+{
+	static char names[ABOX_MAX_DISCS + 1][11];
+	static char named_path[ABOX_MAX_DISCS + 1][ABOX_PATH_MAX];
+	static char told[16];
+	char want[16];
+	int k;
+	if (!disc_wanted_new)
+		return;
+	snprintf(want, sizeof(want), "%s", disc_wanted_name);
+	disc_wanted_new = 0;
+	for (k = 0; k < abox_discs.count && k <= ABOX_MAX_DISCS; k++)
+	{
+		if (strcmp(named_path[k], abox_discs.path[k]))
+		{
+			snprintf(named_path[k], ABOX_PATH_MAX, "%s", abox_discs.path[k]);
+			if (abox_disc_file_name(abox_discs.path[k], names[k]))
+				names[k][0] = 0;
+		}
+		if (names[k][0] && name_same(names[k], want))
+		{
+			if (k != abox_discs.current && abox_insert_disc_hook)
+			{
+				abox_discs.current = k;
+				abox_insert_disc_hook(abox_discs.path[k]);
+				disc_inserted();
+				fprintf(stderr, "abox: game asked for disc %s: disc %d put in\n", want, k + 1);
+			}
+			return;
+		}
+	}
+	/*Not one of this game's discs: say what it wants, once per name*/
+	if (strcmp(told, want))
+	{
+		char msg[96];
+		snprintf(told, sizeof(told), "%s", want);
+		snprintf(msg, sizeof(msg), "The game wants the disc called %s: pick it under Disc in the menu", want);
+		abox_toast(msg);
+		fprintf(stderr, "abox: game asked for disc %s: not in the set\n", want);
+	}
+}
+
+/*Automatic disc swap, second way: a game that loads a file by name that
+  isn't on the disc in the drive but is on another of its discs gets that
+  disc put in first (called by the CPU on OS_File loads and catalogue
+  reads, and OS_Find opens). This covers games with their own "insert
+  disc 2" screen that look for a file of disc 2 when the player carries
+  on. Only the game's own discs count; the save disc is never swapped out.*/
+static uint8_t *swap_image[ABOX_MAX_DISCS + 1];
+static size_t swap_size[ABOX_MAX_DISCS + 1];
+static char swap_path[ABOX_MAX_DISCS + 1][ABOX_PATH_MAX];
+
+static const uint8_t *swap_disc(int k, size_t *size)
+{
+	if (strcmp(swap_path[k], abox_discs.path[k]))
+	{
+		FILE *f;
+		long len;
+		free(swap_image[k]);
+		swap_image[k] = NULL;
+		swap_size[k] = 0;
+		snprintf(swap_path[k], ABOX_PATH_MAX, "%s", abox_discs.path[k]);
+		if ((f = fopen(abox_discs.path[k], "rb")))
+		{
+			fseek(f, 0, SEEK_END);
+			len = ftell(f);
+			fseek(f, 0, SEEK_SET);
+			if (len > 0 && len <= 8 * 1024 * 1024 && (swap_image[k] = malloc(len)))
+			{
+				swap_size[k] = fread(swap_image[k], 1, len, f);
+				{
+					size_t l = strlen(abox_discs.path[k]);
+					if (l > 4 && !strcasecmp(abox_discs.path[k] + l - 4, ".jfd"))
+					{
+						size_t as = 0;
+						uint8_t *adf = abox_jfd_to_adf(swap_image[k], swap_size[k], &as);
+						free(swap_image[k]);
+						swap_image[k] = adf;
+						swap_size[k] = adf ? as : 0;
+					}
+				}
+			}
+			fclose(f);
+		}
+	}
+	*size = swap_size[k];
+	return swap_image[k];
+}
+
+/*Is the file on disc k? Tried from the root, and inside each folder of
+  the root for names relative to an application's folder.*/
+static int on_disc(int k, const char *path, int from_root)
+{
+	size_t size;
+	const uint8_t *d = swap_disc(k, &size);
+	char names[48][11], full[600];
+	int n, c;
+	if (!d)
+		return 0;
+	if (abox_adf_path_exists(d, size, path) > 0)
+		return 1;
+	if (from_root)
+		return 0;
+	n = abox_adf_root_names(d, size, names, 48);
+	for (c = 0; c < n; c++)
+	{
+		snprintf(full, sizeof(full), "%s.%s", names[c], path);
+		if (abox_adf_path_exists(d, size, full) > 0)
+			return 1;
+	}
+	return 0;
+}
+
+int abox_log_swi_now; /*test scripts (ABOX_LOG_SWI): from the first level load on*/
+
+void abox_disc_file_wanted(const char *name)
+{
+	char path[128];
+	const char *p = name, *dollar;
+	int own, k, from_root = 0, found = -1;
+	static int log = -1;
+
+	if (log < 0)
+		log = getenv("ABOX_LOG_FILES") != NULL;
+	if (log)
+		fprintf(stderr, "abox: file %s\n", name);
+	if (log && strstr(name, "Level1"))
+		abox_log_swi_now = 1;
+	own = abox_discs.game_count > 0 ? abox_discs.game_count : abox_discs.count - 1;
+	if (own < 2 || !abox_insert_disc_hook || abox_discs.current >= own)
+		return;
+	/*"ADFS::0.$.Data.L2", ":0.$.L2", "$.L2": from the root;
+	  "<Game$Dir>.L2", "Data.L2": relative, so tried in each root folder*/
+	while (*name == ' ' || *name == '"')
+		name++;
+	p = name;
+	if (!strncasecmp(name, "hostfs:", 7) || !strncasecmp(name, "resources:", 10) || strstr(name, "Wimp$"))
+		return;
+	if ((dollar = strstr(p, "$.")))
+	{
+		p = dollar + 2;
+		from_root = 1;
+	}
+	else
+	{
+		const char *colon = strrchr(p, ':');
+		if (colon)
+			p = colon + 1;
+		if (*p == '<')
+		{
+			const char *close = strchr(p, '>');
+			if (!close)
+				return;
+			p = close + 1;
+			if (*p == '.')
+				p++;
+		}
+		while (*p == '@' || *p == '^' || *p == '.')
+			p++;
+	}
+	/*the name ends at a space ("*Load name 9600" passes the whole tail)*/
+	snprintf(path, sizeof(path), "%.*s", (int)strcspn(p, " \""), p);
+	if (!path[0])
+		return;
+	if (on_disc(abox_discs.current, path, from_root))
+		return;
+	for (k = 0; k < own; k++)
+		if (k != abox_discs.current && on_disc(k, path, from_root))
+		{
+			if (found >= 0)
+				return; /*on more than one other disc: leave it to the player*/
+			found = k;
+		}
+	if (found < 0)
+		return;
+	abox_discs.current = found;
+	abox_insert_disc_hook(abox_discs.path[found]);
+	disc_inserted();
+	fprintf(stderr, "abox: game looked for %s: disc %d put in\n", name, found + 1);
 }
 
 /*"Find manually...": the disc images in the folder the game came from,
@@ -1751,6 +1958,7 @@ void abox_pad_poll(void)
 	int s[ABOX_PAD_COUNT], c, rx = 0, ry = 0, any_other = 0;
 	int joy_dir[2][4], joy_fire[2][8];
 	autotype_poll();
+	disc_wanted_poll();
 
 	desk_menu_input();
 	if (!ready)

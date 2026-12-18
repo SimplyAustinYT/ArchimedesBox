@@ -316,6 +316,35 @@ int abox_adf_root_names(const uint8_t *d, size_t size, char names[][11], int max
 
 /*Does a path like "!XenonDemo.Xenon2.!Xenon2" exist on the disc?
   0 = no, 1 = file, 2 = directory, -1 = can't tell (unknown format).*/
+/*The disc's name, as FileCore asks for it ("Please insert disc Fred_08").
+  New map discs keep it in the disc record; old map (L and D) discs keep it
+  split across the two map sectors, even letters at &F7-&FB of sector 0
+  and odd ones at &F6-&FA of sector 1. Returns 0 with a name.*/
+int abox_adf_disc_name(const uint8_t *d, size_t size, char out[11])
+{
+	adfs_t fs;
+	int k;
+	out[0] = 0;
+	if (adfs_open(&fs, d, size))
+		return -1;
+	if (fs.disc_name[0])
+	{
+		memcpy(out, fs.disc_name, 11);
+		return 0;
+	}
+	if (size < 0x200)
+		return -1;
+	for (k = 0; k < 10; k++)
+	{
+		uint8_t c = (k & 1) ? d[0x1f6 + k / 2] : d[0xf7 + k / 2];
+		if (c <= 32 || c >= 127)
+			break;
+		out[k] = (char)c;
+	}
+	out[k] = 0;
+	return out[0] ? 0 : -1;
+}
+
 int abox_adf_path_exists(const uint8_t *d, size_t size, const char *path)
 {
 	adfs_t fs;

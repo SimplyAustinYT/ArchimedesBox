@@ -2972,6 +2972,38 @@ static int desktop_commands(char *cmd, size_t size)
 	return 0;
 }
 
+int abox_disc_file_name(const char *path, char out[11])
+{
+	uint8_t *data, *adf = NULL;
+	size_t got, adf_size = 0;
+	long len;
+	int r = -1;
+	FILE *f;
+
+	out[0] = 0;
+	if (!path || !(has_ext(path, "adf") || has_ext(path, "adl") || has_ext(path, "jfd")))
+		return -1;
+	f = fopen(path, "rb");
+	if (!f)
+		return -1;
+	fseek(f, 0, SEEK_END);
+	len = ftell(f);
+	fseek(f, 0, SEEK_SET);
+	if (len <= 0 || len > 8 * 1024 * 1024 || !(data = malloc(len)))
+	{
+		fclose(f);
+		return -1;
+	}
+	got = fread(data, 1, len, f);
+	fclose(f);
+	if (has_ext(path, "jfd"))
+		adf = abox_jfd_to_adf(data, got, &adf_size);
+	r = adf ? abox_adf_disc_name(adf, adf_size, out) : abox_adf_disc_name(data, got, out);
+	free(adf);
+	free(data);
+	return r;
+}
+
 /*RISC OS 2 has no HostFS, so no start-up file can be run for it. Instead
   the emulator types this at the desktop's F12 command line, as a player
   would: "Run adfs::0.$.!Game" for an application (its !Run), the program

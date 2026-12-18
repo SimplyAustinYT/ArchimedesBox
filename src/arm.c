@@ -2583,6 +2583,58 @@ static void opSWI(uint32_t opcode)
 {
 	if ((opcode & 0x1FFFF) == 6)
 		log_keys_read();
+	{
+		static int logswi = -1;
+		if (logswi < 0)
+			logswi = getenv("ABOX_LOG_SWI") != NULL;
+		extern int abox_log_swi_now;
+		static uint32_t last_swi;
+		if (logswi && abox_log_swi_now && (opcode & 0x1FFFF) != last_swi)
+		{
+			last_swi = opcode & 0x1FFFF;
+			fprintf(stderr, "abox: swi %05X r0=%X r1=%X r2=%X\n", opcode & 0x1FFFF, armregs[0], armregs[1], armregs[2]);
+		}
+	}
+	/*Archimedes' Box: OS_UpCall 1 or 2 is FileCore asking for a disc by
+	  name ("Please insert disc Fred_08"): the game's other disc is put in
+	  for the player, if the set has a disc of that name*/
+	if ((opcode & 0x1FFFF & ~0x20000) == 0x33 && (armregs[0] == 1 || armregs[0] == 2) && armregs[2])
+	{
+		extern void abox_disc_wanted(const char *name);
+		char name[16];
+		int k;
+		for (k = 0; k < 15; k++)
+		{
+			uint8_t c = readmemb(armregs[2] + k);
+			if (c <= 32 || c >= 127)
+				break;
+			name[k] = c;
+		}
+		name[k] = 0;
+		if (k)
+			abox_disc_wanted(name);
+	}
+	/*...and a file loaded or looked up by name that's on another of the
+	  game's discs (OS_File load/read info, OS_Find open for reading)*/
+	if ((((opcode & 0x1FFFF & ~0x20000) == 0x08 &&
+	      (armregs[0] == 5 || armregs[0] == 255 || (armregs[0] >= 12 && armregs[0] <= 17) || (armregs[0] >= 20 && armregs[0] <= 23))) ||
+	     ((opcode & 0x1FFFF & ~0x20000) == 0x0D && (armregs[0] & 0xC0) && (armregs[0] & 0xC0) != 0x80)) &&
+	    armregs[1] >= 0x8000)
+	{
+		extern void abox_disc_file_wanted(const char *name);
+		char name[128];
+		int k;
+		for (k = 0; k < 127; k++)
+		{
+			uint8_t c = readmemb(armregs[1] + k);
+			if (c < 32)
+				break;
+			name[k] = c;
+		}
+		name[k] = 0;
+		if (k)
+			abox_disc_file_wanted(name);
+	}
 	if ((opcode & 0x1FFFF) == 5)
 	{
 		/*test scripts: the * commands a game runs (ABOX_LOG_CLI)*/

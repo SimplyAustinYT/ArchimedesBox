@@ -261,3 +261,20 @@ bigger module area, which the database gives with `rma_kb`.
   command at the desktop's F12 command line instead. On Arculator's keyboard
   mapping ":" is Shift+";" and "$"/"!" are Shift+4/Shift+1.
 
+
+
+## Disc swaps: how a game asks for its other disc
+
+- **FileCore asks by name.** When a path names a disc that isn't in the
+  drive (`ADFS::Fred_08.$.Data`), FileCore calls OS_UpCall 1
+  (MediumNotPresent) or 2 (MediumNotKnown): r2 points to the disc's name
+  and r4 counts the tries. It keeps calling until the disc is there or the
+  user cancels. The desktop's "Please insert disc" box comes from this.
+- **Disc names on the image.** New map (E, F) discs keep the name at bytes
+  22-31 of the disc record. Old map (L, D) discs split it across the map:
+  even letters at &F7-&FB of sector 0 and odd letters at &F6-&FA of sector 1.
+- **Games with their own prompt** (Son of Gyrinus) show "insert disc two",
+  wait for a key, then run `*Load <Gyr2Mapz$Dir>.Level1.Level1 9600`. The
+  variable points at the application on disc 2 (`!Gyrn2Mapz`). Seeing that
+  OS_File name on entry, and finding it only on disc 2, is enough to swap
+  before FileSwitch reads the disc.
