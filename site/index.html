@@ -534,7 +534,7 @@ kbd{background:#fff;border:1px solid #555;padding:0 5px;font:inherit;font-size:1
 
 <details><summary>Can I use it with LaunchBox, Playnite or ES-DE?</summary><div><p>Yes. Any launcher can start a game directly, and every game gets the same setup it would from the library. The <a href="https://github.com/SimplyAustinYT/ArchimedesBox/blob/main/docs/FRONTENDS.md">front-end guide</a> has step-by-step setups for each one.</p></div></details>
 
-<details><summary>Does it send anything about me?</summary><div><p>No. It downloads game database updates, which are signed so only genuine ones are used, and it checks whether there&#8217;s a newer version. It only sends something if you choose to share how a game ran or a controller layout. When you do, it sends just the game, your answer or layout, and the emulated machine. See the <a href="https://github.com/SimplyAustinYT/ArchimedesBox/blob/main/docs/PRIVACY.md">privacy notes</a>.</p></div></details>
+<details><summary>Does it send anything about me?</summary><div><p>No. It downloads game database updates, which are signed so only genuine ones are used, and it checks whether there&#8217;s a newer version. It only sends something if you choose to share how a game ran or a controller layout. When you do, it sends just the game, your answer or layout, and the emulated machine. See the <a href="https://github.com/SimplyAustinYT/ArchimedesBox/blob/main/docs/PRIVACY.md">privacy notes</a>.</p><p>This website counts visits with Cloudflare Web Analytics, which uses no cookies and doesn&#8217;t follow you from site to site. It only shows how many people visit and which pages they read.</p></div></details>
 
 <details><summary>Is it really free?</summary><div><p>Yes. It&#8217;s open source under the GNU GPL v2, the same licence as Arculator, and the game database is public domain (CC0), so any emulator or website can use it.</p></div></details>
 
@@ -821,5 +821,7 @@ $('lbxclose').onclick=()=>LB.close();LB.onclick=e=>{if(e.target==LB)LB.close()};
 /*the live site refreshes games.json daily; fall back to the copy built in*/
 fetch('games.json').then(r=>r.ok?r.json():null).then(d=>boot(Array.isArray(d)&&d.length?d:D0)).catch(()=>boot(D0));
 </script>
+<!-- visitor counts: Cloudflare Web Analytics, no cookies and nothing that follows a visitor between sites -->
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "75d7bab0edd6487f8744362677fd7f0b", "spa": true}'></script>
 </body>
 </html>
