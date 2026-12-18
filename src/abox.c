@@ -3610,6 +3610,12 @@ void abox_disc_motor_changed(int on)
 	disc_motor_on = on ? 1 : 0;
 }
 
+/*Any drive running or just used (rewind takes no snapshot then)*/
+int abox_drive_busy(void)
+{
+	return disc_motor_on || drive_busy_ms > 0;
+}
+
 abox_turbo_state_t abox_turbo_state(void)
 {
 	if (abox_turbo_ms > 0)

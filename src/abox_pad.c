@@ -14,6 +14,7 @@
     Select + Y           in-game menu (for pads without a Guide button)
     Select (tap)         on-screen keyboard
     Select + X           fullscreen on/off
+    Select + LB (hold)   rewind (the last 30 seconds)
     Select + Start (hold 1 s)  quit the game
 
   Licensed under GPL v2.0, see COPYING.*/
@@ -30,6 +31,7 @@
 #include <SDL.h>
 #include "abox.h"
 #include "abox_pad.h"
+#include "abox_rewind.h"
 #include "abox_shader.h"
 #include "video_sdl2.h"
 #include "arc.h"
@@ -1916,6 +1918,7 @@ static void release_osk_key(void)
   click outside the menu closes it, as on RISC OS.*/
 static int desk_prev[512], desk_mask[512], desk_freed, desk_was_open, desk_left_prev;
 static int desk_last_mx = -1, desk_last_my = -1; /*the pointer only chooses once it moves*/
+static int desk_rewind; /*Ctrl+Home held: rewind (abox_rewind.c)*/
 
 static void menu_move(int up)
 {
@@ -1953,6 +1956,7 @@ static void desk_menu_input(void)
 
 	for (c = 0; c < 512; c++)
 		down[c] = key[c];
+	desk_rewind = ctrl && key[SDL_SCANCODE_HOME];
 	if (ctrl && DESK_PRESSED(SDL_SCANCODE_END))
 	{
 		abox_overlay.menu_by_desk = 1;
@@ -2059,7 +2063,7 @@ static void desk_menu_input(void)
 	{
 		if (!down[c])
 			desk_mask[c] = 0;
-		if (desk_mask[c] || abox_overlay.menu_open || (ctrl && c == SDL_SCANCODE_END))
+		if (desk_mask[c] || abox_overlay.menu_open || (ctrl && (c == SDL_SCANCODE_END || c == SDL_SCANCODE_HOME)))
 			key[c] = 0;
 	}
 #undef DESK_PRESSED
@@ -2330,6 +2334,8 @@ void abox_pad_poll(void)
 		quit_ms = 0;
 		abox_overlay.quit_progress = 0;
 	}
+	/*Select + LB held: rewind (abox_rewind.c)*/
+	abox_rewind_held = ((s[ABOX_PAD_SELECT] && s[ABOX_PAD_LB]) || desk_rewind) && !abox_overlay.menu_open;
 	if (s[ABOX_PAD_SELECT] && pressed(s, ABOX_PAD_Y))
 	{
 		abox_overlay.menu_open = !abox_overlay.menu_open;

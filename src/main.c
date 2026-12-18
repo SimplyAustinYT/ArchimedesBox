@@ -50,6 +50,7 @@
 #include "wd1770.h"
 
 #include "hostfs.h"
+#include "abox_rewind.h"
 
 /*0=Arthur
   1=RiscOS 2
@@ -302,6 +303,7 @@ int speed_mhz;
 
 void arc_reset()
 {
+	abox_rewind_clear(); /*Archimedes' Box: nothing to rewind to across a reset*/
 	arc_set_cpu(arm_cpu_type, memc_type);
 	timer_reset();
 	st506_internal_close();
@@ -426,6 +428,7 @@ void arc_run()
 		else
 		{
 			r = abox_state_load(path, why, sizeof(why));
+			abox_rewind_clear();
 			if (r == -2)
 			{
 				arc_reset();
@@ -444,6 +447,7 @@ void arc_run()
 		video_renderer_redraw(); /*in-game menu: machine paused, keep the picture*/
 		return;
 	}
+	abox_rewind_tick(); /*Archimedes' Box: a snapshot each second, or a step back*/
 	if (mousehack) doosmouse();
 	execarm((speed_mhz * 1000000) / 100);
 	abox_turbo_tick(); /*Archimedes' Box fast-forward: one 10 ms slice done*/

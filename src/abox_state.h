@@ -28,7 +28,9 @@ extern "C" {
 
 typedef struct abox_state_t
 {
-	FILE *f;
+	FILE *f;         /*NULL: the state is in memory (mem below)*/
+	uint8_t *mem;    /*in memory: the bytes, grown as needed when saving*/
+	size_t mem_len, mem_cap, mem_pos;
 	int loading;     /*1 loading, 0 saving*/
 	int error;       /*set on the first problem; later calls do nothing*/
 	char why[160];   /*what went wrong, in words*/
@@ -51,6 +53,12 @@ void abox_state_struct(abox_state_t *s, const char *name, void *p, size_t size,
 		       const size_t *keep_from, const size_t *keep_size, int keeps);
 /*Stops with a reason (the state can't be made or used)*/
 void abox_state_fail(abox_state_t *s, const char *why);
+
+/*The same in memory, for rewinding: *buf (grown with realloc, *cap its
+  size) gets the state and *len its length. Taking one fails when a file
+  can't be saved either (disc busy, files open).*/
+int abox_state_save_mem(uint8_t **buf, size_t *cap, size_t *len, char *why, size_t why_size);
+int abox_state_load_mem(const uint8_t *buf, size_t len, char *why, size_t why_size);
 
 /*Each part of the machine*/
 void arm_state(abox_state_t *s);

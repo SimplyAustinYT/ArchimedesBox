@@ -24,10 +24,43 @@ void abox_state_fail(abox_state_t *s, const char *why)
 	snprintf(s->why, sizeof(s->why), "%s", why);
 }
 
+/*bytes out and in: to the file, or to memory*/
+static int s_write(abox_state_t *s, const void *p, size_t n)
+{
+	if (s->f)
+		return fwrite(p, 1, n, s->f) == n;
+	if (s->mem_len + n > s->mem_cap)
+	{
+		/*grown to fit with a little to spare, not doubled: rewind keeps
+		  30 of these, so 8 MB slots for a 4.2 MB state would waste 100 MB*/
+		size_t cap = s->mem_len + n + (256 << 10);
+		uint8_t *m;
+		m = realloc(s->mem, cap);
+		if (!m)
+			return 0;
+		s->mem = m;
+		s->mem_cap = cap;
+	}
+	memcpy(s->mem + s->mem_len, p, n);
+	s->mem_len += n;
+	return 1;
+}
+
+static int s_read(abox_state_t *s, void *p, size_t n)
+{
+	if (s->f)
+		return fread(p, 1, n, s->f) == n;
+	if (s->mem_pos + n > s->mem_len)
+		return 0;
+	memcpy(p, s->mem + s->mem_pos, n);
+	s->mem_pos += n;
+	return 1;
+}
+
 static void put_u32(abox_state_t *s, uint32_t v)
 {
 	uint8_t b[4] = { (uint8_t)v, (uint8_t)(v >> 8), (uint8_t)(v >> 16), (uint8_t)(v >> 24) };
-	if (!s->error && fwrite(b, 1, 4, s->f) != 4)
+	if (!s->error && !s_write(s, b, 4))
 		abox_state_fail(s, "couldn't write the file (is the disk full?)");
 }
 
@@ -36,7 +69,7 @@ static uint32_t get_u32(abox_state_t *s)
 	uint8_t b[4];
 	if (s->error)
 		return 0;
-	if (fread(b, 1, 4, s->f) != 4)
+	if (!s_read(s, b, 4))
 	{
 		abox_state_fail(s, "the file ends too soon");
 		return 0;
@@ -49,7 +82,7 @@ static void put_name(abox_state_t *s, const char *name)
 {
 	size_t n = strlen(name);
 	put_u32(s, (uint32_t)n);
-	if (!s->error && fwrite(name, 1, n, s->f) != n)
+	if (!s->error && !s_write(s, name, n))
 		abox_state_fail(s, "couldn't write the file (is the disk full?)");
 }
 
@@ -59,7 +92,7 @@ static int name_matches(abox_state_t *s, const char *name)
 	uint32_t n = get_u32(s);
 	if (s->error)
 		return 0;
-	if (n >= sizeof(got) || fread(got, 1, n, s->f) != n)
+	if (n >= sizeof(got) || !s_read(s, got, n))
 	{
 		abox_state_fail(s, "the file is damaged");
 		return 0;
@@ -83,7 +116,7 @@ void abox_state_var(abox_state_t *s, const char *name, void *p, size_t size)
 	{
 		put_name(s, name);
 		put_u32(s, (uint32_t)size);
-		if (!s->error && size && fwrite(p, 1, size, s->f) != size)
+		if (!s->error && size && !s_write(s, p, size))
 			abox_state_fail(s, "couldn't write the file (is the disk full?)");
 		return;
 	}
@@ -96,7 +129,7 @@ void abox_state_var(abox_state_t *s, const char *name, void *p, size_t size)
 		abox_state_fail(s, why);
 		return;
 	}
-	if (size && fread(p, 1, size, s->f) != size)
+	if (size && !s_read(s, p, size))
 		abox_state_fail(s, "the file ends too soon");
 }
 
@@ -295,6 +328,46 @@ int abox_state_load(const char *path, char *why, size_t why_size)
 		snprintf(why, why_size, "%s", s.why);
 		return -2; /*part-loaded: the caller resets the machine*/
 	}
+	abox_state_after_load();
+	return 0;
+}
+
+int abox_state_save_mem(uint8_t **buf, size_t *cap, size_t *len, char *why, size_t why_size)
+{
+	abox_state_t s;
+	if (can_save(why, why_size))
+		return -1;
+	memset(&s, 0, sizeof(s));
+	s.mem = *buf;
+	s.mem_cap = *cap;
+	header(&s);
+	parts(&s);
+	*buf = s.mem;
+	*cap = s.mem_cap;
+	*len = s.mem_len;
+	if (s.error)
+		return snprintf(why, why_size, "%s", s.why), -1;
+	return 0;
+}
+
+int abox_state_load_mem(const uint8_t *buf, size_t len, char *why, size_t why_size)
+{
+	abox_state_t s;
+	int k;
+	memset(&s, 0, sizeof(s));
+	s.loading = 1;
+	s.mem = (uint8_t *)buf;
+	s.mem_len = len;
+	header(&s);
+	if (s.error)
+		return snprintf(why, why_size, "%s", s.why), -1;
+	timer_disable_all();
+	parts(&s);
+	for (k = 0; k < s.timers; k++)
+		if (s.timer_on[k])
+			timer_enable(s.timer[k]);
+	if (s.error)
+		return snprintf(why, why_size, "%s", s.why), -2;
 	abox_state_after_load();
 	return 0;
 }

@@ -300,6 +300,7 @@ were played with the keyboard, so by default the pad presses keys:
 | Select + Y | In-game menu (for pads without a Guide button) |
 | Select (tap) | On-screen keyboard |
 | Select + X | Fullscreen on/off |
+| Hold Select + LB | Rewind (Ctrl+Home on the keyboard) |
 | Hold Select + Start for 1 second | Quit the game |
 
 **In-game menu** (Guide button), like a RISC OS menu: what you need while
@@ -416,6 +417,23 @@ the program: the disc that was in the drive goes back in too.
   updating Archimedes' Box, or changing a game's machine, old states are
   refused (with a message) rather than loaded wrongly.
 - Not yet with an expansion card fitted (CD-ROM games).
+
+### Rewind
+
+Made a mistake? Hold **Select + LB** on the controller (or **Ctrl+Home** on
+the keyboard) and the game runs backwards, about six seconds for every
+second you hold it, up to the last 30 seconds. Let go and play carries on
+from there.
+
+- It keeps a snapshot of the machine each second, in memory (up to about
+  130 MB). Turn it off with `rewind = 0` in `user\settings.cfg` if memory
+  is short.
+- What the game saved to its disc stays saved: rewinding doesn't undo it.
+- It starts keeping snapshots once the game has finished starting (10
+  seconds after the start-up fast-forward and loading are over), so it
+  never rewinds into RISC OS starting up.
+- No snapshot is taken while the disc drive is running, so a game that is
+  loading can't be rewound into the middle of the load.
 
 ### Instructions
 

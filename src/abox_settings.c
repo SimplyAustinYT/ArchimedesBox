@@ -203,6 +203,7 @@ void abox_settings_defaults(abox_settings_t *s)
 	s->monitor = -1;
 	s->smoothing = 0;
 	s->bezel_on = 0;
+	s->rewind = 1;
 	snprintf(s->bezel, sizeof(s->bezel), "Acorn A3010.png");
 	s->vsync = 0;
 	s->ui_scale = 0;
@@ -241,6 +242,8 @@ int abox_settings_load(abox_settings_t *s)
 			s->screen = abox_screen_mode_from_name(value);
 		else if (!strcmp(name, "monitor"))
 			s->monitor = atoi(value) - 1; /*1-based in the file; 0 = automatic*/
+		else if (!strcmp(name, "rewind"))
+			s->rewind = atoi(value) != 0;
 		else if (!strcmp(name, "bezel_on"))
 			s->bezel_on = atoi(value) != 0;
 		else if (!strcmp(name, "bezel") && strlen(value) < sizeof(s->bezel) && !strpbrk(value, "/\\:"))
@@ -319,6 +322,8 @@ int abox_settings_save(const abox_settings_t *s_in)
 	fprintf(f, "# bezel: a picture round the game (a PNG in the bezels folder), on or off\n");
 	fprintf(f, "bezel_on = %d\n", s->bezel_on);
 	fprintf(f, "bezel = %s\n", s->bezel);
+	fprintf(f, "# rewind: keep the last 30 seconds so Select + LB can undo a mistake (up to about 130 MB of memory)\n");
+	fprintf(f, "rewind = %d\n", s->rewind);
 	fprintf(f, "vsync = %d\n", s->vsync);
 	fprintf(f, "ui_scale = %d\n", s->ui_scale);
 	fprintf(f, "# shader: a .slangp preset file in the shaders folder, or nothing for none\n");

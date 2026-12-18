@@ -5,6 +5,11 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 
 ## [Unreleased] - 0.2.0-dev
 
+### Rewind
+- Hold Select + LB on the controller (or Ctrl+Home on the keyboard) to run the game backwards, up to the last 30 seconds, about six seconds for each second held, as RetroArch's rewind does. Let go and play carries on from there.
+- A snapshot of the whole machine is kept in memory each second, using the save-state code (now able to save into memory as well as to a file). Seconds when the disc drive is running or the game has a file open are skipped, and none are kept until 10 s after the start-up fast-forward and loading are over (rewinding into RISC OS starting up left the desktop without the game). Up to about 130 MB of memory; `rewind = 0` in settings.cfg turns it off.
+- Reset and loading a save state clear what can be rewound.
+
 ### Bezel and popups
 - The A3010 bezel's DISK light now glows amber while the disc drive runs, as the real machine's did, scaled with the bezel and fading on and off like an LED. Other bezels are unchanged; a bezel can add its own light with a small .cfg file (see bezels/README.txt).
 - In full screen a bezel is only shown on a screen of its own shape (16:9 for the A3010 one), so it is never squashed on a 4:3 or 16:10 monitor.

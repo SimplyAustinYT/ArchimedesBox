@@ -333,6 +333,7 @@ typedef enum abox_turbo_state_t
 	ABOX_TURBO_LOADING   /*fast floppy loading*/
 } abox_turbo_state_t;
 abox_turbo_state_t abox_turbo_state(void);
+int abox_drive_busy(void); /*a drive running or used in the last moment*/
 #define abox_turbo_active() (abox_turbo_state() != ABOX_TURBO_OFF)
 /*0..1000 for the start-up progress bar.*/
 int abox_turbo_progress(void);
@@ -361,6 +362,7 @@ typedef struct abox_settings_t
 	int ui_scale;   /*the windows' pixel size: 0 = automatic, else 1-4 screen pixels per RISC OS pixel*/
 	char shader[96]; /*slang preset file in the shaders folder; "" = none*/
 	int bezel_on;      /*draw a bezel picture around the game*/
+	int rewind;        /*keep the last 30 s in memory: Select + LB rewinds*/
 	char bezel[96];    /*the picture: a PNG in the bezels folder*/
 	int update_gamedb; /*fetch signed game database updates at start-up (used from the next start)*/
 	int share_auto;    /*share a game's controller layout when it's saved (opt-in)*/
