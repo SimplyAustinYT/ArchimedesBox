@@ -182,6 +182,16 @@ extern char abox_boot_run_override[96];
 extern char abox_launch_choice[96];
 /*What the game database knows about the copy being played, for the in-game
   menu's "About this copy" (lines of text; empty when nothing is known)*/
+/*The game's own instructions (its !Help or ReadMe on the disc), wrapped
+  for the in-game menu's Instructions page. Filled when a game starts.*/
+#define ABOX_HELP_LINES 400
+#define ABOX_HELP_WIDTH 64
+extern char abox_help_text[ABOX_HELP_LINES][ABOX_HELP_WIDTH + 1];
+extern int abox_help_count;
+extern char abox_help_file[64]; /*where it came from ("!Game.!Help")*/
+/*Reads the instructions from the disc that is starting (after
+  abox_autoboot_command). Returns the number of lines.*/
+int abox_read_disc_instructions(void);
 #define ABOX_COPY_LINES 8
 extern char abox_copy_about[ABOX_COPY_LINES][72];
 /*Expansion cards (Arculator podules)*/

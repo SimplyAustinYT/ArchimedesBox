@@ -943,6 +943,9 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 			/*The game's !Run loads modules from System: that nothing here has
 			  (the database's list was checked above)*/
 			snprintf(rom_dir, sizeof(rom_dir), "%sroms%c%s", exname, ABOX_SEP, profile->rom_set);
+			/*its own instructions, for the in-game menu*/
+			if (abox_read_disc_instructions() > 0)
+				rpclog("Archimedes' Box: instructions from %s (%d lines)\n", abox_help_file, abox_help_count);
 			/*keys the game's loader waits for (boot.keys in the database)*/
 			{
 				char keys[64];

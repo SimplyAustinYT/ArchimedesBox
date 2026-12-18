@@ -5,6 +5,13 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 
 ## [Unreleased] - 0.2.0-dev
 
+### The game's own instructions in the in-game menu
+- New "Instructions" item in the in-game menu when the game's disc has its
+  own help: the application's !Help, Help or ReadMe (then the disc's), shown
+  16 lines at a time with "More" and "Earlier". It's read from the disc as it
+  starts, for text files only (not programs or pictures).
+- Found on 130 of 377 disc images in the test set.
+
 ### Compatibility at a glance
 - The library shows how each game ran when it was tested, under its
   controls line:

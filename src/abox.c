@@ -3805,3 +3805,126 @@ int abox_run_file_missing_modules(const char *rom_dir, char *out, size_t size)
 	free(rom);
 	return missing;
 }
+
+/*Plain text from a RISC OS text file: tabs to spaces, CR/LF line ends,
+  other control codes dropped; wrapped at ABOX_HELP_WIDTH on spaces.*/
+static int help_add_text(const char *t, long len)
+{
+	char line[512];
+	int ll = 0, blank = 0;
+	long i;
+	for (i = 0; i <= len && abox_help_count < ABOX_HELP_LINES; i++)
+	{
+		unsigned char c = i < len ? (unsigned char)t[i] : '\n';
+		if (c == '\r' && i + 1 < len && t[i + 1] == '\n')
+			continue;
+		if (c == '\n' || c == '\r')
+		{
+			line[ll] = 0;
+			while (ll > 0 && line[ll - 1] == ' ')
+				line[--ll] = 0;
+			if (!ll)
+			{
+				if (!blank && abox_help_count)
+					abox_help_text[abox_help_count++][0] = 0;
+				blank = 1;
+			}
+			else
+			{
+				/*wrap on spaces*/
+				const char *p = line;
+				blank = 0;
+				while (*p && abox_help_count < ABOX_HELP_LINES)
+				{
+					size_t n = strlen(p), cut = n;
+					if (n > ABOX_HELP_WIDTH)
+					{
+						cut = ABOX_HELP_WIDTH;
+						while (cut > 20 && p[cut] != ' ')
+							cut--;
+						if (p[cut] != ' ')
+							cut = ABOX_HELP_WIDTH;
+					}
+					snprintf(abox_help_text[abox_help_count++], ABOX_HELP_WIDTH + 1, "%.*s", (int)cut, p);
+					p += cut;
+					while (*p == ' ')
+						p++;
+				}
+			}
+			ll = 0;
+			continue;
+		}
+		if (c == '\t')
+		{
+			do
+				line[ll++] = ' ';
+			while (ll % 8 && ll < (int)sizeof(line) - 1);
+			continue;
+		}
+		if (c < 32 || c == 127)
+			continue;
+		if (ll < (int)sizeof(line) - 1)
+			line[ll++] = (char)c;
+	}
+	return abox_help_count;
+}
+
+/*Looks like text a person wrote: mostly printable, with spaces*/
+static int looks_like_text(const char *t, long len)
+{
+	long i, printable = 0, spaces = 0;
+	if (len < 40)
+		return 0;
+	for (i = 0; i < len; i++)
+	{
+		unsigned char c = (unsigned char)t[i];
+		if ((c >= 32 && c < 127) || c == '\n' || c == '\r' || c == '\t' || c >= 160)
+			printable++;
+		if (c == ' ')
+			spaces++;
+	}
+	return printable * 100 / len >= 95 && spaces * 100 / len >= 5;
+}
+
+int abox_read_disc_instructions(void)
+{
+	static char text[64 * 1024];
+	static const char *const names[] = { "!Help", "Help", "ReadMe", "Read_Me", "Instruct", "Instructions", "Docs",
+		"Manual", "Info", "!ReadMe", NULL };
+	char path[200];
+	int k, pass;
+
+	abox_help_count = 0;
+	abox_help_file[0] = 0;
+	if (!boot_disc)
+		return 0;
+	/*the application's own first, then the disc's*/
+	for (pass = 0; pass < 2 && !abox_help_count; pass++)
+	{
+		if (pass == 0 && !boot_app[0])
+			continue;
+		for (k = 0; names[k] && !abox_help_count; k++)
+		{
+			long len;
+			int type;
+			if (pass == 0)
+				snprintf(path, sizeof(path), "%s.%s", boot_app, names[k]);
+			else
+				snprintf(path, sizeof(path), "%s", names[k]);
+			type = abox_adf_file_type(boot_disc, boot_disc_size, path);
+			/*text files, and untyped ones that read as text (not Obey
+			  files, programs or pictures)*/
+			if (type != 0xfff && type != 0xffd && type != -1)
+				continue;
+			len = abox_adf_read_file(boot_disc, boot_disc_size, path, text, sizeof(text));
+			if (len <= 0 || !looks_like_text(text, len))
+				continue;
+			help_add_text(text, len);
+			snprintf(abox_help_file, sizeof(abox_help_file), "%.63s", path);
+		}
+	}
+	/*no trailing blank line*/
+	while (abox_help_count > 0 && !abox_help_text[abox_help_count - 1][0])
+		abox_help_count--;
+	return abox_help_count;
+}

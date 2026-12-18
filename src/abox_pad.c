@@ -290,7 +290,7 @@ void abox_pad_init(void)
 	ready = 1;
 }
 
-enum { PAGE_MAIN, PAGE_SETTINGS, PAGE_GUIDE, PAGE_DISCS, PAGE_PICTURE, PAGE_ABOUT, PAGE_FIND };
+enum { PAGE_MAIN, PAGE_SETTINGS, PAGE_GUIDE, PAGE_DISCS, PAGE_PICTURE, PAGE_ABOUT, PAGE_FIND, PAGE_HELP };
 static void open_page(int page);
 
 /*For screenshots and testing without a pad: ABOX_SHOW=menu or keyboard
@@ -536,11 +536,12 @@ static const char *const pad_short[ABOX_PAD_COUNT] = { "A", "B", "X", "Y", "Back
 /*The menu has three pages: the main one, controller settings (the
   technical options, kept out of the way), and the button guide.*/
 enum { MI_RESUME, MI_LAYOUT, MI_GUIDE, MI_DISC, MI_SCREEN, MI_FULLSCREEN, MI_FRAME, MI_MONITOR, MI_SMOOTH, MI_VSYNC, MI_PICTURE_SAVE, MI_SHADER, MI_BEZEL, MI_BEZEL_PICK, MI_FASTLOAD,
-       MI_PADSETTINGS, MI_KEYBOARD, MI_RESET, MI_QUIT, MI_CARD, MI_DISCFIND, MI_FIND_PREV, MI_FIND_NEXT,
+       MI_PADSETTINGS, MI_KEYBOARD, MI_RESET, MI_QUIT, MI_CARD, MI_DISCFIND, MI_FIND_PREV, MI_FIND_NEXT, MI_HELP, MI_HELP_PREV, MI_HELP_NEXT,
        MI_BACK, MI_CONTROLLER, MI_MOUSE, MI_STICK, MI_STYLE, MI_NOTE, MI_PICTURE, MI_PADLAYOUTS, MI_PADNOTE, MI_ABOUT,
        MI_LINE, /*guide lines: MI_LINE + n*/
        MI_DISCITEM = MI_LINE + 64, /*disc list: MI_DISCITEM + n*/
        MI_ABOUTLINE = MI_DISCITEM + 64, /*about this copy: MI_ABOUTLINE + n*/
+       MI_HELPLINE = MI_ABOUTLINE + 16, /*instructions, the lines on this page: MI_HELPLINE + n*/
        MI_FINDITEM = MI_ABOUTLINE + 64 /*Find manually: MI_FINDITEM + n*/ };
 
 #define GUIDE_MAX 32
@@ -924,6 +925,8 @@ void abox_game_error(const char *text)
   a time.*/
 #define FIND_MAX 256
 #define FIND_PAGE 12
+#define HELP_PAGE 16 /*instruction lines shown at once*/
+static int help_offset;
 static char find_names[FIND_MAX][96];
 static int find_count, find_offset;
 
@@ -996,6 +999,15 @@ static int page_items(int *ids)
 		ids[n++] = MI_MONITOR;
 		ids[n++] = MI_PICTURE_SAVE;
 		break;
+		case PAGE_HELP: /*the game's own instructions, a page at a time*/
+		ids[n++] = MI_BACK;
+		if (help_offset > 0)
+			ids[n++] = MI_HELP_PREV;
+		for (i = help_offset; i < abox_help_count && i < help_offset + HELP_PAGE; i++)
+			ids[n++] = MI_HELPLINE + (i - help_offset);
+		if (help_offset + HELP_PAGE < abox_help_count)
+			ids[n++] = MI_HELP_NEXT;
+		break;
 		case PAGE_GUIDE:
 		ids[n++] = MI_BACK;
 		for (i = 0; i < guide_lines; i++)
@@ -1033,6 +1045,8 @@ static int page_items(int *ids)
 		ids[n++] = MI_FASTLOAD;
 		/*(the expansion card is a Game settings choice in the library: it
 		  only changes when the game next starts)*/
+		if (abox_help_count > 0)
+			ids[n++] = MI_HELP;
 		if (abox_copy_about[0][0])
 			ids[n++] = MI_ABOUT;
 		ids[n++] = MI_RESET;
@@ -1067,13 +1081,13 @@ int abox_menu_selectable(int i)
 
 int abox_menu_dim(int i)
 {
-	return item_at(i) == MI_NOTE || item_at(i) == MI_PADNOTE || (item_at(i) >= MI_ABOUTLINE && item_at(i) < MI_FINDITEM);
+	return item_at(i) == MI_NOTE || item_at(i) == MI_PADNOTE || (item_at(i) >= MI_ABOUTLINE && item_at(i) < MI_HELPLINE);
 }
 
 int abox_menu_submenu(int i)
 {
 	int id = item_at(i);
-	return id == MI_PADSETTINGS || id == MI_PICTURE || id == MI_GUIDE || id == MI_ABOUT || id == MI_DISC || id == MI_DISCFIND;
+	return id == MI_PADSETTINGS || id == MI_PICTURE || id == MI_GUIDE || id == MI_ABOUT || id == MI_DISC || id == MI_DISCFIND || id == MI_HELP;
 }
 
 /*a dotted line under this item, between groups (RISC OS menus have these)*/
@@ -1104,6 +1118,11 @@ const char *abox_menu_title(void)
 		return "Find a disc in the game's folder";
 	if (abox_overlay.menu_page == PAGE_ABOUT)
 		return "About this copy";
+	if (abox_overlay.menu_page == PAGE_HELP)
+	{
+		snprintf(title, sizeof(title), "Instructions (%.40s)", abox_help_file);
+		return title;
+	}
 	if (abox_overlay.menu_page == PAGE_GUIDE)
 	{
 		snprintf(title, sizeof(title), "Buttons: %.60s", abox_layout_choice.game_title[0] ? abox_layout_choice.game_title : "this game");
@@ -1139,6 +1158,7 @@ const char *abox_menu_help(void)
 			case PAGE_DISCS:    return "Return put in the drive \xb7 Esc back";
 			case PAGE_FIND:     return "Return put in the drive \xb7 Esc back";
 			case PAGE_ABOUT:    return "Esc back";
+			case PAGE_HELP:     return "Return on More or Earlier turns the page \xb7 Esc back";
 			case PAGE_GUIDE:    return "Return pick a key \xb7 Esc back";
 			default:            return "Up/Down choose \xb7 Return select \xb7 Left/Right change \xb7 Esc resume";
 		}
@@ -1149,6 +1169,7 @@ const char *abox_menu_help(void)
 		case PAGE_DISCS:    return "A put in the drive \xb7 B back";
 		case PAGE_FIND:     return "A put in the drive \xb7 B back";
 		case PAGE_ABOUT:    return "B back";
+		case PAGE_HELP:     return "A on More or Earlier turns the page \xb7 B back";
 		case PAGE_GUIDE:    return "A pick a key \xb7 Left/Right other choices \xb7 B back";
 		default:            return "Up/Down choose \xb7 A select \xb7 Left/Right change \xb7 B resume";
 	}
@@ -1258,6 +1279,10 @@ void abox_menu_label(int i, char *out, size_t size)
 			break;
 		}
 		case MI_ABOUT:      snprintf(out, size, "About this copy"); break;
+		case MI_HELP:       snprintf(out, size, "Instructions"); break;
+		case MI_HELP_PREV:  snprintf(out, size, "^ Earlier"); break;
+		case MI_HELP_NEXT:  snprintf(out, size, "v More (lines %d-%d of %d)", help_offset + 1,
+					     help_offset + HELP_PAGE < abox_help_count ? help_offset + HELP_PAGE : abox_help_count, abox_help_count); break;
 		case MI_KEYBOARD:   snprintf(out, size, "On-screen keyboard"); break;
 		case MI_RESET:      snprintf(out, size, "Reset the machine"); break;
 		case MI_QUIT:       snprintf(out, size, abox_launch_mode == ABOX_LAUNCH_LIBRARY ? "Back to the library" : "Quit game"); break;
@@ -1273,7 +1298,9 @@ void abox_menu_label(int i, char *out, size_t size)
 		case MI_PADNOTE:    snprintf(out, size, abox_controls.mode == ABOX_CTRL_KEYS
 					 ? "(Off: play with keyboard and mouse)" : "(Off: the controller is only the joystick)"); break;
 		default:
-		if (item >= MI_ABOUTLINE && item - MI_ABOUTLINE < ABOX_COPY_LINES)
+		if (item >= MI_HELPLINE && item < MI_FINDITEM && help_offset + (item - MI_HELPLINE) < abox_help_count)
+			snprintf(out, size, "%s", abox_help_text[help_offset + (item - MI_HELPLINE)]);
+		else if (item >= MI_ABOUTLINE && item - MI_ABOUTLINE < ABOX_COPY_LINES)
 			snprintf(out, size, "%s", abox_copy_about[item - MI_ABOUTLINE]);
 		else if (item >= MI_DISCITEM && item - MI_DISCITEM < abox_discs.count)
 		{
@@ -1348,7 +1375,8 @@ static void menu_change(int i, int dir)
 				    : abox_overlay.menu_page == PAGE_PICTURE ? MI_PICTURE
 				    : abox_overlay.menu_page == PAGE_DISCS ? MI_DISC
 				    : abox_overlay.menu_page == PAGE_FIND ? MI_DISCFIND
-				    : abox_overlay.menu_page == PAGE_ABOUT ? MI_ABOUT : MI_GUIDE, k, ids[64], cnt;
+				    : abox_overlay.menu_page == PAGE_ABOUT ? MI_ABOUT
+				    : abox_overlay.menu_page == PAGE_HELP ? MI_HELP : MI_GUIDE, k, ids[64], cnt;
 			/*the button guide is inside Controls*/
 			open_page(abox_overlay.menu_page == PAGE_GUIDE ? PAGE_SETTINGS
 				  : abox_overlay.menu_page == PAGE_FIND ? PAGE_DISCS : PAGE_MAIN);
@@ -1630,6 +1658,31 @@ static void menu_change(int i, int dir)
 					abox_overlay.menu_sel = 1 + (find_offset > 0) + (k - find_offset);
 			if (!find_count)
 				abox_toast("No disc images in the game's folder");
+		}
+		break;
+		case MI_HELP:
+		if (!dir)
+		{
+			help_offset = 0;
+			open_page(PAGE_HELP);
+			abox_overlay.menu_sel = 0;
+		}
+		break;
+		case MI_HELP_PREV:
+		case MI_HELP_NEXT:
+		if (!dir)
+		{
+			int ids[64], cnt, k;
+			help_offset += item == MI_HELP_NEXT ? HELP_PAGE : -HELP_PAGE;
+			if (help_offset < 0)
+				help_offset = 0;
+			/*stay on the same button, wherever it is now*/
+			cnt = page_items(ids);
+			for (k = 0; k < cnt; k++)
+				if (ids[k] == item)
+					abox_overlay.menu_sel = k;
+			if (abox_overlay.menu_sel >= cnt)
+				abox_overlay.menu_sel = cnt - 1;
 		}
 		break;
 		case MI_FIND_PREV:
