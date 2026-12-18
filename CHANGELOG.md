@@ -5,6 +5,9 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 
 ## [Unreleased] - 0.2.0-dev
 
+### Multi-disc games start on disc 1
+- A game with two or more discs no longer gets the wrong disc put in when RISC OS itself looks for a file through one of its own paths (such as `WindowManager:Sprites`). Pandora's Box started with disc 2 in the drive and stopped at an empty desktop.
+
 ### The Archimedes copy before a Risc PC version
 - When you have both, the library plays a game's Archimedes copy rather than its Risc PC version (No-Intro's "RPC Version" of Lemmings, Oh No! More Lemmings and Populous), which can't run on the Archimedes machines.
 

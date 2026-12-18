@@ -846,6 +846,15 @@ void abox_disc_file_wanted(const char *name)
 	p = name;
 	if (!strncasecmp(name, "hostfs:", 7) || !strncasecmp(name, "resources:", 10) || strstr(name, "Wimp$"))
 		return;
+	{
+		/*"WindowManager:Sprites", "System:Modules.X": a path variable of
+		  RISC OS's own, not the floppy (Pandora's Box: the Wimp looking
+		  for its sprites put disc 2 in before the game could start). Only
+		  "adfs:" or a bare ":0"/":Disc" name the floppy*/
+		size_t w = strspn(name, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_$");
+		if (w > 0 && name[w] == ':' && !(w == 4 && !strncasecmp(name, "adfs", 4)))
+			return;
+	}
 	if ((dollar = strstr(p, "$.")))
 	{
 		p = dollar + 2;
