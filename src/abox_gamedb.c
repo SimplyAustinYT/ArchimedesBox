@@ -1023,6 +1023,14 @@ int abox_gamedb_required_programs(int index, char out[][64], int max)
 }
 
 /*requires.cpu: "risc-pc" or "strongarm" for software that needs a Risc PC*/
+/*requires.screen_mode: the desktop mode it needs (-1 if none)*/
+int abox_gamedb_screen_mode(int index)
+{
+	const cJSON *r = index >= 0 && index < entry_count ? cJSON_GetObjectItemCaseSensitive(entries[index], "requires") : NULL;
+	const cJSON *m = r ? cJSON_GetObjectItemCaseSensitive(r, "screen_mode") : NULL;
+	return cJSON_IsNumber(m) && m->valueint >= 0 && m->valueint < 64 ? m->valueint : -1;
+}
+
 const char *abox_gamedb_cpu(int index)
 {
 	const cJSON *r = index >= 0 && index < entry_count ? cJSON_GetObjectItemCaseSensitive(entries[index], "requires") : NULL;

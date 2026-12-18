@@ -197,6 +197,7 @@ extern char abox_boot_run_override[96];
   written for a later RISC OS (Tank Duel's GCOL r,g,b needs the newer BASIC
   that RISC OS Open's !System has), as a real machine's !Boot would load*/
 extern char abox_boot_load_modules[256];
+extern int abox_boot_wimp_mode; /*desktop mode to change to before the game starts, -1 none*/
 /*The library's choice for a magazine disc or collection, for the next start
   only: "*disc" opens the disc on the desktop, else a program on it to run
   ("!Gyrinus"); "" for the usual start*/

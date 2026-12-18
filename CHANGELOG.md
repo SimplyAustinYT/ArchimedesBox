@@ -5,6 +5,9 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 
 ## [Unreleased] - 0.2.0-dev
 
+### The screen mode a desktop game needs
+- A game whose database entry gives `requires.screen_mode` now has the desktop changed to that mode (`WimpMode`) before it starts, as its player would have done. Risk, which says "cannot display in modes with less than 256 colours" in the usual mode, now opens its map in mode 15.
+
 ### Programs a game needs beside it
 - Some games start another program that had to be on the same hard disc: Minerva's Bandit, Blackjack and Backgammon run its Banker (and Backgammon its Dice), and otherwise stop with "This program requires the Banker application". The game database's new `requires.programs` names them; Archimedes' Box finds them in your library, unpacks them into their own folders the first time and lets the Filer see them before the game starts, so the game finds them as it would have. If one isn't in your library, the start-up message says which to add.
 

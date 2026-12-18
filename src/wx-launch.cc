@@ -837,6 +837,7 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 		if (entry >= 0)
 			abox_gamedb_boot_commands(entry, abox_boot_commands, sizeof(abox_boot_commands));
 		abox_boot_load_modules[0] = 0;
+		abox_boot_wimp_mode = entry >= 0 ? abox_gamedb_screen_mode(entry) : -1;
 		if (entry >= 0)
 			abox_gamedb_load_modules(entry, abox_boot_load_modules, sizeof(abox_boot_load_modules));
 		abox_no_icon_click = entry >= 0 && !abox_gamedb_click_icon(entry);

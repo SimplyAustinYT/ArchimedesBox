@@ -111,6 +111,7 @@ int abox_gamedb_system_modules(int index, char out[][40], int max);
 /*requires.programs: ids of other programs in the database the game needs
   running beside it (Minerva's card and casino games need its Banker)*/
 int abox_gamedb_required_programs(int index, char out[][64], int max);
+int abox_gamedb_screen_mode(int index); /*requires.screen_mode, -1 if none*/
 /*boot.keys: keys typed for the player once the game has started, for
   loaders and prompts that wait for one before the game itself ({"after":
   seconds, "type": text, with "\r" for Return}). Returns the delay in ms

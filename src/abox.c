@@ -2818,6 +2818,11 @@ static void write_scratch_lines(FILE *f)
 	}
 	/*other programs the game needs beside it (requires.programs)*/
 	fputs(abox_companion_lines, f);
+	/*a desktop game that needs a particular screen mode (requires.
+	  screen_mode): Risk refuses modes with under 256 colours, and the
+	  player of the time would have changed mode first*/
+	if (abox_boot_wimp_mode >= 0)
+		fprintf(f, "WimpMode %d\n", abox_boot_wimp_mode);
 	/*modules the game needs from !System loaded first (if the player has
 	  them: otherwise the library has already said how to add them)*/
 	{
@@ -3197,6 +3202,7 @@ int abox_jfd_startup;
 int abox_os_version = 0x31100;
 char abox_boot_commands[1024];
 char abox_boot_load_modules[256];
+int abox_boot_wimp_mode = -1;
 
 static int ci_prefix(const char *s, const char *p)
 {
