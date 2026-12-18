@@ -138,9 +138,19 @@ def run_game(prog, display, gid, secs, path, update, tmp):
         if took > 5:
             problems.append('took %.1f s to close' % took)
     except subprocess.TimeoutExpired:
-        problems.append('still running 15 s after being closed')
+        # a message Archimedes' Box shows on the way out (what the game was
+        # missing) waits for OK: that's the message, not a hang
+        said = [t for t in window_titles(display)
+                if t not in ('archimedesbox',) and not t.startswith("Archimedes' Box -")]
+        if said:
+            problems.append("Archimedes' Box said on closing: " + '; '.join(said))
+        else:
+            problems.append('still running 15 s after being closed')
         p.kill()
-    if os.path.exists(marker):
+        said_on_close = bool(said)
+    else:
+        said_on_close = False
+    if os.path.exists(marker) and not said_on_close:
         problems.append("didn't close properly (last-run.txt left behind)")
     if update and not problems:
         os.makedirs(REFS, exist_ok=True)
