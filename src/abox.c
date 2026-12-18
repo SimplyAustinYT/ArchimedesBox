@@ -3225,6 +3225,85 @@ static int plain_name(const char *n)
 	return 1;
 }
 
+/*1 if dir holds a !Boot file (any filetype suffix)*/
+static int has_boot_file(const char *dir)
+{
+	DIR *d = opendir(dir);
+	struct dirent *e;
+	int found = 0;
+	if (!d)
+		return 0;
+	while ((e = readdir(d)) != NULL && !found)
+		if (!strncasecmp(e->d_name, "!Boot", 5) && (e->d_name[5] == 0 || e->d_name[5] == ','))
+			found = 1;
+	closedir(d);
+	return found;
+}
+
+/*A game copied from several discs onto the hard disc keeps each disc in a
+  folder (Birds of War: BirdsOfWar.!BirdOfWar beside BOWSound.!BOW_Sound,
+  BOWEra1.!Maps1...). Its player opened those folders, so the Filer booted
+  every program in them, and the game finds its other discs through the
+  variables their !Boot files set ("Please insert disc 'BOWSound'"
+  otherwise). The same here: every other program with a !Boot, at the top
+  of the game's folder and one folder down, is booted before the game.*/
+static void boot_install_neighbours(FILE *f, const char *app)
+{
+	char dir[ABOX_PATH_MAX], prefix[96];
+	DIR *d;
+	struct dirent *e;
+	int n = 0;
+	snprintf(prefix, sizeof(prefix), "HostFS:$.Games.%s.", abox_install_name);
+	if (!abox_install_name[0] || strncasecmp(app, prefix, strlen(prefix)))
+		return;
+	app += strlen(prefix);
+	install_dir(dir, sizeof(dir));
+	d = opendir(dir);
+	if (!d)
+		return;
+	while ((e = readdir(d)) != NULL && n < 32)
+	{
+		char sub[ABOX_PATH_MAX];
+		if (e->d_name[0] == '.' || strlen(e->d_name) > 10 || !plain_name(e->d_name) ||
+		    snprintf(sub, sizeof(sub), "%s%c%s", dir, ABOX_SEP, e->d_name) >= (int)sizeof(sub) || !is_dir_path(sub))
+			continue;
+		if (e->d_name[0] == '!')
+		{
+			if (strcasecmp(e->d_name, app) && strcasecmp(e->d_name, "!Boot") && has_boot_file(sub))
+			{
+				fprintf(f, "Filer_Boot %s%s\n", prefix, e->d_name);
+				n++;
+			}
+			continue;
+		}
+		{
+			DIR *in = opendir(sub);
+			struct dirent *g;
+			char here[16];
+			size_t len = strlen(e->d_name); /*10 at most, checked above*/
+			memcpy(here, e->d_name, len);
+			here[len] = '.';
+			here[len + 1] = 0;
+			while (in && (g = readdir(in)) != NULL && n < 32)
+			{
+				char app_dir[ABOX_PATH_MAX];
+				if (g->d_name[0] != '!' || strlen(g->d_name) > 10 || !plain_name(g->d_name) ||
+				    !strcasecmp(g->d_name, "!Boot") ||
+				    snprintf(app_dir, sizeof(app_dir), "%s%c%s", sub, ABOX_SEP, g->d_name) >= (int)sizeof(app_dir) ||
+				    !is_dir_path(app_dir) || !has_boot_file(app_dir))
+					continue;
+				if (!strncasecmp(app, here, strlen(here)) && !strcasecmp(app + strlen(here), g->d_name))
+					continue; /*the game itself: booted as it starts*/
+				fprintf(f, "Filer_Boot %s%s.%s\n", prefix, e->d_name, g->d_name);
+				n++;
+			}
+			if (in)
+				closedir(in);
+		}
+	}
+	closedir(d);
+}
+
 /*Screen memory the game asks for with Setspace -screen (Talisman's
   drawing code writes past an 80K screen), up to 480K*/
 static int screen_wanted_kb(void)
@@ -3311,6 +3390,7 @@ static int desktop_boot_and_run(const char *app, char *cmd, size_t size)
 					fprintf(f, "Run adfs::0.$.%s\n", names[k]);
 			}
 	}
+	boot_install_neighbours(f, app);
 	if (click)
 	{
 		/*The helper waits as a desktop task until the game's icon turns up

@@ -5,6 +5,9 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 
 ## [Unreleased] - 0.2.0-dev
 
+### Games copied from several discs find their other discs
+- A game copied from several floppies onto the hard disc keeps each disc in its own folder, and finds the others through settings their programs make when the Filer first sees them. Archimedes' Box now lets the Filer see the programs in the game's other folders before the game starts, as opening those folders did on a real machine. Birds of War, which waited for "Please insert disc 'BOWSound'", now reaches its flight roster.
+
 ### Doom Trilogy no longer starts a Doom editor
 - Many archive folders keep a game's source code, editors, patches and tools beside it, and those files were known as the game, so Play could pick one of them: Doom Trilogy started the Alienate conversion, which comes first alphabetically. The game database now marks such files as extras, and Archimedes' Box puts them last when it picks which copy to play. A file not in the database whose name says it's source code or an editor is put last too.
 

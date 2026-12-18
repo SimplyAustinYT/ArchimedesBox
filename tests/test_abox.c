@@ -933,6 +933,41 @@ static void test_boot_choice(void)
 		abox_install_name[0] = 0;
 	}
 
+	/*A game copied from several discs: the other discs' programs are booted
+	  first, as the Filer did when its player opened their folders (Birds of
+	  War asks for disc 'BOWSound' otherwise)*/
+	{
+		static const char *const files[] = { "hostfs/Games/BirdsOfWar/BirdsOfWar/!BirdOfWar/!Run,feb",
+			"hostfs/Games/BirdsOfWar/BirdsOfWar/!BirdOfWar/!Boot,feb",
+			"hostfs/Games/BirdsOfWar/BOWSound/!BOW_Sound/!Boot,feb",
+			"hostfs/Games/BirdsOfWar/BOWEra1/!Maps1/!Boot,feb",
+			"hostfs/Games/BirdsOfWar/BOWEra1/!NoBoot/!Run,feb", NULL };
+		char path[ABOX_PATH_MAX];
+		int k;
+		snprintf(abox_install_name, sizeof(abox_install_name), "BirdsOfWar");
+		for (k = 0; files[k]; k++)
+		{
+			FILE *rf;
+			abox_user_path(path, sizeof(path), files[k]);
+			*strrchr(path, ABOX_SEP) = 0;
+			CHECK(abox_mkdir_p(path) == 0);
+			abox_user_path(path, sizeof(path), files[k]);
+			rf = fopen(path, "wb");
+			CHECK(rf != NULL);
+			if (rf)
+				fclose(rf);
+		}
+		abox_install_wanted = 1;
+		abox_autoboot_command("discs/e_readme.adf", cmd, sizeof(cmd));
+		abox_user_path(path, sizeof(path), "hostfs/AboxStart,feb");
+		CHECK(file_contains(path, "Filer_Boot HostFS:$.Games.BirdsOfWar.BOWSound.!BOW_Sound"));
+		CHECK(file_contains(path, "Filer_Boot HostFS:$.Games.BirdsOfWar.BOWEra1.!Maps1"));
+		CHECK(!file_contains(path, "Filer_Boot HostFS:$.Games.BirdsOfWar.BirdsOfWar.!BirdOfWar\n")); /*the game itself boots as it starts*/
+		CHECK(!file_contains(path, "!NoBoot")); /*nothing to boot*/
+		abox_install_wanted = 0;
+		abox_install_name[0] = 0;
+	}
+
 	/*Not a disc image we can read*/
 	memset(img, 0, 0x3000);
 	CHECK(abox_adf_choose_boot(img, 0x3000, name, sizeof(name)) == -1);
