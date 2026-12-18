@@ -2560,7 +2560,9 @@ static void log_keys_read(void)
 	if (!on)
 		return;
 	count[(armregs[1] & 0xff) ^ 0xff]++;
-	if (++calls % 3000 == 0)
+	/*running totals, written every 200 checks (a slow game still gets a
+	  line; the last line has the most)*/
+	if (++calls % 200 == 0)
 	{
 		char line[1024];
 		int k, n = snprintf(line, sizeof(line), "Keys read:");
@@ -2576,7 +2578,6 @@ static void log_keys_read(void)
 				fclose(f);
 			}
 		}
-		memset(count, 0, sizeof(count));
 	}
 }
 
