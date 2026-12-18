@@ -55,3 +55,15 @@ tests/test_abox
 tests/test_cdimage
 tests/test_cd.iso
 tests/boot/
+
+# made by tools/site_pages.py when the website is published
+site/features/
+site/screenshots/
+site/games/
+site/guide/
+site/archimedes/
+site/faq/
+site/about/
+site/credits/
+site/help/
+site/404.html
