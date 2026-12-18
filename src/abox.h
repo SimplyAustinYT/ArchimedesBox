@@ -231,6 +231,18 @@ extern char abox_boot_commands[1024];
 int abox_boot_line_ok(const char *line, char *paths, size_t paths_size);
 /*A disc image's name (what FileCore asks for when it wants that disc). 0 if found.*/
 int abox_adf_disc_name(const uint8_t *data, size_t size, char out[11]);
+/*A file's contents from a disc image by path ("!Game.!Run"); length or -1*/
+long abox_adf_read_file(const uint8_t *data, size_t size, const char *path, char *out, size_t max);
+/*Before a game starts: the modules its !Run loads from the RISC OS System
+  resources (System:Modules...) that neither the ROM (at the version it
+  asks for), the disc's own !System nor the player's !System has.
+  rom_dir is the machine's ROM folder. Comma-separated in out; returns how
+  many.*/
+int abox_run_file_missing_modules(const char *rom_dir, char *out, size_t size);
+/*The modules in a RISC OS ROM and their versions, read from their help
+  strings ("SharedCLibrary\t3.75 (05 Jun 92)"): the version of title, or
+  -1 if the ROM hasn't got it. Version as hundredths (3.75 = 375).*/
+int abox_rom_module_version(const uint8_t *rom, size_t size, const char *title);
 /*The same for a disc image file (ADF, ADL or JFD). 0 if found.*/
 int abox_disc_file_name(const char *path, char out[11]);
 int abox_adf_root_names(const uint8_t *data, size_t size, char names[][11], int max);
@@ -416,6 +428,13 @@ extern char abox_machine_retry[32];
 /*An error the game reported (OS_GenerateError, Wimp_ReportError): a
   machine too small for it asks for a restart on a bigger one*/
 void abox_game_error(const char *text);
+/*RISC OS System resources: whether a module ("ABCLib", "Toolbox.Toolbox")
+  is in the player's !System (user/hostfs/!System), and the modules a game
+  needs that aren't (comma-separated in out; returns how many)*/
+int abox_system_module_present(const char *name);
+int abox_system_modules_missing(int entry, char *out, size_t size);
+/*A module the running game asked for from System: and didn't find ("" if none)*/
+extern char abox_missing_module[40];
 /*What an error message asks of the machine: "a5000", "a5000-8mb" or NULL*/
 const char *abox_bigger_machine_for(const char *text, const char *running, int kb, int ro3);
 extern char abox_current_game_id[ABOX_GAME_ID_MAX]; /*the running game's layout key, "" if none*/

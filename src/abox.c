@@ -2403,6 +2403,7 @@ static int installed_files_say(const char *text)
 }
 
 static const uint8_t *boot_disc;
+static char boot_app[96]; /*the disc application that starts (abox_autoboot_command)*/
 static size_t boot_disc_size;
 int abox_disc_wants_ramdisc(const uint8_t *d, size_t size);
 int abox_disc_wants_sprite_area(const uint8_t *d, size_t size);
@@ -3139,6 +3140,12 @@ void abox_autoboot_command(const char *disc_path, char *cmd, size_t size)
 	}
 	boot_disc = got ? disc : NULL;
 	boot_disc_size = got;
+	/*the application that will run, for the !Run check before it starts*/
+	boot_app[0] = 0;
+	if (abox_boot_run_override[0] && got && override_on_disc(disc, got, abox_boot_run_override))
+		snprintf(boot_app, sizeof(boot_app), "%s", abox_boot_run_override);
+	else if (got && kind == ABOX_BOOT_APP)
+		snprintf(boot_app, sizeof(boot_app), "%s", plan.path);
 
 	/*Installed to the hard disc: run that copy*/
 	{
@@ -3545,4 +3552,248 @@ const char *abox_bigger_machine_for(const char *text, const char *running, int k
 	if (is_mem && kb < 8192)
 		return "a5000-8mb";
 	return NULL;
+}
+
+/*Is a module from the RISC OS System resources in the player's !System
+  (user/hostfs/!System, which the games see as System:)? name is the path
+  under Modules ("ABCLib", "Toolbox.Toolbox"); the leaf is looked for
+  anywhere in !System, so the versioned folders of a newer !System
+  (!System.310.Modules...) count too. Filetype suffixes (",ffa") are
+  ignored.*/
+static int find_leaf(const char *dir, const char *leaf, int depth)
+{
+	DIR *d;
+	struct dirent *e;
+	int found = 0;
+	if (depth > 6 || !(d = opendir(dir)))
+		return 0;
+	while (!found && (e = readdir(d)) != NULL)
+	{
+		char path[ABOX_PATH_MAX], base[256];
+		size_t n;
+		if (e->d_name[0] == '.')
+			continue;
+		snprintf(base, sizeof(base), "%s", e->d_name);
+		n = strlen(base);
+		if (n > 4 && base[n - 4] == ',')
+			base[n - 4] = 0;
+		snprintf(path, sizeof(path), "%s%c%s", dir, ABOX_SEP, e->d_name);
+		if (!strcasecmp(base, leaf) && !abox_dir_exists(path))
+			found = 1;
+		else if (abox_dir_exists(path))
+			found = find_leaf(path, leaf, depth + 1);
+	}
+	closedir(d);
+	return found;
+}
+
+int abox_system_module_present(const char *name)
+{
+	char dir[ABOX_PATH_MAX];
+	const char *leaf = strrchr(name, '.');
+	abox_user_path(dir, sizeof(dir), "hostfs/!System");
+	return find_leaf(dir, leaf ? leaf + 1 : name, 0);
+}
+
+
+/*Help strings of the ROM's modules: "Title<tab(s)>1.23 (date)"*/
+int abox_rom_module_version(const uint8_t *rom, size_t size, const char *title)
+{
+	size_t i;
+	int best = -1;
+	if (!rom)
+		return -1;
+	for (i = 1; i + 6 < size; i++)
+	{
+		size_t start = i, j, k = 0;
+		char name[32];
+		if (rom[i] != '\t')
+			continue;
+		while (start > 0 && i - start < 30 && (isalnum(rom[start - 1]) || rom[start - 1] == ' ' || rom[start - 1] == '_'))
+			start--;
+		if (start == i || (start > 0 && rom[start - 1] != 0 && rom[start - 1] != 10))
+			continue;
+		for (j = start; j < i && k < sizeof(name) - 1; j++)
+			if (rom[j] != ' ')
+				name[k++] = (char)tolower(rom[j]);
+		name[k] = 0;
+		/*compare without spaces, ignoring case*/
+		{
+			char want[32];
+			size_t w = 0, t;
+			for (t = 0; title[t] && w < sizeof(want) - 1; t++)
+				if (title[t] != ' ')
+					want[w++] = (char)tolower((unsigned char)title[t]);
+			want[w] = 0;
+			/*module titles whose help string says something else*/
+			{
+				static const char *const alias[][2] = { {"sharedclibrary", "clibrary"}, {"clib", "clibrary"},
+					{"basic", "bbcbasicv"}, {"draw", "drawingmodule"}, {"drawmod", "drawingmodule"},
+					{"spriteextend", "spriteextension"}, {"filtermgr", "filtermanager"},
+					{"territorymanager", "territorymgr"}, {"colours", "colourselector"} };
+				size_t a;
+				for (a = 0; a < sizeof(alias) / sizeof(alias[0]); a++)
+					if (!strcmp(want, alias[a][0]))
+						snprintf(want, sizeof(want), "%s", alias[a][1]);
+			}
+			if (strcmp(name, want))
+				continue;
+		}
+		j = i;
+		while (j < size && rom[j] == '\t')
+			j++;
+		if (j + 4 < size && isdigit(rom[j]) && rom[j + 1] == '.' && isdigit(rom[j + 2]) && isdigit(rom[j + 3]))
+		{
+			int v = (rom[j] - '0') * 100 + (rom[j + 2] - '0') * 10 + (rom[j + 3] - '0');
+			if (v > best)
+				best = v;
+		}
+	}
+	/*Not by its help string: the module's title itself, which sits just
+	  before its help string in the header ("\0ColourTrans\0Colour
+	  Selector\t1.07"). Found with no version after it: taken as there.*/
+	if (best < 0 && title[0])
+	{
+		size_t tl = strlen(title);
+		for (i = 0; i + tl + 2 < size; i++)
+		{
+			size_t j;
+			if (rom[i] || rom[i + tl + 1] || strncasecmp((const char *)rom + i + 1, title, tl))
+				continue;
+			best = 999;
+			for (j = i + tl + 2; j < size && j < i + tl + 40 && (rom[j] >= 32 || rom[j] == 9); j++)
+				if (rom[j - 1] == '\t' || (rom[j - 1] == ' ' && rom[j - 2] != ' '))
+					if (j + 3 < size && isdigit(rom[j]) && rom[j + 1] == '.' && isdigit(rom[j + 2]) && isdigit(rom[j + 3]))
+					{
+						best = (rom[j] - '0') * 100 + (rom[j + 2] - '0') * 10 + (rom[j + 3] - '0');
+						break;
+					}
+			break;
+		}
+	}
+	return best;
+}
+
+static int parse_version(const char *v)
+{
+	int whole = 0, frac = 0, digits = 0;
+	while (isdigit((unsigned char)*v))
+		whole = whole * 10 + (*v++ - '0');
+	if (*v == '.')
+		for (v++; isdigit((unsigned char)*v) && digits < 2; v++, digits++)
+			frac = frac * 10 + (*v - '0');
+	if (digits == 1)
+		frac *= 10;
+	return whole * 100 + frac;
+}
+
+static uint8_t *read_rom_folder(const char *rom_dir, size_t *size)
+{
+	DIR *d = opendir(rom_dir);
+	struct dirent *e;
+	uint8_t *all = NULL;
+	*size = 0;
+	if (!d)
+		return NULL;
+	while ((e = readdir(d)) != NULL)
+	{
+		char path[ABOX_PATH_MAX];
+		FILE *f;
+		long len;
+		uint8_t *more;
+		if (e->d_name[0] == '.')
+			continue;
+		snprintf(path, sizeof(path), "%s%c%s", rom_dir, ABOX_SEP, e->d_name);
+		if (abox_dir_exists(path) || !(f = fopen(path, "rb")))
+			continue;
+		fseek(f, 0, SEEK_END);
+		len = ftell(f);
+		fseek(f, 0, SEEK_SET);
+		if (len > 0 && len <= 8 * 1024 * 1024 && (more = realloc(all, *size + len)))
+		{
+			all = more;
+			*size += fread(all + *size, 1, len, f);
+		}
+		fclose(f);
+	}
+	closedir(d);
+	return all;
+}
+
+int abox_run_file_missing_modules(const char *rom_dir, char *out, size_t size)
+{
+	static char text[16 * 1024];
+	char path[160];
+	long len;
+	uint8_t *rom = NULL;
+	size_t rom_size = 0;
+	int missing = 0;
+	char *line, *next;
+
+	out[0] = 0;
+	if (!boot_disc || !boot_app[0])
+		return 0;
+	snprintf(path, sizeof(path), "%s.!Run", boot_app);
+	if ((len = abox_adf_read_file(boot_disc, boot_disc_size, path, text, sizeof(text) - 1)) <= 0)
+		return 0;
+	text[len] = 0;
+	for (line = text; line && *line; line = next)
+	{
+		char low[256], *m, title[40] = "", mod[40];
+		int want = 0, k;
+		size_t n;
+		next = strpbrk(line, "\n\r");
+		if (next)
+			*next++ = 0;
+		for (k = 0; line[k] && k < 255; k++)
+			low[k] = (char)tolower((unsigned char)line[k]);
+		low[k] = 0;
+		if (!(m = strstr(low, "system:modules.")) && !(m = strstr(low, "<system$dir>.modules.")))
+			continue;
+		m = strstr(m, "modules.") + 8;
+		n = strcspn(m, " \t\"");
+		if (!n || n >= sizeof(mod))
+			continue;
+		memcpy(mod, line + (m - low), n);
+		mod[n] = 0;
+		/*"RMEnsure <title> <version> RMLoad System:Modules.<file>"*/
+		{
+			const char *t = low;
+			while (*t == ' ' || *t == '|' || *t == '*')
+				t++;
+			if (!strncmp(t, "rmensure", 8))
+			{
+				char vers[16] = "";
+				const char *orig = line + (t - low) + 8;
+				if (sscanf(orig, " %39s %15s", title, vers) >= 1)
+					want = parse_version(vers);
+			}
+		}
+		if (!rom)
+			rom = read_rom_folder(rom_dir, &rom_size);
+		{
+			const char *leaf = strrchr(mod, '.');
+			const char *name = title[0] ? title : (leaf ? leaf + 1 : mod);
+			int have = abox_rom_module_version(rom, rom_size, name);
+			char on_disc[200];
+			if (have >= 0 && have >= want)
+				continue;
+			/*the disc's own !System has it*/
+			snprintf(on_disc, sizeof(on_disc), "!System.Modules.%s", mod);
+			if (abox_adf_path_exists(boot_disc, boot_disc_size, on_disc) > 0)
+				continue;
+			snprintf(on_disc, sizeof(on_disc), "!System.310.Modules.%s", mod);
+			if (abox_adf_path_exists(boot_disc, boot_disc_size, on_disc) > 0)
+				continue;
+			if (abox_system_module_present(mod) || strstr(out, mod))
+				continue;
+		}
+		{
+			size_t l = strlen(out);
+			snprintf(out + l, size - l, "%s%s", missing ? ", " : "", mod);
+			missing++;
+		}
+	}
+	free(rom);
+	return missing;
 }

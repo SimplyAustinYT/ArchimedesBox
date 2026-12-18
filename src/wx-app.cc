@@ -238,6 +238,9 @@ void Frame::OnStopEmulationEvent(wxCommandEvent &event)
 		}
 		abox_machine_retry[0] = 0;
 	}
+	/*It stopped for a module from the RISC OS System resources: how to add it*/
+	if (abox_missing_module[0] && abox_launch_mode != ABOX_LAUNCH_NONE)
+		AboxSystemModuleMissing(this);
 	if (abox_launch_mode == ABOX_LAUNCH_DIRECT)
 	{
 		Quit(0);

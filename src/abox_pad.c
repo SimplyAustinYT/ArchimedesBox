@@ -236,6 +236,7 @@ static act_t resolve_action(int b, const char *a)
 void abox_pad_apply_controls(void)
 {
 	game_started_ms = SDL_GetTicks();
+	abox_missing_module[0] = 0;
 	machine_retry_quit_at = 0;
 	/*The emulated joystick interface follows the layout's mode. (A3010
 	  ports only exist on the A3010; ioeb.c ignores them elsewhere.)*/
@@ -883,6 +884,26 @@ void abox_game_error(const char *text)
 	char msg[160];
 	const abox_profile_t *p;
 	fprintf(stderr, "abox: game error: %s (machine %s %dK, retry %s)\n", text, abox_machine_running, abox_machine_running_kb, abox_machine_retry_allowed ? "allowed" : "off");
+	/*"File 'System:modules.ABCLib' not found": a module from the RISC OS
+	  System resources the player hasn't added. Said in the game, and the
+	  library explains how to add it when the game ends.*/
+	{
+		const char *m = NULL;
+		size_t at;
+		for (at = 0; text[at] && !m; at++)
+			if (!strncasecmp(text + at, "System:modules.", 15))
+				m = text + at;
+		if (m && !abox_missing_module[0])
+		{
+			size_t n = strcspn(m + 15, "' \"");
+			if (n > 0 && n < sizeof(abox_missing_module))
+			{
+				snprintf(abox_missing_module, sizeof(abox_missing_module), "%.*s", (int)n, m + 15);
+				snprintf(msg, sizeof(msg), "THIS GAME NEEDS %s FROM THE RISC OS !SYSTEM: QUIT TO SEE HOW TO ADD IT", abox_missing_module);
+				abox_toast_ms(msg, 8000);
+			}
+		}
+	}
 	if (!abox_machine_retry_allowed || abox_machine_retry[0] || SDL_GetTicks() - game_started_ms > 5 * 60 * 1000)
 		return;
 	bigger = abox_bigger_machine_for(text, abox_machine_running, abox_machine_running_kb, abox_machine_running_ro3);

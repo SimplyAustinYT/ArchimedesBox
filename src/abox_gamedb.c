@@ -959,6 +959,19 @@ const char *abox_gamedb_protection(int index)
 	return r ? str(r, "protection") : "";
 }
 
+int abox_gamedb_system_modules(int index, char out[][40], int max)
+{
+	const cJSON *r = index >= 0 && index < entry_count ? cJSON_GetObjectItemCaseSensitive(entries[index], "requires") : NULL;
+	const cJSON *list = r ? cJSON_GetObjectItemCaseSensitive(r, "system_modules") : NULL, *m;
+	int n = 0;
+	if (!cJSON_IsArray(list))
+		return 0;
+	cJSON_ArrayForEach(m, list)
+		if (cJSON_IsString(m) && m->valuestring[0] && strlen(m->valuestring) < 40 && n < max)
+			snprintf(out[n++], 40, "%s", m->valuestring);
+	return n;
+}
+
 /*requires.cpu: "risc-pc" or "strongarm" for software that needs a Risc PC*/
 const char *abox_gamedb_cpu(int index)
 {
@@ -1858,4 +1871,19 @@ int abox_gamedb_addon_discs(int index, const char *game_path, char paths[][ABOX_
 	}
 	closedir(dh);
 	return s.n;
+}
+
+int abox_system_modules_missing(int entry, char *out, size_t size)
+{
+	char mods[16][40];
+	int n = abox_gamedb_system_modules(entry, mods, 16), k, missing = 0;
+	out[0] = 0;
+	for (k = 0; k < n; k++)
+		if (!abox_system_module_present(mods[k]))
+		{
+			size_t l = strlen(out);
+			snprintf(out + l, size - l, "%s%s", missing ? ", " : "", mods[k]);
+			missing++;
+		}
+	return missing;
 }

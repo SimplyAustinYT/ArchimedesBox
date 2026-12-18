@@ -1812,6 +1812,16 @@ static void test_bigger_machine(void)
 	CHECK(abox_bigger_machine_for("Not enough memory", "a5000-8mb", 8192, 1) == NULL);
 }
 
+static void test_rom_modules(void)
+{
+	static const uint8_t rom[] = "\0\0ColourTrans\0Colour Selector\t1.07 (15 Apr 1992)\0\0"
+		"C Library\t3.99 (01 Jan 92)\0\0Filter Manager\t0.08 (22 Apr 1992)\0";
+	CHECK(abox_rom_module_version(rom, sizeof(rom), "ColourTrans") == 107);
+	CHECK(abox_rom_module_version(rom, sizeof(rom), "SharedCLibrary") == 399);
+	CHECK(abox_rom_module_version(rom, sizeof(rom), "FilterManager") == 8);
+	CHECK(abox_rom_module_version(rom, sizeof(rom), "ABCLib") == -1);
+}
+
 int main(void)
 {
 	CHECK(abox_mkdir_p("test_tmp") == 0);
@@ -1841,6 +1851,7 @@ int main(void)
 	test_archives();
 	test_playlists_and_run_options();
 	test_bigger_machine();
+	test_rom_modules();
 	test_jfd_catalogue();
 	if (failures)
 	{

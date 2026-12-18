@@ -23,6 +23,7 @@ char abox_machine_running[32];
 int abox_machine_running_kb, abox_machine_running_ro3;
 int abox_machine_retry_allowed;
 char abox_machine_retry[32];
+char abox_missing_module[40];
 static int split_line(char *line, char **name, char **value);
 abox_layout_choice_t abox_layout_choice;
 int abox_game_fast_mode = ABOX_FAST_ALWAYS;

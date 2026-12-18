@@ -1635,3 +1635,46 @@ size_t abox_jfd_boot_obey(const uint8_t *data, size_t size, int os_version, char
 	free((void *)ctx.adf);
 	return o;
 }
+
+/*A file's contents by path ("!Game.!Run"), up to max bytes. Returns the
+  length read, or -1.*/
+long abox_adf_read_file(const uint8_t *d, size_t size, const char *path, char *out, size_t max)
+{
+	adfs_t fs;
+	adfs_entry_t e[ADFS_MAX_ENTRIES];
+	size_t dir;
+	char part[16];
+	int n, c;
+	if (!d || adfs_open(&fs, d, size))
+		return -1;
+	dir = fs.root;
+	while (*path)
+	{
+		size_t len = strcspn(path, ".");
+		if (!len || len > 10)
+			return -1;
+		memcpy(part, path, len);
+		part[len] = 0;
+		path += len;
+		if (*path == '.')
+			path++;
+		if ((n = read_dir(&fs, dir, e, ADFS_MAX_ENTRIES)) < 0 || (c = find_entry(e, n, part)) < 0)
+			return -1;
+		if (!*path)
+		{
+			uint8_t *data;
+			size_t l = e[c].length < max ? e[c].length : max;
+			if (e[c].is_dir || !(data = object_read(&fs, &e[c])))
+				return -1;
+			memcpy(out, data, l);
+			free(data);
+			return (long)l;
+		}
+		if (!e[c].is_dir)
+			return -1;
+		dir = object_address(&fs, e[c].indirect);
+		if (dir == (size_t)-1)
+			return -1;
+	}
+	return -1;
+}

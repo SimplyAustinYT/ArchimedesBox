@@ -91,6 +91,165 @@ void AboxCdRomNeeded(wxWindow *parent)
 	}
 }
 
+/*RISC OS System resources. Copies a dropped !System folder (or the folder
+  holding one) into user/hostfs/!System, merging with what's there.
+  Returns how many files were copied.*/
+static int copy_tree(const wxString &from, const wxString &to)
+{
+	wxDir dir(from);
+	wxString name;
+	int copied = 0;
+	if (!dir.IsOpened())
+		return 0;
+	if (!wxDirExists(to))
+		wxFileName::Mkdir(to, wxS_DIR_DEFAULT, wxPATH_MKDIR_FULL);
+	wxChar sep = wxFileName::GetPathSeparator();
+	for (bool ok = dir.GetFirst(&name, wxEmptyString, wxDIR_FILES | wxDIR_DIRS | wxDIR_HIDDEN); ok; ok = dir.GetNext(&name))
+	{
+		wxString src = from + sep + name, dst = to + sep + name;
+		if (wxDirExists(src))
+			copied += copy_tree(src, dst);
+		else if (wxCopyFile(src, dst, true))
+			copied++;
+	}
+	return copied;
+}
+
+static int install_system_folder(const wxString &dropped)
+{
+	wxChar sep = wxFileName::GetPathSeparator();
+	wxString src = dropped;
+	char dest[ABOX_PATH_MAX];
+	if (!wxDirExists(src))
+		return 0;
+	wxString leaf = wxFileName(src).GetFullName();
+	/*a folder that holds !System (a !Boot, or the disc it came on)*/
+	if (leaf.Lower() != "!system")
+	{
+		wxDir d(src);
+		wxString name;
+		bool found = false;
+		for (bool ok = d.IsOpened() && d.GetFirst(&name, wxEmptyString, wxDIR_DIRS); ok; ok = d.GetNext(&name))
+			if (name.Lower() == "!system")
+			{
+				src = src + sep + name;
+				found = true;
+				break;
+			}
+		if (!found)
+		{
+			wxString res = src + sep + "Resources" + sep + "!System"; /*!Boot.Resources.!System*/
+			if (!wxDirExists(res))
+				return 0;
+			src = res;
+		}
+	}
+	abox_user_path(dest, sizeof(dest), "hostfs/!System");
+	return copy_tree(src, wxString::FromUTF8(dest));
+}
+
+/*Every module in a comma-separated list is in the player's !System*/
+static bool all_present(const char *list)
+{
+	char one[64];
+	while (*list)
+	{
+		size_t n = strcspn(list, ",");
+		snprintf(one, sizeof(one), "%.*s", (int)n, list);
+		if (one[0] && !abox_system_module_present(one))
+			return false;
+		list += n;
+		while (*list == ',' || *list == ' ')
+			list++;
+	}
+	return true;
+}
+
+/*A game that needs modules from the RISC OS System resources, which aren't
+  in the player's !System: what's missing, where to get it, and a drop
+  target that installs it. Returns false to cancel the launch.*/
+static bool system_asked; /*this launch has shown it already*/
+
+static bool CheckSystemResources(int entry, const char *missing_now, bool before, wxWindow *parent)
+{
+	char missing[512];
+	if (before && system_asked)
+		return true;
+	if (missing_now && missing_now[0])
+		snprintf(missing, sizeof(missing), "%s", missing_now);
+	else if (abox_system_modules_missing(entry, missing, sizeof(missing)) <= 0)
+		return true;
+	char dest[ABOX_PATH_MAX];
+	abox_user_path(dest, sizeof(dest), "hostfs/!System");
+	AboxEnsureGui();
+	if (before)
+		system_asked = true;
+	wxArrayString buttons;
+	if (before)
+	{
+		buttons.Add("Play anyway");
+		buttons.Add("Open the folder");
+		buttons.Add("Cancel");
+	}
+	else
+	{
+		buttons.Add("OK");
+		buttons.Add("Open the folder");
+	}
+	wxString text = wxString::Format(
+		"THIS GAME NEEDS THE RISC OS SYSTEM RESOURCES (!SYSTEM). DRAG YOUR !SYSTEM FOLDER ONTO THIS BOX TO ADD IT.\n\n"
+		"Missing: %s\n\n"
+		"%s"
+		"Where to get it: the !System folder from your Archimedes' hard disc or its Applications discs, or the "
+		"free \"System resources\" download from RISC OS Open (riscosopen.org). You can also drop a !Boot folder "
+		"or the folder that holds !System.\n\n"
+		"Where it goes (if you'd rather copy it yourself): %s",
+		wxString::FromUTF8(missing),
+		before ? "Without it the game stops with \"File 'System:Modules...' not found\".\n\n" : "The game stopped because it couldn't find this in System:.\n\n",
+		wxString::FromUTF8(dest));
+	bool installed = false;
+	for (;;)
+	{
+		int r = AboxRoMessage(parent, "System resources needed", text, buttons,
+			[&installed](const wxArrayString &files) {
+				for (const wxString &f : files)
+					if (install_system_folder(f) > 0)
+						installed = true;
+				return installed;
+			}, "error");
+		if (r == -2 || installed)
+		{
+			char still[512];
+			if (missing_now && missing_now[0] ? !all_present(missing_now)
+			    : abox_system_modules_missing(entry, still, sizeof(still)) > 0)
+			{
+				installed = false;
+				AboxRoMessage(parent, "System resources needed",
+					      "THAT !SYSTEM DOESN'T HAVE WHAT THIS GAME NEEDS. TRY A NEWER ONE (RISC OS OPEN'S SYSTEM RESOURCES).\n\n"
+					      "What you dropped was copied in, but the module is still missing.", wxArrayString(1, &buttons[0]), nullptr, "error");
+				continue;
+			}
+			AboxRoMessage(parent, "System resources added", "!System is installed. The game will find it from now on.",
+				      wxArrayString(1, &buttons[0]), nullptr, "info");
+			return true;
+		}
+		if (r == 1)
+		{
+			wxFileName::Mkdir(wxString::FromUTF8(dest), wxS_DIR_DEFAULT, wxPATH_MKDIR_FULL);
+			wxLaunchDefaultApplication(wxString::FromUTF8(dest));
+			continue;
+		}
+		return before ? r == 0 : true;
+	}
+}
+
+void AboxSystemModuleMissing(wxWindow *parent)
+{
+	if (abox_missing_module[0] && !all_present(abox_missing_module))
+		CheckSystemResources(-1, abox_missing_module, false, parent);
+	abox_missing_module[0] = 0;
+}
+
 static wxString RomFolder(const abox_profile_t *profile)
 {
 	wxChar sep = wxFileName::GetPathSeparator();
@@ -287,6 +446,7 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 		       abox_launch_mode_t mode, wxWindow *parent)
 {
 	relaunch_path = game_path_in;
+	system_asked = false;
 	relaunch_mode = mode;
 	abox_machine_retry[0] = 0;
 	abox_machine_retry_allowed = profile == NULL; /*set again once the machine is chosen*/
@@ -642,6 +802,9 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 				"Try anyway", "Cancel"))
 				return false;
 		}
+		/*Modules from the RISC OS System resources that the player hasn't added*/
+		if (entry >= 0 && !CheckSystemResources(entry, NULL, true, parent))
+			return false;
 		{
 			char card_choice[32] = "";
 			abox_game_setting_get(abox_current_game_id, "card", card_choice, sizeof(card_choice));
@@ -771,7 +934,19 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 	if (abox_autoboot && abox_profile_can_autoboot(profile))
 	{
 		if (abox_prepare_autoboot(profile, exname, save_path, err, sizeof(err)) == 0)
+		{
+			char missing[512], rom_dir[ABOX_PATH_MAX];
 			abox_autoboot_active = 1;
+			/*The game's !Run loads modules from System: that nothing here has
+			  (the database's list was checked above)*/
+			snprintf(rom_dir, sizeof(rom_dir), "%sroms%c%s", exname, ABOX_SEP, profile->rom_set);
+			if (abox_run_file_missing_modules(rom_dir, missing, sizeof(missing)) > 0)
+			{
+				rpclog("Archimedes' Box: !Run needs from System: %s\n", missing);
+				if (!CheckSystemResources(-1, missing, true, parent))
+					return false;
+			}
+		}
 		else
 			rpclog("Archimedes' Box: auto-boot not set up: %s\n", err);
 	}

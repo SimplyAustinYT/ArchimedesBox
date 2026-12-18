@@ -31,6 +31,8 @@ struct AboxGameMachine
 /*Starts the last game again on abox_machine_retry (it said it needs a
   bigger machine). False if it can't.*/
 bool AboxRelaunchBigger(wxWindow *parent);
+/*After a game: it asked for a System: module that isn't there (abox_missing_module)*/
+void AboxSystemModuleMissing(wxWindow *parent);
 bool AboxGetGameMachine(const wxString &game_path, AboxGameMachine *out);
 
 /*Installs any ROM archives/files waiting in the roms folder (see

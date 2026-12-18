@@ -5,6 +5,24 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 
 ## [Unreleased] - 0.2.0-dev
 
+### RISC OS System resources, only when a game needs them
+- Some games load modules from the !System folder every Archimedes had on
+  disc (ABCLib, a newer C library, the Toolbox...), and RISC OS 3.11's ROM
+  doesn't have them. When you start one of those games and your !System
+  hasn't got what it needs, a message says what's missing, where to get it
+  (your Archimedes' own !System, or RISC OS Open's free System resources),
+  and lets you drag the !System folder onto it to install it. Nothing is
+  asked for up front, and games that don't need it never mention it.
+- Games are found three ways:
+  - the game database (new `requires.system_modules` field, 28 games so far);
+  - a check of the game's !Run before it starts, which finds "RMEnsure X 1.23
+    RMLoad System:Modules.X" lines and compares them with the modules and
+    versions in your ROM and on the game's own disc;
+  - while playing, a "File 'System:Modules...' not found" error, which is
+    explained when you leave the game.
+- The !System goes in user/hostfs/!System, which the games see as System:.
+  Dropping a !Boot, or the folder that holds !System, also works.
+
 ### Bigger machine when a game asks for one
 - When a game says it needs more memory or a screen mode the machine hasn't
   got ("Application needs at least 1500K to start up", "Not enough memory",
