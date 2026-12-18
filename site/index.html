@@ -785,7 +785,7 @@ function route(top){const p=cur();
  if(location.hash&&PAGES.includes(location.hash.slice(1)))history.replaceState(null,'',url(p));
  PAGES.forEach(x=>$(x).classList.toggle('on',x==p));
  document.querySelectorAll('.iconbar a').forEach(a=>a.getAttribute('href')==url(p)?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
- document.title=TITLES[p];
+ {const seg=location.pathname.split('/').filter(Boolean)[0];document.title=seg&&!PAGES.includes(seg)?"Page not found – Archimedes' Box":TITLES[p]}
  if(top!==false)scrollTo(0,0)}
 function go(p){if(cur()!=p){history.pushState(null,'',url(p));route()}}
 document.addEventListener('click',e=>{const a=e.target.closest('a[href]');if(!a||e.ctrlKey||e.metaKey||e.shiftKey||e.button)return;
