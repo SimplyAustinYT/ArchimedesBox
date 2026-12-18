@@ -920,6 +920,22 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 		abox_install_wanted = entry >= 0 ? abox_gamedb_install(entry) : 0;
 		if (app_archive || abox_install_wanted)
 			abox_install_name_claim(info.sha1, entry >= 0 ? abox_gamedb_disc_app(entry) : "");
+		/*Other programs it needs beside it, from the library*/
+		abox_companion_clear();
+		{
+			char progs[4][64];
+			int np = entry >= 0 ? abox_gamedb_required_programs(entry, progs, 4) : 0;
+			for (int k = 0; k < np; k++)
+			{
+				int pe = abox_gamedb_find(progs[k]);
+				const char *pt = pe >= 0 ? abox_gamedb_title(pe) : progs[k];
+				if (abox_companion_prepare(progs[k], pt))
+					snprintf(abox_launch_note, sizeof(abox_launch_note),
+						 "This game needs %s beside it: add it to your library", pt);
+				else
+					rpclog("Archimedes' Box: %s is ready beside the game\n", pt);
+			}
+		}
 		{
 			char app[96];
 			/*An archive of application folders: unpack it into the game's

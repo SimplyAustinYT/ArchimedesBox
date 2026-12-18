@@ -178,6 +178,15 @@ void abox_install_name_for(const char *title, char *out, size_t size);
   ran the first's program. key names the copy (its checksum); app is the
   game's own !App if known ("" if not). Remembered in user/installs.txt.*/
 void abox_install_name_claim(const char *key, const char *app);
+/*Another program the game needs running beside it (requires.programs):
+  found in the library by its database id, unpacked into its own hard disc
+  folder the first time, and "seen" by the Filer (Filer_Boot) before the
+  game starts, as when it sat on the same hard disc: the game then starts
+  it itself (Minerva's games run <Banker$Dir>.!Run). Returns 0 if it's
+  ready, -1 if the library doesn't have it (or it couldn't be unpacked).*/
+int abox_companion_prepare(const char *id, const char *title);
+void abox_companion_clear(void);
+extern char abox_companion_lines[512]; /*the AboxStart lines for them*/
 /*The installed application's name in the game's HostFS folder, or ""*/
 int abox_installed_app(char *app, size_t size);
 /*If set (from the game database), auto-boot runs this application instead,

@@ -5,6 +5,9 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 
 ## [Unreleased] - 0.2.0-dev
 
+### Programs a game needs beside it
+- Some games start another program that had to be on the same hard disc: Minerva's Bandit, Blackjack and Backgammon run its Banker (and Backgammon its Dice), and otherwise stop with "This program requires the Banker application". The game database's new `requires.programs` names them; Archimedes' Box finds them in your library, unpacks them into their own folders the first time and lets the Filer see them before the game starts, so the game finds them as it would have. If one isn't in your library, the start-up message says which to add.
+
 ### IfThere for RISC OS 3.1
 - Many games' !Run files use IfThere ("IfThere <file> Then <command> Else <command>"), which came with RISC OS 3.5's !Boot, so on RISC OS 3.1 they stopped with "File 'IfThere' not found". Archimedes' Box now has its own small IfThere (a 452-byte ARM utility, source in abox.c) in HostFS:$.Library, at the end of Run$Path so a real one in your !Boot still comes first. Tested with existing and missing files and folders, path variables, "Then Else" and either case.
 

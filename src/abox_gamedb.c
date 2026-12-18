@@ -1010,6 +1010,18 @@ int abox_gamedb_system_modules(int index, char out[][40], int max)
 	return n;
 }
 
+int abox_gamedb_required_programs(int index, char out[][64], int max)
+{
+	const cJSON *r = index >= 0 && index < entry_count ? cJSON_GetObjectItemCaseSensitive(entries[index], "requires") : NULL;
+	const cJSON *list = r ? cJSON_GetObjectItemCaseSensitive(r, "programs") : NULL, *m;
+	int n = 0;
+	if (cJSON_IsArray(list))
+		cJSON_ArrayForEach(m, list)
+			if (cJSON_IsString(m) && m->valuestring[0] && strlen(m->valuestring) < 64 && n < max)
+				snprintf(out[n++], 64, "%s", m->valuestring);
+	return n;
+}
+
 /*requires.cpu: "risc-pc" or "strongarm" for software that needs a Risc PC*/
 const char *abox_gamedb_cpu(int index)
 {

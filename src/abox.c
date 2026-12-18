@@ -2233,6 +2233,62 @@ void abox_install_name_claim(const char *key, const char *app)
 	}
 }
 
+char abox_companion_lines[512];
+
+void abox_companion_clear(void)
+{
+	abox_companion_lines[0] = 0;
+}
+
+/*The library's file for a database id (user/library-ids.txt: "size date
+  id sha1 path"); the first one listed*/
+static int library_file_for(const char *id, char *out, size_t size)
+{
+	char path[ABOX_PATH_MAX], line[ABOX_PATH_MAX + 200], got[128], sum[64];
+	long long a, b;
+	int pos, found = 0;
+	FILE *f;
+	abox_user_path(path, sizeof(path), "library-ids.txt");
+	f = fopen(path, "rt");
+	if (!f)
+		return 0;
+	while (!found && fgets(line, sizeof(line), f))
+	{
+		pos = 0;
+		if (sscanf(line, "%lld %lld %127s %63s %n", &a, &b, got, sum, &pos) < 4 || !pos || strcmp(got, id))
+			continue;
+		line[strcspn(line, "\r\n")] = 0;
+		if (abox_file_exists(line + pos))
+		{
+			snprintf(out, size, "%s", line + pos);
+			found = 1;
+		}
+	}
+	fclose(f);
+	return found;
+}
+
+int abox_companion_prepare(const char *id, const char *title)
+{
+	char saved[sizeof(abox_install_name)], file[ABOX_PATH_MAX], app[96], err[256];
+	size_t used = strlen(abox_companion_lines);
+	int ok = -1;
+	if (!id || !id[0] || !library_file_for(id, file, sizeof(file)))
+		return -1;
+	memcpy(saved, abox_install_name, sizeof(saved));
+	abox_install_name_for(title && title[0] ? title : id, abox_install_name, sizeof(abox_install_name));
+	if (!abox_installed_app(app, sizeof(app)))
+		abox_install_from_archive(file, err, sizeof(err));
+	if (abox_installed_app(app, sizeof(app)))
+	{
+		snprintf(abox_companion_lines + used, sizeof(abox_companion_lines) - used,
+			 "Filer_Boot HostFS:$.Games.%s.%s\n", abox_install_name, app);
+		ok = 0;
+	}
+	memcpy(abox_install_name, saved, sizeof(saved));
+	return ok;
+}
+
 static void install_dir(char *out, size_t size)
 {
 	char rel[64];
@@ -2760,6 +2816,8 @@ static void write_scratch_lines(FILE *f)
 		if (abox_file_exists(pb))
 			fprintf(f, "If \"<PlayIt$Dir>\" = \"\" Then Run HostFS:$.!PlayIt.!Boot\n");
 	}
+	/*other programs the game needs beside it (requires.programs)*/
+	fputs(abox_companion_lines, f);
 	/*modules the game needs from !System loaded first (if the player has
 	  them: otherwise the library has already said how to add them)*/
 	{
