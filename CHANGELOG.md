@@ -5,6 +5,21 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 
 ## [Unreleased] - 0.2.0-dev
 
+### Save states
+- The in-game menu has "Save state" and "Load state", with four slots per
+  game (Left/Right picks the slot; Load shows when each was saved). They're
+  kept in user/states.
+- Everything in the machine is saved and put back: the processor and its
+  registers, memory and its page tables, MEMC, IOC and its timers, VIDC,
+  sound, the keyboard controller, CMOS and its clock, the disc controller
+  and the disc in the drive, and every timer in firing order.
+- It waits for a quiet moment: not while the disc drive is running or the
+  game has a file open (it says to try again), and not yet with an
+  expansion card fitted.
+- A state belongs to the program version and machine it was made with, and
+  is refused rather than half-loaded otherwise. Tested on Son of Gyrinus
+  (A3010) and E-Type II (A5000, saved mid-race and loaded twice).
+
 ### Database updates every launch
 - The game database is now checked for updates each time Archimedes' Box
   starts (not again within five minutes), on a background thread, so

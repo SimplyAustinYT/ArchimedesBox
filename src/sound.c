@@ -284,3 +284,26 @@ void sound_init(void)
 	samp_wp = 0;
 	samp_fp = 0;
 }
+
+/*Archimedes' Box: save states. The sample rate and stereo positions are
+  saved; the buffers on their way to the speakers are emptied on loading
+  (a moment of silence rather than the old sound).*/
+#include "abox_state.h"
+void sound_state(abox_state_t *s)
+{
+	ABOX_STATE(s, stereoimages);
+	ABOX_STATE(s, sound_timer_base_period);
+	ABOX_STATE(s, SAMP_INC);
+	ABOX_STATE(s, sample_period);
+	ABOX_STATE(s, sample_16_time);
+	ABOX_STATE(s, sound_clock_mhz);
+	abox_state_timer(s, "sound_timer", &sound_timer);
+	abox_state_timer(s, "sound_timer_100ms", &sound_timer_100ms);
+	if (s->loading && !s->error)
+	{
+		samp_rp = samp_wp = samp_fp = 0;
+		sound_write_ptr = 0;
+		memset(sound_in_buffer, 0, sizeof(sound_in_buffer));
+		memset(sound_out_buffer, 0, sizeof(sound_out_buffer));
+	}
+}

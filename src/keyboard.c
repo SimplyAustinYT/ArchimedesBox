@@ -610,3 +610,28 @@ void resetmouse()
 	mr=0x4FF;
 	mb=0x3FF;
 }
+
+/*Archimedes' Box: save states. The keyboard controller's conversation
+  with IOC is saved; keys held now are let go (keys held when the state
+  was saved are not pressed again).*/
+#include "abox_state.h"
+void keyboard_state(abox_state_t *s)
+{
+	ABOX_STATE(s, keystat);
+	ABOX_STATE(s, keyrow);
+	ABOX_STATE(s, keycol);
+	ABOX_STATE(s, key_data);
+	ABOX_STATE(s, mouseena);
+	ABOX_STATE(s, keyena);
+	ABOX_STATE(s, ledcaps);
+	ABOX_STATE(s, lednum);
+	ABOX_STATE(s, ledscr);
+	abox_state_timer(s, "keyboard_timer", &keyboard_timer);
+	abox_state_timer(s, "keyboard_rx_timer", &keyboard_rx_timer);
+	abox_state_timer(s, "keyboard_tx_timer", &keyboard_tx_timer);
+	if (s->loading && !s->error)
+	{
+		memset(keydat, 0, sizeof(keydat));
+		mouse_b = mouse_x = mouse_y = 0;
+	}
+}

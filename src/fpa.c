@@ -1013,3 +1013,12 @@ int fpaopcode(uint32_t opcode)
 	}
 	return 0;
 }
+
+/*Archimedes' Box: save states*/
+#include "abox_state.h"
+void fpa_state(abox_state_t *s)
+{
+	ABOX_STATE(s, fparegs);
+	ABOX_STATE(s, fpsr);
+	ABOX_STATE(s, fpcr);
+}

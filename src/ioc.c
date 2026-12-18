@@ -335,3 +335,23 @@ void ioc_debug_print(char *s)
 		   ioc.timerl[0], ioc.timerl[1], ioc.timerl[2], ioc.timerl[3],
 		   ioc.ctrl);
 }
+
+/*Archimedes' Box: save states*/
+#include <stddef.h>
+#include "abox_state.h"
+void ioc_state(abox_state_t *s)
+{
+	static const size_t from[] = { offsetof(IOC_t, timers) }, size[] = { sizeof(ioc.timers) };
+	abox_state_struct(s, "ioc", &ioc, sizeof(ioc), from, size, 1);
+	abox_state_timer(s, "ioc.timer0", &ioc.timers[0]);
+	abox_state_timer(s, "ioc.timer1", &ioc.timers[1]);
+	abox_state_timer(s, "ioc.timer2", &ioc.timers[2]);
+	abox_state_timer(s, "ioc.timer3", &ioc.timers[3]);
+	ABOX_STATE(s, ref8m_period);
+	ABOX_STATE(s, keyway);
+	ABOX_STATE(s, tempkey);
+	ABOX_STATE(s, iockey);
+	ABOX_STATE(s, iockey2);
+	ABOX_STATE(s, keydelay);
+	ABOX_STATE(s, keydelay2);
+}

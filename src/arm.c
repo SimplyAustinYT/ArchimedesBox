@@ -2897,3 +2897,57 @@ void execarm(int cycles_to_execute)
 	LOG_EVENT_LOOP("execarm() finished; and called pollline() %d times (should be ~160)\n",
 		pollline_call_count);
 }
+
+/*Archimedes' Box: save states. The register banks are saved as they are
+  and the user-register pointers made again for the current mode; the
+  decoded-instruction page is looked up afresh.*/
+#include "abox_state.h"
+void arm_state(abox_state_t *s)
+{
+	int c;
+	ABOX_STATE(s, armregs);
+	ABOX_STATE(s, userregs);
+	ABOX_STATE(s, superregs);
+	ABOX_STATE(s, fiqregs);
+	ABOX_STATE(s, irqregs);
+	ABOX_STATE(s, mode);
+	ABOX_STATE(s, osmode);
+	ABOX_STATE(s, opcode);
+	ABOX_STATE(s, opcode2);
+	ABOX_STATE(s, opcode3);
+	ABOX_STATE(s, databort);
+	ABOX_STATE(s, prefabort);
+	ABOX_STATE(s, prefabort_next);
+	ABOX_STATE(s, irq);
+	ABOX_STATE(s, armirq);
+	ABOX_STATE(s, inscount);
+	ABOX_STATE(s, vidc_fetches);
+	ABOX_STATE(s, cyc_s);
+	ABOX_STATE(s, cyc_n);
+	ABOX_STATE(s, clock_domain);
+	ABOX_STATE(s, mem_available_ts);
+	ABOX_STATE(s, refresh_ts);
+	ABOX_STATE(s, pending_reads);
+	ABOX_STATE(s, cache_fill_addr);
+	ABOX_STATE(s, min_timer);
+	ABOX_STATE(s, next_dma_source);
+	ABOX_STATE(s, last_cycle_length);
+	ABOX_STATE(s, cache_was_on);
+	ABOX_STATE(s, promote_fetch_to_n);
+	ABOX_STATE(s, arm3_slot);
+	ABOX_STATE(s, arm3_cache);
+	ABOX_STATE(s, arm3_cache_tag);
+	if (!s->loading || s->error)
+		return;
+	/*which registers the user-mode view points at, for this mode*/
+	for (c = 0; c < 15; c++)
+		usrregs[c] = &armregs[c];
+	usrregs[15] = &armregs[15];
+	if (mode == IRQ || mode == SUPERVISOR)
+		for (c = 13; c < 15; c++)
+			usrregs[c] = &userregs[c];
+	else if (mode == FIQ)
+		for (c = 8; c < 15; c++)
+			usrregs[c] = &userregs[c];
+	pccache = 0xFFFFFFFF;
+}

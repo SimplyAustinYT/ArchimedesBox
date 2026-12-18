@@ -183,3 +183,10 @@ uint8_t joystick_rtfm_read(uint32_t a)
 	}
 	return temp;
 }
+/*Archimedes' Box: save states. The joystick interfaces keep no state of
+  their own, and which one is plugged in follows the controls chosen now.*/
+#include "abox_state.h"
+void joystick_savestate(abox_state_t *s)
+{
+	(void)s;
+}

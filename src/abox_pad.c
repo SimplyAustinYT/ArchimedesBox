@@ -21,6 +21,8 @@
 #include <math.h>
 #include <stdlib.h>
 #include <ctype.h>
+#include <time.h>
+#include <sys/stat.h>
 #include <stdio.h>
 #include <string.h>
 #include <dirent.h>
@@ -47,6 +49,8 @@ abox_overlay_t abox_overlay;
 volatile int abox_fullscreen_request = 0;
 volatile int abox_frame_request = 1; /*apply the saved setting once the window exists*/
 volatile int abox_quit_request = 0;
+volatile int abox_state_request = ABOX_STATE_NONE;
+int abox_state_slot = 1;
 volatile int abox_reset_request = 0;
 volatile int abox_mouse_request = ABOX_MOUSE_NONE;
 
@@ -537,7 +541,7 @@ static const char *const pad_short[ABOX_PAD_COUNT] = { "A", "B", "X", "Y", "Back
 /*The menu has three pages: the main one, controller settings (the
   technical options, kept out of the way), and the button guide.*/
 enum { MI_RESUME, MI_LAYOUT, MI_GUIDE, MI_DISC, MI_SCREEN, MI_FULLSCREEN, MI_FRAME, MI_MONITOR, MI_SMOOTH, MI_VSYNC, MI_PICTURE_SAVE, MI_SHADER, MI_BEZEL, MI_BEZEL_PICK, MI_FASTLOAD,
-       MI_PADSETTINGS, MI_KEYBOARD, MI_RESET, MI_QUIT, MI_CARD, MI_DISCFIND, MI_FIND_PREV, MI_FIND_NEXT, MI_HELP, MI_HELP_PREV, MI_HELP_NEXT,
+       MI_PADSETTINGS, MI_KEYBOARD, MI_RESET, MI_QUIT, MI_CARD, MI_DISCFIND, MI_FIND_PREV, MI_FIND_NEXT, MI_HELP, MI_HELP_PREV, MI_HELP_NEXT, MI_STATE_SAVE, MI_STATE_LOAD,
        MI_BACK, MI_CONTROLLER, MI_MOUSE, MI_STICK, MI_STYLE, MI_NOTE, MI_PICTURE, MI_PADLAYOUTS, MI_PADNOTE, MI_ABOUT,
        MI_LINE, /*guide lines: MI_LINE + n*/
        MI_DISCITEM = MI_LINE + 64, /*disc list: MI_DISCITEM + n*/
@@ -1049,6 +1053,8 @@ static int page_items(int *ids)
 		ids[n++] = MI_PADSETTINGS;
 		ids[n++] = MI_PICTURE;
 		ids[n++] = MI_FASTLOAD;
+		ids[n++] = MI_STATE_SAVE;
+		ids[n++] = MI_STATE_LOAD;
 		/*(the expansion card is a Game settings choice in the library: it
 		  only changes when the game next starts)*/
 		if (abox_help_count > 0)
@@ -1286,6 +1292,23 @@ void abox_menu_label(int i, char *out, size_t size)
 		}
 		case MI_ABOUT:      snprintf(out, size, "About this copy"); break;
 		case MI_HELP:       snprintf(out, size, "Instructions"); break;
+		case MI_STATE_SAVE: snprintf(out, size, "Save state: < Slot %d >", abox_state_slot); break;
+		case MI_STATE_LOAD:
+		{
+			char path[ABOX_PATH_MAX], rel[ABOX_PATH_MAX];
+			struct stat st;
+			snprintf(rel, sizeof(rel), "states/%s-%d.state", abox_current_game_id[0] ? abox_current_game_id : "machine", abox_state_slot);
+			abox_user_path(path, sizeof(path), rel);
+			if (!stat(path, &st))
+			{
+				char when[32];
+				strftime(when, sizeof(when), "%d %b %H:%M", localtime(&st.st_mtime));
+				snprintf(out, size, "Load state: < Slot %d >\t%s", abox_state_slot, when);
+			}
+			else
+				snprintf(out, size, "Load state: < Slot %d >\tempty", abox_state_slot);
+			break;
+		}
 		case MI_HELP_PREV:  snprintf(out, size, "^ Earlier"); break;
 		case MI_HELP_NEXT:  snprintf(out, size, "v More (lines %d-%d of %d)", help_offset + 1,
 					     help_offset + HELP_PAGE < abox_help_count ? help_offset + HELP_PAGE : abox_help_count, abox_help_count); break;
@@ -1664,6 +1687,16 @@ static void menu_change(int i, int dir)
 					abox_overlay.menu_sel = 1 + (find_offset > 0) + (k - find_offset);
 			if (!find_count)
 				abox_toast("No disc images in the game's folder");
+		}
+		break;
+		case MI_STATE_SAVE:
+		case MI_STATE_LOAD:
+		if (dir)
+			abox_state_slot = (abox_state_slot - 1 + (dir < 0 ? 3 : 1)) % 4 + 1;
+		else
+		{
+			abox_state_request = item == MI_STATE_SAVE ? ABOX_STATE_SAVE : ABOX_STATE_LOAD;
+			abox_overlay.menu_open = 0;
 		}
 		break;
 		case MI_HELP:

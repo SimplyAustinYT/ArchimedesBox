@@ -180,3 +180,13 @@ static void ds2401_callback(void *p)
 		break;
 	}
 }
+
+/*Archimedes' Box: save states*/
+#include <stddef.h>
+#include "abox_state.h"
+void ds2401_state(abox_state_t *s)
+{
+	static const size_t from[] = { offsetof(__typeof__(ds2401), timer) }, size[] = { sizeof(ds2401.timer) };
+	abox_state_struct(s, "ds2401", &ds2401, sizeof(ds2401), from, size, 1);
+	abox_state_timer(s, "ds2401.timer", &ds2401.timer);
+}

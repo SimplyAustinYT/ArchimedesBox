@@ -303,3 +303,41 @@ void memc_debug_print_cam(void)
 		debug_out("\n");
 	}
 }
+
+/*Archimedes' Box: save states*/
+#include "abox_state.h"
+void memc_state(abox_state_t *s)
+{
+	ABOX_STATE(s, flybacklines);
+	ABOX_STATE(s, memc_videodma_enable);
+	ABOX_STATE(s, memc_refreshon);
+	ABOX_STATE(s, memc_refresh_always);
+	ABOX_STATE(s, memc_is_memc1);
+	ABOX_STATE(s, memc_type);
+	ABOX_STATE(s, memc_dma_sound_req);
+	ABOX_STATE(s, memc_dma_sound_req_ts);
+	ABOX_STATE(s, memc_dma_video_req);
+	ABOX_STATE(s, memc_dma_video_req_ts);
+	ABOX_STATE(s, memc_dma_video_req_start_ts);
+	ABOX_STATE(s, memc_dma_video_req_period);
+	ABOX_STATE(s, memc_dma_cursor_req);
+	ABOX_STATE(s, memc_dma_cursor_req_ts);
+	ABOX_STATE(s, memctrl);
+	ABOX_STATE(s, sdmaena);
+	ABOX_STATE(s, bigcyc);
+	ABOX_STATE(s, pagesize);
+	ABOX_STATE(s, memcpages);
+	ABOX_STATE(s, memc_cam);
+	ABOX_STATE(s, spdcount);
+	ABOX_STATE(s, sstart);
+	ABOX_STATE(s, ssend);
+	ABOX_STATE(s, sptr);
+	ABOX_STATE(s, vinit);
+	ABOX_STATE(s, vstart);
+	ABOX_STATE(s, vend);
+	ABOX_STATE(s, cinit);
+	ABOX_STATE(s, spos);
+	ABOX_STATE(s, sendN);
+	ABOX_STATE(s, sstart2);
+	ABOX_STATE(s, nextvalid);
+}

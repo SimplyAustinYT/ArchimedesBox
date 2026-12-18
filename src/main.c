@@ -11,6 +11,7 @@
 #include "82c711.h"
 #include "82c711_fdc.h"
 #include "arc.h"
+#include "abox_state.h"
 #include "abox.h"
 #include "abox_pad.h"
 #include "arm.h"
@@ -403,6 +404,40 @@ void arc_run()
 	{
 		abox_reset_request = 0;
 		arc_reset();
+	}
+	/*Archimedes' Box: save states, between slices of emulation*/
+	if (abox_state_request)
+	{
+		char path[ABOX_PATH_MAX], rel[ABOX_PATH_MAX], why[200], msg[256];
+		int req = abox_state_request, r;
+		abox_state_request = 0;
+		abox_user_path(path, sizeof(path), "states");
+		abox_mkdir_p(path);
+		snprintf(rel, sizeof(rel), "states/%s-%d.state", abox_current_game_id[0] ? abox_current_game_id : "machine", abox_state_slot);
+		abox_user_path(path, sizeof(path), rel);
+		if (req == ABOX_STATE_SAVE)
+		{
+			r = abox_state_save(path, why, sizeof(why));
+			if (r)
+				snprintf(msg, sizeof(msg), "Not saved: %s", why);
+			else
+				snprintf(msg, sizeof(msg), "Saved to slot %d", abox_state_slot);
+		}
+		else
+		{
+			r = abox_state_load(path, why, sizeof(why));
+			if (r == -2)
+			{
+				arc_reset();
+				snprintf(msg, sizeof(msg), "Couldn't load slot %d (%s): the machine was reset", abox_state_slot, why);
+			}
+			else if (r)
+				snprintf(msg, sizeof(msg), "Not loaded: %s", why);
+			else
+				snprintf(msg, sizeof(msg), "Loaded slot %d", abox_state_slot);
+		}
+		abox_toast_ms(msg, 4000);
+		rpclog("Archimedes' Box: %s\n", msg);
 	}
 	if (abox_pad_paused())
 	{

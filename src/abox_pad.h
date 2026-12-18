@@ -44,6 +44,10 @@ extern volatile int abox_fullscreen_request;
 /*Set when the window frame setting changes: the window thread applies it*/
 extern volatile int abox_frame_request;
 extern volatile int abox_quit_request;
+/*Save states: the in-game menu asks, the emulation loop does it*/
+enum { ABOX_STATE_NONE, ABOX_STATE_SAVE, ABOX_STATE_LOAD };
+extern volatile int abox_state_request;
+extern int abox_state_slot; /*1-4*/
 extern volatile int abox_reset_request;
 /*The in-game menu frees the mouse to click it, and takes it back after*/
 enum { ABOX_MOUSE_NONE = 0, ABOX_MOUSE_FREE, ABOX_MOUSE_CAPTURE };

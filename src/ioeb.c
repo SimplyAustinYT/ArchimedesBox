@@ -97,3 +97,10 @@ void ioeb_init()
 {
 	has_joystick_ports = !strcmp(machine, "a3010");
 }
+
+/*Archimedes' Box: save states*/
+#include "abox_state.h"
+void ioeb_state(abox_state_t *s)
+{
+	ABOX_STATE(s, ioeb_clock_select);
+}

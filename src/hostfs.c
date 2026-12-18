@@ -2173,3 +2173,14 @@ hostfs(ARMul_State *state)
     break;
   }
 }
+
+/*Archimedes' Box: save states can't be made while a file is open on HostFS
+  (the open file on the PC can't be saved with the machine)*/
+int hostfs_files_open(void)
+{
+	int i, n = 0;
+	for (i = 1; i <= MAX_OPEN_FILES; i++)
+		if (open_file[i])
+			n++;
+	return n;
+}

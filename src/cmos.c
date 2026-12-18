@@ -489,3 +489,17 @@ void i2c_change(int new_clock, int new_data)
 	i2c.last_data = new_data;
 	i2c_clock = new_clock;
 }
+
+/*Archimedes' Box: save states*/
+#include <stddef.h>
+#include "abox_state.h"
+void cmos_state(abox_state_t *s)
+{
+	static const size_t from[] = { offsetof(__typeof__(cmos), timer) }, size[] = { sizeof(cmos.timer) };
+	abox_state_struct(s, "cmos", &cmos, sizeof(cmos), from, size, 1);
+	abox_state_timer(s, "cmos.timer", &cmos.timer);
+	ABOX_STATE(s, i2c);
+	ABOX_STATE(s, i2c_clock);
+	ABOX_STATE(s, i2c_data);
+	ABOX_STATE(s, systemtime);
+}

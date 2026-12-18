@@ -867,3 +867,62 @@ data_abort:
 /*        sprintf(err2,"Bad write long %06X %03X %04X %08X\n",a,a>>15,a&0x7FFF,v);*/
 }
 
+
+/*Archimedes' Box: save states. RAM is saved whole. The page tables point
+  into RAM and ROM, so each entry is saved as where it points (0 none,
+  1 RAM, 2 ROM, 3 the support ROMs) and an offset, and turned back into a
+  pointer when loaded.*/
+#include "abox_state.h"
+void mem_state(abox_state_t *s)
+{
+	static uint32_t where[0x4000][2];
+	int c;
+	{
+		int size = realmemsize;
+		ABOX_STATE(s, size);
+		if (s->loading && !s->error && size != realmemsize)
+			abox_state_fail(s, "it was made on a machine with a different amount of memory");
+	}
+	abox_state_var(s, "ram", ram, (size_t)realmemsize * 1024);
+	ABOX_STATE(s, memstat);
+	ABOX_STATE(s, memmode);
+	ABOX_STATE(s, mem_speed);
+	ABOX_STATE(s, mem_dorefresh);
+	ABOX_STATE(s, mem_romspeed_n);
+	ABOX_STATE(s, mem_romspeed_s);
+	ABOX_STATE(s, backplane_mask);
+	ABOX_STATE(s, bank);
+	ABOX_STATE(s, ddensity);
+	ABOX_STATE(s, fdcside);
+	if (!s->loading)
+	{
+		for (c = 0; c < 0x4000; c++)
+		{
+			uint8_t *at = mempoint[c] ? mempoint[c] + ((size_t)c << 12) : NULL;
+			where[c][0] = where[c][1] = 0;
+			if (!at)
+				continue;
+			if (at >= (uint8_t *)ram && at < (uint8_t *)ram + (size_t)realmemsize * 1024)
+				where[c][0] = 1, where[c][1] = (uint32_t)(at - (uint8_t *)ram);
+			else if (at >= (uint8_t *)rom && at < (uint8_t *)rom + 0x200000)
+				where[c][0] = 2, where[c][1] = (uint32_t)(at - (uint8_t *)rom);
+			else if (rom_arcrom && at >= rom_arcrom && at < rom_arcrom + 0x10000)
+				where[c][0] = 3, where[c][1] = (uint32_t)(at - rom_arcrom);
+			else if (rom_5th_column && at >= rom_5th_column && at < rom_5th_column + 0x20000)
+				where[c][0] = 4, where[c][1] = (uint32_t)(at - rom_5th_column);
+			else
+				where[c][0] = 5; /*somewhere else (a podule's memory)*/
+		}
+	}
+	ABOX_STATE(s, where);
+	if (!s->loading || s->error)
+		return;
+	for (c = 0; c < 0x4000; c++)
+	{
+		uint8_t *base = where[c][0] == 1 ? (uint8_t *)ram : where[c][0] == 2 ? (uint8_t *)rom
+			      : where[c][0] == 3 ? rom_arcrom : where[c][0] == 4 ? rom_5th_column : NULL;
+		if (where[c][0] == 5)
+			continue; /*left as it is*/
+		mempoint[c] = base ? base + where[c][1] - ((size_t)c << 12) : NULL;
+	}
+}

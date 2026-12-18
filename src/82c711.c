@@ -97,3 +97,12 @@ void c82c711_init(void)
 		 hd_fn[1], hd_spt[1], hd_hpc[1], hd_cyl[1],
 		 c82c711_ide_irq_raise, c82c711_ide_irq_clear);
 }
+
+/*Archimedes' Box: save states*/
+#include "abox_state.h"
+void c82c711_state(abox_state_t *s)
+{
+	ABOX_STATE(s, configmode);
+	ABOX_STATE(s, configindex);
+	ABOX_STATE(s, configregs);
+}

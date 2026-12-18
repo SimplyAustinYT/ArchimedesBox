@@ -931,3 +931,13 @@ static fdc_funcs_t c82c711_fdc_funcs =
 	.sectorid       = c82c711_fdc_sectorid,
 	.indexpulse     = c82c711_fdc_indexpulse
 };
+
+/*Archimedes' Box: save states*/
+#include <stddef.h>
+#include "abox_state.h"
+void c82c711_fdc_state(abox_state_t *s)
+{
+	static const size_t from[] = { offsetof(FDC, timer), offsetof(FDC, p) }, size[] = { sizeof(_fdc.timer), sizeof(_fdc.p) };
+	abox_state_struct(s, "82c711_fdc", &_fdc, sizeof(_fdc), from, size, 2);
+	abox_state_timer(s, "82c711_fdc.timer", &_fdc.timer);
+}

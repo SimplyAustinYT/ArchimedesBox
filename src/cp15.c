@@ -61,3 +61,11 @@ void writecp15(int reg, uint32_t val)
 	}
 }
 
+
+/*Archimedes' Box: save states*/
+#include "abox_state.h"
+void cp15_state(abox_state_t *s)
+{
+	ABOX_STATE(s, arm3cp);
+	ABOX_STATE(s, cp15_cacheon);
+}

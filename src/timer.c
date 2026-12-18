@@ -141,3 +141,18 @@ void timer_add(emu_timer_t *timer, void (*callback)(void *p), void *p, int start
 	if (start_timer)
 		timer_set_delay_u64(timer, 0);
 }
+
+/*Archimedes' Box: save states*/
+#include "abox_state.h"
+void timer_disable_all(void)
+{
+	while (timer_head)
+		timer_disable(timer_head);
+	timer_target = (uint32_t)(tsc >> 32);
+}
+
+void timer_state(abox_state_t *s)
+{
+	ABOX_STATE(s, tsc);
+	ABOX_STATE(s, TIMER_USEC);
+}

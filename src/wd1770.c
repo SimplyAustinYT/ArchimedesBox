@@ -412,3 +412,13 @@ static fdc_funcs_t wd1770_fdc_funcs =
 	.sectorid       = NULL,
 	.indexpulse     = wd1770_fdc_indexpulse
 };
+
+/*Archimedes' Box: save states*/
+#include <stddef.h>
+#include "abox_state.h"
+void wd1770_state(abox_state_t *s)
+{
+	static const size_t from[] = { offsetof(__typeof__(wd1770), timer) }, size[] = { sizeof(wd1770.timer) };
+	abox_state_struct(s, "wd1770", &wd1770, sizeof(wd1770), from, size, 1);
+	abox_state_timer(s, "wd1770.timer", &wd1770.timer);
+}

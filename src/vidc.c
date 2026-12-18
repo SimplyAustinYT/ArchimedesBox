@@ -1485,3 +1485,34 @@ void vidc_debug_print(char *s)
 		   stereo_images[stereoimages[4]], stereo_images[stereoimages[5]],
 		   stereo_images[stereoimages[6]], stereo_images[stereoimages[7]]);
 }
+
+/*Archimedes' Box: save states. The VIDC's registers and timing are saved;
+  how the picture is shown (fullscreen, scale, borders) stays as chosen
+  now, and the palette is worked out again after loading.*/
+#include <stddef.h>
+#include "abox_state.h"
+void vidc_state(abox_state_t *s)
+{
+	static const size_t from[] = { offsetof(__typeof__(vidc), timer), offsetof(__typeof__(vidc), data_callback),
+				       offsetof(__typeof__(vidc), vsync_callback), offsetof(__typeof__(vidc), redopalette_callback),
+				       offsetof(__typeof__(vidc), callback_p) };
+	static const size_t size[] = { sizeof(vidc.timer), sizeof(vidc.data_callback), sizeof(vidc.vsync_callback),
+				       sizeof(vidc.redopalette_callback), sizeof(vidc.callback_p) };
+	abox_state_struct(s, "vidc", &vidc, sizeof(vidc), from, size, 5);
+	abox_state_timer(s, "vidc.timer", &vidc.timer);
+	ABOX_STATE(s, vidcr);
+	ABOX_STATE(s, soundper);
+	ABOX_STATE(s, flyback);
+	ABOX_STATE(s, videodma);
+	ABOX_STATE(s, vidc_dma_length);
+	ABOX_STATE(s, vidc_displayon);
+	ABOX_STATE(s, vidlookup);
+	ABOX_STATE(s, monolook);
+	ABOX_STATE(s, hirescurcol);
+	ABOX_STATE(s, oldflash);
+	if (s->loading && !s->error)
+	{
+		palchange = 1;
+		redrawpalette = 1;
+	}
+}

@@ -333,3 +333,43 @@ void disc_set_density(int density)
 {
 	disc_poll_time = (disc_poll_times[density] * TIMER_USEC);
 }
+
+/*Archimedes' Box: save states. The discs in the drives are saved by name
+  and put back in if others are in now (the disc's contents are the files
+  themselves); the drive's position and signals are saved.*/
+#include "abox.h"
+#include "abox_state.h"
+void disc_state(abox_state_t *s)
+{
+	static char names[4][512];
+	int d;
+	memcpy(names, discname, sizeof(names));
+	ABOX_STATE(s, names);
+	if (s->loading && !s->error)
+		for (d = 0; d < 4; d++)
+			if (strcmp(names[d], discname[d]))
+			{
+				disc_close(d);
+				strcpy(discname[d], names[d]);
+				if (names[d][0])
+					disc_load(d, discname[d]);
+				if (d == 0)
+				{
+					int k;
+					for (k = 0; k < abox_discs.count && k <= ABOX_MAX_DISCS; k++)
+						if (!strcmp(abox_discs.path[k], names[d]))
+							abox_discs.current = k;
+				}
+			}
+	ABOX_STATE(s, disc_drivesel);
+	ABOX_STATE(s, disc_notfound);
+	ABOX_STATE(s, curdrive);
+	ABOX_STATE(s, discchange);
+	ABOX_STATE(s, readflash);
+	ABOX_STATE(s, motoron);
+	ABOX_STATE(s, writeprot);
+	ABOX_STATE(s, disc_current_track);
+	ABOX_STATE(s, disc_poll_time);
+	ABOX_STATE(s, fdc_ready);
+	abox_state_timer(s, "disc_timer", &disc_timer);
+}
