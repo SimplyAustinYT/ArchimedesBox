@@ -996,11 +996,17 @@ int abox_gamedb_system_modules(int index, char out[][40], int max)
 	const cJSON *r = index >= 0 && index < entry_count ? cJSON_GetObjectItemCaseSensitive(entries[index], "requires") : NULL;
 	const cJSON *list = r ? cJSON_GetObjectItemCaseSensitive(r, "system_modules") : NULL, *m;
 	int n = 0;
-	if (!cJSON_IsArray(list))
-		return 0;
-	cJSON_ArrayForEach(m, list)
-		if (cJSON_IsString(m) && m->valuestring[0] && strlen(m->valuestring) < 40 && n < max)
-			snprintf(out[n++], 40, "%s", m->valuestring);
+	if (cJSON_IsArray(list))
+		cJSON_ArrayForEach(m, list)
+			if (cJSON_IsString(m) && m->valuestring[0] && strlen(m->valuestring) < 40 && n < max)
+				snprintf(out[n++], 40, "%s", m->valuestring);
+	/*requires.resources: shared applications from !Boot.Resources the game
+	  uses ("!PlayIt"), checked and added the same way*/
+	list = r ? cJSON_GetObjectItemCaseSensitive(r, "resources") : NULL;
+	if (cJSON_IsArray(list))
+		cJSON_ArrayForEach(m, list)
+			if (cJSON_IsString(m) && !strcasecmp(m->valuestring, "!PlayIt") && n < max)
+				snprintf(out[n++], 40, "%s", m->valuestring);
 	return n;
 }
 

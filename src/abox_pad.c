@@ -917,6 +917,16 @@ void abox_game_error(const char *text)
 				abox_toast_ms(msg, 8000);
 			}
 		}
+		/*"File 'Standard' not found": the game asked !PlayIt for its
+		  standard sound driver (<PlayIt$Path>Standard), and !PlayIt isn't
+		  added*/
+		if (!m && !abox_missing_module[0] && strstr(text, "'Standard' not found") &&
+		    !abox_system_module_present("!PlayIt"))
+		{
+			snprintf(abox_missing_module, sizeof(abox_missing_module), "!PlayIt");
+			abox_toast_ms("THIS GAME NEEDS !PLAYIT FOR ITS SOUNDS: QUIT TO SEE HOW TO ADD IT", 8000);
+			fprintf(stderr, "abox: game needs !PlayIt\n");
+		}
 	}
 	if (!abox_machine_retry_allowed || abox_machine_retry[0] || SDL_GetTicks() - game_started_ms > 5 * 60 * 1000)
 		return;

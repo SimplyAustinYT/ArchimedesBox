@@ -136,6 +136,31 @@ static int install_system_folder(const wxString &dropped)
 	if (!wxDirExists(src))
 		return 0;
 	wxString leaf = wxFileName(src).GetFullName();
+	/*!PlayIt (the sample player some games use for their sounds), or a
+	  folder holding one: kept next to !System and booted with it*/
+	{
+		wxString playit;
+		if (leaf.Lower() == "!playit")
+			playit = src;
+		else
+		{
+			wxDir d(src);
+			wxString name;
+			for (bool ok = d.IsOpened() && d.GetFirst(&name, wxEmptyString, wxDIR_DIRS); ok; ok = d.GetNext(&name))
+				if (name.Lower() == "!playit")
+					playit = src + sep + name;
+			wxString res = src + sep + "Resources" + sep + "!PlayIt"; /*!Boot.Resources.!PlayIt*/
+			if (playit.empty() && wxDirExists(res))
+				playit = res;
+		}
+		if (!playit.empty())
+		{
+			abox_user_path(dest, sizeof(dest), "hostfs/!PlayIt");
+			int n = copy_tree(playit, wxString::FromUTF8(dest));
+			if (leaf.Lower() == "!playit")
+				return n;
+		}
+	}
 	/*a folder that holds !System (a !Boot, or the disc it came on)*/
 	if (leaf.Lower() != "!system")
 	{
@@ -210,21 +235,35 @@ static bool CheckSystemResources(int entry, const char *missing_now, bool before
 		buttons.Add("OK");
 		buttons.Add("Open the folder");
 	}
-	wxString text = wxString::Format(
+	bool playit = !strcasecmp(missing, "!PlayIt");
+	if (playit)
+		abox_user_path(dest, sizeof(dest), "hostfs"); /*!PlayIt goes in here, next to !System*/
+	wxString text = playit ? wxString::Format(
+		"THIS GAME PLAYS ITS SOUNDS THROUGH !PLAYIT. DRAG YOUR !PLAYIT FOLDER ONTO THIS BOX TO ADD IT.\n\n"
+		"%s"
+		"Where to get it: !PlayIt is free. It was on most Archimedes hard discs of the time (in !Boot.Resources), "
+		"and the current version is on its page at riscos.info (search \"PlayIt riscos.info\"). You can also drop "
+		"a !Boot folder or the folder that holds !PlayIt.\n\n"
+		"Where it goes (if you'd rather copy it yourself): %s",
+		before ? "Without it the game stops with \"File 'Standard' not found\".\n\n" : "The game stopped because it couldn't find !PlayIt's sound driver.\n\n",
+		wxString::FromUTF8(dest)) : wxString::Format(
 		"THIS GAME NEEDS THE RISC OS SYSTEM RESOURCES (!SYSTEM). DRAG YOUR !SYSTEM FOLDER ONTO THIS BOX TO ADD IT.\n\n"
 		"Missing: %s\n\n"
 		"%s"
 		"Where to get it: the !System folder from your Archimedes' hard disc or its Applications discs, or the "
 		"free \"System resources\" download from RISC OS Open (riscosopen.org). You can also drop a !Boot folder "
 		"or the folder that holds !System.\n\n"
+		"%s"
 		"Where it goes (if you'd rather copy it yourself): %s",
 		wxString::FromUTF8(missing),
 		before ? "Without it the game stops with \"File 'System:Modules...' not found\".\n\n" : "The game stopped because it couldn't find this in System:.\n\n",
+		wxString::FromUTF8(missing).Lower().Contains("!playit") ? "!PlayIt (the free sound player from riscos.info, also on most hard discs of the time in !Boot.Resources) "
+		                                 "can be dropped on this box too.\n\n" : "",
 		wxString::FromUTF8(dest));
 	bool installed = false;
 	for (;;)
 	{
-		int r = AboxRoMessage(parent, "System resources needed", text, buttons,
+		int r = AboxRoMessage(parent, playit ? "!PlayIt needed" : "System resources needed", text, buttons,
 			[&installed](const wxArrayString &files) {
 				for (const wxString &f : files)
 					if (install_system_folder(f) > 0)
@@ -238,12 +277,15 @@ static bool CheckSystemResources(int entry, const char *missing_now, bool before
 			    : abox_system_modules_missing(entry, still, sizeof(still)) > 0)
 			{
 				installed = false;
-				AboxRoMessage(parent, "System resources needed",
-					      "THAT !SYSTEM DOESN'T HAVE WHAT THIS GAME NEEDS. TRY A NEWER ONE (RISC OS OPEN'S SYSTEM RESOURCES).\n\n"
-					      "What you dropped was copied in, but the module is still missing.", wxArrayString(1, &buttons[0]), nullptr, "error");
+				AboxRoMessage(parent, playit ? "!PlayIt needed" : "System resources needed",
+					      playit ? "THAT ISN'T !PLAYIT. DROP THE !PLAYIT FOLDER ITSELF (WITH ITS !BOOT FILE INSIDE).\n\n"
+					               "What you dropped was copied in, but !PlayIt is still missing."
+					             : "THAT !SYSTEM DOESN'T HAVE WHAT THIS GAME NEEDS. TRY A NEWER ONE (RISC OS OPEN'S SYSTEM RESOURCES).\n\n"
+					               "What you dropped was copied in, but the module is still missing.", wxArrayString(1, &buttons[0]), nullptr, "error");
 				continue;
 			}
-			AboxRoMessage(parent, "System resources added", "!System is installed. The game will find it from now on.",
+			AboxRoMessage(parent, playit ? "!PlayIt added" : "System resources added",
+				      playit ? "!PlayIt is installed. Games will find it from now on." : "!System is installed. The game will find it from now on.",
 				      wxArrayString(1, &buttons[0]), nullptr, "info");
 			return true;
 		}

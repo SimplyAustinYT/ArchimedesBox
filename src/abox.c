@@ -2182,7 +2182,7 @@ static int app_choice_score(const char *name)
 int abox_installed_app(char *app, size_t size)
 {
 	/*RISC OS's own folders that come on game discs: never the game*/
-	static const char *const system_dirs[] = { "!System", "!Scrap", "!Boot", "!Fonts", "!Scrap2", NULL };
+	static const char *const system_dirs[] = { "!System", "!Scrap", "!Boot", "!Fonts", "!Scrap2", "!PlayIt", NULL };
 	char dir[ABOX_PATH_MAX];
 	DIR *d;
 	struct dirent *e;
@@ -2469,6 +2469,15 @@ static void write_scratch_lines(FILE *f)
 				fprintf(f, "RMEnsure SharedCLibrary 6.19 RMLoad System:Modules.CLib\n");
 			}
 		}
+	}
+	/*!PlayIt, if the player has added it: booted as the desktop would have
+	  on a machine of the time, so PlayIt$Path finds its drivers (Mastermind
+	  asks for <PlayIt$Path>Standard)*/
+	{
+		char pb[ABOX_PATH_MAX];
+		abox_user_path(pb, sizeof(pb), "hostfs/!PlayIt/!Boot,feb");
+		if (abox_file_exists(pb))
+			fprintf(f, "If \"<PlayIt$Dir>\" = \"\" Then Run HostFS:$.!PlayIt.!Boot\n");
 	}
 	/*modules the game needs from !System loaded first (if the player has
 	  them: otherwise the library has already said how to add them)*/
@@ -3750,6 +3759,13 @@ int abox_system_module_present(const char *name)
 {
 	char dir[ABOX_PATH_MAX];
 	const char *leaf = strrchr(name, '.');
+	/*"!PlayIt": Rick Hudson's sample player, which some games play their
+	  sounds through; added next to !System and booted like it*/
+	if (!strcasecmp(name, "!PlayIt"))
+	{
+		abox_user_path(dir, sizeof(dir), "hostfs/!PlayIt/!Boot,feb");
+		return abox_file_exists(dir);
+	}
 	abox_user_path(dir, sizeof(dir), "hostfs/!System");
 	return find_leaf(dir, leaf ? leaf + 1 : name, 0);
 }
