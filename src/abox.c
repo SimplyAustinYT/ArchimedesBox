@@ -2588,6 +2588,20 @@ static int folder_says(const char *dir, const char *text, int depth)
 	closedir(d);
 	return found;
 }
+/*A game that loads or makes sprites in the system sprite area, which
+  RISC OS 3 leaves empty: by the commands' full names or the short forms
+  games use ("*SLO.", "*SG.")*/
+static const char *const sprite_commands[] = { "SLOAD ", "*SGET ", "*SNEW", "*SLO.", "*SLOA.", "*SG.", "*SGE.",
+	"*SME.", "*SMER.", NULL };
+static int folder_uses_sprite_area(const char *dir, int depth)
+{
+	int k;
+	for (k = 0; sprite_commands[k]; k++)
+		if (folder_says(dir, sprite_commands[k], depth))
+			return 1;
+	return 0;
+}
+
 /*The leaf names a game *SLOADs (or *SMERGEs): "SLOAD <Phin$Dir>.PHINsprtes"
   gives "PHINsprtes". Found in the small files of its folder.*/
 #define SLOAD_NAMES 8
@@ -2620,10 +2634,19 @@ static void sload_names_in(const char *dir, int depth, char names[][32], int *co
 		for (i = 0; i + 6 < n && *count < SLOAD_NAMES; i++)
 		{
 			size_t k, start, end, leaf;
-			if (strncasecmp((const char *)buf + i, "SLOAD", 5) && strncasecmp((const char *)buf + i, "SMERGE", 6))
-				continue;
-			k = i + (toupper(buf[i + 1]) == 'M' ? 6 : 5);
-			if (buf[k] != ' ')
+			/*also the short forms games use: "*SLO. <Obey$Dir>.SUITS3"
+			  (Wally Varley's Patience)*/
+			if (!strncasecmp((const char *)buf + i, "SLOA.", 5) || !strncasecmp((const char *)buf + i, "SMER.", 5))
+				k = i + 5;
+			else if (!strncasecmp((const char *)buf + i, "SLO.", 4) || !strncasecmp((const char *)buf + i, "SME.", 4))
+				k = i + 4;
+			else if (!strncasecmp((const char *)buf + i, "SLOAD", 5) || !strncasecmp((const char *)buf + i, "SMERGE", 6))
+			{
+				k = i + (toupper(buf[i + 1]) == 'M' ? 6 : 5);
+				if (buf[k] != ' ')
+					continue;
+			}
+			else
 				continue;
 			while (k < n && buf[k] == ' ')
 				k++;
@@ -2993,12 +3016,12 @@ static void write_scratch_lines(FILE *f)
 		fprintf(f, "ChangeDynamicArea -RamFsSize 128K\n");
 	if (abox_disc_wants_sprite_area(boot_disc, boot_disc_size))
 		fprintf(f, "ChangeDynamicArea -SpriteSize %ldK\n", sprite_area_kb(NULL));
-	else if (!boot_disc && abox_install_name[0] && (installed_files_say("SLOAD ") || installed_files_say("*SGET ") ||
-	                                                   installed_files_say("*SNEW")))
+	else if (!boot_disc && abox_install_name[0])
 	{
 		char dir[ABOX_PATH_MAX];
 		install_dir(dir, sizeof(dir));
-		fprintf(f, "ChangeDynamicArea -SpriteSize %ldK\n", sprite_area_kb(dir));
+		if (folder_uses_sprite_area(dir, 3))
+			fprintf(f, "ChangeDynamicArea -SpriteSize %ldK\n", sprite_area_kb(dir));
 	}
 }
 
@@ -3057,8 +3080,13 @@ int abox_disc_wants_ramdisc(const uint8_t *d, size_t size)
   memory in system sprite area"): give them one.*/
 int abox_disc_wants_sprite_area(const uint8_t *d, size_t size)
 {
-	return disc_has_text(d, size, "SLOAD ") || disc_has_text(d, size, "SpriteLoad ") ||
-	       disc_has_text(d, size, "*SGET ") || disc_has_text(d, size, "*SNEW");
+	int k;
+	if (disc_has_text(d, size, "SpriteLoad "))
+		return 1;
+	for (k = 0; sprite_commands[k]; k++)
+		if (disc_has_text(d, size, sprite_commands[k]))
+			return 1;
+	return 0;
 }
 
 /*A small BASIC program (RISC OS 3's BASIC reads it as text) that starts
@@ -3369,7 +3397,7 @@ static int desktop_boot_and_run(const char *app, char *cmd, size_t size)
 			if (rel[k] == '.')
 				rel[k] = '/';
 		abox_user_path(dir, sizeof(dir), rel);
-		if (folder_says(dir, "SLOAD ", 2) || folder_says(dir, "*SGET ", 2) || folder_says(dir, "*SNEW", 2))
+		if (folder_uses_sprite_area(dir, 2))
 			fprintf(f, "ChangeDynamicArea -SpriteSize %ldK\n", sprite_area_kb(dir));
 	}
 	if (boot_disc && !strncasecmp(app, "adfs::0.$.", 10))

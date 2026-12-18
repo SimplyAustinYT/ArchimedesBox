@@ -5,6 +5,9 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 
 ## [Unreleased] - 0.2.0-dev
 
+### Sprite area for games that use the short commands
+- A game that loads its sprites with "*SLO." or grabs them with "*SG." (the short forms of SLoad and SGet) wasn't given a system sprite area, which RISC OS 3 leaves empty. Wally Varley's Patience stopped with "No memory in system sprite area at line 4370"; it now starts.
+
 ### The right program when several start like the game
 - When a game's folder holds several programs whose names start like the game's, Archimedes' Box now starts the one that shares the most of the game's name. Deskopoly (MonopolyDA) opened its map folder !MonoMaps instead of !Monopoly, and the Paradox demo could start its !ParaScrap helper instead of !ParaDemo.
 
