@@ -71,6 +71,10 @@ void abox_toast_ms(const char *text, int ms);
 /*Shown when the game starts: how its controls were chosen*/
 extern char abox_launch_note[192];
 int abox_menu_count(void);
+/*The page the current one was opened from (-1 on the main page), and the
+  opening item's place on it: drawn beside it, as a RISC OS submenu*/
+int abox_menu_parent(void);
+int abox_menu_parent_sel(void);
 void abox_menu_label(int item, char *out, size_t size);
 int abox_menu_selectable(int item); /*0 for information lines*/
 int abox_menu_dim(int item);        /*notes, drawn in grey*/

@@ -1074,6 +1074,35 @@ static int item_at(int i)
 	return i >= 0 && i < n ? ids[i] : -1;
 }
 
+/*The page a page was opened from (for drawing it beside), or -1*/
+int abox_menu_parent(void)
+{
+	switch (abox_overlay.menu_page)
+	{
+		case PAGE_SETTINGS: case PAGE_PICTURE: case PAGE_DISCS: case PAGE_ABOUT: case PAGE_HELP:
+		return PAGE_MAIN;
+		case PAGE_GUIDE: return PAGE_SETTINGS;
+		case PAGE_FIND:  return PAGE_DISCS;
+	}
+	return -1;
+}
+
+/*Where the item that opened the current page is on that page*/
+int abox_menu_parent_sel(void)
+{
+	int opener = abox_overlay.menu_page == PAGE_SETTINGS ? MI_PADSETTINGS : abox_overlay.menu_page == PAGE_PICTURE ? MI_PICTURE
+		   : abox_overlay.menu_page == PAGE_DISCS ? MI_DISC : abox_overlay.menu_page == PAGE_ABOUT ? MI_ABOUT
+		   : abox_overlay.menu_page == PAGE_HELP ? MI_HELP : abox_overlay.menu_page == PAGE_GUIDE ? MI_GUIDE : MI_DISCFIND;
+	int page = abox_overlay.menu_page, ids[64], n, k, sel = 0;
+	abox_overlay.menu_page = abox_menu_parent();
+	n = page_items(ids);
+	for (k = 0; k < n; k++)
+		if (ids[k] == opener)
+			sel = k;
+	abox_overlay.menu_page = page;
+	return sel;
+}
+
 int abox_menu_count(void)
 {
 	int ids[64];

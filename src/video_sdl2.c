@@ -668,7 +668,71 @@ static void ov_bar(const char *label, int progress, int animate)
   band, light grey items with black text, the chosen item in green, dotted
   lines between groups, and a strip at the bottom saying what the buttons
   do. An item "Label\tValue" has its value on the right.*/
+/*The size of the current menu page's box*/
+static void ov_menu_size(int *w, int *h)
+{
+	int n = abox_menu_count(), i, ch = ov_char_h(), cw = ov_char_w(), line_h = ch + 6 * ov_px;
+	int bw = 0, title_h = ch + 10 * ov_px, pad = 8 * ov_px, foot_h = ch + 10 * ov_px, t = ov_px;
+	char label[160];
+	const char *title = abox_menu_title(), *help = abox_menu_help();
+	for (i = 0; i < n; i++)
+	{
+		int lw;
+		char *tab;
+		abox_menu_label(i, label, sizeof(label));
+		tab = strchr(label, '\t');
+		lw = tab ? (int)(tab - label) * cw + 4 * cw + ov_text_w(tab + 1) : ov_text_w(label);
+		lw += abox_menu_submenu(i) ? 3 * cw : 0;
+		if (lw > bw)
+			bw = lw;
+	}
+	if (ov_text_w(title) + 4 * cw > bw)
+		bw = ov_text_w(title) + 4 * cw;
+	if (ov_text_w(help) > bw)
+		bw = ov_text_w(help);
+	*w = bw + 2 * pad;
+	*h = title_h + t + pad / 2 + line_h * n + pad / 2 + foot_h;
+}
+
+static void ov_menu_box(int at_x, int at_y, int is_current);
+
+/*The in-game menu. A page opened from another (Controls, Picture, the disc
+  drive...) is drawn beside the menu it came from, as RISC OS shows a
+  submenu, when there's room; only the page in use takes the controller and
+  mouse.*/
 static void ov_menu(void)
+{
+	int parent = abox_menu_parent(), pw = 0, ph = 0, w, h, pad = 8 * ov_px;
+	ov_fill(0, 0, ov_w, ov_h, RO_BLACK, 110); /*dim the paused game*/
+	ov_menu_size(&w, &h);
+	if (parent >= 0)
+	{
+		int page = abox_overlay.menu_page, sel = abox_overlay.menu_sel;
+		abox_overlay.menu_page = parent;
+		abox_overlay.menu_sel = abox_menu_parent_sel();
+		ov_menu_size(&pw, &ph);
+		/*side by side; in a narrow window the submenu covers the right
+		  of the menu it came from (as RISC OS does near a screen edge),
+		  as long as most of that menu still shows*/
+		{
+			int room = ov_w - 2 * pad, overlap = pw + w > room ? pw + w - room : 0;
+			if (overlap <= pw / 2 && (ph > h ? ph : h) <= ov_h)
+			{
+				int x = (ov_w - pw - w + overlap) / 2, y = (ov_h - (ph > h ? ph : h)) / 2;
+				ov_menu_box(x, y, 0);
+				abox_overlay.menu_page = page;
+				abox_overlay.menu_sel = sel;
+				ov_menu_box(x + pw - overlap, y, 1);
+				return;
+			}
+		}
+		abox_overlay.menu_page = page;
+		abox_overlay.menu_sel = sel;
+	}
+	ov_menu_box((ov_w - w) / 2, (ov_h - h) / 2, 1);
+}
+
+static void ov_menu_box(int at_x, int at_y, int is_current)
 {
 	int n = abox_menu_count(), i, ch = ov_char_h(), cw = ov_char_w(), line_h = ch + 6 * ov_px;
 	int bw = 0, bh, bx, by, title_h = ch + 10 * ov_px, pad = 8 * ov_px, foot_h = ch + 10 * ov_px, t = ov_px;
@@ -692,18 +756,20 @@ static void ov_menu(void)
 		bw = ov_text_w(help);
 	bw += 2 * pad;
 	bh = title_h + t + pad / 2 + line_h * n + pad / 2 + foot_h;
-	bx = (ov_w - bw) / 2;
-	by = (ov_h - bh) / 2;
-	abox_overlay.menu_x = bx;
-	abox_overlay.menu_y = by;
-	abox_overlay.menu_w = bw;
-	abox_overlay.menu_h = bh;
-	abox_overlay.menu_title_h = title_h;
-	abox_overlay.menu_items_y = by + title_h + t + pad / 2;
-	abox_overlay.menu_line_h = line_h;
-	abox_overlay.out_w = ov_w;
-	abox_overlay.out_h = ov_h;
-	ov_fill(0, 0, ov_w, ov_h, RO_BLACK, 110); /*dim the paused game*/
+	bx = at_x;
+	by = at_y;
+	if (is_current)
+	{
+		abox_overlay.menu_x = bx;
+		abox_overlay.menu_y = by;
+		abox_overlay.menu_w = bw;
+		abox_overlay.menu_h = bh;
+		abox_overlay.menu_title_h = title_h;
+		abox_overlay.menu_items_y = by + title_h + t + pad / 2;
+		abox_overlay.menu_line_h = line_h;
+		abox_overlay.out_w = ov_w;
+		abox_overlay.out_h = ov_h;
+	}
 	ov_box(bx, by, bw, bh, RO_GREY1);
 	/*title band*/
 	ov_fill(bx + t, by + t, bw - 2 * t, title_h - t, RO_CREAM, 255);
@@ -712,7 +778,7 @@ static void ov_menu(void)
 	ov_fill(bx, by + title_h, bw, t, RO_BLACK, 255);
 	for (i = 0; i < n; i++)
 	{
-		int y = abox_overlay.menu_items_y + line_h * i, ty = y + (line_h - ch) / 2;
+		int y = by + title_h + t + pad / 2 + line_h * i, ty = y + (line_h - ch) / 2;
 		char *tab;
 		abox_menu_label(i, label, sizeof(label));
 		tab = strchr(label, '\t');

@@ -1505,6 +1505,8 @@ int abox_write_launch_config(const abox_profile_t *profile, const char *game_pat
 			fprintf(f, "disc_name_1 = %s\n", set[(cur + 1) % n]);
 	}
 	fprintf(f, "mem_size = %d\n", profile->mem_size_kb);
+	if (getenv("ABOX_TEST_WINDOW_SCALE")) /*test scripts: a bigger game window*/
+		fprintf(f, "video_scale = %d\n", atoi(getenv("ABOX_TEST_WINDOW_SCALE")));
 	fprintf(f, "cpu_type = %d\n", profile->cpu_type);
 	fprintf(f, "memc_type = %d\n", profile->memc_type);
 	fprintf(f, "fpa = 0\n");
