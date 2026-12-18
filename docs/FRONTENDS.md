@@ -46,8 +46,9 @@ on the end, and options for the screen and fullscreen.
 
 | Option | Meaning |
 |---|---|
-| `--fullscreen` (or `-f`) | Start fullscreen, as RetroArch's `-f`. Recommended for Big Box and TV front ends. (Fullscreen is also the saved default.) |
-| `--windowed` (or `-w`) | Start in a window. |
+| `--fullscreen` (or `-f`, `-fullscreen`, `--full-screen`, `-fs`, `--fullscreen=1`) | Start fullscreen, as RetroArch's `-f`. Recommended for Big Box and TV front ends. (Fullscreen is also the saved default.) |
+| `--windowed` (or `-w`, `-window`, `--fullscreen=0`) | Start in a window. |
+| `--bezel=on` / `--bezel=off` / `--bezel=<picture>` | A bezel round the game, or none; a picture's name picks one from the `bezels` folder (`--bezel="Acorn A3010"`). |
 | `--screen=<shape>` | Fullscreen picture: `4:3` (default), `stretch`, `square` or `integer`. |
 | `--shader=<name>` | Screen effect: a preset in the `shaders` folder by name (`--shader="Archimedes CRT"`), or `none`. |
 | `--monitor=<n>` | Monitor for fullscreen: `1`, `2`, ... (`0` = automatic). |
@@ -60,8 +61,10 @@ on the end, and options for the screen and fullscreen.
 | `--no-jfd` | Ignore `.jfd` discs (their loader is preliminary). |
 | `--list-profiles`, `--help` | Show the machines and options. |
 
-A mistyped option, machine, card or shader stops with a message saying what
-was wrong, rather than starting the game with the wrong setup.
+An option Archimedes' Box doesn't know (a front end's own, say) is skipped
+and noted in `user\logs`, so the game still starts. A mistyped machine,
+card, shader or bezel name stops with a message saying what was wrong,
+rather than starting the game with the wrong setup.
 
 > Tip: install Archimedes' Box somewhere writable, such as
 > `C:\Emulators\ArchimedesBox`, not `C:\Program Files`. It keeps its user

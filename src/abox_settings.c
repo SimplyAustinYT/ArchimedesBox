@@ -294,6 +294,11 @@ int abox_settings_save(const abox_settings_t *s_in)
 	if (abox_settings_keep_mask & ABOX_KEEP_PAD_LAYOUTS) kept.pad_layouts = abox_settings_keep.pad_layouts;
 	if (abox_settings_keep_mask & ABOX_KEEP_FAST_LOAD) kept.fast_load = abox_settings_keep.fast_load;
 	if (abox_settings_keep_mask & ABOX_KEEP_AUTOBOOT) kept.autoboot = abox_settings_keep.autoboot;
+	if (abox_settings_keep_mask & ABOX_KEEP_BEZEL)
+	{
+		kept.bezel_on = abox_settings_keep.bezel_on;
+		memcpy(kept.bezel, abox_settings_keep.bezel, sizeof(kept.bezel));
+	}
 
 	abox_user_path(path, sizeof(path), "settings.cfg");
 	f = fopen(path, "wt");

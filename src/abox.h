@@ -386,7 +386,8 @@ int abox_bezel_list(char names[][96], int max); /*file names, sorted*/
   named in abox_settings_keep_mask, and saving writes those instead, so a
   front end's options never change the player's own settings.*/
 enum { ABOX_KEEP_FULLSCREEN = 1, ABOX_KEEP_SCREEN = 2, ABOX_KEEP_MONITOR = 4, ABOX_KEEP_SHADER = 8,
-       ABOX_KEEP_PAD_LAYOUTS = 16, ABOX_KEEP_FAST_LOAD = 32, ABOX_KEEP_AUTOBOOT = 64 };
+       ABOX_KEEP_PAD_LAYOUTS = 16, ABOX_KEEP_FAST_LOAD = 32, ABOX_KEEP_AUTOBOOT = 64,
+       ABOX_KEEP_BEZEL = 128 };
 extern abox_settings_t abox_settings_keep;
 extern int abox_settings_keep_mask;
 void abox_settings_defaults(abox_settings_t *s);

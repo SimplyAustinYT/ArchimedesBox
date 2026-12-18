@@ -46,6 +46,8 @@ static void print_usage(void)
 	printf("  --windowed         Start the game in a window\n");
 	printf("  --screen=<shape>   Fullscreen picture: 4:3 (default), stretch, square or integer\n");
 	printf("  --monitor=<n>      Monitor for fullscreen: 1, 2, ... (0 = automatic)\n");
+	printf("  --bezel=on|off     Show a bezel round the game (or --bezel=<picture>, a PNG\n");
+	printf("                     in the bezels folder, such as \"Acorn A3010\")\n");
 	printf("  --shader=<name>    Screen effect for this game: a preset in the shaders folder\n");
 	printf("                     (\"Archimedes CRT\"...), or none\n");
 	printf("  --machine=<id>     Machine to use (default: the game's own choice, else %s);\n", abox_profile_default()->id);
@@ -77,12 +79,41 @@ static void print_usage(void)
 	printf("from the in-game menu). Any copy is recognised by its checksum, as in the library.\n");
 }
 
+/*"-name", "--name", "/name" or any of those with "=value" (front ends
+  write options every way)*/
+static bool opt_is(const char *arg, const char *name)
+{
+	size_t n = strlen(name);
+	if (arg[0] == '-' && arg[1] == '-')
+		arg += 2;
+#ifdef _WIN32
+	else if (arg[0] == '-' || arg[0] == '/') /*"/f": Windows style*/
+#else
+	else if (arg[0] == '-')
+#endif
+		arg += 1;
+	else
+		return false;
+	return !strncmp(arg, name, n) && (arg[n] == 0 || arg[n] == '=');
+}
+
+/*the yes/no after "=", or dflt with none*/
+static int opt_value_on(const char *arg, int dflt)
+{
+	const char *v = strchr(arg, '=');
+	if (!v)
+		return dflt;
+	v++;
+	return !(!strcasecmp(v, "0") || !strcasecmp(v, "off") || !strcasecmp(v, "false") || !strcasecmp(v, "no"));
+}
+
 int main(int argc, char **argv)
 {
 	const abox_profile_t *profile = NULL; /*NULL: the game's own machine*/
 	const char *target = NULL;
 	int c, opt_fullscreen = -1, opt_fast_load = -1, opt_autoboot = -1, opt_screen = -1, opt_monitor = -2, opt_layouts = -1;
 	const char *opt_shader = NULL;
+	const char *opt_bezel = NULL;
 
 #ifndef _WIN32
 	XInitThreads();
@@ -117,10 +148,18 @@ int main(int argc, char **argv)
 			print_usage();
 			return 0;
 		}
-		else if (!strcmp(argv[c], "--fullscreen") || !strcmp(argv[c], "-f"))
-			opt_fullscreen = 1;
-		else if (!strcmp(argv[c], "--windowed") || !strcmp(argv[c], "-w"))
-			opt_fullscreen = 0;
+		/*full screen or a window, however a front end asks for it:
+		  --fullscreen, -fullscreen, --full-screen, -fs, -f, /f,
+		  --fullscreen=1/on/true (0/off/false for a window)...*/
+		else if (opt_is(argv[c], "fullscreen") || opt_is(argv[c], "full-screen") || opt_is(argv[c], "full") ||
+			 opt_is(argv[c], "fs") || opt_is(argv[c], "f") || opt_is(argv[c], "F"))
+			opt_fullscreen = opt_value_on(argv[c], 1);
+		else if (opt_is(argv[c], "windowed") || opt_is(argv[c], "window") || opt_is(argv[c], "w"))
+			opt_fullscreen = !opt_value_on(argv[c], 1);
+		else if (opt_is(argv[c], "bezel"))
+			opt_bezel = strchr(argv[c], '=') ? strchr(argv[c], '=') + 1 : "on";
+		else if (opt_is(argv[c], "no-bezel"))
+			opt_bezel = "off";
 		else if (!strncmp(argv[c], "--screen=", 9))
 		{
 			opt_screen = abox_screen_mode_from_name(argv[c] + 9);
@@ -199,11 +238,12 @@ int main(int argc, char **argv)
 				return -1;
 			}
 		}
-		else if (!strncmp(argv[c], "--", 2))
+		else if ((!strncmp(argv[c], "--", 2) || (argv[c][0] == '-' && argv[c][1])) && !wxFileExists(wxString::FromUTF8(argv[c])))
 		{
-			fprintf(stderr, "Unknown option '%s'. Use --help to see the options.\n", argv[c]);
-			AboxShowError("Unknown option '" + wxString(argv[c]) + "'.");
-			return -1;
+			/*an option this version doesn't know (a front end's own, or a
+			  newer one): noted and skipped, so the game still starts*/
+			fprintf(stderr, "Archimedes' Box: ignoring unknown option '%s' (--help lists the options)\n", argv[c]);
+			rpclog("Archimedes' Box: ignoring unknown option '%s'\n", argv[c]);
 		}
 		else if (!target)
 			target = argv[c];
@@ -262,6 +302,33 @@ int main(int argc, char **argv)
 			return -1;
 		}
 		abox_settings_keep_mask |= ABOX_KEEP_SHADER;
+	}
+	if (opt_bezel)
+	{
+		/*on/off, or a picture in the bezels folder (with or without .png)*/
+		abox_settings_keep_mask |= ABOX_KEEP_BEZEL;
+		if (!strcasecmp(opt_bezel, "off") || !strcasecmp(opt_bezel, "0") || !strcasecmp(opt_bezel, "none") ||
+		    !strcasecmp(opt_bezel, "false") || !strcasecmp(opt_bezel, "no"))
+			abox_settings.bezel_on = 0;
+		else if (!strcasecmp(opt_bezel, "on") || !strcasecmp(opt_bezel, "1") || !strcasecmp(opt_bezel, "true") ||
+			 !strcasecmp(opt_bezel, "yes"))
+			abox_settings.bezel_on = 1;
+		else
+		{
+			char want[sizeof(abox_settings.bezel)], path[ABOX_PATH_MAX + 64];
+			snprintf(want, sizeof(want), "%s", opt_bezel);
+			if (strlen(want) < 4 || strcasecmp(want + strlen(want) - 4, ".png"))
+				strncat(want, ".png", sizeof(want) - strlen(want) - 1);
+			snprintf(path, sizeof(path), "%sbezels%c%s", exname, ABOX_SEP, want);
+			if (!wxFileExists(wxString::FromUTF8(path)))
+			{
+				AboxShowError("--bezel: there's no picture called '" + wxString::FromUTF8(opt_bezel) +
+					      "' in the bezels folder. Use on, off, or a bezel's name such as \"Acorn A3010\".");
+				return -1;
+			}
+			snprintf(abox_settings.bezel, sizeof(abox_settings.bezel), "%s", want);
+			abox_settings.bezel_on = 1;
+		}
 	}
 	if (opt_fullscreen >= 0)
 		abox_settings_keep_mask |= ABOX_KEEP_FULLSCREEN;

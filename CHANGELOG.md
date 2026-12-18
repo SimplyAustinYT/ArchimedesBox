@@ -18,6 +18,7 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 - With the universal !System installed, the newer shared C library (and CallASWI) is loaded at start-up on RISC OS 3.11 machines, as the pack's own !Run does: programs built with it (BHP Brutal Horse Power, Gareth Moore's Connect 4) no longer stop with "Unknown library chunk".
 - The controller picture in the menus is now a square NES-style pad (the round one looked odd at small sizes).
 - The library shows how sure each game's controls are, with a small pad beside the name: green tick for tested and confirmed, amber for worked out from the manual or published sources, grey question mark for not checked yet. It comes straight from the database, so scrolling stays smooth.
+- Front ends: full screen and window are accepted however a front end writes them (-fullscreen, --full-screen, -fs, --fullscreen=1, -window...), a new --bezel=on|off|<picture> option, and an option the program doesn't know is skipped and logged instead of stopping the launch with "Unknown option".
 - Long messages at the top of the screen now wrap onto more lines instead of running off the edge.
 
 ### Save states
