@@ -1081,7 +1081,7 @@ int abox_gamedb_has_tag(int index, const char *tag)
 static const char *const dump_flag_names[] = {
 	"good", "verified", "bad", "alternate", "cracked", "hacked", "trained", "fixed", "modified", "pirated",
 	"overdump", "underdump", "virus", "demo", "preview", "beta", "prototype", "public-domain", "freeware",
-	"unlicensed", "unlisted", "maintainer-copy", NULL
+	"unlicensed", "unlisted", "maintainer-copy", "extra", NULL
 };
 
 static void fill_dump_info(const cJSON *d, abox_dump_info_t *info)
@@ -1158,6 +1158,8 @@ int abox_dump_rank(const abox_dump_info_t *info, int unknown)
 	int f = info ? info->flags : 0;
 	if (unknown || !info)
 		return 60;
+	if (f & ABOX_DUMP_EXTRA)
+		return 95; /*source code or a tool: never played in the game's place*/
 	if (f & (ABOX_DUMP_BAD | ABOX_DUMP_OVERDUMP | ABOX_DUMP_UNDERDUMP | ABOX_DUMP_VIRUS))
 		return 90;
 	if (f & (ABOX_DUMP_DEMO | ABOX_DUMP_PREVIEW | ABOX_DUMP_BETA | ABOX_DUMP_PROTOTYPE))
@@ -1178,6 +1180,8 @@ const char *abox_dump_verdict(const abox_dump_info_t *info, int unknown)
 	int f = info ? info->flags : 0;
 	if (unknown || !info)
 		return "Unknown";
+	if (f & ABOX_DUMP_EXTRA)
+		return "Extra";
 	if (f & (ABOX_DUMP_BAD | ABOX_DUMP_OVERDUMP | ABOX_DUMP_UNDERDUMP | ABOX_DUMP_VIRUS))
 		return "Bad dump";
 	if (f & (ABOX_DUMP_DEMO | ABOX_DUMP_PREVIEW))

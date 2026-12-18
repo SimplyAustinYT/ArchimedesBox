@@ -1323,6 +1323,9 @@ static int copy_rank(const char *name)
 	wxString lower = wxString::FromUTF8(name).Lower();
 	if (lower.Contains("(demo") || lower.Contains("(preview"))
 		rank += 50;
+	/*source code or an editor filed beside the game: never the one played*/
+	if (lower.Contains("source code") || lower.Contains("editor)") || lower.Contains(" editor "))
+		rank += 80;
 	static const char *const flags[] = { "[a", "[h", "[cr", "[t", "[f", "[m", "[o", "[p", "(Alt)", NULL };
 	for (int k = 0; flags[k]; k++)
 		if (strstr(name, flags[k]))

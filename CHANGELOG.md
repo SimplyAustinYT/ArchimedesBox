@@ -5,6 +5,9 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 
 ## [Unreleased] - 0.2.0-dev
 
+### Doom Trilogy no longer starts a Doom editor
+- Many archive folders keep a game's source code, editors, patches and tools beside it, and those files were known as the game, so Play could pick one of them: Doom Trilogy started the Alienate conversion, which comes first alphabetically. The game database now marks such files as extras, and Archimedes' Box puts them last when it picks which copy to play. A file not in the database whose name says it's source code or an editor is put last too.
+
 ### The game, not the tool beside it
 - When an archive keeps its programs one folder down, Archimedes' Box now starts the one named like the game, as it already did at the top level. Burn 'Out comes with a Speed Control tool beside it, and that tool opened instead of the game; now the game starts.
 

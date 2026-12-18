@@ -1277,6 +1277,13 @@ static void test_gamedb(void)
 		CHECK(!strcmp(abox_dump_verdict(&d, 0), "Good") && !strcmp(abox_dump_verdict(&crack, 0), "Cracked"));
 		CHECK(!strcmp(abox_dump_verdict(&bad, 0), "Bad dump") && !strcmp(abox_dump_verdict(&mine, 0), "Unlisted"));
 		CHECK(!strcmp(abox_dump_verdict(&demo, 0), "Demo") && !strcmp(abox_dump_verdict(NULL, 1), "Unknown"));
+		{
+			/*the game's source code or an editor filed with it: last of all*/
+			abox_dump_info_t extra = mine;
+			extra.flags |= ABOX_DUMP_EXTRA;
+			CHECK(abox_dump_rank(&bad, 0) < abox_dump_rank(&extra, 0));
+			CHECK(!strcmp(abox_dump_verdict(&extra, 0), "Extra"));
+		}
 		CHECK(abox_gamedb_dump_is_demo(au, "6666666666666666666666666666666666666666"));
 		CHECK(!abox_gamedb_dump_is_demo(zool, "2222222222222222222222222222222222222222"));
 	}
