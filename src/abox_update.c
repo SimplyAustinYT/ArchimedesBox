@@ -170,7 +170,9 @@ static int checked_recently(void)
 	if (fscanf(f, "%lld", &when) != 1)
 		when = 0;
 	fclose(f);
-	return when > 0 && (long long)time(NULL) - when < 24 * 60 * 60 && (long long)time(NULL) >= when;
+	/*every launch, but not again within five minutes (front ends start the
+	  program once per game)*/
+	return when > 0 && (long long)time(NULL) - when < 5 * 60 && (long long)time(NULL) >= when;
 }
 
 static void note_checked(void)
@@ -201,12 +203,33 @@ int abox_gamedb_update_with(const char *program_dir, int force, abox_fetch_fn fe
 		return -1;
 	note_checked();
 	have = abox_gamedb_pick(program_dir, path, sizeof(path));
-	if (fetch(ABOX_GAMEDB_URL, &data, &size, ABOX_GAMEDB_MAX_SIZE) ||
-	    fetch(ABOX_GAMEDB_URL ".sig", &sig, &sig_size, 64))
+	/*The 64-byte signature first: the same one as last time means the same
+	  database, so the 7MB file isn't downloaded again*/
+	if (fetch(ABOX_GAMEDB_URL ".sig", &sig, &sig_size, 64))
+		goto done;
+	{
+		uint8_t *last = NULL;
+		size_t last_size = 0;
+		char last_path[ABOX_PATH_MAX];
+		cache_path(last_path, sizeof(last_path), "last-seen.sig");
+		if (!force && !read_file(last_path, &last, &last_size, 64) && last_size == sig_size && !memcmp(last, sig, sig_size))
+		{
+			free(last);
+			result = 0;
+			goto done;
+		}
+		free(last);
+	}
+	if (fetch(ABOX_GAMEDB_URL, &data, &size, ABOX_GAMEDB_MAX_SIZE))
 		goto done;
 	if (abox_gamedb_verify(data, size, sig, sig_size))
 		goto done; /*not signed by us: ignore it*/
 	release = abox_gamedb_release_of(data, size);
+	{
+		char last_path[ABOX_PATH_MAX];
+		cache_path(last_path, sizeof(last_path), "last-seen.sig");
+		write_file(last_path, sig, sig_size); /*checked: no need to fetch it again*/
+	}
 	if (release <= have)
 	{
 		result = 0; /*nothing newer (also refuses an older file being replayed)*/

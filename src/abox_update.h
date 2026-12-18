@@ -25,7 +25,8 @@ long abox_gamedb_release_of(const uint8_t *data, size_t size);
 /*Picks the database file to load: a verified downloaded copy newer than the
   shipped one, else the shipped one. Writes its path and returns its release.*/
 long abox_gamedb_pick(const char *program_dir, char *path, size_t size);
-/*Checks for a newer database (at most once a day unless force). Returns 1 if
+/*Checks for a newer database (each launch, not again within five minutes
+  unless force; only the 64-byte signature unless it has changed). Returns 1 if
   a newer verified copy was saved (used from the next load), 0 if nothing new,
   -1 on failure. Safe to call from a background thread.*/
 int abox_gamedb_update(const char *program_dir, int force);

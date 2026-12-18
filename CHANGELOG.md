@@ -5,6 +5,13 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 
 ## [Unreleased] - 0.2.0-dev
 
+### Database updates every launch
+- The game database is now checked for updates each time Archimedes' Box
+  starts (not again within five minutes), on a background thread, so
+  start-up isn't slowed. Only the 64-byte signature is fetched unless it has
+  changed; then the new signed database is downloaded and used from the
+  next start. Before, it checked at most once a day.
+
 ### Opt-in "how did it run?" reports
 - New Options tick box, off by default: "Ask how a game ran after playing
   it". With it on, after three minutes of a game the database hasn't seen

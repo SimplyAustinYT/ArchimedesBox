@@ -6,8 +6,10 @@ analytics, no tracking and no install number.
 It only goes online for three things, all optional:
 
 **Game database updates** (on by default; `update_gamedb = 0` in
-`user\settings.cfg` turns them off). At most once a day it downloads the
-public database file from GitHub. Nothing is added to the request: no
+`user\settings.cfg` turns them off). Each time the program starts (not
+again within five minutes) it fetches the database's 64-byte signature from
+GitHub, and only when that has changed downloads the public database file.
+A new database is used from the next start. Nothing is added to the request: no
 version, no ID, no details of your PC or games. GitHub's servers see the
 download as they would from any browser.
 
