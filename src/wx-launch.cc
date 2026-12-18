@@ -120,6 +120,19 @@ static int install_system_folder(const wxString &dropped)
 	wxChar sep = wxFileName::GetPathSeparator();
 	wxString src = dropped;
 	char dest[ABOX_PATH_MAX];
+	/*a zipped !System (RISC OS Open's "Universal !System"): unpacked, with
+	  its RISC OS file types, to a scratch folder, then merged like a folder*/
+	if (wxFileExists(src) && abox_archive_is_system_pack(src.mb_str()))
+	{
+		char tmp[ABOX_PATH_MAX], err[128];
+		abox_user_path(tmp, sizeof(tmp), "system-unpack");
+		wxString t = wxString::FromUTF8(tmp);
+		if (wxDirExists(t))
+			wxFileName::Rmdir(t, wxPATH_RMDIR_RECURSIVE);
+		int n = abox_archive_extract(src.mb_str(), tmp, err, sizeof(err)) > 0 ? install_system_folder(t) : 0;
+		wxFileName::Rmdir(t, wxPATH_RMDIR_RECURSIVE);
+		return n;
+	}
 	if (!wxDirExists(src))
 		return 0;
 	wxString leaf = wxFileName(src).GetFullName();
@@ -324,6 +337,11 @@ wxString AboxImportRomFiles(const wxArrayString &paths, int *installed)
   CD-ROM card ROM when no working one is, are installed (recognised by
   their contents, whatever they're called). Returns what happened, for a
   message, or "" if nothing was found to add.*/
+int AboxInstallSystemPack(const wxString &path)
+{
+	return install_system_folder(path);
+}
+
 wxString AboxImportRomsFromFolder(const wxString &folder)
 {
 	static abox_found_rom_t found[64];

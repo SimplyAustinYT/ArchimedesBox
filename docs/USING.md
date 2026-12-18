@@ -497,6 +497,17 @@ does, is on the roadmap.
 
 ## When a game asks for a module
 
+**The easy way:** get RISC OS Open's free "System resources" (the universal
+`!System`, a zip) and put the zip, as it is, in one of your games folders.
+The library finds it on its next scan, installs it into
+`user/hostfs/!System` and says so; it isn't listed as a game. Every game then
+starts with `System:` pointing at the modules that suit its machine's RISC OS
+(the pack's own SysPaths sets this up, as a real machine's start-up did), so
+games needing ABCLib, CLib, FilterMgr, DrawFile or the Toolbox find them. A
+newer copy of the zip is installed again automatically. You can also drop the
+zip onto the message a game shows when it needs a module. A few modules
+(MemAlloc, for example) are not in that pack: add those by hand as below.
+
 Archimedes' Box spots most of these before the game starts (from the game
 database and the game's own `!Run`) and shows a message naming the module:
 drag your `!System` folder (or a `!Boot`, or the folder that holds `!System`)
@@ -514,9 +525,8 @@ again. Games that bring their own `!System` on the disc use that instead.
 Games written with Acorn's Toolbox (Syndicate's later release, BHP Brutal
 Horse Power and others) stop with `File 'System:Modules.Toolbox.Toolbox' not
 found`. They need the whole Toolbox set from RISC OS Open's free "System
-resources" archive (it is made for RISC OS 3.1 machines too): copy its
-`!System.310.Modules.Toolbox` folder into
-`user/hostfs/!System/Modules/Toolbox`.
+resources" archive (it is made for RISC OS 3.1 machines too): put that zip
+in a games folder as above, and the Toolbox comes with it.
 
 ## Memory a game asks for
 

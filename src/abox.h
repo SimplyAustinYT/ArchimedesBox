@@ -584,6 +584,12 @@ int abox_is_zip_file(const char *path);
   (install_wanted nonzero) is a hard disc game; anything else is a floppy.*/
 enum { ABOX_MEDIA_FLOPPY, ABOX_MEDIA_HARD_DISC, ABOX_MEDIA_CD, ABOX_MEDIA_FOLDER, ABOX_MEDIA_COUNT };
 int abox_game_media(const char *path, int install_wanted);
+/*The same without opening any file: from what the scan found (known, or
+  -1) and the name alone*/
+int abox_game_media_quick(const char *path, int known, int install_wanted);
+/*A System resources archive (!System, zipped) the last library scan found
+  in a games folder, or "": the library installs it rather than listing it*/
+extern char abox_system_pack_found[ABOX_PATH_MAX];
 int abox_zip_contains_game(const char *zip_path);
 int abox_zip_game_is_cd(const char *zip_path);
 /*Extracts the game disc image from a zip (the supported image whose name
@@ -672,6 +678,8 @@ typedef struct abox_game_t
 {
 	char path[ABOX_PATH_MAX];
 	char name[128];
+	int media; /*what it's on (ABOX_MEDIA_..., from the file, found while
+		     scanning so the library never opens files to draw), -1 not known*/
 } abox_game_t;
 
 /*Library names. title: "E-Type (United Kingdom) (Disk 1)" -> "E-Type";

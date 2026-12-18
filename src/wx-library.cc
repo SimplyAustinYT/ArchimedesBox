@@ -18,6 +18,7 @@
 #include <wx/stopwatch.h>
 #include <wx/utils.h>
 #include <wx/filefn.h>
+#include <wx/ffile.h>
 #include <wx/log.h>
 #include <SDL.h>
 #include <vector>
@@ -33,6 +34,8 @@
 #include <ctime>
 #include <cstdio>
 #include "wx-library.h"
+#include <wx/ffile.h>
+#include "abox_archive.h"
 #include "wx-launch.h"
 #include "wx-controls.h"
 #include "wx-riscos.h"
@@ -90,10 +93,11 @@ struct GameGroup
 enum
 {
 	SHOW_GAMES, SHOW_PLAYABLE_DEMOS, SHOW_DEMOS, SHOW_APPS, SHOW_EDUCATIONAL, SHOW_MAGAZINES, SHOW_OTHER,
+	SHOW_UNKNOWN, /*discs the database doesn't know yet (not lumped in with the games)*/
 	SHOW_FAVOURITES, SHOW_RECENT, SHOW_UNLISTED, SHOW_BAD, SHOW_COUNT
 };
 static const char *const show_names[SHOW_COUNT] = {
-	"Games", "Playable demos", "Demos", "Applications", "Educational", "Magazine discs", "Other discs",
+	"Games", "Playable demos", "Demos", "Applications", "Educational", "Magazine discs", "Other discs", "Unknown discs",
 	"\xe2\x98\x85 Favourites", "Recently played", "Not in any list", "Bad dumps only"
 };
 
@@ -484,7 +488,9 @@ private:
 		auto it = media_known.find(path);
 		if (it != media_known.end())
 			return it->second;
-		int m = abox_game_media(path, gr.entry >= 0 ? abox_gamedb_install(gr.entry) : 0);
+		/*from what the scan found: no file is opened while drawing*/
+		int m = abox_game_media_quick(path, games.games[gr.versions[version]].media,
+					      gr.entry >= 0 ? abox_gamedb_install(gr.entry) : 0);
 		media_known[path] = m;
 		return m;
 	}
@@ -504,6 +510,7 @@ private:
 	AboxRoTextField *search;
 	AboxRoList *show_list;     /*what kind of disc is shown (SHOW_*)*/
 	int show_counts[SHOW_COUNT] = {};
+	int unknown_discs = 0; /*disc files in Unknown discs*/
 	CopyChoiceList *copy_list; /*the copies of the chosen game*/
 	AboxRoLabel *copy_heading, *copy_note, *meta_label, *programs_heading;
 	AboxRoLabel *controls_label; /*whose controller layout it has*/
@@ -614,10 +621,11 @@ GameLibraryDialog::GameLibraryDialog(wxWindow *parent)
 	show_list = new AboxRoList(this, [this](size_t row) -> wxString {
 		if (row >= SHOW_COUNT)
 			return wxString();
-		return wxString::FromUTF8(show_names[row]) + wxString::Format("\t%d", show_counts[row]);
+		/*Unknown discs counts the discs themselves, not titles*/
+		return wxString::FromUTF8(show_names[row]) + wxString::Format("\t%d", row == SHOW_UNKNOWN ? unknown_discs : show_counts[row]);
 	});
 	show_list->SetFlat(true);
-	show_list->SetSeparatorAfter(SHOW_OTHER);
+	show_list->SetSeparatorAfter(SHOW_UNKNOWN);
 	show_list->SetColumns({ 5 });
 	show_list->SetRows(SHOW_COUNT);
 	show_list->SetSelection(SHOW_GAMES);
@@ -1018,6 +1026,47 @@ void GameLibraryDialog::LoadLibrary(bool rescan)
 			});
 		}
 	}
+	/*A zipped !System in a games folder: installed once (again if the file
+	  changes), so games needing newer RISC OS modules just work*/
+	if (abox_system_pack_found[0])
+	{
+		char marker[ABOX_PATH_MAX];
+		wxString pack = wxString::FromUTF8(abox_system_pack_found);
+		wxString stamp = pack + wxString::Format(" %lld %lld", (long long)wxFileName(pack).GetSize().GetValue(),
+							   (long long)wxFileName(pack).GetModificationTime().GetTicks());
+		abox_user_path(marker, sizeof(marker), "system-pack.txt");
+		wxString had;
+		if (wxFileExists(wxString::FromUTF8(marker))) /*not there before the first install*/
+		{
+			wxLogNull quiet;
+			wxFFile mf(wxString::FromUTF8(marker), "r");
+			if (mf.IsOpened())
+				mf.ReadAll(&had);
+		}
+		had.Trim();
+		if (had != stamp)
+		{
+			int n;
+			{
+				wxBusyCursor busy;
+				n = AboxInstallSystemPack(pack);
+			}
+			if (n > 0)
+			{
+				wxFFile mf(wxString::FromUTF8(marker), "w");
+				if (mf.IsOpened())
+					mf.Write(stamp);
+				CallAfter([this, pack]() {
+					wxArrayString ok;
+					ok.Add("OK");
+					AboxRoMessage(this, "System resources installed",
+						      "RISC OS SYSTEM RESOURCES FOUND IN YOUR GAMES FOLDER, AND INSTALLED.\n\n" +
+						      wxFileName(pack).GetFullName() + "\n\nGames that need newer RISC OS modules "
+						      "(ABCLib, CLib, FilterMgr and others) can now find them.", ok);
+				});
+			}
+		}
+	}
 	if (cd_check_after_scan)
 	{
 		cd_check_after_scan = false;
@@ -1402,7 +1451,7 @@ void GameLibraryDialog::BuildGroups()
 			GameGroup g;
 			g.title = t;
 			g.entry = idx;
-			g.show = show_for_category(idx >= 0 ? abox_gamedb_category(idx) : "game");
+			g.show = idx >= 0 ? show_for_category(abox_gamedb_category(idx)) : SHOW_UNKNOWN;
 			groups.push_back(g);
 		}
 		GameGroup &g = groups[by_title[k]];
@@ -1610,9 +1659,14 @@ void GameLibraryDialog::ShowGames()
 	int mode = ShowMode();
 	for (int m = 0; m < SHOW_COUNT; m++)
 		show_counts[m] = 0;
+	unknown_discs = 0;
 	for (const GameGroup &g : groups)
+	{
 		for (int m = 0; m < SHOW_COUNT; m++)
 			show_counts[m] += in_show(g, m);
+		if (g.show == SHOW_UNKNOWN)
+			unknown_discs += (int)g.versions.size();
+	}
 	show_list->Refresh();
 	shown.clear();
 	for (size_t c = 0; c < groups.size(); c++)

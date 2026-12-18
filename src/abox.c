@@ -1090,6 +1090,7 @@ static int list_add(abox_game_list_t *list, const char *path)
 	strncpy(list->games[list->count].path, path, ABOX_PATH_MAX - 1);
 	list->games[list->count].path[ABOX_PATH_MAX - 1] = 0;
 	abox_display_name(path, list->games[list->count].name, sizeof(list->games[list->count].name));
+	list->games[list->count].media = -1;
 	list->count++;
 	return 0;
 }
@@ -1103,7 +1104,10 @@ static int list_add(abox_game_list_t *list, const char *path)
    line per zip: "<size> <mtime> <0|1|2> <path>": 1 holds a disc image, 2 is
    an archive of application folders (played from HostFS). The first line
    "# 2" marks this version; in older caches a 0 may be an application
-   archive, so those zips are looked at again. */
+   archive, so those zips are looked at again. Version 3 ("# 3") adds 3, a
+   zip holding a CD-ROM image (1 is then a floppy); in a version 2 cache a 1
+   may be a CD, so that is checked once (inside the zip only). 4 is a zipped
+   !System (installed, not listed); a version 2 cache called that 2. */
 typedef struct scan_cache_entry_t
 {
 	char *path;
@@ -1114,6 +1118,7 @@ typedef struct scan_cache_entry_t
 
 typedef struct scan_state_t
 {
+	int cache_v3; /*the cache file says which zips hold CDs*/
 	abox_game_list_t *list;
 	scan_cache_entry_t *old_entries; /*sorted by path, from the cache file*/
 	int old_count;
@@ -1141,15 +1146,17 @@ static void cache_load(scan_state_t *st)
 	if (!f)
 		return;
 	int v2 = 0;
+	st->cache_v3 = 0;
 	while (fgets(line, sizeof(line), f))
 	{
 		long long size, mtime;
 		int is_game, pos = 0;
 		size_t len;
 
-		if (!strncmp(line, "# 2", 3))
+		if (!strncmp(line, "# 2", 3) || !strncmp(line, "# 3", 3))
 		{
 			v2 = 1;
+			st->cache_v3 = line[2] == '3';
 			continue;
 		}
 		if (sscanf(line, "%lld %lld %d %n", &size, &mtime, &is_game, &pos) < 3 || !pos)
@@ -1195,7 +1202,7 @@ static void cache_save(scan_state_t *st)
 	f = fopen(path, "wt");
 	if (!f)
 		return;
-	fprintf(f, "# 2\n");
+	fprintf(f, "# 3\n");
 	for (c = 0; c < st->old_count; c++)
 		if (st->old_entries[c].used)
 			fprintf(f, "%lld %lld %d %s\n", st->old_entries[c].size, st->old_entries[c].mtime,
@@ -1232,18 +1239,27 @@ static int zip_has_game_cached(scan_state_t *st, const char *path, long long siz
 	if (hit && hit->size == size && hit->mtime == mtime)
 	{
 		hit->used = 1;
-		return hit->is_game;
+		if (!st->cache_v3 && hit->is_game == 1 && abox_zip_game_is_cd(path))
+			hit->is_game = 3; /*an older cache didn't say*/
+		if (!st->cache_v3 && hit->is_game == 2 && abox_archive_is_system_pack(path))
+			hit->is_game = 4;
+		if (hit->is_game == 4)
+			snprintf(abox_system_pack_found, sizeof(abox_system_pack_found), "%s", path);
+		return hit->is_game == 4 ? 0 : hit->is_game;
 	}
 
-	is_game = abox_is_zip_file(path) && abox_zip_contains_game(path) ? 1 : abox_archive_is_app_game(path) ? 2 : 0;
+	is_game = abox_is_zip_file(path) && abox_zip_contains_game(path) ? (abox_zip_game_is_cd(path) ? 3 : 1)
+		  : abox_archive_is_app_game(path) ? (abox_archive_is_system_pack(path) ? 4 : 2) : 0;
+	if (is_game == 4)
+		snprintf(abox_system_pack_found, sizeof(abox_system_pack_found), "%s", path);
 	if (strchr(path, '\n') || strchr(path, '\r'))
-		return is_game;
+		return is_game == 4 ? 0 : is_game;
 	if (st->new_count == st->new_cap)
 	{
 		int nc = st->new_cap ? st->new_cap * 2 : 64;
 		scan_cache_entry_t *n = realloc(st->new_entries, (size_t)nc * sizeof(*n));
 		if (!n)
-			return is_game;
+			return is_game == 4 ? 0 : is_game;
 		st->new_entries = n;
 		st->new_cap = nc;
 	}
@@ -1255,7 +1271,7 @@ static int zip_has_game_cached(scan_state_t *st, const char *path, long long siz
 		st->new_entries[st->new_count].is_game = is_game;
 		st->new_count++;
 	}
-	return is_game;
+	return is_game == 4 ? 0 : is_game; /*a !System is installed, not listed*/
 }
 
 static void scan_report(scan_state_t *st, const char *where)
@@ -1349,16 +1365,27 @@ static void scan_entry(scan_state_t *st, const char *path, int is_dir, long long
 	}
 	st->files_checked++;
 	if (abox_is_game_file(path))
-		list_add(st->list, path);
-	else if ((abox_is_zip_file(path) || archive_extension(path)) && zip_has_game_cached(st, path, size, mtime))
-		list_add(st->list, path);
+	{
+		if (!list_add(st->list, path))
+			st->list->games[st->list->count - 1].media = abox_is_cd_image(path) ? ABOX_MEDIA_CD : ABOX_MEDIA_FLOPPY;
+	}
+	else if (abox_is_zip_file(path) || archive_extension(path))
+	{
+		int kind = zip_has_game_cached(st, path, size, mtime);
+		if (kind && !list_add(st->list, path))
+			st->list->games[st->list->count - 1].media =
+				kind == 3 ? ABOX_MEDIA_CD : kind == 2 ? ABOX_MEDIA_FOLDER : ABOX_MEDIA_FLOPPY;
+	}
 	if ((st->files_checked & 31) == 0)
 		scan_report(st, NULL);
 }
 
+char abox_system_pack_found[ABOX_PATH_MAX];
+
 int abox_scan_folders(char folders[][ABOX_PATH_MAX], int count, abox_game_list_t *list,
 		      abox_scan_progress_fn progress, void *user)
 {
+	abox_system_pack_found[0] = 0;
 	scan_state_t st;
 	int c;
 
@@ -2420,6 +2447,20 @@ static void write_scratch_lines(FILE *f)
 	/*Programs check for the !System folder every machine had; RISC OS 3.11
 	  has what it held in ROM, so an empty one satisfies them. A disc's own
 	  !System, booted afterwards, takes over.*/
+	/*RISC OS Open's universal !System (added by the player) keeps modules
+	  in a folder per RISC OS version (310.Modules, 350.Modules...) and its
+	  SysPaths program points System: at the ones this version can use, as
+	  the !Boot sequence of a real machine with it would. Games' own !Run
+	  files then load what they need from it.*/
+	{
+		char sp[ABOX_PATH_MAX];
+		abox_user_path(sp, sizeof(sp), "hostfs/!System/SysPaths,ffb");
+		if (abox_file_exists(sp)) /*on RISC OS 2 it just finds no newer folders*/
+		{
+			fprintf(f, "If \"<System$Dir>\" = \"\" Then Set System$Dir HostFS:$.!System\n");
+			fprintf(f, "If \"<System$Path>\" = \"\" Then Run HostFS:$.!System.SysPaths\n");
+		}
+	}
 	abox_user_path(dir, sizeof(dir), "hostfs/!System/Modules");
 	abox_mkdir_p(dir);
 	fprintf(f, "If \"<System$Path>\" = \"\" Then Set System$Path HostFS:$.!System.\n");
@@ -4088,6 +4129,18 @@ int abox_keys_suggest(char names[][24], int n, abox_controls_t *c)
 }
 
 /* ---------------------------------------------------------- media pictures */
+
+int abox_game_media_quick(const char *path, int known, int install_wanted)
+{
+	const char *dot = path ? strrchr(path, '.') : NULL;
+	int m = known;
+	if (m < 0)
+		m = dot && (!strcasecmp(dot, ".iso") || !strcasecmp(dot, ".cdr") || !strcasecmp(dot, ".cue")) ? ABOX_MEDIA_CD
+		    : ABOX_MEDIA_FLOPPY;
+	if (m == ABOX_MEDIA_FLOPPY && install_wanted)
+		m = ABOX_MEDIA_HARD_DISC;
+	return m;
+}
 
 int abox_game_media(const char *path, int install_wanted)
 {

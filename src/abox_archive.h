@@ -37,6 +37,10 @@ int abox_archive_is_app_game(const char *path);
   characters); returns how many, or -1 if it can't be read*/
 int abox_archive_apps(const char *path, char names[][11], int max);
 
+/*1 if the archive holds a !System folder (RISC OS's System resources, such
+  as RISC OS Open's "Universal !System" zip): installed, not played*/
+int abox_archive_is_system_pack(const char *path);
+
 /*Unpacks the archive into dest_dir (made if needed). Returns the number of
   files written, or -1 with a reason in err.*/
 int abox_archive_extract(const char *path, const char *dest_dir, char *err, size_t err_size);

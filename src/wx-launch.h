@@ -45,6 +45,9 @@ wxString AboxTakeRomReport();
 /*Installs ROMs from files the player picked or dropped. Returns a message.*/
 wxString AboxImportRomFiles(const wxArrayString &paths, int *installed = NULL);
 void AboxCdRomNeeded(wxWindow *parent);
+/*A !System folder, or an archive holding one, merged into the program's
+  hard disc folder (user/hostfs/!System); returns the files copied*/
+int AboxInstallSystemPack(const wxString &path);
 wxString AboxImportRomsFromFolder(const wxString &folder); /*ROMs found in a games folder, installed*/ /*popup: a CD game but no working CD-ROM card ROM*/
 
 /*True if the profile's ROM set is installed and valid (uses the result of

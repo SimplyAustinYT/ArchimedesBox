@@ -1019,3 +1019,13 @@ int abox_archive_extract(const char *path, const char *dest_dir, char *err, size
 	free(d);
 	return r;
 }
+
+int abox_archive_is_system_pack(const char *path)
+{
+	char names[16][11];
+	int n = abox_archive_apps(path, names, 16), k;
+	for (k = 0; k < n; k++)
+		if (!strcasecmp(names[k], "!System"))
+			return 1;
+	return 0;
+}
