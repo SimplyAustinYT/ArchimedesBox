@@ -1282,6 +1282,22 @@ void video_renderer_present(int src_x, int src_y, int src_w, int src_h, int dbls
 		window_rect.h = (int)((long long)(bezel_hole_y + bezel_hole_h) * whole.h / bezel_h) - window_rect.y;
 	}
 
+	/*With a CRT shader, the picture is a whole number of screen pixels per
+	  game pixel across: the shader's fine shadow mask (a few screen pixels
+	  per repeat) otherwise beats against the game's pixel columns at, say,
+	  3.03 pixels each, and shows as faint vertical stripes every hundred or
+	  so pixels. Narrowed (centred) only by a little; not inside a bezel,
+	  whose window is fixed.*/
+	if (abox_settings.shader[0] && !(bezel && bezel_has_hole) && texture_rect.w > 0)
+	{
+		int k = window_rect.w / texture_rect.w, nw = k * texture_rect.w;
+		if (k >= 1 && nw != window_rect.w && (window_rect.w - nw) * 100 <= window_rect.w * 12)
+		{
+			window_rect.x += (window_rect.w - nw) / 2;
+			window_rect.w = nw;
+		}
+	}
+
 	/*Clear the renderer backbuffer*/
 	SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
 	SDL_RenderClear(renderer);
