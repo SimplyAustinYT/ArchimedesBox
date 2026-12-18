@@ -61,14 +61,21 @@ bottom right resizes it.
   to list, with how many you have of each: **Games**, **Playable demos**,
   **Demos**, **Applications**, **Educational**, **Magazine discs** or **Other
   discs**, then (under a dotted line) **Favourites**, **Recently played**, **Not
-  in any list** (copies no published list knows) and **Bad dumps only**. The
+  tested yet** (games nobody has tried) and **Bad dumps only**, plus
+  **Unknown discs** (discs the database doesn't know yet). The
   kind comes from the game database. LT/RT on a controller go through them.
   The Archimedes logo above it shows what Archimedes' Box is and whose work it uses.
-- **One line per game**, with its year and **Your copy**: how good your best
-  copy is, checked by its checksum against the published lists (TOSEC,
-  No-Intro, MAME, Redump). **Good** is a clean copy in a list; **Alternate**,
-  **Cracked** or **Changed** are listed but altered; **Demo**; **Unlisted**
-  or **Unknown** are in no list; **Bad dump** was damaged when it was copied.
+- **One line per game**, with its year and its **Status**: how it runs here,
+  from testing. **Plays** (tested and playable), **Starts** (it starts, not
+  played through yet), **Problems** (something stops it: its notes say
+  what) or **Not tested**. A copy that can't work is shown first, in red:
+  **Bad copy** (damaged when it was copied) or **Disc missing**.
+- **Copy to play** (on the right) lists your copies of the chosen game, each
+  checked by its checksum against the published lists (TOSEC, No-Intro,
+  MAME, Redump): **Good** is a clean copy in a list; **Alternate**,
+  **Cracked** or **Changed** are listed but altered; **Unlisted** means no
+  list has it (common for freeware, and fine); **Bad dump** was damaged when
+  it was copied.
   Each file is read once for this (a window shows progress the first time a
   big library is checked); the answers are kept in `user\library-ids.txt`.
   Files the database recognises are listed under that game, so different

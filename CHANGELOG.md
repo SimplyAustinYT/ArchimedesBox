@@ -20,6 +20,7 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 - The library shows how sure each game's controls are, with a small pad beside the name: green tick for tested and confirmed, amber for worked out from the manual or published sources, grey question mark for not checked yet. It comes straight from the database, so scrolling stays smooth.
 - Front ends: full screen and window are accepted however a front end writes them (-fullscreen, --full-screen, -fs, --fullscreen=1, -window...), a new --bezel=on|off|<picture> option, and an option the program doesn't know is skipped and logged instead of stopping the launch with "Unknown option".
 - CRT shaders no longer show faint vertical stripes: with a shader on, the picture is a whole number of screen pixels per game pixel across (narrowed slightly, centred), so the shadow mask no longer beats against the game's pixel columns.
+- Library labels make more sense: the main column is now Status, how the game runs from testing (Plays, Starts, Problems, Not tested), with a bad copy or missing disc shown first in red. Whether a file matches a published checksum list ("Good", "Unlisted") moved to Copy to play. "Not in any list" on the left became "Not tested yet".
 - Long messages at the top of the screen now wrap onto more lines instead of running off the edge.
 
 ### Save states

@@ -73,9 +73,10 @@ static wxString CopyShort(const CopyInfo &c)
 	if (c.missing == 1)
 		return "Disc missing";
 	if (c.missing > 1)
-		return wxString::Format("%d discs missing", c.missing);
+		return "Discs missing";
 	return c.verdict;
 }
+
 
 struct GameGroup
 {
@@ -89,6 +90,34 @@ struct GameGroup
 	int show = 0;              /*SHOW_GAMES... (what kind of disc)*/
 };
 
+/*The library's Status column: how the game runs (from testing), with a
+  copy that can't work shown first: a missing disc or a bad dump. Which
+  file it is and whether it's in a published list is under Copy to play.*/
+static void GroupStatus(const GameGroup &g, wxString *text, int *mark)
+{
+	if (!g.copies.empty() && g.copies[0].missing)
+	{
+		*text = CopyShort(g.copies[0]);
+		*mark = AboxRoMarkBad;
+		return;
+	}
+	if (!g.copies.empty() && g.copies[0].mark == AboxRoMarkBad)
+	{
+		*text = "Bad copy";
+		*mark = AboxRoMarkBad;
+		return;
+	}
+	const char *w = g.entry >= 0 ? abox_gamedb_works(g.entry) : "";
+	if (!strcmp(w, "plays"))
+		*text = "Plays", *mark = AboxRoMarkGood;
+	else if (!strcmp(w, "starts"))
+		*text = "Starts", *mark = AboxRoMarkPartly;
+	else if (!strcmp(w, "problems"))
+		*text = "Problems", *mark = AboxRoMarkBad;
+	else
+		*text = "Not tested", *mark = AboxRoMarkUnknown;
+}
+
 /*The kinds of disc the library can show (the left-hand list)*/
 enum
 {
@@ -98,7 +127,7 @@ enum
 };
 static const char *const show_names[SHOW_COUNT] = {
 	"Games", "Playable demos", "Demos", "Applications", "Educational", "Magazine discs", "Other discs", "Unknown discs",
-	"\xe2\x98\x85 Favourites", "Recently played", "Not in any list", "Bad dumps only"
+	"\xe2\x98\x85 Favourites", "Recently played", "Not tested yet", "Bad dumps only"
 };
 
 static int show_for_category(const char *c)
@@ -670,33 +699,41 @@ GameLibraryDialog::GameLibraryDialog(wxWindow *parent)
 		if (!more.empty())
 			name += wxString(" ") + DOT + " " + more;
 		int year = g.entry >= 0 ? abox_gamedb_year(g.entry) : 0;
-		return name + "\t" + (year ? wxString::Format("%d", year) : wxString()) + "\t" +
-		       (g.copies.empty() ? wxString() : CopyShort(g.copies[0]));
+		wxString status;
+		int mark;
+		GroupStatus(g, &status, &mark);
+		return name + "\t" + (year ? wxString::Format("%d", year) : wxString()) + "\t" + status;
 	});
 	list->SetColumns({ 5, 13 });
 	list->SetRowMedia([this](size_t row) { return RowMedia(row); });
 	list->SetRowStyle([this](size_t row, int col) -> wxColour {
 		if (col != 2 || row >= shown.size() || list->IsSelected(row))
 			return AboxRo::black;
-		const GameGroup &g = groups[shown[row]];
-		return mark_colour(g.copies.empty() ? AboxRoMarkUnknown : g.copies[0].mark);
+		wxString status;
+		int mark;
+		GroupStatus(groups[shown[row]], &status, &mark);
+		return mark_colour(mark);
 	}, [this](size_t row) -> int {
-		if (row >= shown.size() || groups[shown[row]].copies.empty())
+		if (row >= shown.size())
 			return AboxRoMarkNone;
-		return groups[shown[row]].copies[0].mark;
+		wxString status;
+		int mark;
+		GroupStatus(groups[shown[row]], &status, &mark);
+		return mark;
 	});
 	{
-		AboxRoListHeader *header = new AboxRoListHeader(this, list, "Name\tYear\tYour copy");
-		header->SetToolTip("Your copy: Good is a clean copy in a published list (TOSEC, No-Intro, MAME, Redump). "
-				   "Alternate or Cracked: changed, but listed. Unlisted or Unknown: in no list. "
-				   "Bad dump: damaged when it was copied.");
+		AboxRoListHeader *header = new AboxRoListHeader(this, list, "Name\tYear\tStatus");
+		header->SetToolTip("Status: how the game runs here, from testing. Plays: tested and playable. "
+				   "Starts: it starts, not played through yet. Problems: something stops it (see its notes). "
+				   "Not tested: not tried yet. A bad copy or a missing disc is shown first, in red. "
+				   "Which file you have (and whether it matches a published list) is under Copy to play.");
 		left->Add(header, 0, wxEXPAND);
 	}
 	left->Add(list, 1, wxEXPAND);
 	/*what the marks mean*/
-	left->Add(new AboxRoLabel(this, mark_char(AboxRoMarkGood) + " good dump in a published list " + DOT + " " +
-				  mark_char(AboxRoMarkPartly) + " alternate, cracked or changed " + DOT + " " +
-				  mark_char(AboxRoMarkBad) + " bad dump " + DOT + " ? in no list", true),
+	left->Add(new AboxRoLabel(this, mark_char(AboxRoMarkGood) + " plays " + DOT + " " +
+				  mark_char(AboxRoMarkPartly) + " starts, not played through " + DOT + " " +
+				  mark_char(AboxRoMarkBad) + " problems, bad copy or disc missing " + DOT + " ? not tested yet", true),
 		  0, wxEXPAND | wxTOP, gap / 2);
 	columns->Add(left, 1, wxEXPAND | wxRIGHT, 2 * gap);
 
@@ -1650,11 +1687,9 @@ static bool in_show(const GameGroup &g, int mode)
 			return h != history.end() && h->second.last_played;
 		}
 		case SHOW_UNLISTED:
-			/*no copy is in a published list (or the database doesn't know it)*/
-			for (const CopyInfo &c : g.copies)
-				if (c.known && !(c.dump.flags & ABOX_DUMP_UNLISTED))
-					return false;
-			return true;
+			/*"Not tested yet": games and playable demos nobody has tried*/
+			return (g.show == SHOW_GAMES || g.show == SHOW_PLAYABLE_DEMOS) &&
+			       (g.entry < 0 || !abox_gamedb_works(g.entry)[0]);
 		case SHOW_BAD: return g.all_bad;
 		default: return g.show == mode;
 	}
