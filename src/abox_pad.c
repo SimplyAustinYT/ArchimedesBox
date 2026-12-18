@@ -822,8 +822,13 @@ void abox_disc_file_wanted(const char *name)
 		log = getenv("ABOX_LOG_FILES") != NULL;
 	if (log)
 		fprintf(stderr, "abox: file %s\n", name);
-	if (log && strstr(name, "Level1"))
-		abox_log_swi_now = 1;
+	{
+		/*test scripts: ABOX_LOG_SWI logs SWIs from the first file whose
+		  name holds ABOX_LOG_SWI_AFTER (default "Level1")*/
+		const char *after = getenv("ABOX_LOG_SWI_AFTER");
+		if (strstr(name, after ? after : "Level1"))
+			abox_log_swi_now = 1;
+	}
 	own = abox_discs.game_count > 0 ? abox_discs.game_count : abox_discs.count - 1;
 	if (own < 2 || !abox_insert_disc_hook || abox_discs.current >= own)
 		return;
