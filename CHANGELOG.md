@@ -20,6 +20,9 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
   - "◐ Needs !System modules: ..." when your !System is missing something it uses;
   - "? Not tested here yet" otherwise.
 - The 8MB A5000 is mentioned for the games that need it.
+- Anything that could stop you playing is in the desktop's red: a copy
+  check ("✕ Needs a word from its manual to start"), a known problem, a
+  Risc PC game or a bad dump.
 - It comes from the game database's new `works` field (plays / starts /
   problems), filled in for 543 games from their test notes.
 

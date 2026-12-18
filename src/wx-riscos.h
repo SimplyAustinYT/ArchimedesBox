@@ -16,7 +16,7 @@
 
 namespace AboxRo
 {
-	extern const wxColour white, grey1, grey2, grey3, grey4, grey5, black, cream, green;
+	extern const wxColour white, grey1, grey2, grey3, grey4, grey5, black, cream, green, red;
 
 	/*The pixel size of the font and icons (1, or 2 on very high resolution screens)*/
 	int Scale();

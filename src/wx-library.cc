@@ -227,7 +227,7 @@ static void history_finish_playing()
 /*The colour of a copy's mark and its words*/
 static wxColour mark_colour(int m)
 {
-	return m == AboxRoMarkGood ? wxColour(0x16, 0x70, 0x1a) : m == AboxRoMarkBad ? wxColour(0xb0, 0x20, 0x2a)
+	return m == AboxRoMarkGood ? wxColour(0x16, 0x70, 0x1a) : m == AboxRoMarkBad ? AboxRo::red
 	       : m == AboxRoMarkPartly ? wxColour(0x9a, 0x5b, 0x00) : AboxRo::grey5;
 }
 
@@ -677,7 +677,7 @@ GameLibraryDialog::GameLibraryDialog(wxWindow *parent)
 	works_label = new AboxRoLabel(this, "", true);
 	right->Add(works_label, 0, wxEXPAND);
 	protect_label = new AboxRoLabel(this, "", true);
-	protect_label->SetColour(AboxRo::grey5);
+	protect_label->SetColour(AboxRo::red); /*something you need before you can play: it must stand out*/
 	right->Add(protect_label, 0, wxEXPAND);
 	right->AddSpacer(gap);
 	/*The copies of this game, best first: the first is picked for you*/
@@ -1837,7 +1837,7 @@ void GameLibraryDialog::ShowCopy()
 		const char *words = gr.entry >= 0 ? abox_protection_words(abox_gamedb_protection(gr.entry)) : NULL;
 		bool removed = row < (int)gr.copies.size() && gr.copies[row].known &&
 			       (gr.copies[row].dump.flags & (ABOX_DUMP_CRACKED | ABOX_DUMP_FIXED));
-		wxString text = words && !removed ? "It asks for " + wxString::FromUTF8(words) + " at the start" : wxString();
+		wxString text = words && !removed ? mark_char(AboxRoMarkBad) + " Needs " + wxString::FromUTF8(words) + " to start" : wxString();
 		protect_label->SetLabel(text);
 		protect_label->Show(!text.empty());
 	}
