@@ -206,7 +206,9 @@ static long unlzw(const unsigned char *in, size_t n, int maxbits, unsigned char 
 		if (code >= z.free_ent)
 		{
 			if (code > z.free_ent)
-				return -1; /*corrupt*/
+				return o; /*corrupt, or padding after the last code (ArcFS
+				             crunched files end this way): keep what we have,
+				             and let the caller check the length*/
 			stack[sp++] = (unsigned char)finchar;
 			code = oldcode;
 		}
