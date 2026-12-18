@@ -1020,6 +1020,46 @@ static void test_boot_choice(void)
 		remove(path);
 	}
 
+	/*A game that loads its sprites with the short form "*SLO.": a sprite
+	  area big enough for the file it names (Wally Varley's Patience)*/
+	{
+		char path[ABOX_PATH_MAX];
+		FILE *pf;
+		static uint8_t sprites[200 * 1024];
+		snprintf(abox_install_name, sizeof(abox_install_name), "PatienceWa");
+		abox_user_path(path, sizeof(path), "hostfs/Games/PatienceWa/!Pat");
+		CHECK(abox_mkdir_p(path) == 0);
+		abox_user_path(path, sizeof(path), "hostfs/Games/PatienceWa/!Pat/!Run,feb");
+		pf = fopen(path, "wb");
+		if (pf)
+		{
+			fputs("Run <Obey$Dir>.PAT89\n", pf);
+			fclose(pf);
+		}
+		abox_user_path(path, sizeof(path), "hostfs/Games/PatienceWa/!Pat/PAT89,ffb");
+		pf = fopen(path, "wb");
+		if (pf)
+		{
+			fputs("\r\x11\x3a\x10 *SLO. <Obey$Dir>.SUITS3\r", pf);
+			fclose(pf);
+		}
+		abox_user_path(path, sizeof(path), "hostfs/Games/PatienceWa/!Pat/SUITS3,ff9");
+		pf = fopen(path, "wb");
+		if (pf)
+		{
+			fwrite(sprites, 1, sizeof(sprites), pf);
+			fclose(pf);
+		}
+		abox_machine_running_kb = 2048;
+		abox_install_wanted = 1;
+		abox_autoboot_command("discs/e_readme.adf", cmd, sizeof(cmd));
+		abox_user_path(path, sizeof(path), "hostfs/AboxStart,feb");
+		CHECK(file_contains(path, "ChangeDynamicArea -SpriteSize 21")); /*the file and some room*/
+		abox_install_wanted = 0;
+		abox_install_name[0] = 0;
+		abox_machine_running_kb = 0;
+	}
+
 	/*Not a disc image we can read*/
 	memset(img, 0, 0x3000);
 	CHECK(abox_adf_choose_boot(img, 0x3000, name, sizeof(name)) == -1);
