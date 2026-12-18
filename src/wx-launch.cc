@@ -918,6 +918,8 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 		abox_install_name_for(entry >= 0 ? abox_gamedb_title(entry) : (const char *)game_file.GetName().utf8_str(),
 				      abox_install_name, sizeof(abox_install_name));
 		abox_install_wanted = entry >= 0 ? abox_gamedb_install(entry) : 0;
+		if (app_archive || abox_install_wanted)
+			abox_install_name_claim(info.sha1, entry >= 0 ? abox_gamedb_disc_app(entry) : "");
 		{
 			char app[96];
 			/*An archive of application folders: unpack it into the game's

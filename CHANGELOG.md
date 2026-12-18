@@ -5,6 +5,9 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 
 ## [Unreleased] - 0.2.0-dev
 
+### Games with the same name no longer share a folder
+- A game that runs from the hard disc gets a folder named from its first ten letters, so Darren Salt's and M Edwards' Manic Miner both used ManicMiner, and the second ran the first one's program (it said "Failed to load the music"). Each copy now has a folder of its own (ManicMiner, ManicMine2...), remembered in user/installs.txt. Folders from before are kept for the game that's in them, so saved games stay where they are.
+
 ### Told when a newer build is out
 - Each build now carries build.txt (its build number), and the latest release has the same file. At start-up the program fetches just that tiny file (nothing identifying is sent, nothing is downloaded or changed) and, if a newer build is out, the library says so once, with a button for its download page. `check_updates = 0` in settings.cfg turns it off; it's never shown over a game or when a front end starts one.
 

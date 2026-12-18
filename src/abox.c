@@ -2138,6 +2138,101 @@ void abox_install_name_for(const char *title, char *out, size_t size)
 		out[o] = 0;
 }
 
+/*user/installs.txt: "<folder> <key>" for each hard disc folder made*/
+static int installs_lookup(const char *key, const char *name, char *found, size_t size)
+{
+	char path[ABOX_PATH_MAX], line[256], n[32], k[200];
+	FILE *f;
+	int hit = 0;
+	abox_user_path(path, sizeof(path), "installs.txt");
+	f = fopen(path, "rt");
+	if (!f)
+		return 0;
+	while (!hit && fgets(line, sizeof(line), f))
+	{
+		if (sscanf(line, "%31s %199s", n, k) != 2)
+			continue;
+		if (key && !strcmp(k, key))
+			hit = 1, snprintf(found, size, "%s", n);
+		else if (name && !strcasecmp(n, name))
+			hit = 2, snprintf(found, size, "%s", k);
+	}
+	fclose(f);
+	return hit;
+}
+
+static void installs_add(const char *name, const char *key)
+{
+	char path[ABOX_PATH_MAX];
+	FILE *f;
+	abox_user_path(path, sizeof(path), "installs.txt");
+	f = fopen(path, "at");
+	if (f)
+	{
+		fprintf(f, "%s %s\n", name, key);
+		fclose(f);
+	}
+}
+
+/*1 if a folder holds an application other than app (and not app itself)*/
+static int folder_is_another_game(const char *dir, const char *app)
+{
+	DIR *d;
+	struct dirent *e;
+	int other = 0, mine = 0;
+	char want[64];
+	const char *leaf = strrchr(app, '.');
+	snprintf(want, sizeof(want), "%s", leaf ? leaf + 1 : app);
+	if (!want[0])
+		return 0; /*not known: an existing folder is taken as this game's*/
+	d = opendir(dir);
+	if (!d)
+		return 0;
+	while ((e = readdir(d)) != NULL)
+	{
+		if (e->d_name[0] != '!')
+			continue;
+		if (!strncasecmp(e->d_name, want, strlen(want)) && (!e->d_name[strlen(want)] || e->d_name[strlen(want)] == ','))
+			mine = 1;
+		else if (strcasecmp(e->d_name, "!Boot") && strcasecmp(e->d_name, "!System") && strcasecmp(e->d_name, "!Help"))
+			other = 1;
+	}
+	closedir(d);
+	return other && !mine;
+}
+
+void abox_install_name_claim(const char *key, const char *app)
+{
+	char base[16], cand[16], found[200], rel[64], dir[ABOX_PATH_MAX];
+	int n;
+	if (!key || !key[0] || strpbrk(key, " \t\r\n") || !abox_install_name[0])
+		return;
+	if (installs_lookup(key, NULL, found, sizeof(found)) == 1 && strlen(found) < sizeof(abox_install_name))
+	{
+		memcpy(abox_install_name, found, strlen(found) + 1); /*fits: checked above*/
+		return;
+	}
+	snprintf(base, sizeof(base), "%s", abox_install_name);
+	for (n = 1; n <= 9; n++)
+	{
+		if (n == 1)
+			snprintf(cand, sizeof(cand), "%s", base);
+		else
+			snprintf(cand, sizeof(cand), "%.9s%d", base, n);
+		if (installs_lookup(NULL, cand, found, sizeof(found)) == 2)
+			continue; /*another copy's folder*/
+		snprintf(rel, sizeof(rel), "hostfs/Games/%s", cand);
+		abox_user_path(dir, sizeof(dir), rel);
+		/*a folder from before installs.txt: this game's unless it plainly
+		  holds another game*/
+		if (abox_dir_exists(dir) && folder_is_another_game(dir, app ? app : ""))
+			continue;
+		snprintf(abox_install_name, sizeof(abox_install_name), "%s", cand);
+		installs_add(cand, key);
+		return;
+	}
+}
+
 static void install_dir(char *out, size_t size)
 {
 	char rel[64];

@@ -1900,6 +1900,35 @@ static void test_program_update(void)
 	CHECK(abox_program_update_check_with("test_tmp/pu/prog", fake_build_fetch) == 58);
 }
 
+
+/*Hard disc folders: two games with the same first ten letters don't share one*/
+static void test_install_names(void)
+{
+	FILE *f;
+	CHECK(abox_mkdir_p("test_tmp/in/prog/user/hostfs/Games/ManicMiner/!Manic") == 0);
+	CHECK(abox_init_user_dir("test_tmp/in/prog/") == 0);
+	f = fopen("test_tmp/in/prog/user/hostfs/Games/ManicMiner/!Manic/!Run,feb", "wb");
+	if (f) { fputs("Run <Obey$Dir>.!RunImage\n", f); fclose(f); }
+	/*an older folder holding the same game: kept*/
+	abox_install_name_for("Manic Miner", abox_install_name, sizeof(abox_install_name));
+	abox_install_name_claim("aaaa1111", "!Manic");
+	CHECK(!strcmp(abox_install_name, "ManicMiner"));
+	/*another game of the same name: a folder of its own, remembered*/
+	abox_install_name_for("Manic Miner", abox_install_name, sizeof(abox_install_name));
+	abox_install_name_claim("bbbb2222", "!Miner");
+	CHECK(!strcmp(abox_install_name, "ManicMine2"));
+	abox_install_name_for("Manic Miner", abox_install_name, sizeof(abox_install_name));
+	abox_install_name_claim("bbbb2222", "!Miner");
+	CHECK(!strcmp(abox_install_name, "ManicMine2"));
+	abox_install_name_for("Manic Miner", abox_install_name, sizeof(abox_install_name));
+	abox_install_name_claim("aaaa1111", "!Manic");
+	CHECK(!strcmp(abox_install_name, "ManicMiner"));
+	/*a third copy with no app known: not given a folder already claimed*/
+	abox_install_name_for("Manic Miner", abox_install_name, sizeof(abox_install_name));
+	abox_install_name_claim("cccc3333", "");
+	CHECK(!strcmp(abox_install_name, "ManicMine3"));
+}
+
 int main(void)
 {
 	CHECK(abox_mkdir_p("test_tmp") == 0);
@@ -1919,6 +1948,7 @@ int main(void)
 	test_gamedb();
 	test_gamedb_update();
 	test_program_update();
+	test_install_names();
 	test_library_overlap();
 	test_layout_keys();
 	test_library_names();

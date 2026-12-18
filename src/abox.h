@@ -171,6 +171,13 @@ int abox_install_from_discs(void);
   folder (HostFS:$.Games.<name>); returns the files written or -1*/
 int abox_install_from_archive(const char *archive, char *err, size_t err_size);
 void abox_install_name_for(const char *title, char *out, size_t size);
+/*Makes the hard disc folder name (abox_install_name, from
+  abox_install_name_for) belong to one copy of a game: two games with the
+  same first ten letters (Darren Salt's and M Edwards' Manic Miner) get
+  ManicMiner and ManicMine2 instead of sharing a folder, where the second
+  ran the first's program. key names the copy (its checksum); app is the
+  game's own !App if known ("" if not). Remembered in user/installs.txt.*/
+void abox_install_name_claim(const char *key, const char *app);
 /*The installed application's name in the game's HostFS folder, or ""*/
 int abox_installed_app(char *app, size_t size);
 /*If set (from the game database), auto-boot runs this application instead,
