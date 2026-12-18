@@ -48,6 +48,8 @@ change any of them, or turn layouts off and play with keyboard and mouse.
 <img src="docs/images/icons/harddisc.png" height="20" alt=""> **Save states.** Save the whole machine to one of four slots per
 game from the in-game menu, and carry on from exactly there later, even
 after closing the program and with the right disc put back in the drive.
+Made a mistake? Hold Select + LB (or Ctrl+Home) to rewind the last 30
+seconds.
 
 <img src="docs/images/icons/floppy.png" height="20" alt=""> **Discs change themselves.** When a game asks for its next disc,
 by name or by looking for a file that's only on it, that disc goes in for you.
