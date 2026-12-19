@@ -387,6 +387,7 @@ tr.n td{background:#f6f6f0;font-size:14px}
 <input id="q" type="search" placeholder="Search titles, publishers, years" aria-label="Search">
 <select id="fr" aria-label="How it runs"><option value="">Any state</option><option value="plays">Plays</option><option value="starts">Starts, not played yet</option><option value="problems">Problems</option><option value="untested">Not tested yet</option></select>
 <select id="fc" aria-label="Controls"><option value="">Any controls</option><option value="confirmed">Controls confirmed</option><option value="worked">Controls worked out</option><option value="unchecked">Controls not checked</option></select>
+<select id="fg" aria-label="Genre"><option value="">Any genre</option><option value="action">Action</option><option value="adventure">Adventure</option><option value="arcade-adventure">Arcade adventure</option><option value="board-game">Board game</option><option value="breakout">Bat and ball</option><option value="beat-em-up">Beat &#39;em up</option><option value="card-game">Card game</option><option value="casino">Casino</option><option value="flight-sim">Flight sim</option><option value="maze">Maze</option><option value="pinball">Pinball</option><option value="platform">Platform</option><option value="puzzle">Puzzle</option><option value="quiz">Quiz</option><option value="racing">Racing</option><option value="rpg">Role-playing</option><option value="shoot-em-up">Shoot &#39;em up</option><option value="simulation">Simulation</option><option value="sports">Sports</option><option value="strategy">Strategy</option><option value="text-adventure">Text adventure</option><option value="word-game">Word game</option></select>
 </div>
 <table><thead><tr><th data-s="t">Title</th><th data-s="y" class="hide-s">Year</th><th data-s="p" class="hide-s">Publisher</th><th data-s="r">Runs</th><th data-s="c">Controls</th></tr></thead><tbody id="tb"></tbody></table>
 <div class="more"><button class="btn" id="morebtn">Show more</button></div>
@@ -754,8 +755,8 @@ panel('h-pad','Controller layout','c',PAD,'confirmed',CP);
 
 let sk='t',sd=1,lim=100;
 function draw(){
- const t=$('q').value.trim().toLowerCase(),fr=$('fr').value,fc=$('fc').value;
- const rows=D.filter(r=>(!fr||r.r==fr)&&(!fc||r.c==fc)&&(!t||(r.t+' '+r.p+' '+r.y).toLowerCase().includes(t)));
+ const t=$('q').value.trim().toLowerCase(),fr=$('fr').value,fc=$('fc').value,fg=$('fg').value;
+ const rows=D.filter(r=>(!fr||r.r==fr)&&(!fc||r.c==fc)&&(!fg||(','+(r.g||'')+',').includes(','+fg+','))&&(!t||(r.t+' '+r.p+' '+r.y).toLowerCase().includes(t)));
  rows.sort((a,b)=>String(a[sk]).localeCompare(String(b[sk]),undefined,{numeric:true})*sd);
  $('tb').innerHTML=rows.slice(0,lim).map(r=>`<tr class="g" data-i="${r.i}"><td>${esc(r.t)}${r.k?' <small>(demo)</small>':''}</td><td class="hide-s">${esc(r.y)}</td><td class="hide-s">${esc(r.p)}</td><td><span class="tag ${r.r}">${LR[r.r]}</span></td><td><span class="tag ${r.c}">${LP[r.c]}</span></td></tr>`).join('');
  $('shown').textContent=`Every game: ${Math.min(lim,rows.length).toLocaleString()} of ${rows.length.toLocaleString()} shown`;
@@ -768,7 +769,7 @@ $('tb').addEventListener('click',e=>{const tr=e.target.closest('tr.g');if(!tr)re
 document.querySelectorAll('th').forEach(th=>th.onclick=()=>{sd=sk==th.dataset.s?-sd:1;sk=th.dataset.s;draw()});
 document.querySelectorAll('.legend button').forEach(b=>b.onclick=()=>{$(b.dataset.f=='r'?'fr':'fc').value=b.dataset.v;$(b.dataset.f=='r'?'fc':'fr').value='';lim=100;draw();
  go('games');setTimeout(()=>$('list').scrollIntoView({behavior:'smooth'}),60)});
-['q','fr','fc'].forEach(i=>$(i).addEventListener('input',()=>{lim=100;draw()}));
+['q','fr','fc','fg'].forEach(i=>$(i).addEventListener('input',()=>{lim=100;draw()}));
 draw();
 
 const CREDS=[

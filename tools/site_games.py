@@ -20,7 +20,7 @@ def pad_state(g):
 
 rows = [dict(t=g.get('title', g['id']), y=g.get('year') or '', p=g.get('publisher') or '',
              k=1 if g['category'] == 'game-demo' else 0, r=run_state(g), c=pad_state(g),
-             n=g.get('notes', '')[:600]) for g in games]
+             n=g.get('notes', '')[:600], g=','.join(g.get('genre') or [])) for g in games]
 rows.sort(key=lambda r: r['t'].lower())
 for i, r in enumerate(rows):
     r['i'] = i
