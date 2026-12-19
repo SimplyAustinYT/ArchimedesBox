@@ -25,10 +25,12 @@ that aren't in RISC OS Open's archive. It is added to the same !System.
             games of the time call from their !Run files to make room.
             Written from scratch from the commands' documented behaviour
             (no Acorn code). Built by tools/sysmodules/memalloc.py.
-  OSScrMode RISC OS 3.5's OS_ScreenMode call (choosing a screen mode by
-            its size and colours) on RISC OS 3.1, for programs built with
-            later libraries that stop with "SWI &65 not known". Loaded only
-            on RISC OS 3.1. Written from the call's documented behaviour
-            (no Acorn code); built by tools/sysmodules/osscreenmode.py.
+  RO31Compat  two RISC OS 3.5 behaviours on RISC OS 3.1: the OS_ScreenMode
+            call (choosing a screen mode by its size and colours), for
+            programs built with later libraries that stop with "SWI &65 not
+            known", and desktop programs that ask for a newer window manager
+            ("Bad version number passed to Wimp_Initialise"). Loaded only on
+            RISC OS 3.1. Written from the documented behaviour (no Acorn
+            code); built by tools/sysmodules/ro31compat.py.
 
 Both are GPL v2.0 like the rest of Archimedes' Box.

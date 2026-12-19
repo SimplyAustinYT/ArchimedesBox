@@ -3066,11 +3066,13 @@ static void write_scratch_lines(FILE *f)
 			  again on the A5000 (abox_bigger_machine_for)*/
 			if (abox_machine_running_ro3)
 				fprintf(f, "RMEnsure CallASWI 0.20 RMLoad System:Modules.CallASWI\n");
-			/*...and Archimedes' Box's own OSScrMode, which answers RISC OS
+			/*...and Archimedes' Box's own RO31Compat, which answers RISC OS
 			  3.5's OS_ScreenMode for programs built with later libraries
-			  ("SWI &65 not known": Pssst, Digger)*/
-			if (abox_machine_running_ro3 && abox_system_module_present("OSScrMode"))
-				fprintf(f, "RMEnsure OSScrMode 0 RMLoad System:Modules.OSScrMode\n");
+			  ("SWI &65 not known": Pssst, Digger) and lets desktop programs
+			  that ask for a newer window manager start ("Bad version number
+			  passed to Wimp_Initialise": Scavenger, Kim)*/
+			if (abox_machine_running_ro3 && abox_system_module_present("RO31Compat"))
+				fprintf(f, "RMEnsure RO31Compat 0 RMLoad System:Modules.RO31Compat\n");
 			if (abox_machine_running_ro3 && (abox_machine_running_kb == 0 || abox_machine_running_kb >= 4096))
 				fprintf(f, "RMEnsure SharedCLibrary 6.19 RMLoad System:Modules.CLib\n");
 		}

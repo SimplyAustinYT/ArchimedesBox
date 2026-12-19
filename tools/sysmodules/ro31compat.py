@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""OSScrMode for Archimedes' Box: OS_ScreenMode (SWI &65) on RISC OS 3.1.
+"""RO31Compat for Archimedes' Box: two RISC OS 3.5 behaviours on RISC OS 3.1.
+
+1. OS_ScreenMode (SWI &65).
 
 RISC OS 3.5 added OS_ScreenMode for choosing a screen mode by its size and
 colours instead of by number. Programs built with later C libraries (and
@@ -14,7 +16,17 @@ RISC OS Open's documentation), with no Acorn code:
             or 640x512 in 2, 4, 16 or 256 colours
   reason 1, read the current mode: its number (OS_Byte 135)
 
-Any other reason is left to RISC OS, which gives its usual error. RISC OS 3.1
+Any other reason is left to RISC OS, which gives its usual error.
+
+2. Wimp_Initialise with a newer version number. A desktop program that
+says it was written for the RISC OS 3.5 window manager or later (version
+350 and up) is refused by RISC OS 3.1 with "Bad version number passed to
+Wimp_Initialise", even when it uses nothing newer. The module passes it on
+as version 300 (RISC OS 3), as a user of the time would have patched it.
+
+Both are also caught when they come through OS_CallASWI or
+OS_CallASWIR12 (the way later C libraries make their calls once the
+CallASWI module is loaded). RISC OS 3.1
 sends unknown calls in its own range straight to "SWI not known" without
 asking the unknown SWI vector, so the module looks at each SWI on its way
 in, through the processor's SWI vector (the branch at address 8, put back
@@ -76,16 +88,30 @@ final:
 finaldone:
  ldmfd sp!,{r0-r1,pc}
 swihandler:
- stmfd sp!,{r10}
+ stmfd sp!,{r9,r10}
  bic r10,lr,#0xfc000003
  ldr r10,[r10,#-4]
  bic r10,r10,#0xff000000
  bic r10,r10,#0x20000
+ cmp r10,#0x71
+ moveq r10,r12
+ cmp r10,#0x6f
+ ldreq r10,[sp,#4]
+ bic r10,r10,#0xff000000
+ bic r10,r10,#0x20000
+ ldr r9,wimpinit
+ cmp r10,r9
+ bne notwimp
+ cmp r0,#316
+ movgt r0,#300
+ ldmfd sp!,{r9,r10}
+ ldr pc,orig
+notwimp:
  cmp r10,#0x65
  movne r10,#2
  moveq r10,r0
  cmp r10,#1
- ldmfd sp!,{r10}
+ ldmfd sp!,{r9,r10}
  ldrhi pc,orig
  stmfd sp!,{r0-r3,lr}
  .word 0xe33ff003
@@ -131,6 +157,8 @@ current:
  b done
 ldrpcpc:
  .word 0xe59ff000
+wimpinit:
+ .word 0x400c0
 saved:
  .word 0
 orig:
@@ -155,8 +183,8 @@ def label(name):
 def build():
     enc, _ = Ks(KS_ARCH_ARM, KS_MODE_ARM).asm(SRC, CODE_AT)
     code = bytes(enc) + MODES
-    title = b"OSScrMode\0"
-    helps = b"OSScrMode\t1.00 (19 Dec 2026) Archimedes' Box\0"
+    title = b"RO31Compat\0"
+    helps = b"RO31Compat\t1.00 (19 Dec 2026) Archimedes' Box\0"
     head = struct.pack("<7I", 0, label("init"), label("final"), 0, 28, 28 + len(title), 0)
     body = head + title + helps
     assert len(body) <= CODE_AT
@@ -164,4 +192,4 @@ def build():
 
 
 if __name__ == "__main__":
-    open("OSScrMode,ffa", "wb").write(build())
+    open("RO31Compat,ffa", "wb").write(build())

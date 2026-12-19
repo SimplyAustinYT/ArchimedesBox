@@ -16,7 +16,7 @@ be made (games put "Error <message>" there).
 
 Needs the keystone assembler (pip install keystone-engine). Writes
 MemAlloc,ffa and, with --zip, system/Archimedes-Box-System-modules.zip
-(it and OSScrMode, from osscreenmode.py, in !System.310.Modules, with
+(it and RO31Compat, from ro31compat.py, in !System.310.Modules, with
 their RISC OS file type), which
 Archimedes' Box adds to its !System on first start.
 
@@ -161,14 +161,14 @@ if "--zip" in sys.argv:
     # Acorn extra field: "ARC0", load address (file type FFA, module), exec address, attributes (read/write)
     zi.extra=struct.pack("<HH4sIIII",0x4341,20,b"ARC0",0xFFFFFA00,0,3,0)
     sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
-    import osscreenmode
-    zs=zipfile.ZipInfo("!System/310/Modules/OSScrMode",date_time=(2026,12,19,12,0,0))
+    import ro31compat
+    zs=zipfile.ZipInfo("!System/310/Modules/RO31Compat",date_time=(2026,12,19,12,0,0))
     zs.create_system=13
     zs.external_attr=0x81800000|0x33
     zs.extra=struct.pack("<HH4sIIII",0x4341,20,b"ARC0",0xFFFFFA00,0,3,0)
     with zipfile.ZipFile(out,"w",zipfile.ZIP_DEFLATED) as z:
         z.writestr(zi,mod)
-        z.writestr(zs,osscreenmode.build())
+        z.writestr(zs,ro31compat.build())
     print("wrote",out)
 else:
     open("MemAlloc,ffa","wb").write(mod)
