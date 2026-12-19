@@ -656,6 +656,9 @@ int abox_riscpc_find(char *engine, size_t engine_size, char *rom, size_t rom_siz
 /*abox_riscpc_pad.c: plays the game's controller layout as PC key presses
   and mouse moves while running(child) says RPCEmu still runs*/
 int abox_riscpc_pad_run(int (*running)(void *), void *child);
+/*A CD image holding only one zip at its top level: the zip copied to out
+  (0), for games sold that way (AMCOG's)*/
+int abox_cd_lone_zip(const char *iso, const char *out);
 int abox_riscpc_find_upto(char *engine, size_t engine_size, char *rom, size_t rom_size, int *version, int max);
 int abox_riscpc_start(const char *folder, const char *app, const char *cd_iso, int max_version, int fullscreen, int wait, char *err, size_t err_size);
 int abox_file_exists(const char *path);   /*1 for an existing regular file*/

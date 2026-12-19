@@ -1076,6 +1076,32 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 							      "convert this one to an .iso to play it.", parent);
 						return false;
 					}
+					/*A CD that only holds the game as a zip (AMCOG's): the
+					  zip's program goes on the Risc PC's hard disc, as the
+					  CD's ReadMe has the player do*/
+					{
+						char zip[ABOX_PATH_MAX];
+						snprintf(zip, sizeof(zip), "%s.zip", save_path);
+						if (!abox_cd_lone_zip(save_path, zip))
+						{
+							char aerr[256] = "";
+							if (!abox_installed_app(app, sizeof(app)))
+								abox_install_from_archive(zip, aerr, sizeof(aerr));
+							if (abox_installed_app(app, sizeof(app)))
+							{
+								rpclog("Archimedes' Box: installed %s from the CD's zip\n", app);
+								if (abox_riscpc_start(abox_install_name, app, NULL, riscpc_max, riscpc_fullscreen, mode == ABOX_LAUNCH_DIRECT, rerr, sizeof(rerr)))
+								{
+									AboxShowError(wxString::FromUTF8(rerr), parent);
+									return false;
+								}
+								if (mode == ABOX_LAUNCH_DIRECT)
+									exit(0);
+								return false;
+							}
+							rpclog("Archimedes' Box: the CD's zip didn't unpack: %s\n", aerr);
+						}
+					}
 					if (abox_riscpc_start(NULL, abox_gamedb_disc_app(entry), save_path, riscpc_max, riscpc_fullscreen, mode == ABOX_LAUNCH_DIRECT, rerr, sizeof(rerr)))
 					{
 						AboxShowError(wxString::FromUTF8(rerr), parent);

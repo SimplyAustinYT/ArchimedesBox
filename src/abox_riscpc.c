@@ -163,6 +163,31 @@ static int copy_tree(const char *from, const char *to)
 	return bad;
 }
 
+/*!System folders that come with a game (AMCOG's CDs carry AMPlayer's and
+  RDSP's, to merge into the machine's !System): merged into to, looking
+  depth folders down*/
+static void merge_systems(const char *dir, const char *to, int depth)
+{
+	DIR *d = opendir(dir);
+	struct dirent *e;
+	if (!d)
+		return;
+	while ((e = readdir(d)) != NULL)
+	{
+		char sub[ABOX_PATH_MAX];
+		if (e->d_name[0] == '.')
+			continue;
+		snprintf(sub, sizeof(sub), "%s" SEP "%s", dir, e->d_name);
+		if (!abox_dir_exists(sub))
+			continue;
+		if (!strcasecmp(e->d_name, "!System"))
+			copy_tree(sub, to);
+		else if (depth > 0)
+			merge_systems(sub, to, depth - 1);
+	}
+	closedir(d);
+}
+
 static int write_text(const char *path, const char *text)
 {
 	FILE *f = fopen(path, "wb");
@@ -281,6 +306,14 @@ int abox_riscpc_start(const char *folder, const char *app, const char *disc, int
 	abox_user_path(path, sizeof(path), "riscpc/hostfs/!System");
 	if (abox_dir_exists(from))
 		copy_tree(from, path);
+	/*and the modules the game brought with it*/
+	if (!disc)
+	{
+		char game[ABOX_PATH_MAX];
+		snprintf(rel, sizeof(rel), "riscpc/hostfs/Games/%s", folder);
+		abox_user_path(game, sizeof(game), rel);
+		merge_systems(game, path, 3);
+	}
 	/*Screen modes, the CMOS and RPCEmu's settings*/
 	program_path(from, sizeof(from), "riscpc/Modes");
 	abox_user_path(path, sizeof(path), "riscpc/hostfs/Modes");
@@ -551,4 +584,79 @@ int abox_riscpc_start(const char *folder, const char *app, const char *disc, int
 		SDL_CreateThread(pad_thread, "riscpc pad", &bg);
 	}
 	return 0;
+}
+
+/*A CD image whose top level holds just one zip (AMCOG's CDs: Cyborg,
+  Star Mine...): that zip copied to out. ISO 9660: the primary volume
+  descriptor at sector 16 gives the root folder. 0 if found.*/
+int abox_cd_lone_zip(const char *iso, const char *out)
+{
+	unsigned char pvd[2048], *dir = NULL;
+	unsigned long root, root_size, at = 0, zip_at = 0, zip_size = 0;
+	int files = 0, ok = -1;
+	FILE *f = fopen(iso, "rb"), *o;
+	if (!f)
+		return -1;
+	if (fseek(f, 16L * 2048, SEEK_SET) || fread(pvd, 1, sizeof(pvd), f) != sizeof(pvd) ||
+	    pvd[0] != 1 || memcmp(pvd + 1, "CD001", 5))
+		goto done;
+	root = pvd[156 + 2] | pvd[156 + 3] << 8 | (unsigned long)pvd[156 + 4] << 16 | (unsigned long)pvd[156 + 5] << 24;
+	root_size = pvd[156 + 10] | pvd[156 + 11] << 8 | (unsigned long)pvd[156 + 12] << 16 | (unsigned long)pvd[156 + 13] << 24;
+	if (!root_size || root_size > 1024 * 1024 || !(dir = malloc(root_size)) ||
+	    fseek(f, (long)(root * 2048), SEEK_SET) || fread(dir, 1, root_size, f) != root_size)
+		goto done;
+	while (at < root_size)
+	{
+		unsigned len = dir[at], name_len;
+		const unsigned char *r = dir + at;
+		if (!len)
+		{
+			at = (at / 2048 + 1) * 2048; /*records don't cross sectors*/
+			continue;
+		}
+		if (at + len > root_size || len < 34)
+			break;
+		name_len = r[32];
+		if (!(r[25] & 2) && !(name_len == 1 && r[33] <= 1))
+		{
+			char name[64];
+			unsigned n = name_len < sizeof(name) - 1 ? name_len : sizeof(name) - 1;
+			memcpy(name, r + 33, n);
+			name[n] = 0;
+			name[strcspn(name, ";")] = 0;
+			files++;
+			n = (unsigned)strlen(name);
+			if (n > 4 && (!strcasecmp(name + n - 4, ".zip") || !strcasecmp(name + n - 4, "/zip")))
+			{
+				zip_at = r[2] | r[3] << 8 | (unsigned long)r[4] << 16 | (unsigned long)r[5] << 24;
+				zip_size = r[10] | r[11] << 8 | (unsigned long)r[12] << 16 | (unsigned long)r[13] << 24;
+			}
+		}
+		else if (r[25] & 2 && !(name_len == 1 && r[33] <= 1))
+			files++; /*a folder: more than a lone zip*/
+		at += len;
+	}
+	if (files != 1 || !zip_size || fseek(f, (long)(zip_at * 2048), SEEK_SET))
+		goto done;
+	o = fopen(out, "wb");
+	if (!o)
+		goto done;
+	{
+		static unsigned char buf[65536];
+		unsigned long left = zip_size;
+		ok = 0;
+		while (left && !ok)
+		{
+			size_t want = left < sizeof(buf) ? left : sizeof(buf);
+			if (fread(buf, 1, want, f) != want || fwrite(buf, 1, want, o) != want)
+				ok = -1;
+			left -= want;
+		}
+	}
+	if (fclose(o))
+		ok = -1;
+done:
+	free(dir);
+	fclose(f);
+	return ok;
 }

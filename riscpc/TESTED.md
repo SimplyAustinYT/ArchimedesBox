@@ -17,6 +17,18 @@ with three of the player's ROMs: RISC OS 3.50 (ARM710 Risc PC), 3.71 and
 | Tremor 2 | plays (four-player game) | its notice and menu | |
 | Wizard's Apprentice demo | | the first level | |
 
+## AMCOG's CDs (RISC OS 4.02)
+
+Their CDs hold only a zip of the game, with AMPlayer's and RDSP's !System
+folders: Archimedes' Box unpacks the zip on the Risc PC's hard disc and
+merges those into its !System.
+
+| Game | What was seen |
+|---|---|
+| Cyborg | its menu, then the first room (Start) |
+| Star Mine | its menu, then the game (the cockpit view) |
+| Escape from the Arcade | its title, then "Choose Carol or Colin" |
+
 ## Start
 
 | Game | 3.50 | 3.71 | 4.02 |
@@ -39,7 +51,8 @@ with three of the player's ROMs: RISC OS 3.50 (ARM710 Risc PC), 3.71 and
 | Game | What was seen |
 |---|---|
 | Bounder | "Internal error: abort on data transfer at &0381AA10" on every ROM |
-| Cyborg (AMCOG) | its CD opens in the Risc PC's CD drive (3.71, 4.02), holding only a zip of the game; its ReadMe says RISC OS 4 or 5 |
+| Legends of Magic (AMCOG) | its zip installs from the CD; then "File 'System:Modules.Audio.Trackers.TimPlayer' not found" (4.02) |
+| Stunt Drivers (AMCOG) | its zip installs from the CD; then "Not in a procedure" (4.02) |
 | Wizard's Apprentice | its CD image isn't an .iso |
 | Eternal Destiny | disc 1 in drive 0: its install wizard ("drag the icon... 70Mbytes") on 4.02 |
 | Quake Resurrection | its hard disc installer disc opens in drive 0 (!QuakeInst) on 4.02 |
