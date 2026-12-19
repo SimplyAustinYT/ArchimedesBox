@@ -1270,6 +1270,18 @@ static bool cached_game_id(const abox_game_t &g, std::string *sha1, int *idx)
 	/*a known checksum wins (the database may have learnt it since)*/
 	int by_sum = sha1->empty() ? -1 : abox_gamedb_dump_info(-1, sha1->c_str(), NULL);
 	*idx = by_sum >= 0 ? by_sum : hit->second.id == "-" ? -1 : abox_gamedb_find(hit->second.id.c_str());
+	if (*idx < 0 && hit->second.id == "-")
+	{
+		/*not known when it was last looked at: the database may know its
+		  name now (a CD image too big to read is only known by its name)*/
+		int ambiguous = 0, by_name = abox_gamedb_identify_name(g.name, &ambiguous);
+		if (by_name >= 0)
+		{
+			*idx = by_name;
+			hit->second.id = abox_gamedb_id(by_name);
+			disc_ids_dirty = true;
+		}
+	}
 	return true;
 }
 

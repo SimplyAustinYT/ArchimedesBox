@@ -156,8 +156,21 @@ void abox_title_key(const char *name, char *out, size_t size)
 		base--;
 	snprintf(tmp, sizeof(tmp), "%s", base);
 	dot = strrchr(tmp, '.');
-	if (dot && strlen(dot) <= 5)
+	/*a file extension (".adf", ".zip"), not a version ("Countrysides 1.0")*/
+	if (dot && strlen(dot) <= 5 && isalpha((unsigned char)dot[1]))
+	{
+		static const char *const inner[] = { ".iso", ".bincue", ".cue", ".bin", ".adf", ".jfd", ".hfe", ".img", ".cdr" };
+		size_t k;
 		tmp[dot - tmp] = 0;
+		/*a disc image packed in an archive: "Ankh (1998).bincue.zip"*/
+		dot = strrchr(tmp, '.');
+		for (k = 0; dot && k < sizeof(inner) / sizeof(inner[0]); k++)
+			if (!strcasecmp(dot, inner[k]))
+			{
+				tmp[dot - tmp] = 0;
+				break;
+			}
+	}
 	/*Archive-style names: "Last Ninja, The (1992)..." is "The Last Ninja"*/
 	{
 		static const char *const articles[] = { ", The", ", A", ", An" };
@@ -1316,8 +1329,13 @@ int abox_gamedb_identify_name(const char *file_name, int *ambiguous)
 			if (at)
 			{
 				size_t e = at;
+				int dotted = 0;
 				while (e < cut && (isdigit((unsigned char)trimmed[e]) || trimmed[e] == '.' || isalpha((unsigned char)trimmed[e])))
-					e++;
+					dotted |= trimmed[e++] == '.';
+				/*" - 2.20" is a version; " - 21" is part of the title
+				  ("Archive - Volume 1 - 21")*/
+				if (at == k + 3 && !dotted)
+					continue;
 				if (e == cut || trimmed[e] == ' ')
 				{
 					memmove(trimmed + k, trimmed + e, strlen(trimmed + e) + 1);
@@ -1386,7 +1404,39 @@ int abox_gamedb_identify_name(const char *file_name, int *ambiguous)
 			*ambiguous = 1;
 		return -1;
 	}
-	return n == 1 ? cand[0] : -1;
+	if (n == 1)
+		return cand[0];
+	{
+		/*TOSEC-style names put a bare version after the title ("Ankh 1.0
+		  (1998)(Artex Software)"). Entries named with their version are
+		  matched above; otherwise try again without it (it needs a dot:
+		  "Lemmings 2" is another game)*/
+		char trimmed[256];
+		const char *base = file_name + strlen(file_name);
+		size_t cut, k;
+		while (base > file_name && base[-1] != '/' && base[-1] != '\\')
+			base--;
+		snprintf(trimmed, sizeof(trimmed), "%s", base);
+		cut = strcspn(trimmed, "([");
+		for (k = 0; k + 3 < cut; k++)
+		{
+			size_t e = k + 1, d;
+			if (trimmed[k] != ' ' || !isdigit((unsigned char)trimmed[e]))
+				continue;
+			while (e < cut && isdigit((unsigned char)trimmed[e]))
+				e++;
+			if (e >= cut || trimmed[e] != '.' || !isdigit((unsigned char)trimmed[e + 1]))
+				continue;
+			d = e + 1;
+			while (d < cut && (isdigit((unsigned char)trimmed[d]) || isalpha((unsigned char)trimmed[d])))
+				d++;
+			if (d < cut && trimmed[d] != ' ')
+				continue;
+			memmove(trimmed + k, trimmed + d, strlen(trimmed + d) + 1);
+			return abox_gamedb_identify_name(trimmed, ambiguous);
+		}
+	}
+	return -1;
 }
 
 const char *abox_match_label(abox_match_t how)

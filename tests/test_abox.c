@@ -1380,8 +1380,15 @@ static void test_gamedb(void)
 		"{\"id\":\"invaders-b\",\"title\":\"Invaders (Beta PD)\",\"aliases\":[\"Invaders\"],\"publisher\":\"Beta PD\",\"sources\":[{\"what\":\"x\"}]},"
 		"{\"id\":\"wave\",\"title\":\"Wavelength\",\"sources\":[{\"what\":\"x\"}]},"
 		"{\"id\":\"wave-demo\",\"title\":\"Wavelength Demo\",\"sources\":[{\"what\":\"x\"}]},"
-		"{\"id\":\"chess\",\"title\":\"Chess 3D\",\"sources\":[{\"what\":\"x\"}]}]}") == 0);
-	CHECK(abox_gamedb_load_file("test_tmp/names.json") == 5);
+		"{\"id\":\"chess\",\"title\":\"Chess 3D\",\"sources\":[{\"what\":\"x\"}]},"
+		"{\"id\":\"ankh\",\"title\":\"Ankh: The Tales of Mystery\",\"aliases\":[\"Ankh\"],\"sources\":[{\"what\":\"x\"}]},"
+		"{\"id\":\"bc\",\"title\":\"British Countrysides\",\"sources\":[{\"what\":\"x\"}]},"
+		"{\"id\":\"bc-1-0\",\"title\":\"British Countrysides 1.0\",\"sources\":[{\"what\":\"x\"}]},"
+		"{\"id\":\"lem2\",\"title\":\"Lemmings 2\",\"sources\":[{\"what\":\"x\"}]},"
+		"{\"id\":\"lem\",\"title\":\"Lemmings\",\"sources\":[{\"what\":\"x\"}]},"
+		"{\"id\":\"cyborg\",\"title\":\"Cyborg\",\"sources\":[{\"what\":\"x\"}]},"
+		"{\"id\":\"arch21\",\"title\":\"Archive - Volume 1 - 21\",\"sources\":[{\"what\":\"x\"}]}]}") == 0);
+	CHECK(abox_gamedb_load_file("test_tmp/names.json") == 12);
 	{
 		int amb = 0;
 		CHECK(abox_gamedb_identify_name("Invaders (1990)(Alpha Soft).zip", &amb) == abox_gamedb_find("invaders-a"));
@@ -1391,6 +1398,15 @@ static void test_gamedb(void)
 		CHECK(abox_gamedb_identify_name("Wavelength (1995)(Gamesware).adf", &amb) == abox_gamedb_find("wave"));
 		CHECK(abox_gamedb_identify_name("Chess 3D v1.33 (19xx)(Micropower).zip", &amb) == abox_gamedb_find("chess"));
 		CHECK(abox_gamedb_identify_name("Nothing Like It (1990)(-).adf", &amb) == -1 && amb == 0);
+		/*a bare version after the title (TOSEC style): an entry named with it
+		  first, else the title without it; "Lemmings 2" keeps its number*/
+		CHECK(abox_gamedb_identify_name("Ankh 1.0 (1998)(Artex Software).bincue.zip", &amb) == abox_gamedb_find("ankh"));
+		CHECK(abox_gamedb_identify_name("British Countrysides 1.0 (1997)(Anglia Multimedia).iso.zip", &amb) == abox_gamedb_find("bc-1-0"));
+		CHECK(abox_gamedb_identify_name("British Countrysides 2.1 (1999)(Anglia).iso.zip", &amb) == abox_gamedb_find("bc"));
+		CHECK(abox_gamedb_identify_name("Lemmings 2 (1994)(Psygnosis).adf", &amb) == abox_gamedb_find("lem2"));
+		/*" - 2.20" is a version, " - 21" part of the title*/
+		CHECK(abox_gamedb_identify_name("Cyborg - 2.20 (2017)(AMCOG).zip", &amb) == abox_gamedb_find("cyborg"));
+		CHECK(abox_gamedb_identify_name("Archive - Volume 1 - 21 (2009)(Archive Magazine).iso.zip", &amb) == abox_gamedb_find("arch21"));
 	}
 	abox_gamedb_free();
 
