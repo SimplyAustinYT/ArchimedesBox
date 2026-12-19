@@ -296,6 +296,8 @@ int abox_riscpc_start(const char *folder, const char *app, const char *cd_iso, i
 			"RMEnsure PrintDbox 0.00 RMLoad System:Modules.Toolbox.PrintDbox\n"
 			"RMEnsure Scale 0.00 RMLoad System:Modules.Toolbox.Scale\n" : "";
 		snprintf(text, sizeof(text), "| Archimedes' Box: starts the game on the Risc PC\n%s%s"
+			 /*as !Scrap's !Boot sets them (Tremor 2: "needs a !Scrap
+			   directory (and file)")*/
 			 "Set Wimp$ScrapDir HostFS:$.Scrap\n"
 			 /*where programs keep their settings, as a Risc PC's !Boot
 			   application sets it up (Bubble Impact writes to
@@ -358,7 +360,11 @@ int abox_riscpc_start(const char *folder, const char *app, const char *cd_iso, i
 		else if (cd_iso)
 			snprintf(text, sizeof(text), "| Archimedes' Box: the CD this Risc PC plays\nFiler_Boot %s\nFiler_Run %s\n", run, run);
 		else
-			snprintf(text, sizeof(text), "| Archimedes' Box: the game this Risc PC plays\n%sFiler_Run %s\n", boots, run);
+			/*Wimp$Scrap as !Scrap's !Boot sets it (Tremor 2: "needs a !Scrap
+			  directory (and file)"); set here, as in !Boot it stops RISC OS
+			  3.50 starting*/
+			snprintf(text, sizeof(text), "| Archimedes' Box: the game this Risc PC plays\n"
+				 "Set Wimp$Scrap <Wimp$ScrapDir>.ScrapFile\n%sFiler_Run %s\n", boots, run);
 	}
 	abox_user_path(path, sizeof(path), "riscpc/hostfs/Start,feb");
 	write_text(path, text);
