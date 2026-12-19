@@ -79,8 +79,8 @@ by name or by looking for a file that's only on it, that disc goes in for you.
 <img src="docs/images/icons/app.png" height="34" alt=""> **Sorts out what a game needs.** A game that says it needs more
 memory or another screen mode starts again on a bigger machine by itself.
 Modules from RISC OS's `!System` come with it (RISC OS Open's free System
-resources), so games that need them just start; for the few modules that
-aren't in that pack, a game says so before it starts, and you can drop your
+resources, plus Archimedes' Box's own MemAlloc), so games that need them just
+start; for the few modules that aren't in either, a game says so before it starts, and you can drop your
 `!System` onto the message to add it. The few games
 that play their sounds through `!PlayIt` (a free sound player of the time)
 ask for it the same way. The library

@@ -406,12 +406,24 @@ int AboxInstallSystemPack(const wxString &path)
   for anything it has that's newer, as it's merged over this one.*/
 void AboxInstallBundledSystem(void)
 {
+	/*Every .zip in the program's system folder, merged into the same
+	  !System: RISC OS Open's System resources and Archimedes' Box's own
+	  modules (Archimedes-Box-System-modules.zip, MemAlloc). Installed again
+	  only when the set of zips changes.*/
 	wxChar sep = wxFileName::GetPathSeparator();
-	wxString pack = wxString::FromUTF8(abox_program_dir()) + sep + "system" + sep + "RISC-OS-Open-System-resources.zip";
-	if (!wxFileExists(pack))
+	wxString dir = wxString::FromUTF8(abox_program_dir()) + sep + "system";
+	if (!wxDirExists(dir))
 		return;
-	wxString stamp = wxString::Format("%s %lld", wxFileName(pack).GetFullName(),
+	wxArrayString packs;
+	wxDir::GetAllFiles(dir, &packs, "*.zip", wxDIR_FILES);
+	if (packs.IsEmpty())
+		return;
+	packs.Sort();
+	wxString stamp;
+	for (const wxString &pack : packs)
+		stamp += wxString::Format("%s %lld\n", wxFileName(pack).GetFullName(),
 					  (long long)wxFileName(pack).GetSize().GetValue());
+	stamp.Trim();
 	char marker[ABOX_PATH_MAX];
 	abox_user_path(marker, sizeof(marker), "system-bundled.txt");
 	wxString had;
@@ -425,9 +437,16 @@ void AboxInstallBundledSystem(void)
 	had.Trim();
 	if (had == stamp)
 		return;
-	int n = install_system_folder(pack);
-	rpclog("Archimedes' Box: RISC OS System resources from the program folder: %d files\n", n);
-	if (n > 0)
+	int all = 0;
+	for (const wxString &pack : packs)
+	{
+		int n = install_system_folder(pack);
+		rpclog("Archimedes' Box: RISC OS System resources from the program folder (%s): %d files\n",
+		       (const char *)wxFileName(pack).GetFullName().utf8_str(), n);
+		if (n > 0)
+			all += n;
+	}
+	if (all > 0)
 	{
 		wxFFile mf(wxString::FromUTF8(marker), "w");
 		if (mf.IsOpened())

@@ -6,7 +6,9 @@ All notable Archimedes' Box changes are listed here (it was called ArcPlay until
 ## [Unreleased]
 
 ### RISC OS System resources included
-- Archimedes' Box now comes with RISC OS Open's free "System resources" (the !System modules for RISC OS 3.1 to 4, Apache 2.0 licence), in a new `system` folder. It's installed into `user/hostfs/!System` the first time the program starts, so games that need ABCLib, CLib, FilterMgr, DrawFile, the Toolbox and other newer modules start without asking for a !System. A !System you add yourself is still merged over it. A few modules that aren't in RISC OS Open's pack (MemAlloc, for example) still have to be added by hand.
+- Archimedes' Box now comes with RISC OS Open's free "System resources" (the !System modules for RISC OS 3.1 to 4, Apache 2.0 licence), in a new `system` folder. It's installed into `user/hostfs/!System` the first time the program starts, so games that need ABCLib, CLib, FilterMgr, DrawFile, the Toolbox and other newer modules start without asking for a !System. A !System you add yourself is still merged over it.
+- MemAlloc comes with it too: Archimedes' Box's own version of the small module many games of the time load from their !Run files for *ScreenSize, *SpriteSize, *RMASize and the like, written from scratch from the commands' documented behaviour (no Acorn code). Battle, Brix2, Navigator, Shove, WhichWay and Arkanoid now start without asking for it.
+- When a game needs a module neither of these has (WindOpen or DRenderer, for example), the box that asks for it now says it's in Acorn's own !System of the time, rather than pointing at the RISC OS Open download Archimedes' Box already has.
 
 ### Free games on the website
 - archimedesbox.com has a new Free games page: 42 freeware and public-domain Archimedes games whose own documentation allows them to be shared, to download one by one or as a single 6 MB pack. Each is the original archive, unaltered, with the author's own words quoted and every game's terms gathered in one file. The program itself is unchanged.

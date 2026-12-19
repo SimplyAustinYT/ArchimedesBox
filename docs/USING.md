@@ -538,6 +538,9 @@ does, is on the roadmap.
 licence) in its `system` folder, and installs it into `user/hostfs/!System`
 the first time it starts (and again when an update brings a newer copy).
 Games needing ABCLib, CLib, FilterMgr, DrawFile or the Toolbox just start.
+It also adds its own MemAlloc (the `*ScreenSize`, `*SpriteSize`, `*RMASize`
+commands many games call from their `!Run` files), written for Archimedes'
+Box from the commands' documented behaviour.
 
 **To use a newer or different copy:** get RISC OS Open's "System resources"
 zip and put it, as it is, in one of your games folders.
@@ -548,7 +551,8 @@ starts with `System:` pointing at the modules that suit its machine's RISC OS
 games needing ABCLib, CLib, FilterMgr, DrawFile or the Toolbox find them. A
 newer copy of the zip is installed again automatically. You can also drop the
 zip onto the message a game shows when it needs a module. A few modules
-(MemAlloc, for example) are not in that pack: add those by hand as below.
+(WindOpen and DRenderer, for example) are in neither: they come from Acorn's
+own `!System` of the time, so add those as below.
 
 Archimedes' Box spots most of these before the game starts (from the game
 database and the game's own `!Run`) and shows a message naming the module:
@@ -558,7 +562,7 @@ the same thing by hand.
 
 Some public-domain games expect shared modules that lived in a real
 machine's `!System` folder, and stop with a message such as
-`File 'System:Modules.MemAlloc' not found`. Archimedes' Box gives every game
+`File 'System:Modules.WindOpen' not found`. Archimedes' Box gives every game
 an empty `!System` in `user/hostfs/!System`: put the module the message names
 into `user/hostfs/!System/Modules` (most public-domain discs that use one
 carry a copy, for example inside the game's own folder) and start the game

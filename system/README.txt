@@ -13,3 +13,16 @@ start without you having to find a !System yourself.
 
 Source: https://www.riscosopen.org/content/downloads/common
 RISC OS is a trademark of RISC OS Developments Ltd.
+
+Archimedes' Box's own modules
+=============================
+
+Archimedes-Box-System-modules.zip holds modules written for Archimedes' Box
+that aren't in RISC OS Open's archive. It is added to the same !System.
+
+  MemAlloc  the *ScreenSize, *SpriteSize, *RMASize, *FontSize, *RAMFSSize,
+            *SystemSize, *RMAFree, *SpriteFree and *FontFree commands many
+            games of the time call from their !Run files to make room.
+            Written from scratch from the commands' documented behaviour
+            (no Acorn code). Built by tools/memalloc/build.py; GPL v2.0
+            like the rest of Archimedes' Box.
