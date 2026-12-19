@@ -653,6 +653,9 @@ int abox_zip_extract_game(const char *zip_path, const char *dest_dir, char *out,
   full-screen if asked; with wait, returns when
   RPCEmu closes. 0, or -1 with a message for the player.*/
 int abox_riscpc_find(char *engine, size_t engine_size, char *rom, size_t rom_size, int *version);
+/*abox_riscpc_pad.c: plays the game's controller layout as PC key presses
+  and mouse moves while running(child) says RPCEmu still runs*/
+int abox_riscpc_pad_run(int (*running)(void *), void *child);
 int abox_riscpc_find_upto(char *engine, size_t engine_size, char *rom, size_t rom_size, int *version, int max);
 int abox_riscpc_start(const char *folder, const char *app, const char *cd_iso, int max_version, int fullscreen, int wait, char *err, size_t err_size);
 int abox_file_exists(const char *path);   /*1 for an existing regular file*/

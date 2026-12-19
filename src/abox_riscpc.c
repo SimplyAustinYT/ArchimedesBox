@@ -32,6 +32,7 @@
 #include <unistd.h>
 #endif
 
+#include <SDL.h>
 #include "abox.h"
 #include "arc.h"
 
@@ -176,6 +177,33 @@ static void riscos_path(char *out, size_t size, const char *folder, const char *
 	snprintf(out, size, "HostFS:$.Games.%s.%s", folder, app);
 }
 
+/*RPCEmu, started*/
+typedef struct
+{
+#ifdef _WIN32
+	HANDLE handle;
+#else
+	pid_t pid;
+#endif
+} riscpc_child_t;
+
+static int child_running(void *c)
+{
+	riscpc_child_t *child = (riscpc_child_t *)c;
+#ifdef _WIN32
+	return WaitForSingleObject(child->handle, 0) == WAIT_TIMEOUT;
+#else
+	int status;
+	return waitpid(child->pid, &status, WNOHANG) == 0;
+#endif
+}
+
+static int SDLCALL pad_thread(void *c)
+{
+	abox_riscpc_pad_run(child_running, c);
+	return 0;
+}
+
 int abox_riscpc_start(const char *folder, const char *app, const char *cd_iso, int max_version, int fullscreen, int wait, char *err, size_t err_size)
 {
 	char engine[ABOX_PATH_MAX], roms[ABOX_PATH_MAX], data[ABOX_PATH_MAX], hostfs[ABOX_PATH_MAX];
@@ -251,6 +279,7 @@ int abox_riscpc_start(const char *folder, const char *app, const char *cd_iso, i
 	}
 	/*(QSettings reads a backslash as an escape: forward slashes, quoted)*/
 	char ini_path[ABOX_PATH_MAX + 2] = "";
+	riscpc_child_t child;
 	if (cd_iso)
 	{
 		char *c;
@@ -417,12 +446,13 @@ int abox_riscpc_start(const char *folder, const char *app, const char *cd_iso, i
 	_putenv_s("ABOX_RPC_HOSTFS", hostfs);
 	_putenv_s("ABOX_RPC_FULLSCREEN", fullscreen ? "1" : ""); /*(empty removes it)*/
 	{
-		intptr_t r = _spawnl(wait ? _P_WAIT : _P_NOWAIT, engine, "rpcemu", NULL);
+		intptr_t r = _spawnl(_P_NOWAIT, engine, "rpcemu", NULL);
 		if (r == -1)
 		{
 			snprintf(err, err_size, "CAN'T START THE RISC PC. %s didn't start (%s).", engine, strerror(errno));
 			return -1;
 		}
+		child.handle = (HANDLE)r;
 	}
 #else
 	setenv("ABOX_RPC_DATA", data, 1);
@@ -447,18 +477,19 @@ int abox_riscpc_start(const char *folder, const char *app, const char *cd_iso, i
 				execl(engine, "rpcemu", (char *)NULL);
 			_exit(127);
 		}
-		if (wait)
-		{
-			int status = 0;
-			waitpid(pid, &status, 0);
-			if (WIFEXITED(status) && WEXITSTATUS(status) == 127)
-			{
-				snprintf(err, err_size, "CAN'T START THE RISC PC. %s didn't start.", engine);
-				return -1;
-			}
-		}
+		child.pid = pid;
 	}
 #endif
 	rpclog("Archimedes' Box: %s started on the Risc PC (RISC OS %d.%02d)\n", run, version / 100, version % 100);
+	/*The controller plays the game's layout while it runs: here until it
+	  closes (started from a front end), else beside the library*/
+	if (wait)
+		abox_riscpc_pad_run(child_running, &child);
+	else
+	{
+		static riscpc_child_t bg;
+		bg = child;
+		SDL_CreateThread(pad_thread, "riscpc pad", &bg);
+	}
 	return 0;
 }
