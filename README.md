@@ -78,8 +78,10 @@ by name or by looking for a file that's only on it, that disc goes in for you.
 
 <img src="docs/images/icons/app.png" height="34" alt=""> **Sorts out what a game needs.** A game that says it needs more
 memory or another screen mode starts again on a bigger machine by itself.
-One that needs modules from RISC OS's `!System` says so before it starts,
-and you can drop your `!System` onto the message to add it. The few games
+Modules from RISC OS's `!System` come with it (RISC OS Open's free System
+resources), so games that need them just start; for the few modules that
+aren't in that pack, a game says so before it starts, and you can drop your
+`!System` onto the message to add it. The few games
 that play their sounds through `!PlayIt` (a free sound player of the time)
 ask for it the same way. The library
 shows how each game ran when it was tested, and anything that could stop
@@ -158,10 +160,9 @@ then **Run anyway**. You only need to do this once per version.
 
 Archimedes' Box is built in the open: every Windows download is made by
 GitHub Actions from the source code in this repository, never on anyone's own
-PC. Free code signing through the [SignPath Foundation](https://signpath.org/)
-open-source programme has been applied for. Once it's approved, stable
-releases will be signed and the warning should stop (nightly builds stay
-unsigned). See the [code signing policy](#code-signing-policy).
+PC. The downloads aren't code-signed yet. Once stable releases are signed,
+the warning should stop (nightly builds stay unsigned). See the
+[code signing policy](#code-signing-policy).
 
 ## Saving your games
 
@@ -329,8 +330,7 @@ changes must not be sent upstream to Arculator. See [CONTRIBUTING.md](CONTRIBUTI
 
 ## Code signing policy
 
-Free code signing provided by [SignPath.io](https://about.signpath.io/),
-certificate by [SignPath Foundation](https://signpath.org/). Only the Windows
-stable releases are signed; who builds, reviews and approves them, and what
+The downloads aren't code-signed yet. When they are, only the Windows
+stable releases will be signed; who builds, reviews and approves them, and what
 the program sends online, are in [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md).
 

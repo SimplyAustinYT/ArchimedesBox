@@ -533,8 +533,14 @@ does, is on the roadmap.
 
 ## When a game asks for a module
 
-**The easy way:** get RISC OS Open's free "System resources" (the universal
-`!System`, a zip) and put the zip, as it is, in one of your games folders.
+**Nothing to do, usually.** Archimedes' Box comes with RISC OS Open's free
+"System resources" (the universal `!System`, released under the Apache 2.0
+licence) in its `system` folder, and installs it into `user/hostfs/!System`
+the first time it starts (and again when an update brings a newer copy).
+Games needing ABCLib, CLib, FilterMgr, DrawFile or the Toolbox just start.
+
+**To use a newer or different copy:** get RISC OS Open's "System resources"
+zip and put it, as it is, in one of your games folders.
 The library finds it on its next scan, installs it into
 `user/hostfs/!System` and says so; it isn't listed as a game. Every game then
 starts with `System:` pointing at the modules that suit its machine's RISC OS

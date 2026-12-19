@@ -162,7 +162,9 @@ int main(int argc, char **argv)
 			abox_user_dir(), wxString::FromUTF8(ABOX_NAME)));
 		return -1;
 	}
-
+	/*the RISC OS System resources that come with the program, before any
+	  game is prepared (a game named on the command line is set up next)*/
+	AboxInstallBundledSystem();
 
 	for (c = 1; c < argc; c++)
 	{

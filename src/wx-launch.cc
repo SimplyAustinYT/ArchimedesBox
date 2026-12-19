@@ -2,6 +2,8 @@
   the game library). Licensed under GPL v2.0, see COPYING.*/
 #include <vector>
 #include <wx/dir.h>
+#include <wx/ffile.h>
+#include <wx/log.h>
 #include <wx/filename.h>
 #include <wx/utils.h>
 #include <wx/app.h>
@@ -382,6 +384,43 @@ wxString AboxImportRomFiles(const wxArrayString &paths, int *installed)
 int AboxInstallSystemPack(const wxString &path)
 {
 	return install_system_folder(path);
+}
+
+/*The RISC OS System resources that come with the program (RISC OS Open's
+  "System resources" archive, Apache 2.0, in system/ beside the program):
+  merged into user/hostfs/!System once, and again only when a newer archive
+  comes with an update, so games that need ABCLib, CLib, the Toolbox and
+  other newer modules just work. A !System the player adds later still wins
+  for anything it has that's newer, as it's merged over this one.*/
+void AboxInstallBundledSystem(void)
+{
+	wxChar sep = wxFileName::GetPathSeparator();
+	wxString pack = wxString::FromUTF8(abox_program_dir()) + sep + "system" + sep + "RISC-OS-Open-System-resources.zip";
+	if (!wxFileExists(pack))
+		return;
+	wxString stamp = wxString::Format("%s %lld", wxFileName(pack).GetFullName(),
+					  (long long)wxFileName(pack).GetSize().GetValue());
+	char marker[ABOX_PATH_MAX];
+	abox_user_path(marker, sizeof(marker), "system-bundled.txt");
+	wxString had;
+	if (wxFileExists(wxString::FromUTF8(marker)))
+	{
+		wxLogNull quiet;
+		wxFFile mf(wxString::FromUTF8(marker), "r");
+		if (mf.IsOpened())
+			mf.ReadAll(&had);
+	}
+	had.Trim();
+	if (had == stamp)
+		return;
+	int n = install_system_folder(pack);
+	rpclog("Archimedes' Box: RISC OS System resources from the program folder: %d files\n", n);
+	if (n > 0)
+	{
+		wxFFile mf(wxString::FromUTF8(marker), "w");
+		if (mf.IsOpened())
+			mf.Write(stamp);
+	}
 }
 
 wxString AboxImportRomsFromFolder(const wxString &folder)

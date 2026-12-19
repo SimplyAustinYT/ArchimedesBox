@@ -81,7 +81,7 @@ jobs:
           done
           cp podules/podules.txt pkg/ArchimedesBox/podules/ 2>/dev/null || true
           ls -R pkg/ArchimedesBox/podules | head -40
-          cp -r roms cmos configs hostfs ddnoise frontends gamedb shaders bezels licenses pkg/ArchimedesBox/
+          cp -r roms cmos configs hostfs ddnoise frontends gamedb shaders bezels licenses system pkg/ArchimedesBox/
           cp README.md COPYING CHANGELOG.md pkg/ArchimedesBox/
           # which build this is: the program compares it with the latest
           # release's build.txt to say when a newer one is ready
@@ -194,7 +194,7 @@ jobs:
           done
           ls dist/ArchimedesBox/podules || true
           cp podules/podules.txt dist/ArchimedesBox/podules/ 2>/dev/null || true
-          cp -r roms cmos configs hostfs ddnoise frontends gamedb shaders bezels licenses dist/ArchimedesBox/
+          cp -r roms cmos configs hostfs ddnoise frontends gamedb shaders bezels licenses system dist/ArchimedesBox/
           cp README.md COPYING CHANGELOG.md dist/ArchimedesBox/
           cp -r docs assets dist/ArchimedesBox/
 

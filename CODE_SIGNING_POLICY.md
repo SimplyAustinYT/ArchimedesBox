@@ -1,14 +1,14 @@
 # Code signing policy
 
-Free code signing provided by [SignPath.io](https://about.signpath.io/),
-certificate by [SignPath Foundation](https://signpath.org/).
+The downloads aren't code-signed yet. This policy describes how signing will
+work once a code signing certificate is in place.
 
 ## What is signed
 
 Only the Windows **stable releases** of Archimedes' Box (the GitHub "latest"
-release, such as `v0.2.0-alpha.1`) are signed. Inside
+release, such as `v0.2.0-alpha.1`) will be signed. Inside
 `ArchimedesBox-windows-x64.zip`, the files built from this repository are
-signed: `ArchimedesBox.exe` and the expansion-card (podule) DLLs.
+to be signed: `ArchimedesBox.exe` and the expansion-card (podule) DLLs.
 
 They are built from the source code in this repository by the `Build`
 workflow on GitHub Actions (`.github/workflows/build.yml`), never on
@@ -31,8 +31,8 @@ Not signed:
 | Reviewers (review changes from anyone else) | Austin ([SimplyAustinYT](https://github.com/SimplyAustinYT)) |
 | Approvers (approve each signing request) | Austin ([SimplyAustinYT](https://github.com/SimplyAustinYT)) |
 
-Everyone in these roles uses multi-factor authentication on GitHub and
-SignPath. Changes from anyone else come in as pull requests and are reviewed
+Everyone in these roles uses multi-factor authentication on GitHub and on
+the signing service. Changes from anyone else come in as pull requests and are reviewed
 before they are merged.
 
 ## Privacy
