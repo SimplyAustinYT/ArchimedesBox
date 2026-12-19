@@ -23,6 +23,8 @@ that aren't in RISC OS Open's archive. It is added to the same !System.
   MemAlloc  the *ScreenSize, *SpriteSize, *RMASize, *FontSize, *RAMFSSize,
             *SystemSize, *RMAFree, *SpriteFree and *FontFree commands many
             games of the time call from their !Run files to make room.
+            An area that can't shrink all the way shrinks as far as it
+            can, as games asking for 0 expect.
             Written from scratch from the commands' documented behaviour
             (no Acorn code). Built by tools/sysmodules/memalloc.py.
   RO31Compat  two RISC OS 3.5 behaviours on RISC OS 3.1: the OS_ScreenMode

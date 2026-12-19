@@ -20,6 +20,11 @@ MemAlloc,ffa and, with --zip, system/Archimedes-Box-System-modules.zip
 their RISC OS file type), which
 Archimedes' Box adds to its !System on first start.
 
+An area that can't shrink all the way (*RMASize 0 while modules are in
+it) shrinks as far as it can without an error, unless a command to run
+instead was given: games of the time ask for 0 to free what they can
+(YAIG's !Run stopped with "Unable to move memory").
+
 Licensed under GPL v2.0, see COPYING."""
 import sys, zipfile, time
 import struct
@@ -94,9 +99,15 @@ change:
 grow:
  ble ok
 doit:
+ mov r4,r1
  mov r0,r7
  swi #0x2002a
  bvc ok
+ cmp r4,#0
+ bge fail
+ ldrb r2,[r10]
+ cmp r2,#32
+ bls ok
 fail:
  mov r11,r0
  ldrb r2,[r10]
