@@ -2434,7 +2434,9 @@ int abox_installed_app(char *app, size_t size)
 			char sub[ABOX_PATH_MAX];
 			DIR *in;
 			struct dirent *f;
-			if (e->d_name[0] == '.' || e->d_name[0] == '!' || strlen(e->d_name) > 10 ||
+			/*(the folder's name can be longer than RISC OS 3.1's ten
+			  letters, as HostFS shows it whole: "SuperFoulEgg.!SuperFE")*/
+			if (e->d_name[0] == '.' || e->d_name[0] == '!' || strlen(e->d_name) > 40 ||
 			    snprintf(sub, sizeof(sub), "%s%c%s", dir, ABOX_SEP, e->d_name) >= (int)sizeof(sub) || !is_dir_path(sub))
 				continue;
 			in = opendir(sub);
