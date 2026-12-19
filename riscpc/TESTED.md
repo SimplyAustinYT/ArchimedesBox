@@ -10,7 +10,7 @@ with three of the player's ROMs: RISC OS 3.50 (ARM710 Risc PC), 3.71 and
 | Game | 3.50 | 3.71 | 4.02 |
 |---|---|---|---|
 | Blurp | plays | plays | plays |
-| Repton 1 ProAction | plays | plays | plays |
+| Repton 1 ProAction | plays | plays | plays (also with a controller: Start, and the stick digs) |
 | Repton 2 ProAction | plays | plays | plays |
 | Sim City 2000 (Risc PC version) | a new city | a new city | "abort on data transfer" starting a city: `riscos_max` 3.71 |
 | Trapper | plays | plays | plays |
@@ -41,7 +41,8 @@ with three of the player's ROMs: RISC OS 3.50 (ARM710 Risc PC), 3.71 and
 | Bounder | "Internal error: abort on data transfer at &0381AA10" on every ROM |
 | Cyborg (AMCOG) | its CD opens in the Risc PC's CD drive (3.71, 4.02), holding only a zip of the game; its ReadMe says RISC OS 4 or 5 |
 | Wizard's Apprentice | its CD image isn't an .iso |
-| Eternal Destiny, Quake Resurrection | floppy discs: not supported yet |
+| Eternal Destiny | disc 1 in drive 0: its install wizard ("drag the icon... 70Mbytes") on 4.02 |
+| Quake Resurrection | its hard disc installer disc opens in drive 0 (!QuakeInst) on 4.02 |
 
 Blank cells weren't tested on that ROM. Mouse clicks were only tested in
 windowed mode, where RPCEmu's pointer follows the PC's; full-screen, RPCEmu
