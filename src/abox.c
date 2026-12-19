@@ -2481,7 +2481,7 @@ int abox_installed_app(char *app, size_t size)
 				if (score > best)
 				{
 					best = score;
-					char inner[256], leaf[256];
+					char inner[sizeof(e->d_name)], leaf[sizeof(f->d_name)];
 					snprintf(inner, sizeof(inner), "%s", e->d_name);
 					snprintf(leaf, sizeof(leaf), "%s", f->d_name);
 					host_leaf_to_riscos(inner);
