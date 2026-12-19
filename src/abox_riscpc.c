@@ -320,6 +320,8 @@ int abox_riscpc_start(const char *folder, const char *app, const char *cd_iso, i
 			   application sets it up (Bubble Impact writes to
 			   "<Boot$Dir>.choices.BubImpact")*/
 			 "Set Boot$Dir HostFS:$.Boot\n"
+			 /*(Emotions demo: "Filing system or path Boot: not present")*/
+			 "Set Boot$Path HostFS:$.Boot.\n"
 			 "Set Choices$Write HostFS:$.Boot.Choices\n"
 			 "Set Choices$Path HostFS:$.Boot.Choices.\n"
 			 "LoadModeFile HostFS:$.Modes\n"
