@@ -34,6 +34,18 @@ index 4d20861..40c7200 100644
  }
  
  /**
+diff --git a/src/platform/win/cdrom-ioctl.c b/src/platform/win/cdrom-ioctl.c
+index 990c2e8..76875b0 100644
+--- a/src/platform/win/cdrom-ioctl.c
++++ b/src/platform/win/cdrom-ioctl.c
+@@ -20,6 +20,7 @@
+ 
+ /* Win32 CD-ROM support via IOCTL */
+ 
++#include <windows.h>
+ #include "cdrom-ioctl.h"
+ #include "arm.h"
+ #include "ide.h"
 diff --git a/src/podulerom.c b/src/podulerom.c
 index c02b6f2..7b4bae2 100644
 --- a/src/podulerom.c

@@ -175,7 +175,8 @@ jobs:
       - name: Build RPCEmu (the Risc PC)
         run: |
           cmake -S riscpc/rpcemu/src -B build-rpcemu -G Ninja -DCMAKE_BUILD_TYPE=Release
-          cmake --build build-rpcemu
+          # (-k 0: every error in one go)
+          cmake --build build-rpcemu -- -k 0
           ls build-rpcemu
 
       - name: Get the game database (signed, from archimedes-gamedb)

@@ -20,6 +20,7 @@
 
 /* Win32 CD-ROM support via IOCTL */
 
+#include <windows.h>
 #include "cdrom-ioctl.h"
 #include "arm.h"
 #include "ide.h"
