@@ -2520,13 +2520,71 @@ int abox_installed_app(char *app, size_t size)
 	return found != 0;
 }
 
+/*An application that only has the high-resolution icons RISC OS 3.5 and
+  later look for (!Sprites22): RISC OS 3.1 wants !Sprites, and its !Boot or
+  !Run stops with "File '<Obey$Dir>.!Sprites' not found" (Dungeon). A copy
+  under the old name, as a player of the time would have made, in the
+  applications at the top of the game's folder and one folder down.*/
+static void add_old_sprites(const char *dir, int depth)
+{
+	DIR *d = opendir(dir);
+	struct dirent *e;
+	if (!d)
+		return;
+	while ((e = readdir(d)) != NULL)
+	{
+		char sub[ABOX_PATH_MAX], from[ABOX_PATH_MAX], to[ABOX_PATH_MAX];
+		DIR *in;
+		struct dirent *f;
+		int has22 = 0, has = 0;
+		if (e->d_name[0] == '.' || snprintf(sub, sizeof(sub), "%s%c%s", dir, ABOX_SEP, e->d_name) >= (int)sizeof(sub) ||
+		    !is_dir_path(sub))
+			continue;
+		if (e->d_name[0] != '!')
+		{
+			if (depth > 0)
+				add_old_sprites(sub, depth - 1);
+			continue;
+		}
+		in = opendir(sub);
+		while (in && (f = readdir(in)) != NULL)
+		{
+			if (!strcasecmp(f->d_name, "!Sprites22,ff9"))
+				has22 = 1;
+			if (!strncasecmp(f->d_name, "!Sprites", 8) && (f->d_name[8] == 0 || f->d_name[8] == ','))
+				has = 1;
+		}
+		if (in)
+			closedir(in);
+		if (has22 && !has &&
+		    snprintf(from, sizeof(from), "%s%c!Sprites22,ff9", sub, ABOX_SEP) < (int)sizeof(from) &&
+		    snprintf(to, sizeof(to), "%s%c!Sprites,ff9", sub, ABOX_SEP) < (int)sizeof(to))
+		{
+			FILE *a = fopen(from, "rb"), *b = a ? fopen(to, "wb") : NULL;
+			char buf[8192];
+			size_t n;
+			while (a && b && (n = fread(buf, 1, sizeof(buf), a)) > 0)
+				fwrite(buf, 1, n, b);
+			if (a)
+				fclose(a);
+			if (b)
+				fclose(b);
+		}
+	}
+	closedir(d);
+}
+
 int abox_install_from_archive(const char *archive, char *err, size_t err_size)
 {
 	char dir[ABOX_PATH_MAX];
+	int n;
 	if (!abox_install_name[0])
 		return -1;
 	install_dir(dir, sizeof(dir));
-	return abox_archive_extract(archive, dir, err, err_size);
+	n = abox_archive_extract(archive, dir, err, err_size);
+	if (n > 0)
+		add_old_sprites(dir, 1);
+	return n;
 }
 
 int abox_install_from_discs(void)
