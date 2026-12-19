@@ -88,3 +88,21 @@ what they need (`ABOX_TEST_RISCPC`):
 | Fan Patience | needs !WBModules |
 | Doom Trilogy | "Filing system or path KiwiLib: not present" |
 | Crafty | "Not enough memory" |
+
+## RISC OS Select 4.39 (December 2026)
+
+The same 51 games run again with RISC OS Select 4.39's ROM (`ROM439`) as the
+newest in `roms/riscpc/`. Select boots to the desktop on RPCEmu; a fresh CMOS
+each start keeps it from warning that the system wasn't shut down.
+
+| Game | On Select 4.39 |
+|---|---|
+| Wari | opens (its ROM has TextGadgets 0.85; on 4.02, "The gadget flags have reserved bits set") |
+| Chicken | plays (on 3.50 and 4.02, "abort on data transfer") |
+| Magic Mushrooms | no "TimPlayer doesn't seem to be installed" warning |
+| Ankh | stays at the start-up banner: its `FontLibrary` command doesn't return. The game database caps it at 4.02 (`requires.riscos_max`), where it reaches its menu |
+| the other 47 | as on 4.02 |
+
+RISC OS Select 6.16 (`ROM616`) also boots; it refuses programs in an old
+executable format ("This application uses an obsolete executable file
+format"), so it's being tried game by game.
