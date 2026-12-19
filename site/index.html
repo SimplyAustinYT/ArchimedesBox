@@ -130,7 +130,7 @@ p{margin:0 0 12px;max-width:70ch}
 <a class="btn" href="https://github.com/SimplyAustinYT/ArchimedesBox/releases/latest/download/ArchimedesBox-linux-x64.tar.gz">Linux</a>
 </div>
 <p style="margin:4px 0 10px"><a href="/features/"><b>See everything it does &rarr;</b></a> &nbsp; <a href="/about/"><b>Why I made it &rarr;</b></a></p>
-<p class="note">Free and open source (GPL v2) &middot; Windows and Linux &middot; <b>alpha release 1</b> (v0.2) &middot; you&#8217;ll need a RISC OS ROM you own<br>Want the newest work as it happens? Try the <a href="https://github.com/SimplyAustinYT/ArchimedesBox/releases/tag/nightly">nightly build</a> (new fixes and features, and possibly new bugs).</p>
+<p class="note">Free and open source (GPL v2) &middot; Windows and Linux &middot; <b>alpha release 1</b> (v0.2) &middot; you&#8217;ll need a RISC OS ROM you own<br>Want the newest work as it happens? Try the <a href="https://github.com/SimplyAustinYT/ArchimedesBox/releases/tag/nightly">nightly build</a> (new fixes and features, and possibly new bugs). &middot; <a href="/credits/#code-signing">Code signing policy</a></p>
 </div>
 <div><img class="shot" src="shots/library.png" width="1280" height="800" alt="The library: kinds of disc on the left, your games in the middle, the chosen game's picture and details on the right"><p class="cap">The library: your games in the middle, and the chosen game&#8217;s picture, details and best copy on the right.</p>
 <div class="playing">
@@ -654,6 +654,12 @@ kbd{background:#fff;border:1px solid #555;padding:0 5px;font:inherit;font-size:1
 <a class="btn yt" href="https://www.youtube.com/@SimplyAustins?sub_confirmation=1">Subscribe on YouTube</a>
 </div></div>
 <div class="win"><div class="tb"><i></i><span>Standing on the shoulders of</span><i></i></div><div class="wb grid creds" id="creds"></div></div>
+<div class="win" id="code-signing"><div class="tb"><i></i><span>Code signing policy</span><i></i></div><div class="wb">
+<p>Free code signing provided by <a href="https://about.signpath.io/">SignPath.io</a>, certificate by <a href="https://signpath.org/">SignPath Foundation</a>.</p>
+<p>Only the Windows <b>stable releases</b> are signed: <code>ArchimedesBox.exe</code> and the expansion-card DLLs inside the download, built from this project&#8217;s public source code by GitHub Actions, never on anyone&#8217;s own computer. Each release is approved by hand before it&#8217;s signed. Nightly builds aren&#8217;t signed, and the other projects&#8217; libraries that come with the program (SDL, wxWidgets, librashader and others) are shipped as their projects publish them.</p>
+<p><b>Committers and reviewers:</b> Austin (<a href="https://github.com/SimplyAustinYT">SimplyAustinYT</a>). <b>Approvers:</b> Austin (<a href="https://github.com/SimplyAustinYT">SimplyAustinYT</a>). Changes from anyone else are reviewed before they&#8217;re merged.</p>
+<p><b>Privacy:</b> this program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it. It only checks for game database updates and newer builds (both can be switched off), and sends a game report or controller layout only when you choose to share one. Details are in the <a href="https://github.com/SimplyAustinYT/ArchimedesBox/blob/main/docs/PRIVACY.md">privacy notes</a>; the full policy is in <a href="https://github.com/SimplyAustinYT/ArchimedesBox/blob/main/CODE_SIGNING_POLICY.md">CODE_SIGNING_POLICY.md</a>.</p>
+</div></div>
 <div class="win"><div class="tb"><i></i><span>Licence</span><i></i></div><div class="wb">
 <p>Archimedes' Box is free software under the GNU General Public License v2.0, the same licence as Arculator. The game database is public domain (CC0), so any emulator or website can use it. The logo is the Stomachion, the 14-piece puzzle the Romans called <i>loculus Archimedius</i>, "Archimedes' box".</p>
 <p class="note">Archimedes' Box is an independent fork developed with AI assistance; its changes are not sent to Arculator, whose maintainers don't accept AI-assisted code.</p>
@@ -786,7 +792,7 @@ function route(top){const p=cur();
  PAGES.forEach(x=>$(x).classList.toggle('on',x==p));
  document.querySelectorAll('.iconbar a').forEach(a=>a.getAttribute('href')==url(p)?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
  {const seg=location.pathname.split('/').filter(Boolean)[0];document.title=seg&&!PAGES.includes(seg)?"Page not found – Archimedes' Box":TITLES[p]}
- if(top!==false)scrollTo(0,0)}
+ {const h=location.hash.slice(1),el=h&&!PAGES.includes(h)&&document.getElementById(h);el?setTimeout(()=>el.scrollIntoView(),0):top!==false&&scrollTo(0,0)}}
 function go(p){if(cur()!=p){history.pushState(null,'',url(p));route()}}
 document.addEventListener('click',e=>{const a=e.target.closest('a[href]');if(!a||e.ctrlKey||e.metaKey||e.shiftKey||e.button)return;
  const u=new URL(a.href,location.href);if(u.origin!=location.origin)return;

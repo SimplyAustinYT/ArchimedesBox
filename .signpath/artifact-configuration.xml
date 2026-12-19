@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SignPath artifact configuration for the Windows stable release.
+     The GitHub artifact ArchimedesBox-windows-x64 is a zip of the program
+     folder. Signed: the program itself and the expansion-card (podule) DLLs,
+     all built from this repository. Other projects' DLLs at the top level
+     (SDL, wxWidgets, librashader, MinGW runtime) are left as they are.
+     Paste this into SignPath: Project -> Artifact configurations. -->
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <zip-file>
+    <pe-file path="ArchimedesBox.exe">
+      <authenticode-sign/>
+    </pe-file>
+    <pe-file-set>
+      <include path="podules/*/*.dll" min-matches="0" max-matches="unbounded" />
+      <for-each>
+        <authenticode-sign/>
+      </for-each>
+    </pe-file-set>
+  </zip-file>
+</artifact-configuration>

@@ -5,6 +5,9 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 
 ## [Unreleased] - 0.2.0-dev
 
+### Signed Windows releases (once approved)
+- Stable releases can now be code-signed through SignPath Foundation's free open-source programme, so Windows stops warning about an unknown publisher. The build signs `ArchimedesBox.exe` and the expansion-card DLLs after each release is approved by hand; nightly builds stay unsigned. It switches on when the project is accepted (see `CODE_SIGNING_POLICY.md`); until then releases go out unsigned as before.
+
 ### Multi-disc games start on disc 1
 - A game with two or more discs no longer gets the wrong disc put in when RISC OS itself looks for a file through one of its own paths (such as `WindowManager:Sprites`). Pandora's Box started with disc 2 in the drive and stopped at an empty desktop.
 

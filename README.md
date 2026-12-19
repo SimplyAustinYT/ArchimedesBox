@@ -276,3 +276,11 @@ public domain (CC0).
 Arculator's maintainers don't accept AI-generated or AI-assisted code.
 Archimedes' Box is an independent fork developed with AI assistance, so its
 changes must not be sent upstream to Arculator. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io/),
+certificate by [SignPath Foundation](https://signpath.org/). Only the Windows
+stable releases are signed; who builds, reviews and approves them, and what
+the program sends online, are in [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md).
+

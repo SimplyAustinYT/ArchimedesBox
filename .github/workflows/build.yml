@@ -101,6 +101,8 @@ jobs:
     needs: check
     if: needs.check.outputs.build == 'true'
     runs-on: windows-latest
+    outputs:
+      artifact-id: ${{ steps.upload-windows.outputs.artifact-id }}
     defaults:
       run:
         shell: msys2 {0}
@@ -197,6 +199,7 @@ jobs:
           cp -r docs assets dist/ArchimedesBox/
 
       - name: Upload artifact
+        id: upload-windows
         uses: actions/upload-artifact@v4
         with:
           name: ArchimedesBox-windows-x64
@@ -217,12 +220,46 @@ jobs:
           PATH=/c/Windows/System32:/c/Windows /usr/bin/timeout 60 ./ArchimedesBox.exe --list-profiles
           echo "== Package OK"
 
+  sign:
+    name: Sign the stable release (SignPath)
+    # Stable releases only, once SignPath Foundation has accepted the project
+    # and the repository variable SIGNPATH_ORGANIZATION_ID and the secret
+    # SIGNPATH_API_TOKEN are set (see CODE_SIGNING_POLICY.md). Each request
+    # waits for Austin to approve it on signpath.io. Nightly builds are never
+    # signed. Without the variable this job is skipped and the release goes
+    # out unsigned, as before.
+    needs: windows
+    if: (inputs.release != '' || startsWith(github.ref, 'refs/tags/v')) && vars.SIGNPATH_ORGANIZATION_ID != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - name: Submit the signing request and wait for approval
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || 'ArchimedesBox' }}
+          signing-policy-slug: ${{ vars.SIGNPATH_POLICY_SLUG || 'release-signing' }}
+          github-artifact-id: ${{ needs.windows.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 21000
+          output-artifact-directory: signed
+      - name: Upload the signed package
+        uses: actions/upload-artifact@v4
+        with:
+          name: ArchimedesBox-windows-x64-signed
+          path: signed
+
   release:
     name: Publish the build
     # a version tag: a stable release; main (a nightly or one asked for): the
-    # nightly pre-release. Only once both builds have passed.
-    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
-    needs: [linux, windows]
+    # nightly pre-release. Only once both builds have passed (and, for a
+    # signed stable release, once it has been signed).
+    if: >-
+      always() && needs.linux.result == 'success' && needs.windows.result == 'success' &&
+      needs.sign.result != 'failure' && needs.sign.result != 'cancelled' &&
+      (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+    needs: [linux, windows, sign]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -236,6 +273,12 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           cd art
+          # the signed package when this stable release was signed
+          if [ -d ArchimedesBox-windows-x64-signed ]; then
+            echo "Using the signed Windows package"
+            rm -rf ArchimedesBox-windows-x64
+            mv ArchimedesBox-windows-x64-signed ArchimedesBox-windows-x64
+          fi
           mv ArchimedesBox-windows-x64 ArchimedesBox
           if [ "${GITHUB_REF#refs/tags/}" != "$GITHUB_REF" ]; then
             kind=stable; tag="${GITHUB_REF#refs/tags/}"
