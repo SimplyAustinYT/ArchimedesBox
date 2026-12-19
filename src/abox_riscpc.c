@@ -181,6 +181,7 @@ int abox_riscpc_start(const char *folder, const char *app, const char *cd_iso, i
 	abox_user_path(hostfs, sizeof(hostfs), "riscpc/hostfs");
 	abox_user_path(path, sizeof(path), "riscpc/hostfs/Boot/Choices");
 	abox_mkdir_p(path);
+
 	abox_user_path(path, sizeof(path), "riscpc/hostfs/Scrap");
 	if (abox_mkdir_p(path))
 	{
@@ -253,7 +254,9 @@ int abox_riscpc_start(const char *folder, const char *app, const char *cd_iso, i
 		  made for it may not load them: on 3.50 they come from !System
 		  (Abuse loads them from an <Auto$Dir> no one sets). (!System's
 		  newer window manager isn't loaded: on 3.50 it stops the desktop
-		  with "File 'WindowManager:Templates' not found".)*/
+		  with "File 'WindowManager:Templates' not found", and with 3.50's
+		  Template3D copied there as Templates the desktop hangs at
+		  "Initialising".)*/
 		const char *ro36 = have_system && version < 360 ?
 			"RMEnsure Toolbox 0.00 RMLoad System:Modules.Toolbox.Toolbox\n"
 			"RMEnsure Window 0.00 RMLoad System:Modules.Toolbox.Window\n"
@@ -282,7 +285,11 @@ int abox_riscpc_start(const char *folder, const char *app, const char *cd_iso, i
 			 have_system ? "Set System$Dir HostFS:$.!System\n"
 				       "Run HostFS:$.!System.SysPaths\n"
 				       "RMEnsure SharedCLibrary 5.17 RMLoad System:Modules.CLib\n"
-				       "RMEnsure CallASWI 0.02 RMLoad System:Modules.CallASWI\n" : "", ro36);
+				       "RMEnsure CallASWI 0.02 RMLoad System:Modules.CallASWI\n"
+				       /*IfThere, X, Repeat...: a Risc PC's !Boot loads them and
+				         programs use them (Emotions demo: "File 'IfThere' not
+				         found")*/
+				       "RMEnsure BootCommands 0.00 RMLoad System:Modules.BootCmds\n" : "", ro36);
 		write_text(path, text);
 	}
 	/*The game's programs are seen by the Filer first (their !Boot files
