@@ -385,12 +385,12 @@ tr.n td{background:#f6f6f0;font-size:14px}
 <div class="win" id="list"><div class="tb"><i></i><span id="shown">Every game</span><i></i></div><div class="wb">
 <div class="tools">
 <input id="q" type="search" placeholder="Search titles, publishers, years" aria-label="Search">
-<select id="fr" aria-label="How it runs"><option value="">Any state</option><option value="plays">Plays</option><option value="starts">Starts</option><option value="problems">Problems</option><option value="untested">Not tested yet</option></select>
+<select id="fr" aria-label="How it runs"><option value="">Any state</option><option value="plays">Plays</option><option value="starts">Starts, not played yet</option><option value="problems">Problems</option><option value="untested">Not tested yet</option></select>
 <select id="fc" aria-label="Controls"><option value="">Any controls</option><option value="confirmed">Controls confirmed</option><option value="worked">Controls worked out</option><option value="unchecked">Controls not checked</option></select>
 </div>
 <table><thead><tr><th data-s="t">Title</th><th data-s="y" class="hide-s">Year</th><th data-s="p" class="hide-s">Publisher</th><th data-s="r">Runs</th><th data-s="c">Controls</th></tr></thead><tbody id="tb"></tbody></table>
 <div class="more"><button class="btn" id="morebtn">Show more</button></div>
-<p class="note" style="margin-top:12px"><b>Plays</b>: played with its controller layout. <b>Starts</b>: reaches its title or game screen by itself. <b>Problems</b>: stops, or needs something it can't have here (click it for why). <b>Controls worked out</b>: from the manual, help file or the game's own code, not tried yet.</p>
+<p class="note" style="margin-top:12px"><b>Plays</b>: played with its controller layout. <b>Starts</b>: reaches its title or game screen by itself, but hasn't been played here yet, so it may well play fine. <b>Problems</b>: stops, or needs something it can't have here (click it for why). <b>Controls worked out</b>: from the manual, help file or the game's own code, not tried yet.</p>
 </div></div>
 </section>
 
@@ -744,7 +744,7 @@ function panel(id,title,key,list,lead,c){
  let h=`<h3>${title}</h3><div class="big">${(c[lead]||0).toLocaleString()} <small>of ${n.toLocaleString()} ${lead=='plays'?'play':'confirmed'} (${pct(c,lead).toFixed(1)}%)</small></div><div class="stack">`;
  list.forEach(([v,l])=>{if(c[v])h+=`<div class="${v}" style="width:${pct(c,v)}%" title="${l}: ${c[v]}"></div>`});
  h+='</div><div class="legend">';
- list.forEach(([v,l])=>{h+=`<span class="sw ${v}"></span><button data-f="${key}" data-v="${v}">${l}</button><span class="num">${(c[v]||0).toLocaleString()}</span><span class="pc">${pct(c,v).toFixed(1)}%</span>`});
+ list.forEach(([v,l])=>{h+=`<span class="sw ${v}"></span><button data-f="${key}" data-v="${v}">${v=='starts'?'Starts, not played yet':l}</button><span class="num">${(c[v]||0).toLocaleString()}</span><span class="pc">${pct(c,v).toFixed(1)}%</span>`});
  $(id).innerHTML=h+'</div>';
 }
 panel('p-run','Does it run?','r',RUN,'plays',CR);
