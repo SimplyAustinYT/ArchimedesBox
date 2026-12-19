@@ -57,8 +57,6 @@ merges those into its !System.
 | Game | What was seen |
 |---|---|
 | Bounder | "Internal error: abort on data transfer at &0381AA10" on every ROM |
-| Legends of Magic (AMCOG) | its zip installs from the CD; then "File 'System:Modules.Audio.Trackers.TimPlayer' not found" (4.02) |
-| Stunt Drivers (AMCOG) | its zip installs from the CD; then "Not in a procedure" (4.02) |
 | Wizard's Apprentice | its CD image isn't an .iso |
 | Eternal Destiny | disc 1 in drive 0: its install wizard ("drag the icon... 70Mbytes") on 4.02 |
 | Quake Resurrection | its hard disc installer disc opens in drive 0 (!QuakeInst) on 4.02 |
