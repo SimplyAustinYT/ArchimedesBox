@@ -1,9 +1,17 @@
 # Changelog
 
-All notable ArcPlay changes are listed here. Arculator's own history is in
+All notable Archimedes' Box changes are listed here (it was called ArcPlay until 0.2). Arculator's own history is in
 `changes.txt` and the git log.
 
-## [Unreleased] - 0.2.0-dev
+## [Unreleased]
+
+## [0.2.0-alpha.2] - 2026-12-19
+
+Alpha release 2: fixes found by testing games that had never been started
+before, and the groundwork for signed Windows releases.
+
+### Games start on the machine they need
+- A game whose database entry says how much memory it needs, but not which machine, now starts on one with enough: over 2MB picks the A5000 and over 4MB the 8MB A5000, as the database format always said. Pandora's Box used to start on the 2MB A3010, say it needed 780K and start again; now it goes straight to its title screen.
 
 ### Signed Windows releases (once approved)
 - Stable releases can now be code-signed through SignPath Foundation's free open-source programme, so Windows stops warning about an unknown publisher. The build signs `ArchimedesBox.exe` and the expansion-card DLLs after each release is approved by hand; nightly builds stay unsigned. It switches on when the project is accepted (see `CODE_SIGNING_POLICY.md`); until then releases go out unsigned as before.
@@ -14,13 +22,17 @@ All notable ArcPlay changes are listed here. Arculator's own history is in
 ### The Archimedes copy before a Risc PC version
 - When you have both, the library plays a game's Archimedes copy rather than its Risc PC version (No-Intro's "RPC Version" of Lemmings, Oh No! More Lemmings and Populous), which can't run on the Archimedes machines.
 
+### RISC OS 2 games on .jfd discs start
+- On the RISC OS 2 machine, a game whose disc is a .jfd image wasn't started, leaving you at the desktop. Its catalogue is now read the same way as on RISC OS 3, so its !Boot or program is run for you. Fine Racer, which needs RISC OS 2, now starts and plays.
+
+## [0.2.0-alpha.1] - 2026-12-18
+
+Alpha release 1, the first stable release.
+
 ### Stable releases and nightly builds
 - Releases now come in two kinds. **Stable releases** are made from a version tag (the first is Alpha release 1, v0.2.0-alpha.1) and are what the website offers. **Nightly builds** are made every night from the newest work, whenever it has changed, and published as the "nightly" pre-release. Working on the next version never changes the stable download.
 - Each build checks for newer builds of its own kind: a stable build tells you about the next stable release, and a nightly build about the next nightly.
 - The game database is separate from both: it updates itself whenever it changes, whichever build you use.
-
-### RISC OS 2 games on .jfd discs start
-- On the RISC OS 2 machine, a game whose disc is a .jfd image wasn't started, leaving you at the desktop. Its catalogue is now read the same way as on RISC OS 3, so its !Boot or program is run for you. Fine Racer, which needs RISC OS 2, now starts and plays.
 
 ### --no-fast-load works again
 - Starting a game with `--no-fast-load` (or `--fast-load`) from the command line or a front end was overridden by the game's own fast-loading choice. The command line now wins for that run, so you can watch and hear a game load at real speed.

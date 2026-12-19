@@ -1395,6 +1395,18 @@ static void test_gamedb(void)
 	abox_gamedb_free();
 
 	/*Categories, tags and what's known about each copy*/
+	/*requires.ram_kb picks the machine when no "machine" is set (Pandora's Box)*/
+	CHECK(write_file("test_tmp/ram.json", "{\"games\":["
+		"{\"id\":\"big\",\"title\":\"Big\",\"requires\":{\"ram_kb\":4096},\"sources\":[{\"what\":\"x\"}]},"
+		"{\"id\":\"huge\",\"title\":\"Huge\",\"requires\":{\"ram_kb\":8192},\"sources\":[{\"what\":\"x\"}]},"
+		"{\"id\":\"small\",\"title\":\"Small\",\"requires\":{\"ram_kb\":2048},\"sources\":[{\"what\":\"x\"}]},"
+		"{\"id\":\"set\",\"title\":\"Set\",\"machine\":\"a3010\",\"requires\":{\"ram_kb\":4096},\"sources\":[{\"what\":\"x\"}]}]}") == 0);
+	CHECK(abox_gamedb_load_file("test_tmp/ram.json") == 4);
+	CHECK(!strcmp(abox_gamedb_machine(abox_gamedb_find("big")), "a5000"));
+	CHECK(!strcmp(abox_gamedb_machine(abox_gamedb_find("huge")), "a5000-8mb"));
+	CHECK(!strcmp(abox_gamedb_machine(abox_gamedb_find("small")), ""));
+	CHECK(!strcmp(abox_gamedb_machine(abox_gamedb_find("set")), "a3010"));
+
 	CHECK(write_file("test_tmp/dumps.json",
 		"{\"games\":["
 		"{\"id\":\"zool\",\"title\":\"Zool\",\"sources\":[{\"what\":\"x\"}],\"match\":{\"dumps\":["

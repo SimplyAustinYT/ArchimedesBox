@@ -616,7 +616,26 @@ int abox_gamedb_install(int i)
 	return cJSON_IsTrue(v) ? ABOX_INSTALL_DRAG : 0;
 }
 
-const char *abox_gamedb_machine(int i) { return (i >= 0 && i < entry_count) ? str(entries[i], "machine") : ""; }
+/*the machine a game needs: "machine", or else from requires.ram_kb as the
+  database's FORMAT.md says (over 2048 picks the A5000, over 4096 the 8MB
+  A5000), so a game like Pandora's Box doesn't start on a 2MB machine first*/
+const char *abox_gamedb_machine(int i)
+{
+	const char *m;
+	const cJSON *r, *kb;
+	if (i < 0 || i >= entry_count)
+		return "";
+	m = str(entries[i], "machine");
+	if (m[0])
+		return m;
+	r = cJSON_GetObjectItemCaseSensitive(entries[i], "requires");
+	kb = r ? cJSON_GetObjectItemCaseSensitive(r, "ram_kb") : NULL;
+	if (cJSON_IsNumber(kb) && kb->valueint > 4096)
+		return "a5000-8mb";
+	if (cJSON_IsNumber(kb) && kb->valueint > 2048)
+		return "a5000";
+	return "";
+}
 int abox_gamedb_sprite_kb(int i)
 {
 	const cJSON *v;
