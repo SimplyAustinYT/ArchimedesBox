@@ -4,33 +4,53 @@
 
 <h1 align="center">Archimedes' Box</h1>
 
-<p align="center"><b>Acorn Archimedes games, ready to play.</b><br>
+<p align="center"><b>The Acorn Archimedes emulator that sets up the games for you.</b><br>
 Add your ROM, point it at your games, pick one and play.</p>
+
+<p align="center">
+  <a href="https://archimedesbox.com/"><b>archimedesbox.com</b></a> ·
+  free and open source (GPL v2) · Windows and Linux · alpha release 2
+</p>
 
 <p align="center">
   <a href="https://github.com/SimplyAustinYT/ArchimedesBox/releases/latest/download/ArchimedesBox-windows-x64.zip"><b>Download for Windows</b></a> ·
   <a href="https://github.com/SimplyAustinYT/ArchimedesBox/releases/latest/download/ArchimedesBox-linux-x64.tar.gz"><b>Download for Linux</b></a> ·
   <a href="https://github.com/SimplyAustinYT/ArchimedesBox/releases/latest">Release notes</a> ·
   <a href="https://archimedesbox.com/"><b>Website: archimedesbox.com</b></a><br>
-  <sub>These are the stable release (alpha release 1). The newest work is in the <a href="https://github.com/SimplyAustinYT/ArchimedesBox/releases/tag/nightly">nightly build</a>, made every night from main.</sub>
+  <sub>These are the stable release (alpha release 2). The newest work is in the <a href="https://github.com/SimplyAustinYT/ArchimedesBox/releases/tag/nightly">nightly build</a>, made every night from main.<br>
+  Windows may say "Windows protected your PC" the first time: click <b>More info → Run anyway</b> (<a href="#windows-says-windows-protected-your-pc">why</a>).</sub>
 </p>
 
 <p align="center">
   <a href="docs/USING.md">User guide</a> ·
   <a href="docs/FRONTENDS.md">Front ends</a> ·
   <a href="https://github.com/SimplyAustinYT/archimedes-gamedb">Game database</a> ·
+  <a href="https://archimedesbox.com/games/">Compatibility list</a> ·
+  <a href="https://archimedesbox.com/screenshots/">Screenshots and clips</a> ·
   <a href="CHANGELOG.md">What's new</a>
 </p>
 
 ---
 
-Archimedes' Box is an Acorn Archimedes emulator for Windows that puts the
-games first. You don't need to know RISC OS, set up a machine or click
+Archimedes' Box is an Acorn Archimedes emulator for Windows and Linux that
+puts the games first. You don't need to know RISC OS, set up a machine or click
 through a desktop: choose a game and it starts, with the right machine, the
 right controls and your controller ready to go.
 
 <p align="center">
   <img src="docs/images/library.png" width="860" alt="The library: kinds of disc on the left, your games in the middle, the chosen game's picture, details and copies on the right">
+</p>
+
+<p align="center">
+  <img src="site/shots/etype-race-small.jpg" width="280" alt="E-Type racing, with the Acorn A3010 bezel">
+  <img src="site/shots/zarch-small.jpg" width="280" alt="Zarch flying over its landscape, with the A3010 bezel">
+  <img src="site/shots/speedball-arena-small.jpg" width="280" alt="Speedball 2 in its arena, with the A3010 bezel"><br>
+  <sub>E-Type, Zarch and Speedball 2, started straight from the library and played fullscreen with the A3010 bezel.</sub>
+</p>
+
+<p align="center">
+  <img src="docs/images/rewind.gif" width="480" alt="Rewind in action: E-Type crashes, the last seconds run backwards, and the race carries on from before the crash"><br>
+  <sub>Crashed? Hold Select + LB to rewind the last 30 seconds. <a href="https://archimedesbox.com/screenshots/">More clips, with sound</a>.</sub>
 </p>
 
 ## What it does
@@ -83,10 +103,12 @@ marked ("Disc missing", or how many), add-on discs such as Stunt Racer 2000's
 Extra Tracks sit in the game's disc menu, and **Find manually...** in the
 in-game menu lists the game's folder so you can insert any disc yourself.
 
-<img src="docs/images/icons/acorn.png" height="40" alt=""> **Bezels.** Drop a 16:9 PNG with a see-through middle into the
-`bezels` folder and turn it on in the in-game menu or Options: the game fills
-the hole and the picture is stretched round it to fill your screen. One Acorn
-A3010 bezel comes with it.
+<img src="docs/images/icons/acorn.png" height="40" alt=""> **Bezels that come alive.** The Acorn A3010 bezel that comes with it
+has a working disc light that flickers as the game loads, and you hear the
+floppy drive seek and spin, recorded from a real machine. Drop any 16:9 PNG
+with a see-through middle into the `bezels` folder and turn it on in the
+in-game menu or Options: the game fills the hole and the picture is
+stretched round it to fill your screen.
 
 <img src="docs/images/icons/harddisc.png" height="20" alt=""> **Never touches your files.** Each game runs from its own copy, and its
 saves sit in one `user` folder next to the program, easy to back up.
@@ -126,6 +148,20 @@ ArchimedesBox.exe --fullscreen "C:\Games\Archimedes\Zarch.adf"
 ```
 
 [docs/FRONTENDS.md](docs/FRONTENDS.md) has step-by-step setups for each launcher.
+
+### Windows says "Windows protected your PC"
+
+That blue box is Windows SmartScreen. It appears for programs that haven't
+been downloaded by many people yet, or that don't carry a paid publisher
+signature. It doesn't mean anything was found wrong. Click **More info**,
+then **Run anyway**. You only need to do this once per version.
+
+Archimedes' Box is built in the open: every Windows download is made by
+GitHub Actions from the source code in this repository, never on anyone's own
+PC. Free code signing through the [SignPath Foundation](https://signpath.org/)
+open-source programme has been applied for. Once it's approved, stable
+releases will be signed and the warning should stop (nightly builds stay
+unsigned). See the [code signing policy](#code-signing-policy).
 
 ## Saving your games
 
@@ -192,20 +228,34 @@ you out.
 
 The games are described in an open database,
 [archimedes-gamedb](https://github.com/SimplyAustinYT/archimedes-gamedb): about
-3,900 entries covering the Archimedes Archive, magazine cover discs and the
+4,000 entries covering the Archimedes Archive, magazine cover discs and the
 published lists, with
 the checksums used to recognise each disc, each game's controls and how it
-starts. It's public domain (CC0), so any emulator or website can use it, and
+starts. It's updated several times a day, as games are tested and fixed, and
+each update reaches players the next time they start Archimedes' Box. You can
+follow along on the live [compatibility list](https://archimedesbox.com/games/). It's public domain (CC0), so any emulator or website can use it, and
 updates arrive as signed releases. Nothing about you is ever sent
 ([privacy](docs/PRIVACY.md)).
 
 ## Status
 
-Early development (0.2.0-dev). The library, one-click play, controllers,
-shaders, CD-ROMs (including `.cue`/`.bin` dumps) and front-end launching all
-work. It's tested on Windows
-with real ROMs, and there's plenty still to come: see the
-[roadmap](docs/ROADMAP.md). Found a game that doesn't start, or controls
+**Alpha release 2** ([what's new](CHANGELOG.md)). The library, one-click
+play, controllers, save states and rewind, shaders and bezels, CD-ROMs
+(including `.cue`/`.bin` dumps) and front-end launching all work, on Windows
+and Linux, with real ROMs.
+
+Games are being tested every day, and the
+[compatibility list](https://archimedesbox.com/games/) shows the latest: which
+games play, which start, which have a known problem, and whose controller
+layout has been checked. There's plenty still to come: see the
+[roadmap](docs/ROADMAP.md).
+
+**Two kinds of download.** The **stable release** (the download buttons
+above) changes only when a new version is ready. The
+[**nightly build**](https://github.com/SimplyAustinYT/ArchimedesBox/releases/tag/nightly)
+is made every night from the newest work, for anyone who wants fixes as soon
+as they're made. Either one tells you when a newer build of its kind is out.
+The game database updates itself whichever you use. Found a game that doesn't start, or controls
 that feel wrong? Please [open an issue](https://github.com/SimplyAustinYT/archimedesbox/issues).
 
 ## Documentation
