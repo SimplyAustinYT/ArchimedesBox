@@ -48,3 +48,26 @@ Blank cells weren't tested on that ROM. Mouse clicks were only tested in
 windowed mode, where RPCEmu's pointer follows the PC's; full-screen, RPCEmu
 captures the mouse, and games that read it themselves (Abuse, Ankh) follow
 it there.
+
+## Archimedes problem games tried on the Risc PC (RISC OS 4.02)
+
+Games that stop on the Archimedes, tried on the Risc PC to see if that's
+what they need (`ABOX_TEST_RISCPC`):
+
+| Game | On the Risc PC |
+|---|---|
+| Descent 2 | its Select Pilot screen and "Enter your pilot name" (needs 16MB) |
+| Digger | plays |
+| SuperSnake | its registration dialogue ("Register later" runs the demo) |
+| Decrypt | on the icon bar, with BASIC from !System loaded first (`boot.load_modules`) |
+| Baka Chal, MrMatt | on the icon bar |
+| Chicken, Premier Manager | "Application may have gone wrong" |
+| GNU Go | "No writable memory at this address" |
+| Invaders (T Swanborough), Munchy, Stargate | need AMPlayer, which isn't in !System |
+| Jump'n'Bump, LBreakout2, Snake 2 | need DRenderer, SharedULib or JoyRun, not in !System |
+| OpenTTD | "requires at least version 1.07 of the SharedUnixLibrary module" |
+| SPatience | "The Filer must have seen !StrongHelp" |
+| Wari | "The gadget flags have reserved bits set (gadget type 0x4018)" |
+| Fan Patience | needs !WBModules |
+| Doom Trilogy | "Filing system or path KiwiLib: not present" |
+| Crafty | "Not enough memory" |
