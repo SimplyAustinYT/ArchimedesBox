@@ -188,6 +188,7 @@ int abox_companion_prepare(const char *id, const char *title);
 void abox_companion_clear(void);
 extern char abox_companion_lines[512]; /*the AboxStart lines for them*/
 /*The installed application's name in the game's HostFS folder, or ""*/
+extern int abox_app_name_max;
 int abox_installed_app(char *app, size_t size);
 /*If set (from the game database), auto-boot runs this application instead,
   when it exists on the disc.*/

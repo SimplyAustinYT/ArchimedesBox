@@ -35,6 +35,7 @@
 
 #include <SDL.h>
 #include "abox.h"
+#include "abox_archive.h"
 #include "arc.h"
 
 #ifdef _WIN32
@@ -179,7 +180,22 @@ static void merge_systems(const char *dir, const char *to, int depth)
 			continue;
 		snprintf(sub, sizeof(sub), "%s" SEP "%s", dir, e->d_name);
 		if (!abox_dir_exists(sub))
+		{
+			/*a zipped !System (AMCOG's "audio-modules", RDSP's zip,
+			  RISC OS file type &A91): unpacked once under
+			  user/riscpc/unpack, then merged the same way*/
+			size_t n = strlen(e->d_name);
+			char rel[ABOX_PATH_MAX], tmp[ABOX_PATH_MAX], err[128];
+			if (n > 4 && (!strcasecmp(e->d_name + n - 4, ",a91") || !strcasecmp(e->d_name + n - 4, ".zip")) &&
+			    abox_archive_is_system_pack(sub))
+			{
+				snprintf(rel, sizeof(rel), "riscpc/unpack/%s", e->d_name);
+				abox_user_path(tmp, sizeof(tmp), rel);
+				if (abox_dir_exists(tmp) || abox_archive_extract(sub, tmp, err, sizeof(err)) > 0)
+					merge_systems(tmp, to, 1);
+			}
 			continue;
+		}
 		if (!strcasecmp(e->d_name, "!System"))
 			copy_tree(sub, to);
 		else if (depth > 0)

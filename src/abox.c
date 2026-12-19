@@ -2360,6 +2360,11 @@ static void riscos_to_host_rel(char *rel, size_t from)
 			rel[from] = '.';
 }
 
+/*The longest application name looked for: RISC OS 3.1's ten letters, or
+  more on the Risc PC, whose RISC OS shows HostFS's longer names
+  (!StuntDriver)*/
+int abox_app_name_max = 10;
+
 int abox_installed_app(char *app, size_t size)
 {
 	/*RISC OS's own folders that come on game discs: never the game*/
@@ -2412,7 +2417,7 @@ int abox_installed_app(char *app, size_t size)
 	{
 		char sub[ABOX_PATH_MAX];
 		int k, skip = 0;
-		if (e->d_name[0] != '!' || strlen(e->d_name) > 10 ||
+		if (e->d_name[0] != '!' || strlen(e->d_name) > (size_t)abox_app_name_max ||
 		    snprintf(sub, sizeof(sub), "%s%c%s", dir, ABOX_SEP, e->d_name) >= (int)sizeof(sub) || !is_dir_path(sub))
 			continue;
 		for (k = 0; system_dirs[k]; k++)
@@ -2468,7 +2473,7 @@ int abox_installed_app(char *app, size_t size)
 			{
 				char app_dir[ABOX_PATH_MAX];
 				int score;
-				if (f->d_name[0] != '!' || strlen(f->d_name) > 10 ||
+				if (f->d_name[0] != '!' || strlen(f->d_name) > (size_t)abox_app_name_max ||
 				    snprintf(app_dir, sizeof(app_dir), "%s%c%s", sub, ABOX_SEP, f->d_name) >= (int)sizeof(app_dir) ||
 				    !is_dir_path(app_dir) || !has_run_file(app_dir))
 					continue;

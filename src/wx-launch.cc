@@ -937,6 +937,7 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 			char engine[ABOX_PATH_MAX], roms[ABOX_PATH_MAX];
 			riscpc = abox_riscpc_find(engine, sizeof(engine), roms, sizeof(roms), NULL) == 1;
 		}
+		abox_app_name_max = riscpc ? 40 : 10;
 		if (cd_card_missing && !riscpc)
 		{
 			AboxCdRomNeeded(parent);
