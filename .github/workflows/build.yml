@@ -175,8 +175,9 @@ jobs:
       - name: Build RPCEmu (the Risc PC)
         run: |
           cmake -S riscpc/rpcemu/src -B build-rpcemu -G Ninja -DCMAKE_BUILD_TYPE=Release
-          # (-k 0: every error in one go)
-          cmake --build build-rpcemu -- -k 0
+          # the interpreter: RPCEmu's recompiler is for 64-bit Linux and
+          # macOS and 32-bit Windows only (-k 0: every error in one go)
+          cmake --build build-rpcemu --target qt6-interpreter -- -k 0
           ls build-rpcemu
 
       - name: Get the game database (signed, from archimedes-gamedb)
@@ -220,7 +221,7 @@ jobs:
           cp README.md COPYING CHANGELOG.md dist/ArchimedesBox/
           cp -r docs assets dist/ArchimedesBox/
           # The Risc PC: RPCEmu with the Qt it needs beside it in riscpc/
-          sh tools/riscpc/package.sh dist/ArchimedesBox build-rpcemu/rpcemu-recompiler.exe
+          sh tools/riscpc/package.sh dist/ArchimedesBox build-rpcemu/RPCEmu-Interpreter.exe
           (windeployqt6 --release --no-translations --no-compiler-runtime dist/ArchimedesBox/riscpc/rpcemu.exe ||
            windeployqt-qt6 --release --no-translations --no-compiler-runtime dist/ArchimedesBox/riscpc/rpcemu.exe)
           for pass in 1 2 3 4 5; do

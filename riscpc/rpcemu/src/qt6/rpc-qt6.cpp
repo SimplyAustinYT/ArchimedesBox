@@ -641,7 +641,7 @@ void Emulator::mainemuloop()
         execrpcemu();
 
         // Handle windows networking receiving data
-#ifdef RPCEMU_PLATFORM_WIN32
+#if defined(RPCEMU_PLATFORM_WIN32) && defined(FEATURE_NETWORKING)
         if (handle_sigio)
         {
             handle_sigio = 0;

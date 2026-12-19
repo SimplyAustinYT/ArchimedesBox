@@ -126,6 +126,19 @@ index 5da3666..7d64f17 100644
      QString fullPath = dataDir.absoluteFilePath(path);
   
      QByteArray ba = fullPath.toUtf8();
+diff --git a/src/qt6/rpc-qt6.cpp b/src/qt6/rpc-qt6.cpp
+index 22b7f0d..16babde 100644
+--- a/src/qt6/rpc-qt6.cpp
++++ b/src/qt6/rpc-qt6.cpp
+@@ -641,7 +641,7 @@ void Emulator::mainemuloop()
+         execrpcemu();
+ 
+         // Handle windows networking receiving data
+-#ifdef RPCEMU_PLATFORM_WIN32
++#if defined(RPCEMU_PLATFORM_WIN32) && defined(FEATURE_NETWORKING)
+         if (handle_sigio)
+         {
+             handle_sigio = 0;
 diff --git a/src/romload.c b/src/romload.c
 index a1a3a09..d606c96 100644
 --- a/src/romload.c
