@@ -645,13 +645,13 @@ int abox_zip_extract_game(const char *zip_path, const char *dest_dir, char *out,
 			  char *err, size_t err_size);
 /*Risc PC games run on RPCEmu (riscpc/ in the program folder) with the
   player's Risc PC ROM (roms/riscpc/). abox_riscpc_find: 1 if both are
-  there, with the engine's path, the ROM folder and the ROM's version
+  there, with the engine's path, the newest ROM's path and its version
   (350 for 3.50). abox_riscpc_start: runs app ("!Blurp", or boot.run's
   path) from the game's hard disc folder on it, or from the CD in its
   drive when cd_iso names an ISO image ("" for app opens the CD's
   window), full-screen if asked; with wait, returns when
   RPCEmu closes. 0, or -1 with a message for the player.*/
-int abox_riscpc_find(char *engine, size_t engine_size, char *rom_dir, size_t rom_dir_size, int *version);
+int abox_riscpc_find(char *engine, size_t engine_size, char *rom, size_t rom_size, int *version);
 int abox_riscpc_start(const char *folder, const char *app, const char *cd_iso, int fullscreen, int wait, char *err, size_t err_size);
 int abox_file_exists(const char *path);   /*1 for an existing regular file*/
 int abox_dir_exists(const char *path);    /*1 for an existing directory*/

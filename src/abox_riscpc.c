@@ -83,35 +83,37 @@ static int rom_version(const char *path)
 	return version;
 }
 
-int abox_riscpc_find(char *engine, size_t engine_size, char *rom_dir, size_t rom_dir_size, int *version)
+int abox_riscpc_find(char *engine, size_t engine_size, char *rom, size_t rom_size, int *version)
 {
 	char dir[ABOX_PATH_MAX], path[ABOX_PATH_MAX];
 	DIR *d;
 	struct dirent *e;
-	int found = 0;
+	int found = 0, best = 0;
 	program_path(engine, engine_size, "riscpc/" ENGINE);
 	if (!abox_file_exists(engine))
 		return 0;
 	program_path(dir, sizeof(dir), "roms/riscpc");
-	snprintf(rom_dir, rom_dir_size, "%s", dir);
 	d = opendir(dir);
 	if (!d)
 		return 0;
-	while (!found && (e = readdir(d)) != NULL)
+	/*the newest RISC OS there (a player may keep several)*/
+	while ((e = readdir(d)) != NULL)
 	{
 		int v;
 		if (e->d_name[0] == '.')
 			continue;
 		snprintf(path, sizeof(path), "%s" SEP "%s", dir, e->d_name);
 		v = rom_version(path);
-		if (v >= 350)
+		if (v >= 350 && (!found || v > best))
 		{
-			if (version)
-				*version = v;
+			best = v;
+			snprintf(rom, rom_size, "%s", path);
 			found = 1;
 		}
 	}
 	closedir(d);
+	if (version)
+		*version = best;
 	return found;
 }
 
@@ -178,6 +180,21 @@ int abox_riscpc_start(const char *folder, const char *app, const char *cd_iso, i
 		return -1;
 	}
 	abox_user_path(data, sizeof(data), "riscpc");
+	/*RPCEmu reads every file in its ROM folder as one ROM: it gets a
+	  folder holding only the one chosen*/
+	{
+		char chosen[ABOX_PATH_MAX];
+		snprintf(chosen, sizeof(chosen), "%s", roms);
+		abox_user_path(roms, sizeof(roms), "riscpc/rom");
+		abox_mkdir_p(roms);
+		abox_user_path(path, sizeof(path), "riscpc/rom/riscos");
+		remove(path);
+		if (abox_copy_file(chosen, path))
+		{
+			snprintf(err, err_size, "CAN'T COPY THE RISC PC ROM. Check that %s can be read.", chosen);
+			return -1;
+		}
+	}
 	abox_user_path(hostfs, sizeof(hostfs), "riscpc/hostfs");
 	abox_user_path(path, sizeof(path), "riscpc/hostfs/Boot/Choices");
 	abox_mkdir_p(path);
