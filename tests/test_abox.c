@@ -1410,6 +1410,8 @@ static void test_gamedb(void)
 		CHECK(abox_gamedb_identify_name("Archive - Volume 1 - 21 (2009)(Archive Magazine).iso.zip", &amb) == abox_gamedb_find("arch21"));
 		/*no title matches: a file listed under one entry by its exact name*/
 		CHECK(abox_gamedb_identify_name("Acorn User Cover CD 8 (1999).iso.zip", &amb) == abox_gamedb_find("aucd8"));
+		/*JASPP's product code on the end*/
+		CHECK(abox_gamedb_identify_name("Lemmings (1991) (Psygnosis) F1023501.jfd", &amb) == abox_gamedb_find("lem"));
 	}
 	abox_gamedb_free();
 

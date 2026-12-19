@@ -171,6 +171,18 @@ void abox_title_key(const char *name, char *out, size_t size)
 				break;
 			}
 	}
+	/*JASPP's file names end in the disc's product code: "Sensible Soccer
+	  (1993) (Renegade) F1032601"*/
+	{
+		size_t l = strlen(tmp), k;
+		if (l > 9 && tmp[l - 9] == ' ' && tmp[l - 8] == 'F')
+		{
+			for (k = l - 7; k < l && isdigit((unsigned char)tmp[k]); k++)
+				;
+			if (k == l)
+				tmp[l - 9] = 0;
+		}
+	}
 	/*Archive-style names: "Last Ninja, The (1992)..." is "The Last Ninja"*/
 	{
 		static const char *const articles[] = { ", The", ", A", ", An" };
