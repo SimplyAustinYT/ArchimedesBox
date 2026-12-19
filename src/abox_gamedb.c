@@ -1407,6 +1407,37 @@ int abox_gamedb_identify_name(const char *file_name, int *ambiguous)
 	if (n == 1)
 		return cand[0];
 	{
+		/*no title matched: a file the database lists by its exact name (a
+		  copy in a known archive or a set), if only one entry has it*/
+		const char *base = file_name + strlen(file_name);
+		int found = -1, entries_found = 0;
+		while (base > file_name && base[-1] != '/' && base[-1] != '\\')
+			base--;
+		for (c = 0; c < entry_count && entries_found < 2; c++)
+		{
+			const cJSON *match = cJSON_GetObjectItemCaseSensitive(entries[c], "match");
+			const cJSON *dumps = match ? cJSON_GetObjectItemCaseSensitive(match, "dumps") : NULL, *d;
+			cJSON_ArrayForEach(d, dumps)
+			{
+				const char *dn = str(d, "name"), *db, *colon;
+				if (!dn[0])
+					continue;
+				db = strrchr(dn, '/') ? strrchr(dn, '/') + 1 : dn;
+				while ((colon = strstr(db, ": ")) != NULL)
+					db = colon + 2;
+				if (!strcasecmp(db, base))
+				{
+					if (found != c)
+						entries_found++;
+					found = c;
+					break;
+				}
+			}
+		}
+		if (entries_found == 1)
+			return found;
+	}
+	{
 		/*TOSEC-style names put a bare version after the title ("Ankh 1.0
 		  (1998)(Artex Software)"). Entries named with their version are
 		  matched above; otherwise try again without it (it needs a dot:

@@ -1387,8 +1387,9 @@ static void test_gamedb(void)
 		"{\"id\":\"lem2\",\"title\":\"Lemmings 2\",\"sources\":[{\"what\":\"x\"}]},"
 		"{\"id\":\"lem\",\"title\":\"Lemmings\",\"sources\":[{\"what\":\"x\"}]},"
 		"{\"id\":\"cyborg\",\"title\":\"Cyborg\",\"sources\":[{\"what\":\"x\"}]},"
-		"{\"id\":\"arch21\",\"title\":\"Archive - Volume 1 - 21\",\"sources\":[{\"what\":\"x\"}]}]}") == 0);
-	CHECK(abox_gamedb_load_file("test_tmp/names.json") == 12);
+		"{\"id\":\"arch21\",\"title\":\"Archive - Volume 1 - 21\",\"sources\":[{\"what\":\"x\"}]},"
+		"{\"id\":\"aucd8\",\"title\":\"Acorn User CD 8\",\"match\":{\"dumps\":[{\"name\":\"Magazine Discs/Acorn User/Acorn User Cover CD 8 (1999).iso.zip\"}]},\"sources\":[{\"what\":\"x\"}]}]}") == 0);
+	CHECK(abox_gamedb_load_file("test_tmp/names.json") == 13);
 	{
 		int amb = 0;
 		CHECK(abox_gamedb_identify_name("Invaders (1990)(Alpha Soft).zip", &amb) == abox_gamedb_find("invaders-a"));
@@ -1407,6 +1408,8 @@ static void test_gamedb(void)
 		/*" - 2.20" is a version, " - 21" part of the title*/
 		CHECK(abox_gamedb_identify_name("Cyborg - 2.20 (2017)(AMCOG).zip", &amb) == abox_gamedb_find("cyborg"));
 		CHECK(abox_gamedb_identify_name("Archive - Volume 1 - 21 (2009)(Archive Magazine).iso.zip", &amb) == abox_gamedb_find("arch21"));
+		/*no title matches: a file listed under one entry by its exact name*/
+		CHECK(abox_gamedb_identify_name("Acorn User Cover CD 8 (1999).iso.zip", &amb) == abox_gamedb_find("aucd8"));
 	}
 	abox_gamedb_free();
 

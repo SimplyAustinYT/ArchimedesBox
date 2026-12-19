@@ -6,7 +6,7 @@ All notable Archimedes' Box changes are listed here (it was called ArcPlay until
 ## [Unreleased]
 
 ### More of the library recognised by name
-- A file named in the TOSEC style, with a bare version after the title ("Ankh 1.0 (1998)(Artex Software)", "Aztecs 1.00"), or a disc image packed in an archive ("….iso.zip", "….bincue.zip"), is now recognised from its name. A title that ends in a number after a dash ("Archive - Volume 1 - 21") keeps it. Games and discs the database didn't know when the library last looked at them are looked up again by name, so CD images too big to read are filed under their game. In one large test library, 170 more files are now recognised by name, and every file already recognised kept its game.
+- A file named in the TOSEC style, with a bare version after the title ("Ankh 1.0 (1998)(Artex Software)", "Aztecs 1.00"), or a disc image packed in an archive ("….iso.zip", "….bincue.zip"), is now recognised from its name. A title that ends in a number after a dash ("Archive - Volume 1 - 21") keeps it. Games and discs the database didn't know when the library last looked at them are looked up again by name, so CD images too big to read are filed under their game. In one large test library of 2,270 files, about 800 more are now recognised from their names alone (before their discs are read), and every file already recognised by name kept its game.
 
 ### Game files with accented names on Linux
 - Started with no language set (an empty LANG, as some front ends, services and scripts do), Archimedes' Box couldn't find a game file whose name has an accent or other non-English letter, such as "QuAda 1.00ß.zip", and said "Can't find the game file". It now reads file names as UTF-8 in that case, as Linux names them. Windows wasn't affected.
