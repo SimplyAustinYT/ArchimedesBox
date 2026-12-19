@@ -29,14 +29,21 @@ roms/riscpc/             the player's own Risc PC ROM (RISC OS 3.50 or later)
 ```
 
 No Risc PC ROM comes with it: as with the Archimedes ROMs, the player adds
-their own. RISC OS 3.50 runs on the ARM710 Risc PC; 3.70 and later on the
-StrongARM one.
+their own. RISC OS 3.50 and 3.60 run on the ARM710 Risc PC; 3.70 and later on
+the StrongARM one. With several ROMs in `roms/riscpc/`, the newest one is
+used, unless the game database gives the game a newest version that works
+(`requires.riscos_max`, such as 3.71 for SimCity 2000). Tested: 3.50, 3.60,
+3.70, 3.71 and 4.02.
 
 ## How a game starts (src/abox_riscpc.c)
 
 1. The game is unpacked to `user/hostfs/Games/<folder>` as for any archive.
 2. It's copied to `user/riscpc/hostfs/Games/<folder>` (the first time only,
    so saves stay), with `!System` from the Archimedes' hard disc and `Modes`.
+   Any `!System` the game brings is merged into the Risc PC's, zipped ones
+   too (AMCOG's CDs carry AMPlayer, RDSP and TimPlayer this way): those are
+   unpacked once to `user/riscpc/unpack/`. A CD that holds only a zip (AMCOG's)
+   is unpacked to the hard disc instead of going in the CD drive.
 3. `!Boot` loads the System resources and the modes and starts the desktop
    with `Start`, which shows each of the game's programs (and those one
    folder down) to the Filer and runs
@@ -72,4 +79,5 @@ cp build-rpcemu/rpcemu-recompiler <program folder>/riscpc/rpcemu
   layout as PC key presses and mouse moves, through XTest on Linux and
   SendInput on Windows; joystick actions do nothing, as the Risc PC has no
   joystick.)
-- Windows builds of RPCEmu (it needs Qt 6).
+- On Windows, RPCEmu builds only as its interpreter (its recompiler is for
+  64-bit Linux and macOS, and 32-bit Windows), so games run slower there.
