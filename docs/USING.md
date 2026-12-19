@@ -551,8 +551,9 @@ starts with `System:` pointing at the modules that suit its machine's RISC OS
 games needing ABCLib, CLib, FilterMgr, DrawFile or the Toolbox find them. A
 newer copy of the zip is installed again automatically. You can also drop the
 zip onto the message a game shows when it needs a module. A few modules
-(WindOpen and DRenderer, for example) are in neither: they come from Acorn's
-own `!System` of the time, so add those as below.
+(DRenderer or AMPlayer, for example) are in neither: they came with other
+programs of the time, or in a `!System` from a hard disc of the time, so add
+those as below.
 
 Archimedes' Box spots most of these before the game starts (from the game
 database and the game's own `!Run`) and shows a message naming the module:
@@ -562,7 +563,7 @@ the same thing by hand.
 
 Some public-domain games expect shared modules that lived in a real
 machine's `!System` folder, and stop with a message such as
-`File 'System:Modules.WindOpen' not found`. Archimedes' Box gives every game
+`File 'System:Modules.DRenderer' not found`. Archimedes' Box gives every game
 an empty `!System` in `user/hostfs/!System`: put the module the message names
 into `user/hostfs/!System/Modules` (most public-domain discs that use one
 carry a copy, for example inside the game's own folder) and start the game
