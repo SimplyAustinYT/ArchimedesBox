@@ -179,6 +179,8 @@ int abox_riscpc_start(const char *folder, const char *app, const char *cd_iso, i
 	}
 	abox_user_path(data, sizeof(data), "riscpc");
 	abox_user_path(hostfs, sizeof(hostfs), "riscpc/hostfs");
+	abox_user_path(path, sizeof(path), "riscpc/hostfs/Boot/Choices");
+	abox_mkdir_p(path);
 	abox_user_path(path, sizeof(path), "riscpc/hostfs/Scrap");
 	if (abox_mkdir_p(path))
 	{
@@ -269,6 +271,12 @@ int abox_riscpc_start(const char *folder, const char *app, const char *cd_iso, i
 			"RMEnsure Scale 0.00 RMLoad System:Modules.Toolbox.Scale\n" : "";
 		snprintf(text, sizeof(text), "| Archimedes' Box: starts the game on the Risc PC\n%s%s"
 			 "Set Wimp$ScrapDir HostFS:$.Scrap\n"
+			 /*where programs keep their settings, as a Risc PC's !Boot
+			   application sets it up (Bubble Impact writes to
+			   "<Boot$Dir>.choices.BubImpact")*/
+			 "Set Boot$Dir HostFS:$.Boot\n"
+			 "Set Choices$Write HostFS:$.Boot.Choices\n"
+			 "Set Choices$Path HostFS:$.Boot.Choices.\n"
 			 "LoadModeFile HostFS:$.Modes\n"
 			 "Desktop -file HostFS:$.Start\n",
 			 have_system ? "Set System$Dir HostFS:$.!System\n"

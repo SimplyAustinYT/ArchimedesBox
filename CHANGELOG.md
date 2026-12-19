@@ -6,8 +6,9 @@ All notable Archimedes' Box changes are listed here (it was called ArcPlay until
 ## [Unreleased]
 
 ### Risc PC games (prototype, on the riscpc-prototype branch)
-- Games made for the Risc PC (requires.cpu "risc-pc" in the game database) now play on RPCEmu, a Risc PC emulator (GPL 2), when it's in the program's `riscpc` folder and a Risc PC ROM (RISC OS 3.50 or later) is in `roms/riscpc`. Archimedes' Box puts the game on the Risc PC's hard disc, starts RISC OS with the System resources and its own screen modes, and runs the game. Without them it still says the game needs a Risc PC. Blurp plays this way, and Abuse and the Ankh demo start. See `riscpc/README.md`.
+- Games made for the Risc PC (requires.cpu "risc-pc" in the game database) now play on RPCEmu, a Risc PC emulator (GPL 2), when it's in the program's `riscpc` folder and a Risc PC ROM (RISC OS 3.50 or later) is in `roms/riscpc`. Archimedes' Box puts the game on the Risc PC's hard disc, starts RISC OS with the System resources and its own screen modes, and runs the game. Without them it still says the game needs a Risc PC. Blurp plays this way, Bubble Impact gets to its game, and Abuse and the Ankh demo start. See `riscpc/README.md`.
 - On RISC OS 3.50 the Risc PC loads the Toolbox modules from !System, as RISC OS 3.60 has them in its ROM: Abuse looked for them in a folder no one set up.
+- The Risc PC sets up `Boot$Dir` and `Choices$Write` as a Risc PC's own !Boot does, for programs that keep their settings there: Bubble Impact stopped with "File name '.choices.BubImpact' not recognised".
 - A Risc PC game on CD plays from the Risc PC's own CD-ROM drive (an .iso image), on RISC OS 3.60 or later: 3.50's ROM has no CD filing system, and Archimedes' Box says so.
 
 ### RISC OS System resources included
