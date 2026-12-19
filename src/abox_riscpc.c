@@ -337,12 +337,12 @@ int abox_riscpc_start(const char *folder, const char *app, const char *disc, int
 	program_path(from, sizeof(from), "riscpc/Modes");
 	abox_user_path(path, sizeof(path), "riscpc/hostfs/Modes");
 	abox_copy_file(from, path);
+	/*(a fresh CMOS every time: RISC OS Select marks it while running and
+	  warns "The system was not correctly shutdown" at the next start, as
+	  closing RPCEmu's window doesn't shut RISC OS down)*/
 	abox_user_path(path, sizeof(path), "riscpc/cmos.ram");
-	if (!abox_file_exists(path))
-	{
-		program_path(from, sizeof(from), "riscpc/cmos.ram");
-		abox_copy_file(from, path);
-	}
+	program_path(from, sizeof(from), "riscpc/cmos.ram");
+	abox_copy_file(from, path);
 	/*(QSettings reads a backslash as an escape: forward slashes, quoted)*/
 	char ini_path[ABOX_PATH_MAX + 2] = "";
 	riscpc_child_t child;
