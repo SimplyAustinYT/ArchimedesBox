@@ -262,9 +262,9 @@ static bool CheckSystemResources(int entry, const char *missing_now, bool before
 		"Where it goes (if you'd rather copy it yourself): %s",
 		wxString::FromUTF8(missing),
 		bundled ? "Where to get it: Archimedes' Box already has RISC OS Open's free System resources, but this module "
-		          "isn't one of them. It's in Acorn's own !System of the time: the one on an Archimedes' hard disc, or on "
-		          "the Applications discs that came with the machine. You can also drop a !Boot folder or the folder that "
-		          "holds !System.\n\n"
+		          "isn't one of them. Look for it in a !System from a hard disc of the time, or with the program it "
+		          "came from (the game's notes in the library may say which). You can also drop a !Boot folder or the "
+		          "folder that holds !System.\n\n"
 		        : "Where to get it: the !System folder from your Archimedes' hard disc or its Applications discs, or the "
 		          "free \"System resources\" download from RISC OS Open (riscosopen.org). You can also drop a !Boot folder "
 		          "or the folder that holds !System.\n\n",
@@ -292,7 +292,7 @@ static bool CheckSystemResources(int entry, const char *missing_now, bool before
 				AboxRoMessage(parent, playit ? "!PlayIt needed" : "System resources needed",
 					      playit ? "THAT ISN'T !PLAYIT. DROP THE !PLAYIT FOLDER ITSELF (WITH ITS !BOOT FILE INSIDE).\n\n"
 					               "What you dropped was copied in, but !PlayIt is still missing."
-					             : (bundled ? "THAT !SYSTEM DOESN'T HAVE WHAT THIS GAME NEEDS. TRY ACORN'S OWN !SYSTEM FROM A HARD DISC OF THE TIME.\n\n"
+					             : (bundled ? "THAT !SYSTEM DOESN'T HAVE WHAT THIS GAME NEEDS. TRY ANOTHER, SUCH AS ONE FROM A HARD DISC OF THE TIME.\n\n"
 					                         "What you dropped was copied in, but the module is still missing."
 					                       : "THAT !SYSTEM DOESN'T HAVE WHAT THIS GAME NEEDS. TRY A NEWER ONE (RISC OS OPEN'S SYSTEM RESOURCES).\n\n"
 					                         "What you dropped was copied in, but the module is still missing."), wxArrayString(1, &buttons[0]), nullptr, "error");
