@@ -3039,6 +3039,14 @@ static void write_scratch_lines(FILE *f)
 	fprintf(f, "If \"<Wimp$ScrapDir>\" = \"\" Then Set Wimp$ScrapDir HostFS:$.Scrap\n");
 	fprintf(f, "If \"<WimpScrap$Dir>\" = \"\" Then Set WimpScrap$Dir HostFS:$.Scrap\n");
 	fprintf(f, "If \"<CFSTemp>\" = \"\" Then Set CFSTemp HostFS:$.Scrap\n");
+	/*Where programs keep their settings, as the !Boot of RISC OS 3.5 and
+	  later set it up (Choices$Write, Choices:): programs written for those
+	  save there whatever machine they run on (Scavenger stopped with "Bad
+	  file name '.ymbj'"). Kept in the player's user folder.*/
+	abox_user_path(dir, sizeof(dir), "hostfs/Choices");
+	abox_mkdir_p(dir);
+	fprintf(f, "If \"<Choices$Write>\" = \"\" Then Set Choices$Write HostFS:$.Choices\n");
+	fprintf(f, "If \"<Choices$Path>\" = \"\" Then Set Choices$Path <Choices$Write>.\n");
 	write_ifthere();
 	fprintf(f, "Set Run$Path <Run$Path>,HostFS:$.Library.\n");
 	/*Programs check for the !System folder every machine had; RISC OS 3.11
