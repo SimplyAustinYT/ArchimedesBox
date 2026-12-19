@@ -85,10 +85,16 @@ static int rom_version(const char *path)
 
 int abox_riscpc_find(char *engine, size_t engine_size, char *rom, size_t rom_size, int *version)
 {
+	return abox_riscpc_find_upto(engine, engine_size, rom, rom_size, version, 0);
+}
+
+int abox_riscpc_find_upto(char *engine, size_t engine_size, char *rom, size_t rom_size, int *version, int max)
+{
 	char dir[ABOX_PATH_MAX], path[ABOX_PATH_MAX];
 	DIR *d;
 	struct dirent *e;
-	int found = 0, best = 0;
+	int found = 0, best = 0, newest = 0;
+	char newest_rom[ABOX_PATH_MAX] = "";
 	program_path(engine, engine_size, "riscpc/" ENGINE);
 	if (!abox_file_exists(engine))
 		return 0;
@@ -96,7 +102,8 @@ int abox_riscpc_find(char *engine, size_t engine_size, char *rom, size_t rom_siz
 	d = opendir(dir);
 	if (!d)
 		return 0;
-	/*the newest RISC OS there (a player may keep several)*/
+	/*the newest RISC OS there (a player may keep several), or the
+	  newest up to max (350 for 3.50) for a game that needs an older one*/
 	while ((e = readdir(d)) != NULL)
 	{
 		int v;
@@ -104,12 +111,24 @@ int abox_riscpc_find(char *engine, size_t engine_size, char *rom, size_t rom_siz
 			continue;
 		snprintf(path, sizeof(path), "%s" SEP "%s", dir, e->d_name);
 		v = rom_version(path);
-		if (v >= 350 && (!found || v > best))
+		/*with a newest version the game runs on (max), the newest ROM up
+		  to it; else (or with none that old) the newest ROM there*/
+		if (v >= 350 && (!max || v <= max) && v > best)
 		{
 			best = v;
 			snprintf(rom, rom_size, "%s", path);
-			found = 1;
 		}
+		if (v >= 350 && v > newest)
+		{
+			newest = v;
+			snprintf(newest_rom, sizeof(newest_rom), "%s", path);
+		}
+	}
+	found = best || newest;
+	if (!best && newest)
+	{
+		best = newest;
+		snprintf(rom, rom_size, "%s", newest_rom);
 	}
 	closedir(d);
 	if (version)
@@ -157,7 +176,7 @@ static void riscos_path(char *out, size_t size, const char *folder, const char *
 	snprintf(out, size, "HostFS:$.Games.%s.%s", folder, app);
 }
 
-int abox_riscpc_start(const char *folder, const char *app, const char *cd_iso, int fullscreen, int wait, char *err, size_t err_size)
+int abox_riscpc_start(const char *folder, const char *app, const char *cd_iso, int max_version, int fullscreen, int wait, char *err, size_t err_size)
 {
 	char engine[ABOX_PATH_MAX], roms[ABOX_PATH_MAX], data[ABOX_PATH_MAX], hostfs[ABOX_PATH_MAX];
 	char path[ABOX_PATH_MAX], from[ABOX_PATH_MAX], text[4096], run[512], rel[160];
@@ -166,7 +185,7 @@ int abox_riscpc_start(const char *folder, const char *app, const char *cd_iso, i
 		folder = "";
 	if (!app)
 		app = "";
-	if (!abox_riscpc_find(engine, sizeof(engine), roms, sizeof(roms), &version))
+	if (!abox_riscpc_find_upto(engine, sizeof(engine), roms, sizeof(roms), &version, max_version))
 	{
 		snprintf(err, err_size, "NO RISC PC ROM. Put a RISC OS 3.50 or later ROM in the roms%sriscpc folder.", SEP);
 		return -1;

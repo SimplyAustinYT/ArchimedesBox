@@ -1052,6 +1052,16 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 				/*full-screen as the Archimedes would start: the command
 				  line's choice from a front end, else the library's*/
 				const int riscpc_fullscreen = mode == ABOX_LAUNCH_DIRECT ? abox_start_fullscreen : abox_settings.fullscreen;
+				/*the newest RISC OS the game runs on, from the database
+				  ("3.71" -> 371): the Ankh demo finds too little video
+				  memory on RISC OS 4*/
+				int riscpc_max = 0;
+				{
+					const char *mx = abox_gamedb_riscos_max(entry), *dot = strchr(mx, '.');
+					riscpc_max = atoi(mx) * 100;
+					if (riscpc_max && dot && dot[1] >= '0' && dot[1] <= '9')
+						riscpc_max += (dot[1] - '0') * 10 + (dot[2] >= '0' && dot[2] <= '9' ? dot[2] - '0' : 0);
+				}
 				/*boot.run names the program when it isn't the folder's
 				  first (Repton 1 ProAction's !RPcRepton)*/
 				const char *run;
@@ -1065,7 +1075,7 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 							      "convert this one to an .iso to play it.", parent);
 						return false;
 					}
-					if (abox_riscpc_start(NULL, abox_gamedb_disc_app(entry), save_path, riscpc_fullscreen, mode == ABOX_LAUNCH_DIRECT, rerr, sizeof(rerr)))
+					if (abox_riscpc_start(NULL, abox_gamedb_disc_app(entry), save_path, riscpc_max, riscpc_fullscreen, mode == ABOX_LAUNCH_DIRECT, rerr, sizeof(rerr)))
 					{
 						AboxShowError(wxString::FromUTF8(rerr), parent);
 						return false;
@@ -1081,7 +1091,7 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 					return false;
 				}
 				run = abox_gamedb_boot_run(entry)[0] ? abox_gamedb_boot_run(entry) : app;
-				if (abox_riscpc_start(abox_install_name, run, NULL, riscpc_fullscreen, mode == ABOX_LAUNCH_DIRECT, rerr, sizeof(rerr)))
+				if (abox_riscpc_start(abox_install_name, run, NULL, riscpc_max, riscpc_fullscreen, mode == ABOX_LAUNCH_DIRECT, rerr, sizeof(rerr)))
 				{
 					AboxShowError(wxString::FromUTF8(rerr), parent);
 					return false;

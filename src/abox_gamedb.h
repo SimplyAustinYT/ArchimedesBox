@@ -104,6 +104,7 @@ int abox_gamedb_year(int index);
 /*The original's copy check: "manual", "code-wheel", "colour-codes" or ""*/
 const char *abox_gamedb_protection(int index);
 const char *abox_gamedb_cpu(int index); /*"risc-pc", "strongarm" or ""*/
+const char *abox_gamedb_riscos_max(int index); /*"3.71": newest RISC OS it runs on, "" if any*/
 /*requires.system_modules: modules the game loads from the RISC OS System
   resources (!System), such as "ABCLib" or "Toolbox.Toolbox", that RISC OS
   3.11's ROM doesn't have. Returns how many were copied to out.*/

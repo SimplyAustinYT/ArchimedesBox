@@ -1092,6 +1092,14 @@ int abox_gamedb_screen_mode(int index)
 	return cJSON_IsNumber(m) && m->valueint >= 0 && m->valueint < 64 ? m->valueint : -1;
 }
 
+/*requires.riscos_max: the newest RISC OS it was found to run on ("3.71"),
+  for the Risc PC's choice of ROM; "" if any*/
+const char *abox_gamedb_riscos_max(int index)
+{
+	const cJSON *r = index >= 0 && index < entry_count ? cJSON_GetObjectItemCaseSensitive(entries[index], "requires") : NULL;
+	return r ? str(r, "riscos_max") : "";
+}
+
 const char *abox_gamedb_cpu(int index)
 {
 	const cJSON *r = index >= 0 && index < entry_count ? cJSON_GetObjectItemCaseSensitive(entries[index], "requires") : NULL;
