@@ -1298,6 +1298,39 @@ static void name_publisher(const char *name, char *out, size_t size)
 		out[0] = 0;
 }
 
+/*Which of the entries (all of them if cand is NULL) lists a file by
+  exactly this name; -1 if none or more than one*/
+static int entry_by_dump_name(const char *file_name, const int *cand, int n)
+{
+	const char *base = file_name + strlen(file_name);
+	int found = -1, entries_found = 0, i;
+	while (base > file_name && base[-1] != '/' && base[-1] != '\\')
+		base--;
+	for (i = 0; i < (cand ? n : entry_count) && entries_found < 2; i++)
+	{
+		int c = cand ? cand[i] : i;
+		const cJSON *match = cJSON_GetObjectItemCaseSensitive(entries[c], "match");
+		const cJSON *dumps = match ? cJSON_GetObjectItemCaseSensitive(match, "dumps") : NULL, *d;
+		cJSON_ArrayForEach(d, dumps)
+		{
+			const char *dn = str(d, "name"), *db, *colon;
+			if (!dn[0])
+				continue;
+			db = strrchr(dn, '/') ? strrchr(dn, '/') + 1 : dn;
+			while ((colon = strstr(db, ": ")) != NULL)
+				db = colon + 2;
+			if (!strcasecmp(db, base))
+			{
+				if (found != c)
+					entries_found++;
+				found = c;
+				break;
+			}
+		}
+	}
+	return entries_found == 1 ? found : -1;
+}
+
 int abox_gamedb_identify_name(const char *file_name, int *ambiguous)
 {
 	char key[128], k2[128], pub[96];
@@ -1386,7 +1419,10 @@ int abox_gamedb_identify_name(const char *file_name, int *ambiguous)
 	{
 		/*different games with one name ("Invaders"): the publisher in the
 		  file name decides, if it names exactly one of them*/
-		int pick = -1, picks = 0, k;
+		int pick = entry_by_dump_name(file_name, cand, n), picks = 0, k;
+		/*the one of them that lists this very file*/
+		if (pick >= 0)
+			return pick;
 		name_publisher(file_name, pub, sizeof(pub));
 		for (k = 0; pub[0] && k < n; k++)
 		{
@@ -1409,33 +1445,9 @@ int abox_gamedb_identify_name(const char *file_name, int *ambiguous)
 	{
 		/*no title matched: a file the database lists by its exact name (a
 		  copy in a known archive or a set), if only one entry has it*/
-		const char *base = file_name + strlen(file_name);
-		int found = -1, entries_found = 0;
-		while (base > file_name && base[-1] != '/' && base[-1] != '\\')
-			base--;
-		for (c = 0; c < entry_count && entries_found < 2; c++)
-		{
-			const cJSON *match = cJSON_GetObjectItemCaseSensitive(entries[c], "match");
-			const cJSON *dumps = match ? cJSON_GetObjectItemCaseSensitive(match, "dumps") : NULL, *d;
-			cJSON_ArrayForEach(d, dumps)
-			{
-				const char *dn = str(d, "name"), *db, *colon;
-				if (!dn[0])
-					continue;
-				db = strrchr(dn, '/') ? strrchr(dn, '/') + 1 : dn;
-				while ((colon = strstr(db, ": ")) != NULL)
-					db = colon + 2;
-				if (!strcasecmp(db, base))
-				{
-					if (found != c)
-						entries_found++;
-					found = c;
-					break;
-				}
-			}
-		}
-		if (entries_found == 1)
-			return found;
+		int by_dump = entry_by_dump_name(file_name, NULL, 0);
+		if (by_dump >= 0)
+			return by_dump;
 	}
 	{
 		/*TOSEC-style names put a bare version after the title ("Ankh 1.0
