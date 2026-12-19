@@ -14,6 +14,7 @@ All notable Archimedes' Box changes are listed here (it was called ArcPlay until
 - Controllers work on the Risc PC: while it runs, Archimedes' Box plays the game's controller layout (from the game database or your own) as key presses and mouse moves for RPCEmu, which has no controller support of its own. Repton 1 ProAction starts with Start and digs left with the stick.
 - The Risc PC starts full-screen when Archimedes' Box would (Ctrl-End leaves full-screen, as in RPCEmu).
 - With several Risc PC ROMs in `roms/riscpc`, the newest is used, or for a game the database marks with `requires.riscos_max` the newest up to that version (the Ankh demo plays on RISC OS 3.71 but finds too little video memory on 4.02). Your RISC OS 3.71 and 4.02 ROMs open up more: 13s, Kim, KHangman, KQuiz and Kevmon start (3.60 or later), Heroes of Might and Magic 2 reaches its menu and Voyager starts (4.02).
+- A Risc PC game on a floppy (.adf) goes in the Risc PC's drive 0 (its save copy, which gets back what the game writes when the Risc PC closes): Quake Resurrection's installer disc opens, and Eternal Destiny's install wizard starts.
 - A Risc PC game on CD plays from the Risc PC's own CD-ROM drive (an .iso image), on RISC OS 3.60 or later: 3.50's ROM has no CD filing system, and Archimedes' Box says so.
 
 ### RISC OS System resources included

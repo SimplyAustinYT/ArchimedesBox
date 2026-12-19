@@ -25,6 +25,7 @@
 #include <sys/stat.h>
 #ifdef _WIN32
 #include <process.h>
+#include <direct.h>
 #include <windows.h>
 #else
 #include <sys/types.h>
@@ -185,7 +186,15 @@ typedef struct
 #else
 	pid_t pid;
 #endif
+	char disc_copy[ABOX_PATH_MAX], disc_back[ABOX_PATH_MAX]; /*floppy: copied back when it closes*/
 } riscpc_child_t;
+
+/*When RPCEmu has closed: the floppy it wrote to back to the save disc*/
+static void child_done(riscpc_child_t *child)
+{
+	if (child->disc_copy[0] && abox_file_exists(child->disc_copy))
+		abox_copy_file(child->disc_copy, child->disc_back);
+}
 
 static int child_running(void *c)
 {
@@ -201,11 +210,16 @@ static int child_running(void *c)
 static int SDLCALL pad_thread(void *c)
 {
 	abox_riscpc_pad_run(child_running, c);
+	child_done((riscpc_child_t *)c);
 	return 0;
 }
 
-int abox_riscpc_start(const char *folder, const char *app, const char *cd_iso, int max_version, int fullscreen, int wait, char *err, size_t err_size)
+int abox_riscpc_start(const char *folder, const char *app, const char *disc, int max_version, int fullscreen, int wait, char *err, size_t err_size)
 {
+	/*a floppy (.adf) goes in drive 0, anything else is a CD*/
+	const char *dot = disc ? strrchr(disc, '.') : NULL;
+	const char *floppy = dot && !strcasecmp(dot, ".adf") ? disc : NULL;
+	const char *cd_iso = floppy ? NULL : disc;
 	char engine[ABOX_PATH_MAX], roms[ABOX_PATH_MAX], data[ABOX_PATH_MAX], hostfs[ABOX_PATH_MAX];
 	char path[ABOX_PATH_MAX], from[ABOX_PATH_MAX], text[4096], run[512], rel[160];
 	int version = 0;
@@ -257,7 +271,7 @@ int abox_riscpc_start(const char *folder, const char *app, const char *cd_iso, i
 	abox_user_path(from, sizeof(from), rel);
 	snprintf(rel, sizeof(rel), "riscpc/hostfs/Games/%s", folder);
 	abox_user_path(path, sizeof(path), rel);
-	if (!cd_iso && (!abox_dir_exists(from) || copy_tree(from, path)))
+	if (!disc && (!abox_dir_exists(from) || copy_tree(from, path)))
 	{
 		snprintf(err, err_size, "CAN'T COPY THE GAME TO THE RISC PC. Its folder %s is missing or can't be read.", from);
 		return -1;
@@ -280,6 +294,7 @@ int abox_riscpc_start(const char *folder, const char *app, const char *cd_iso, i
 	/*(QSettings reads a backslash as an escape: forward slashes, quoted)*/
 	char ini_path[ABOX_PATH_MAX + 2] = "";
 	riscpc_child_t child;
+	memset(&child, 0, sizeof(child));
 	if (cd_iso)
 	{
 		char *c;
@@ -305,7 +320,22 @@ int abox_riscpc_start(const char *folder, const char *app, const char *cd_iso, i
 		snprintf(err, err_size, "CAN'T WRITE RPCEMU'S SETTINGS. Check that %s can be written to.", path);
 		return -1;
 	}
-	if (cd_iso)
+	if (floppy)
+	{
+		/*RPCEmu puts boot.adf, in the folder it starts in, in drive 0;
+		  it's copied back to the game's save disc when it closes*/
+		abox_user_path(path, sizeof(path), "riscpc/boot.adf");
+		remove(path);
+		if (abox_copy_file(floppy, path))
+		{
+			snprintf(err, err_size, "CAN'T PUT THE DISC IN THE RISC PC. Check that %s can be read.", floppy);
+			return -1;
+		}
+		snprintf(child.disc_back, sizeof(child.disc_back), "%s", floppy);
+		snprintf(child.disc_copy, sizeof(child.disc_copy), "%s", path);
+		snprintf(run, sizeof(run), "ADFS::0.$.%s", app);
+	}
+	else if (cd_iso)
 		snprintf(run, sizeof(run), "CDFS::0.$.%s", app);
 	else
 	{
@@ -394,7 +424,7 @@ int abox_riscpc_start(const char *folder, const char *app, const char *cd_iso, i
 		char boots[2048] = "";
 		snprintf(rel, sizeof(rel), "riscpc/hostfs/Games/%s", folder);
 		abox_user_path(games, sizeof(games), rel);
-		d = cd_iso ? NULL : opendir(games);
+		d = disc ? NULL : opendir(games);
 		/*(and those one folder down: AnkhDemo.!Ankh_Demo)*/
 		while (d && (e = readdir(d)) != NULL)
 		{
@@ -421,10 +451,10 @@ int abox_riscpc_start(const char *folder, const char *app, const char *cd_iso, i
 		}
 		if (d)
 			closedir(d);
-		if (cd_iso && !app[0])
-			/*no program named: the CD's window, to start it from*/
-			snprintf(text, sizeof(text), "| Archimedes' Box: the CD this Risc PC plays\nFiler_OpenDir CDFS::0.$\n");
-		else if (cd_iso)
+		if (disc && !app[0])
+			/*no program named: the disc's window, to start it from*/
+			snprintf(text, sizeof(text), "| Archimedes' Box: the disc this Risc PC plays\nFiler_OpenDir %s::0.$\n", floppy ? "ADFS" : "CDFS");
+		else if (disc)
 			snprintf(text, sizeof(text), "| Archimedes' Box: the CD this Risc PC plays\nFiler_Boot %s\nFiler_Run %s\n", run, run);
 		else
 			/*Wimp$Scrap as !Scrap's !Boot sets it (Tremor 2: "needs a !Scrap
@@ -446,7 +476,15 @@ int abox_riscpc_start(const char *folder, const char *app, const char *cd_iso, i
 	_putenv_s("ABOX_RPC_HOSTFS", hostfs);
 	_putenv_s("ABOX_RPC_FULLSCREEN", fullscreen ? "1" : ""); /*(empty removes it)*/
 	{
-		intptr_t r = _spawnl(_P_NOWAIT, engine, "rpcemu", NULL);
+		/*(it starts in its data folder, where it finds boot.adf)*/
+		char here[ABOX_PATH_MAX];
+		intptr_t r;
+		if (!_getcwd(here, sizeof(here)))
+			here[0] = 0;
+		_chdir(data);
+		r = _spawnl(_P_NOWAIT, engine, "rpcemu", NULL);
+		if (here[0])
+			_chdir(here);
 		if (r == -1)
 		{
 			snprintf(err, err_size, "CAN'T START THE RISC PC. %s didn't start (%s).", engine, strerror(errno));
@@ -484,7 +522,10 @@ int abox_riscpc_start(const char *folder, const char *app, const char *cd_iso, i
 	/*The controller plays the game's layout while it runs: here until it
 	  closes (started from a front end), else beside the library*/
 	if (wait)
+	{
 		abox_riscpc_pad_run(child_running, &child);
+		child_done(&child);
+	}
 	else
 	{
 		static riscpc_child_t bg;

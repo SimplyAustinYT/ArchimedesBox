@@ -1086,8 +1086,23 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 				}
 				if (!abox_installed_app(app, sizeof(app)))
 				{
-					AboxShowError("THIS RISC PC GAME ISN'T ON THE HARD DISC YET. Archimedes' Box can only play Risc PC games "
-						      "that come as an archive of their program (a .zip of !" "Game), which it puts on the hard disc.", parent);
+					/*A floppy: in the Risc PC's drive 0 (its save copy, which
+					  gets what the game writes)*/
+					const char *dot = strrchr(save_path, '.');
+					if (!dot || strcasecmp(dot, ".adf"))
+					{
+						AboxShowError("THIS RISC PC GAME'S DISC ISN'T AN ADF. The Risc PC reads .adf floppy images; "
+							      "games that come as an archive of their program go on its hard disc.", parent);
+						return false;
+					}
+					if (abox_riscpc_start(NULL, abox_boot_run_override[0] ? abox_boot_run_override : abox_gamedb_disc_app(entry),
+							      save_path, riscpc_max, riscpc_fullscreen, mode == ABOX_LAUNCH_DIRECT, rerr, sizeof(rerr)))
+					{
+						AboxShowError(wxString::FromUTF8(rerr), parent);
+						return false;
+					}
+					if (mode == ABOX_LAUNCH_DIRECT)
+						exit(0);
 					return false;
 				}
 				run = abox_gamedb_boot_run(entry)[0] ? abox_gamedb_boot_run(entry) : app;

@@ -62,9 +62,11 @@ cp build-rpcemu/rpcemu-recompiler <program folder>/riscpc/rpcemu
 
 ## Not done yet
 
-- Floppy games (games that come as an archive of their program go on the
-  Risc PC's hard disc; a CD, as an .iso, goes in its CD-ROM drive, which
-  needs RISC OS 3.60 or later as 3.50's ROM has no CD filing system).
+- Changing floppies (a floppy, as an .adf, goes in drive 0; the next disc
+  of a set has to be put in from RPCEmu's Disc menu). Games that come as an
+  archive of their program go on the Risc PC's hard disc; a CD, as an
+  .iso, goes in its CD-ROM drive, which needs RISC OS 3.60 or later as
+  3.50's ROM has no CD filing system.
 - The in-game menu, overlays and the picture settings: RPCEmu has its own
   window. (Controllers work: `src/abox_riscpc_pad.c` plays the game's
   layout as PC key presses and mouse moves, through XTest on Linux and
