@@ -32,6 +32,9 @@ PAGES = {
     'games': ("Game compatibility list – Archimedes' Box",
               "Which Acorn Archimedes games run in Archimedes' Box, which have a checked controller "
               "layout, and notes for each one. Updated every hour as games are tested."),
+    'free-games': ("Free games to download – Archimedes' Box",
+                   "Free and public-domain Acorn Archimedes games you can download and play in "
+                   "Archimedes' Box, shared unaltered under each author's own terms."),
     'guide': ("How to play Archimedes games – Archimedes' Box",
               "Play Acorn Archimedes games on Windows or Linux in four steps: unzip Archimedes' Box, "
               "add a RISC OS ROM, point it at your games, pick one and play."),

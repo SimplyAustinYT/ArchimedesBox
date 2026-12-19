@@ -1,0 +1,300 @@
+ARCHIMEDES' BOX FREE GAMES - LICENCES
+
+Every game here is shared unaltered, in the original archive, free of charge, under its own author's terms.
+These are the words each author used. The full terms are in the named file inside that game's download.
+Authors: if you'd like your game removed, email contact@archimedesbox.com and it will be taken down.
+
+------------------------------------------------------------------------
+Automine  (Musus Umbra)
+File: Automine (FR) 1.61 ()(Musus Umbra).zip
+SHA-1: 4386febd12b87f6df2cab4f25558de8e5f97c6ff
+Terms in: !Automine/!Help
+  "You may freely distribute *unmodified* copies of this software, provided that you do not charge for them"
+
+------------------------------------------------------------------------
+BallGame  (The Lord of Entropy, 1990)
+File: BallGame (FR) 1.0 (1990)(The Lord of Entropy).zip
+SHA-1: c9c7cad6b910d18032ca34b2cdad9d7af02d2f81
+Terms in: !BallGame/!Help
+  "This programme may be copied freely."
+
+------------------------------------------------------------------------
+Battleships - Sandie the Walrus  (Sandie the Walrus, 1990)
+File: Battleships (FR) 1.00 (1990)(Sandie the Walrus).zip
+SHA-1: 5abeed1c8924774300bf7893e7f85ef0b2b91003
+Terms in: !Battlshps/!Help
+  "As this is Public Domain you may copy the program provided that you do not make a profit"
+
+------------------------------------------------------------------------
+Blots  (Martin Bright, 1992)
+File: Blots (FR) (1992)(Martin Bright).zip
+SHA-1: 6d1a05ad21222e26eb244fa0ca5d059b2f97496f
+Terms in: !Blots/!Help
+  "This software may be freely copied and distributed but remains the copyright of the author."
+
+------------------------------------------------------------------------
+BOMB  (Visions of the Impossible, 1996)
+File: BOMB (FR) 1.00 (1996)(Visions of the Impossible).zip
+SHA-1: f64557635ce00fc70784b40cd16226f10985486e
+Terms in: !BOMB/Text/©Notice
+  "This version of BOMB is Freeware. This means that you can give a copy to anybody you like"
+
+------------------------------------------------------------------------
+Bomber  (Richard Whincup)
+File: Bomber (FR) ()(Richard Whincup).zip
+SHA-1: 032e339d80fd6e59d92afcc2037698484c7dccef
+Terms in: !Bomber/!Help
+  "This game may be copied provided it is copied in its entirety including this file."
+
+------------------------------------------------------------------------
+Bombz  (Tony Houghton, 1997)
+File: Bombz (FR) 1.11 (1997)(Tony Houghton).zip
+SHA-1: 62c0c7941f2160b4803d4476eedf7ef3d19d224e
+Terms in: Source/COPYING
+  GNU General Public License, version 2 (Source/COPYING). The source code is included in the download.
+
+------------------------------------------------------------------------
+Botkiller  (Artex Software, 1998)
+File: Botkiller (FR) (1998)(Artex Software).zip
+SHA-1: 23f7ebd882ac63b5baee2996c550a02ab430882e
+Terms in: !Botkiller/!Help
+  "This game is freely distributable. But it may not be altered in any way."
+
+------------------------------------------------------------------------
+Boxes  (Steve Fryatt, 1992)
+File: Boxes (FR) 0.01 (FR) (1992)(Steve Fryatt).zip
+SHA-1: 796c5dc47d038e72318bf87d2908b1f80f024714
+Terms in: ReadMe
+  "Boxes may be copied freely, so long as it remains unaltered with all its files"
+
+------------------------------------------------------------------------
+Bumper  (ARM'd & Dangerous)
+File: Bumper (FR) ()(ARM'd & Dangerous).zip
+SHA-1: 3b8bc72919976dd0e898fb0412e383f4b3dba96f
+Terms in: !Bumper/!Help
+  "This game is freeware. You may distribute it freely as long as no files are changed or removed."
+
+------------------------------------------------------------------------
+Cavern Duel  (Graeme Scott & Stephen Scott, 1997)
+File: Cavern Duel (FR) 1.22 (1997)(Graeme Scott & Stephen Scott).zip
+SHA-1: 458bb85d482324058a48813ee8c38e398b37ff05
+Terms in: PleaseRead
+  "FREEWARE means that this software can be copied and distributed quite freely"
+
+------------------------------------------------------------------------
+Chain  (Steve Bosman)
+File: Chain (FR) 0.01 ()(Steve Bosman).zip
+SHA-1: ac5dc2461f67dcfb95b5fad6618a3d27f2d2a454
+Terms in: !Chain/!readme
+  "provided this file and !runimage are left unaltered then this program is public domain software"
+
+------------------------------------------------------------------------
+Cluster  (Mike Williams & D Salt, 1993)
+File: Cluster (FR) 2.00 (1993)(Mike Williams & D Salt).zip
+SHA-1: 3f02d5d5513dec5984de92d9c1bcf302f349e2e0
+Terms in: !Cluster/Disclaimer
+  "This program has been released to the Public Domain. You may use it, copy it and distribute it"
+
+------------------------------------------------------------------------
+CrazyMine  (Unknown author, 1994)
+File: CrazyMine (FR) 0.01 (1994)().zip
+SHA-1: 265df56c58d595dcea5e94050bf33ae5f87c8dc0
+Terms in: !CrazyMine/!Help
+  "This software is public domain. It may be copied freely, so long as all the files (including this help file) are copied with it."
+
+------------------------------------------------------------------------
+CTetris+  (Petrov Software, 1992)
+File: CTetris 0.11 (1992)(Petrov Softwarex).zip
+SHA-1: 6c306131bbe1f031f30f3e0cea4766a358eff759
+Terms in: !CTetris/!Help
+  "This version is Public Domain. You can freely distribute it in the original form."
+
+------------------------------------------------------------------------
+Escape from Exeria 2 Demo  (Soft Rock Software, 1996)
+File: Escape from Exeria 2 Demo (FR) (1996)(Soft Rock Software).zip
+SHA-1: 7829ed86361c126d15d8f649faa442b96254de26
+Terms in: Instructs
+  "This (and only this) version may be freely copied."
+
+------------------------------------------------------------------------
+Far Beyond  (Moa's Arc, 1991)
+File: Far Beyond (FR) 1.00 (1991)(Moa's Arc).zip
+SHA-1: 14750c7ed10794692cbe9cc6ac070d93d2707551
+Terms in: !FarBeyond/!Help
+  "This program has been released into the public domain by the programmers in partnership with 4Mation."
+
+------------------------------------------------------------------------
+Firebolt  (TAG, 1996)
+File: Firebolt (FR) 1.01 (1996)(TAG).zip
+SHA-1: ec4483268050b0906b0dbcbfc4be9f9cfbae69d0
+Terms in: !Firebolt/!Help
+  "The game may be copied freely, but make sure you include all the files"
+
+------------------------------------------------------------------------
+Flood  (ARM'd & Dangerous, 1996)
+File: Flood (FR) 1.0 (1996)(ARM'd & Dangerous).zip
+SHA-1: ed71b49a7fb8e34ee92f7e8927ea5b5dbfbc43ae
+Terms in: !Flood/!Help
+  "This game is freeware. You may distribute it freely as long as no files are changed or removed."
+
+------------------------------------------------------------------------
+Goop  (ARM'd & Dangerous, 1996)
+File: Goop (FR) 1.01 (1996)(ARM'd & Dangerous).zip
+SHA-1: 1b02b58000716d0f602abb5642678f7f381a48f3
+Terms in: !Goop/!Help
+  "This game is freeware. You may distribute it freely as long as no files are changed or removed."
+
+------------------------------------------------------------------------
+Grey Thunder  (Colin McEwan, 1994)
+File: Grey Thnder (FR) 1.03 (1994)(Colin McEwan).zip
+SHA-1: 3a125ebbbc7587f1aa4e1831f64d23512c235de5
+Terms in: !GryThnder/!Help
+  "This game is Freeware ... and as such may be copied about, thrown around, up-loaded, down-loaded"
+
+------------------------------------------------------------------------
+Hermes The Gods' Messenger - PD Version  (A Gallo, 1999)
+File: Hermes The Gods' Messenger - PD Version (FR) 1.01 (1999)(A Gallo).zip
+SHA-1: 573bfca05db08c280c96e18c963db73e5df6943d
+Terms in: !Hermes/!Help
+  "This software is Public Domain and can be copied and distributed freely, provided all the files are included unchanged."
+
+------------------------------------------------------------------------
+Hextris  (Mads Meisner-Jensen, 1992)
+File: Hextris (FR) 0.20 (1992)(Mads Meisner-Jensen).zip
+SHA-1: 4fd384af6d2ef797749d7465d35d544eac247dba
+Terms in: !Hextris/!Help
+  "Hextris is Public Domain and may be freely copied, provided that all files are retained"
+
+------------------------------------------------------------------------
+Inferno Demo  (Paradise)
+File: Inferno Demo (FR) ()(Paradise)(includes VSyncx2).zip
+SHA-1: 692fec476c51412902146b7692faaf950eb5343d
+Terms in: !ReadMe
+  "This playable demo is freely distributable"
+
+------------------------------------------------------------------------
+Miserly  (ARM'd & Dangerous, 1996)
+File: Miserly (FR) 1.1 (1996)(ARM'd & Dangerous).zip
+SHA-1: d9ca4e8ce17b26eaef4bf35bc145d80c54cea6bd
+Terms in: !Miserly/!Help
+  "This game is freeware. You may distribute it freely as long as no files are changed or removed."
+
+------------------------------------------------------------------------
+Pest Control  (ARM'd and Dangerous, 1996)
+File: Pest Control (FR) (1996)(ARM'd and Dangerous).zip
+SHA-1: 636dc83a459892b5fd399723a5f79bbf0ccffb3f
+Terms in: !Pest/!Help
+  "This game is freeware. You may distribute it freely as long as no files are changed or removed."
+
+------------------------------------------------------------------------
+Planet Land  (Stuart Tyrrell, 1990)
+File: Planet Land (FR) (1990)(Stuart Tyrrell).zip
+SHA-1: 88ea7e4cbc009ef9e1bcc3d428d57c0b47df7784
+Terms in: !PlanetLnd/!RunImage2
+  "PlanetLand is in the Public Domain ... This program may be copied freely, but it MAY NOT be sold"
+
+------------------------------------------------------------------------
+Plig  (Skullsoft, 1997)
+File: Plig (FR) 1.10 (1997)(Skullsoft).zip
+SHA-1: 7b7ab5d2804062d66b65185578ed2d3145cc90c0
+Terms in: Docs/Copyright
+  "You may copy and distribute this version so long as all files are included unaltered, and no charge is made for them."
+
+------------------------------------------------------------------------
+PollTax  (Quintin Parker)
+File: PollTax (FR) ()(Quintin Parker).zip
+SHA-1: e786feee4becd417b91052f917123437c55a6293
+Terms in: !PollTax/!Help
+  "This game is Public Domain, and may be copied freely with no charge"
+
+------------------------------------------------------------------------
+Purple Crystal of the Heavens, The Demo  (Soft Rock Software, 1996)
+File: Purple Crystal of the Heavens, The Demo (FR) (1996)(Soft Rock Software).zip
+SHA-1: dfb2ed8254d75035857e2689c339db4605a4c94e
+Terms in: ReadMe
+  "!Crystal itself may be distributed in the manner of public domain software provided it is not altered or tampered with in any way."
+
+------------------------------------------------------------------------
+Reaction - Steve Bosman & Robert Turner  (Steve Bosman & Robert Turner, 1991)
+File: Reaction (FR) 1.38 (1991)(Steve Bosman & Robert Turner).zip
+SHA-1: 433610f9e76e47b492887d3d5a56346762d611f3
+Terms in: !Reaction/!Help/HelpText
+  "This program is public domain, it may be freely distributed, provided the code has not been altered, and that it is not sold for profit"
+
+------------------------------------------------------------------------
+RHFT  (Mike Goarly, 1996)
+File: RHFT (FR) 1.00 (1996)(Mike Goarly).zip
+SHA-1: 5a223fc4bc85023c8fd18587aaaa9ec5ccebc35d
+Terms in: Docs/Copyright
+  "it is Public Domain, and this means that you can copy and spread it to your hearts desire, just so long as all the original files remain intact"
+
+------------------------------------------------------------------------
+Sacred Pyramid, The Demo  (Soft Rock Software, 1996)
+File: Sacred Pyramid, The Demo (FR) (1996)(Soft Rock Software).zip
+SHA-1: 650a1ad29a9e508830821f8fc29fc50d5f97301f
+Terms in: ReadMe
+  "!Pyramid itself may be distributed in the manner of public domain software provided it is not altered or tampered with in any way."
+
+------------------------------------------------------------------------
+SokoBas  (Ado, 1995)
+File: SokoBas (FR) 1.4 (1995)(Ado).zip
+SHA-1: 79f66e534fb5dc6cee9d2344ec450074e25fec16
+Terms in: !SokoBas/!Help
+  "!SokoBas is FREEWARE. This means that you may freely distribute it, as long as you include all files unaltered, and don't charge any money for it."
+
+------------------------------------------------------------------------
+Space Mission  (Martin Dunn, 1990)
+File: Space Mission (FR) 1.00 (1990)(Martin Dunn).zip
+SHA-1: 02a75a4a4382b6f7630bb427daab64dd55fd51f4
+Terms in: !SpaceGame/!README
+  "This game is public domain software."
+
+------------------------------------------------------------------------
+Space Taxi  (Marvin & Ford PI, 1996)
+File: Space Taxi (FR) 1.21 (1996)(Marvin & Ford PI).zip
+SHA-1: cd5fcf130c609b5b494e7afe355d74e2c7111cd2
+Terms in: !SpaceTaxi/!Help
+  "Space Taxi is Freeware, i.e. you may copy or distribute this software freely as long as all files of this application are included *unaltered*."
+
+------------------------------------------------------------------------
+Staka  (Ian Palmer, 1992)
+File: Staka (FR) (1992)(Ian Palmer).zip
+SHA-1: bf1252bd5c9f05928b42f3dbf970542d74a36687
+Terms in: !Staka/!Licence
+  "Permission is hereby given to allow anyone to distribute the afore mentioned program"
+
+------------------------------------------------------------------------
+Super Foul Egg  (Visions of the Impossible, 1996)
+File: Super Foul Egg (FR) (1996) (Visions of the ImpossibleI).zip
+SHA-1: 5e73d473b44b20a441caaa6b8800f75bb7c351ba
+Terms in: SuperFoulEgg/!SuperFE/!Help
+  "This software is Public Domain. You may copy it or distribute it without written permission from the author. However you may not change it in any way"
+
+------------------------------------------------------------------------
+Swerve  (Jason Williams, 1992)
+File: Swerve (FR) (1992)(Jason Williams).zip
+SHA-1: a735614fff48559ec95ebaef2e7183f0f63fa3c8
+Terms in: !Swerve/!Help003
+  "This application is FreeWare. It may be copied freely, so long as no profit is made from said copying"
+
+------------------------------------------------------------------------
+Switch Demo  (Soft Rock Software, 1993)
+File: Switch Demo (FR) (1993)(Soft Rock Software).zip
+SHA-1: 8902b16c0f16d8073b7d046494146ee46c87b807
+Terms in: Instructs
+  "This (and only this) version may be freely copied."
+
+------------------------------------------------------------------------
+Tetras  (Andrew Bolt, 1995)
+File: Tetras (FR) 1.25 Revision I (1995)(Andrew Bolt).zip
+SHA-1: dccd0d2400addfee81c832a2ca91c46b2b21dfa0
+Terms in: Info
+  "Copying: This software may be distributed in whole, in part, commercial or public domain, without any restrictions."
+
+------------------------------------------------------------------------
+Towers  (D T Michaelides, 1992)
+File: Towers (FR) 1.01 (1992)(D T Michaelides).zip
+SHA-1: ac12299f62999e5efe8d6729a9a28f8925f39eb7
+Terms in: !Towers/!Help
+  "This software is Freeware. This means that the application can be freely copied and distributed, as long as no charge is made for it"
+

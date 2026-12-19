@@ -5,6 +5,9 @@ All notable Archimedes' Box changes are listed here (it was called ArcPlay until
 
 ## [Unreleased]
 
+### Free games on the website
+- archimedesbox.com has a new Free games page: 42 freeware and public-domain Archimedes games whose own documentation allows them to be shared, to download one by one or as a single 6 MB pack. Each is the original archive, unaltered, with the author's own words quoted and every game's terms gathered in one file. The program itself is unchanged.
+
 ### More of the library recognised by name
 - A file named in the TOSEC style, with a bare version after the title ("Ankh 1.0 (1998)(Artex Software)", "Aztecs 1.00"), a disc image packed in an archive ("….iso.zip", "….bincue.zip"), or a JASPP disc with its product code on the end ("Sensible Soccer (1993) (Renegade) F1032601"), is now recognised from its name. A title that ends in a number after a dash ("Archive - Volume 1 - 21") keeps it. Games and discs the database didn't know when the library last looked at them are looked up again by name, so CD images too big to read are filed under their game. In one large test library of 2,270 files, about 800 more are now recognised from their names alone (before their discs are read), and every file already recognised by name kept its game.
 
