@@ -931,7 +931,8 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 		/*With RPCEmu and a Risc PC ROM in place, it plays on that instead
 		  (abox_riscpc.c), once it's on the hard disc*/
 		bool riscpc = false;
-		if (entry >= 0 && abox_gamedb_cpu(entry)[0])
+		/*(ABOX_TEST_RISCPC: the test scripts try any game on it)*/
+		if (entry >= 0 && (abox_gamedb_cpu(entry)[0] || getenv("ABOX_TEST_RISCPC")))
 		{
 			char engine[ABOX_PATH_MAX], roms[ABOX_PATH_MAX];
 			riscpc = abox_riscpc_find(engine, sizeof(engine), roms, sizeof(roms), NULL) == 1;
