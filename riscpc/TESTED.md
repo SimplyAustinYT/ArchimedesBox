@@ -28,6 +28,7 @@ merges those into its !System.
 | Cyborg | its menu, then the first room (Start) |
 | Star Mine | its menu, then the game (the cockpit view) |
 | Escape from the Arcade | its title, then "Choose Carol or Colin" |
+| Protector | its controls and high score screens ("Click Mouse to Start") |
 
 ## Start
 
