@@ -43,6 +43,7 @@ static struct
 
 	int num_tracks;
 	int sequenced; /*old ADFS L-format capture: side 0's tracks, then side 1's*/
+	int blank_fill; /*plain ADFS 800K layout: sectors the capture left out are blank*/
 
 	uint32_t track_offset[166]; /*Unlikely to be more than 83 tracks*/
 
@@ -157,6 +158,35 @@ void jfd_load(int drive, char *fn)
 			jfd[drive].sequenced = 1;
 	}
 
+	/*Archimedes' Box: JFD captures leave out sectors that held nothing
+	  (most game discs have whole tracks missing, though the disc was
+	  fully formatted). A game that keeps something in free space on its
+	  disc then can't read or write it: Blaston keeps the machine's
+	  settings in a sector it reads at start-up ("Disc error 10"), and
+	  Hoverbod's set-up saves !OldRAM before it starts ("Bad parameters").
+	  When every sector in the image is a plain ADFS 800K one (1024 bytes,
+	  numbered 0-4, no recorded timing), so the disc has no copy protection
+	  in its layout, the missing ones read as blank and can be written,
+	  as on the real disc.*/
+	jfd[drive].blank_fill = !jfd[drive].sequenced && jfd[drive].header.offset_data != 0xffffffff;
+	{
+		int t;
+		for (t = 0; t < jfd[drive].num_tracks && jfd[drive].blank_fill; t++)
+		{
+			uint32_t e[2];
+			if (jfd[drive].track_offset[t] == 0xffffffff)
+				continue;
+			gzseek(jfd_f[drive], jfd[drive].track_offset[t] + jfd[drive].header.offset_sector, SEEK_SET);
+			while (gzread(jfd_f[drive], e, 8) == 8 && e[0] != 0xffffffff)
+				if ((e[0] >> 24) != 0xff || (e[0] & 0xff) != 3 || ((e[0] >> 8) & 0xff) > 4 || ((e[0] >> 16) & 0xff) != 2 || t >= 160)
+				{
+					jfd[drive].blank_fill = 0;
+					break;
+				}
+		}
+	}
+	rpclog("jfd_load : blank_fill %i\n", jfd[drive].blank_fill);
+
 	drive_funcs[drive] = &jfd_disc_funcs;
 	rpclog("Loaded as jfd\n");
 }
@@ -202,6 +232,23 @@ static void jfd_seek(int drive, int track)
 		else
 			jfd[drive].sector_table[1][0].header = 0xffffffff;  /*Track empty*/
 	}
+	if (jfd[drive].blank_fill && track < 80)
+		for (head = 0; head < 2; head++)
+		{
+			uint32_t have[5] = {0}, off[5];
+			for (sector = 0; sector < 256 && jfd[drive].sector_table[head][sector].header != 0xffffffff; sector++)
+			{
+				int id = (jfd[drive].sector_table[head][sector].header >> 8) & 0xff;
+				if (id < 5)
+					have[id] = 1, off[id] = jfd[drive].sector_table[head][sector].offset;
+			}
+			for (sector = 0; sector < 5; sector++)
+			{
+				jfd[drive].sector_table[head][sector].header = 0xff020003 | (sector << 8);
+				jfd[drive].sector_table[head][sector].offset = have[sector] ? off[sector] : 0xffffffff;
+			}
+			jfd[drive].sector_table[head][5].header = 0xffffffff;
+		}
 
 	/*Calculate timing*/
 	/*Track is approx 6.5kb - 6656 bytes, which is 200 ms
@@ -227,13 +274,13 @@ static void jfd_seek(int drive, int track)
 			}
 			rpclog("Track %02i Head %i Sector %02i : offset %i header %08X\n", track, head, sector, jfd[drive].sector_table[head][sector].header >> 24, jfd[drive].sector_table[head][sector].header);
 
-			if (jfd[drive].header.offset_data != 0xffffffff)
+			if (jfd[drive].header.offset_data != 0xffffffff && jfd[drive].sector_table[head][sector].offset != 0xffffffff)
 			{
 				gzseek(jfd_f[drive], jfd[drive].sector_table[head][sector].offset + jfd[drive].header.offset_data, SEEK_SET);
 				gzread(jfd_f[drive], jfd[drive].sector_data[head][sector], 128 << (jfd[drive].sector_table[head][sector].header & 3));
 			}
 			else
-				memset(jfd[drive].sector_data[head][sector], 0xff, 1024);
+				memset(jfd[drive].sector_data[head][sector], jfd[drive].blank_fill ? 0 : 0xff, 1024);
 			/*what the game wrote to this sector since it started*/
 			if (jfd_written[drive][track * 2 + head][sector])
 				memcpy(jfd[drive].sector_data[head][sector], jfd_written[drive][track * 2 + head][sector], 1024);

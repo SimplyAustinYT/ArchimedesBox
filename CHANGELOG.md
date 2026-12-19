@@ -5,6 +5,9 @@ All notable Archimedes' Box changes are listed here (it was called ArcPlay until
 
 ## [Unreleased]
 
+### Games that write to free space on a .jfd disc
+- .jfd disc images leave out the parts of the disc that held nothing, even though the real disc was fully formatted. A game that keeps something in its disc's free space couldn't read or write it there. On a plain disc with no copy protection in its layout, those parts now read as blank and can be written, as on the real disc. Blaston (which keeps the machine's settings on its disc) and Hoverbod (whose set-up saves the old settings before it starts) now reach their title screens. 15 other games on .jfd discs were checked and still start as before.
+
 ### Clearer "Starts"
 - In the library, the game's details and on the website, "Starts" now says it hasn't been played yet: the game reaches its title screen by itself, and may well play fine, but nobody has played it here yet.
 
