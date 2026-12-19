@@ -1,0 +1,62 @@
+# Risc PC games (prototype)
+
+Archimedes' Box emulates the Archimedes (A310 to A5000). About 40 games in
+the game database were made for the Risc PC that came after it (its screen
+modes, its VIDC20 or its StrongARM), so they can't run on those machines.
+This folder lets Archimedes' Box play them on **RPCEmu**, a Risc PC emulator
+(GPL 2), started as a separate program with the game already on its hard
+disc.
+
+## What's here
+
+| | |
+|---|---|
+| `rpcemu/` | RPCEmu 0.9.5's source (from rpcemu-dev), with the changes in `archimedes-box-changes.diff` |
+| `archimedes-box-changes.diff` | Lets Archimedes' Box give RPCEmu its folders: `ABOX_RPC_DATA` (settings, CMOS), `ABOX_RPC_ROMS`, `ABOX_RPC_PODULEROMS`, `ABOX_RPC_HOSTFS`. Also lowers the CMake version it asks for (3.31 to 3.20) |
+| `Modes` | The screen modes the Risc PC offers: our own monitor file, written by `tools/riscpc/make_modes.py` (VGA and VESA timings, each size at 50 to 100 Hz, as games such as Blurp ask for a mode at a set frame rate) |
+| `cmos.ram` | A Risc PC CMOS set to boot from HostFS (RPCEmu's own, with HostFS as the boot filing system and boot on) |
+
+## In a release
+
+The program folder gets:
+
+```
+riscpc/rpcemu(.exe)      RPCEmu's recompiler build
+riscpc/poduleroms/       hostfs,ffa  hostfsfiler,ffa  SyncClock,ffa (from rpcemu/riscos-progs/HostFS and SyncClock)
+riscpc/Modes
+riscpc/cmos.ram
+roms/riscpc/             the player's own Risc PC ROM (RISC OS 3.50 or later)
+```
+
+No Risc PC ROM comes with it: as with the Archimedes ROMs, the player adds
+their own. RISC OS 3.50 runs on the ARM710 Risc PC; 3.70 and later on the
+StrongARM one.
+
+## How a game starts (src/abox_riscpc.c)
+
+1. The game is unpacked to `user/hostfs/Games/<folder>` as for any archive.
+2. It's copied to `user/riscpc/hostfs/Games/<folder>` (the first time only,
+   so saves stay), with `!System` from the Archimedes' hard disc and `Modes`.
+3. `!Boot` loads the System resources and the modes and starts the desktop
+   with `Start`, which shows each of the game's programs to the Filer and runs
+   the game (`boot.run` from the database when the program isn't the
+   folder's first, as for Repton 1 ProAction's `!RPcRepton`).
+4. RPCEmu starts with its folders under `user/riscpc/`. Started from a front
+   end, Archimedes' Box waits for it and closes with it.
+
+## Building RPCEmu (Linux)
+
+```
+apt-get install qt6-base-dev qt6-multimedia-dev cmake
+cmake -S riscpc/rpcemu/src -B build-rpcemu -DCMAKE_BUILD_TYPE=Release
+cmake --build build-rpcemu -j2
+cp build-rpcemu/rpcemu-recompiler <program folder>/riscpc/rpcemu
+```
+
+## Not done yet
+
+- Floppy and CD-ROM games (only games that come as an archive of their
+  program are put on the Risc PC's hard disc).
+- Controllers, the in-game menu, overlays and the picture settings: RPCEmu
+  has its own window and keyboard and mouse only.
+- Windows builds of RPCEmu (it needs Qt 6).

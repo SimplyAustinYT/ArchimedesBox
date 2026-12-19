@@ -930,7 +930,15 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 		/*Software that needs a Risc PC (its screen modes, VRAM or StrongARM)
 		  can't run on the Archimedes machines emulated here: say so first, and
 		  let the player try anyway*/
+		/*With RPCEmu and a Risc PC ROM in place, it plays on that instead
+		  (abox_riscpc.c), once it's on the hard disc*/
+		bool riscpc = false;
 		if (entry >= 0 && abox_gamedb_cpu(entry)[0])
+		{
+			char engine[ABOX_PATH_MAX], roms[ABOX_PATH_MAX];
+			riscpc = abox_riscpc_find(engine, sizeof(engine), roms, sizeof(roms), NULL) == 1;
+		}
+		if (entry >= 0 && abox_gamedb_cpu(entry)[0] && !riscpc)
 		{
 			const bool sa = !strcmp(abox_gamedb_cpu(entry), "strongarm");
 			AboxEnsureGui();
@@ -1034,6 +1042,29 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 					snprintf(abox_launch_note, sizeof(abox_launch_note),
 						 "Couldn't copy the game's discs to the hard disc: are all %s's discs in the same folder?",
 						 abox_install_name);
+			}
+			if (riscpc)
+			{
+				char rerr[512] = "";
+				/*boot.run names the program when it isn't the folder's
+				  first (Repton 1 ProAction's !RPcRepton)*/
+				const char *run;
+				if (!abox_installed_app(app, sizeof(app)))
+				{
+					AboxShowError("THIS RISC PC GAME ISN'T ON THE HARD DISC YET. Archimedes' Box can only play Risc PC games "
+						      "that come as an archive of their program (a .zip of !" "Game), which it puts on the hard disc.", parent);
+					return false;
+				}
+				run = abox_gamedb_boot_run(entry)[0] ? abox_gamedb_boot_run(entry) : app;
+				if (abox_riscpc_start(abox_install_name, run, mode == ABOX_LAUNCH_DIRECT, rerr, sizeof(rerr)))
+				{
+					AboxShowError(wxString::FromUTF8(rerr), parent);
+					return false;
+				}
+				/*Started from a front end: Archimedes' Box closes with the Risc PC*/
+				if (mode == ABOX_LAUNCH_DIRECT)
+					exit(0);
+				return false;
 			}
 			if (abox_installed_app(app, sizeof(app)))
 				snprintf(abox_launch_note, sizeof(abox_launch_note), "Running %s from the hard disc", app);

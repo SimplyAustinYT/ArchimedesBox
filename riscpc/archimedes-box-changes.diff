@@ -1,0 +1,91 @@
+diff --git a/src/CMakeLists.txt b/src/CMakeLists.txt
+index c008c01..39bc706 100644
+--- a/src/CMakeLists.txt
++++ b/src/CMakeLists.txt
+@@ -1,4 +1,4 @@
+-cmake_minimum_required(VERSION 3.31)
++cmake_minimum_required(VERSION 3.20)
+ 
+ # Add external macros.
+ include(cmake/platform.cmake)
+diff --git a/src/filesystem/hostfs-standard.c b/src/filesystem/hostfs-standard.c
+index 4d20861..4603ba1 100644
+--- a/src/filesystem/hostfs-standard.c
++++ b/src/filesystem/hostfs-standard.c
+@@ -2155,7 +2155,11 @@ static void hostfs_register(ARMul_State *state)
+  */
+ void hostfs_init(void)
+ {
+-    path_append_data(HOSTFS_ROOT, "hostfs");
++    /* Archimedes' Box: the shared hard disc folder it passes in */
++    if (getenv("ABOX_RPC_HOSTFS") != NULL && strlen(getenv("ABOX_RPC_HOSTFS")) < sizeof(HOSTFS_ROOT))
++        strcpy(HOSTFS_ROOT, getenv("ABOX_RPC_HOSTFS"));
++    else
++        path_append_data(HOSTFS_ROOT, "hostfs");
+ }
+ 
+ /**
+diff --git a/src/podulerom.c b/src/podulerom.c
+index c02b6f2..7b4bae2 100644
+--- a/src/podulerom.c
++++ b/src/podulerom.c
+@@ -161,7 +161,11 @@ void initpodulerom(void)
+     const struct dirent *d;
+ 
+     /* Build podulerom directory path */
+-    path_append_data(romdirectory, "poduleroms");
++    /* Archimedes' Box: the podule ROM folder it passes in */
++    if (getenv("ABOX_RPC_PODULEROMS") != NULL && strlen(getenv("ABOX_RPC_PODULEROMS")) < sizeof(romdirectory))
++        strcpy(romdirectory, getenv("ABOX_RPC_PODULEROMS"));
++    else
++        path_append_data(romdirectory, "poduleroms");
+ 
+     if (podulerom != NULL)
+     {
+diff --git a/src/qt6/paths.cpp b/src/qt6/paths.cpp
+index 5da3666..7d64f17 100644
+--- a/src/qt6/paths.cpp
++++ b/src/qt6/paths.cpp
+@@ -30,6 +30,7 @@
+ #include <unistd.h>
+ 
+ #include <QDir>
++#include <cstdlib>
+ #include <QFileInfo>
+ 
+ #ifdef _MSC_VER
+@@ -53,7 +54,8 @@ void path_append(char *buffer, const char *path)
+ 
+ void path_append_data(char *buffer, const char *path)
+ {
+-    QDir dataDir = QDir(rpcemu_get_datadir());
++    /* Archimedes' Box: the folder it keeps this machine's settings in */
++    QDir dataDir = QDir(getenv("ABOX_RPC_DATA") != NULL ? getenv("ABOX_RPC_DATA") : rpcemu_get_datadir());
+     QString fullPath = dataDir.absoluteFilePath(path);
+  
+     QByteArray ba = fullPath.toUtf8();
+diff --git a/src/romload.c b/src/romload.c
+index a1a3a09..d606c96 100644
+--- a/src/romload.c
++++ b/src/romload.c
+@@ -24,6 +24,7 @@
+ #include <stdint.h>
+ #include <stdio.h>
+ #include <stdlib.h>
++#include <string.h>
+ 
+ #include <dirent.h>
+ #include <sys/stat.h>
+@@ -126,7 +127,11 @@ void loadroms(void)
+     const struct dirent *d;
+ 
+     /* Build rom directory path */
+-    path_append_data(romdirectory, "roms");
++    /* Archimedes' Box: the ROM folder it passes in */
++    if (getenv("ABOX_RPC_ROMS") != NULL && strlen(getenv("ABOX_RPC_ROMS")) < sizeof(romdirectory))
++        strcpy(romdirectory, getenv("ABOX_RPC_ROMS"));
++    else
++        path_append_data(romdirectory, "roms");
+ 
+     /* Scan directory for ROM files */
+     dir = opendir(romdirectory);

@@ -1,0 +1,309 @@
+/*Archimedes' Box - games made for the Risc PC
+
+  Archimedes' Box emulates the Archimedes (A310 to A5000). Software made
+  for the Risc PC that came after it (its screen modes, its VIDC20 or its
+  StrongARM) runs instead on RPCEmu, a Risc PC emulator (GPL, the source
+  is in riscpc/rpcemu/), started as a separate program:
+
+    riscpc/rpcemu[.exe]   RPCEmu, built with the changes in
+                          riscpc/archimedes-box-changes.diff (its folders
+                          come from ABOX_RPC_* variables)
+    riscpc/poduleroms/    RPCEmu's HostFS modules
+    riscpc/Modes          the screen modes it offers (tools/riscpc/make_modes.py)
+    riscpc/cmos.ram       a Risc PC CMOS set to boot from HostFS
+    roms/riscpc/          the player's Risc PC ROM (RISC OS 3.50 or later)
+
+  Each game runs from user/riscpc/hostfs/Games/<its folder>, copied from
+  the Archimedes' hard disc the first time, beside a !System copied from
+  it and a !Boot written here; RPCEmu keeps its settings in user/riscpc/.*/
+#include <dirent.h>
+#include <errno.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <strings.h>
+#include <sys/stat.h>
+#ifdef _WIN32
+#include <process.h>
+#include <windows.h>
+#else
+#include <sys/types.h>
+#include <sys/wait.h>
+#include <unistd.h>
+#endif
+
+#include "abox.h"
+#include "arc.h"
+
+#ifdef _WIN32
+#define SEP "\\"
+#define ENGINE "rpcemu.exe"
+#else
+#define SEP "/"
+#define ENGINE "rpcemu"
+#endif
+
+static void program_path(char *out, size_t size, const char *rel)
+{
+	const char *dir = abox_program_dir();
+	size_t n = strlen(dir);
+	snprintf(out, size, "%s%s%s", dir, n && (dir[n - 1] == '/' || dir[n - 1] == '\\') ? "" : SEP, rel);
+#ifdef _WIN32
+	for (char *c = out; *c; c++)
+		if (*c == '/')
+			*c = '\\';
+#endif
+}
+
+/*The version in a ROM's kernel help string ("RISC OS<tab><tab>3.50"),
+  as a number (350); 0 if there's none*/
+static int rom_version(const char *path)
+{
+	FILE *f = fopen(path, "rb");
+	static unsigned char buf[8 * 1024 * 1024];
+	size_t n, i;
+	int version = 0;
+	if (!f)
+		return 0;
+	n = fread(buf, 1, sizeof(buf), f);
+	fclose(f);
+	if (n < 2 * 1024 * 1024)
+		return 0; /*the Archimedes ROMs are 512K or 1MB*/
+	for (i = 0; i + 13 < n && !version; i++)
+	{
+		size_t v = i + 7;
+		if (memcmp(buf + i, "RISC OS\t", 8))
+			continue;
+		while (v < n && buf[v] == '\t')
+			v++;
+		if (v + 4 <= n && buf[v] >= '0' && buf[v] <= '9' && buf[v + 1] == '.' &&
+		    buf[v + 2] >= '0' && buf[v + 2] <= '9' && buf[v + 3] >= '0' && buf[v + 3] <= '9')
+			version = (buf[v] - '0') * 100 + (buf[v + 2] - '0') * 10 + (buf[v + 3] - '0');
+	}
+	return version;
+}
+
+int abox_riscpc_find(char *engine, size_t engine_size, char *rom_dir, size_t rom_dir_size, int *version)
+{
+	char dir[ABOX_PATH_MAX], path[ABOX_PATH_MAX];
+	DIR *d;
+	struct dirent *e;
+	int found = 0;
+	program_path(engine, engine_size, "riscpc/" ENGINE);
+	if (!abox_file_exists(engine))
+		return 0;
+	program_path(dir, sizeof(dir), "roms/riscpc");
+	snprintf(rom_dir, rom_dir_size, "%s", dir);
+	d = opendir(dir);
+	if (!d)
+		return 0;
+	while (!found && (e = readdir(d)) != NULL)
+	{
+		int v;
+		if (e->d_name[0] == '.')
+			continue;
+		snprintf(path, sizeof(path), "%s" SEP "%s", dir, e->d_name);
+		v = rom_version(path);
+		if (v >= 350)
+		{
+			if (version)
+				*version = v;
+			found = 1;
+		}
+	}
+	closedir(d);
+	return found;
+}
+
+/*Copies a folder and everything in it; files already there are kept*/
+static int copy_tree(const char *from, const char *to)
+{
+	DIR *d = opendir(from);
+	struct dirent *e;
+	int bad = 0;
+	if (!d)
+		return -1;
+	abox_mkdir_p(to);
+	while ((e = readdir(d)) != NULL)
+	{
+		char a[ABOX_PATH_MAX], b[ABOX_PATH_MAX];
+		if (!strcmp(e->d_name, ".") || !strcmp(e->d_name, ".."))
+			continue;
+		snprintf(a, sizeof(a), "%s" SEP "%s", from, e->d_name);
+		snprintf(b, sizeof(b), "%s" SEP "%s", to, e->d_name);
+		if (abox_dir_exists(a))
+			bad |= copy_tree(a, b);
+		else if (!abox_file_exists(b))
+			bad |= abox_copy_file(a, b) ? -1 : 0;
+	}
+	closedir(d);
+	return bad;
+}
+
+static int write_text(const char *path, const char *text)
+{
+	FILE *f = fopen(path, "wb");
+	if (!f)
+		return -1;
+	fputs(text, f);
+	return fclose(f);
+}
+
+/*boot.run's path ("!Worms.1PWORM2") as a RISC OS path under the game's folder*/
+static void riscos_path(char *out, size_t size, const char *folder, const char *app)
+{
+	snprintf(out, size, "HostFS:$.Games.%s.%s", folder, app);
+}
+
+int abox_riscpc_start(const char *folder, const char *app, int wait, char *err, size_t err_size)
+{
+	char engine[ABOX_PATH_MAX], roms[ABOX_PATH_MAX], data[ABOX_PATH_MAX], hostfs[ABOX_PATH_MAX];
+	char path[ABOX_PATH_MAX], from[ABOX_PATH_MAX], text[2048], run[512], rel[160];
+	int version = 0;
+	if (!abox_riscpc_find(engine, sizeof(engine), roms, sizeof(roms), &version))
+	{
+		snprintf(err, err_size, "NO RISC PC ROM. Put a RISC OS 3.50 or later ROM in the roms%sriscpc folder.", SEP);
+		return -1;
+	}
+	abox_user_path(data, sizeof(data), "riscpc");
+	abox_user_path(hostfs, sizeof(hostfs), "riscpc/hostfs");
+	abox_user_path(path, sizeof(path), "riscpc/hostfs/Scrap");
+	if (abox_mkdir_p(path))
+	{
+		snprintf(err, err_size, "CAN'T WRITE TO THE USER FOLDER. Check that the program folder isn't read-only.");
+		return -1;
+	}
+	/*The game, from the Archimedes' hard disc*/
+	snprintf(rel, sizeof(rel), "hostfs/Games/%s", folder);
+	abox_user_path(from, sizeof(from), rel);
+	snprintf(rel, sizeof(rel), "riscpc/hostfs/Games/%s", folder);
+	abox_user_path(path, sizeof(path), rel);
+	if (!abox_dir_exists(from) || copy_tree(from, path))
+	{
+		snprintf(err, err_size, "CAN'T COPY THE GAME TO THE RISC PC. Its folder %s is missing or can't be read.", from);
+		return -1;
+	}
+	/*RISC OS resources (the C library, the Toolbox, CallASWI...)*/
+	abox_user_path(from, sizeof(from), "hostfs/!System");
+	abox_user_path(path, sizeof(path), "riscpc/hostfs/!System");
+	if (abox_dir_exists(from))
+		copy_tree(from, path);
+	/*Screen modes, the CMOS and RPCEmu's settings*/
+	program_path(from, sizeof(from), "riscpc/Modes");
+	abox_user_path(path, sizeof(path), "riscpc/hostfs/Modes");
+	abox_copy_file(from, path);
+	abox_user_path(path, sizeof(path), "riscpc/cmos.ram");
+	if (!abox_file_exists(path))
+	{
+		program_path(from, sizeof(from), "riscpc/cmos.ram");
+		abox_copy_file(from, path);
+	}
+	/*RISC OS 3.50 only runs on the ARM710 Risc PC; 3.70 and later on the
+	  StrongARM one, which games made for it may need*/
+	snprintf(text, sizeof(text),
+		 "[General]\nmodel=%s\nmem_size=32\nvram_size=2\nsound_enabled=%d\ncdrom_enabled=0\n"
+		 "cpu_idle=0\nmouse_following=1\nmouse_twobutton=0\nnetwork_type=off\nrefresh_rate=60\n"
+		 "show_fullscreen_message=0\nstretch_mode=1\n",
+		 version >= 370 ? "RPCSA" : "RPC710",
+		 /*(the test scripts run where there's no sound device)*/
+		 getenv("ABOX_TEST_NO_SOUND") ? 0 : 1);
+	abox_user_path(path, sizeof(path), "riscpc/rpc.cfg");
+	if (write_text(path, text))
+	{
+		snprintf(err, err_size, "CAN'T WRITE RPCEMU'S SETTINGS. Check that %s can be written to.", path);
+		return -1;
+	}
+	riscos_path(run, sizeof(run), folder, app);
+	/*(RISC OS 3.50 has no IfThere: the !System lines are only written
+	  when it's there)*/
+	abox_user_path(path, sizeof(path), "riscpc/hostfs/!System/SysPaths,ffb");
+	{
+		const int have_system = abox_file_exists(path);
+		abox_user_path(path, sizeof(path), "riscpc/hostfs/!Boot,feb");
+		snprintf(text, sizeof(text), "| Archimedes' Box: starts the game on the Risc PC\n%s"
+			 "Set Wimp$ScrapDir HostFS:$.Scrap\n"
+			 "LoadModeFile HostFS:$.Modes\n"
+			 "Desktop -file HostFS:$.Start\n",
+			 have_system ? "Set System$Dir HostFS:$.!System\n"
+				       "Run HostFS:$.!System.SysPaths\n"
+				       "RMEnsure SharedCLibrary 5.17 RMLoad System:Modules.CLib\n"
+				       "RMEnsure CallASWI 0.02 RMLoad System:Modules.CallASWI\n" : "");
+		write_text(path, text);
+	}
+	/*The game's programs are seen by the Filer first (their !Boot files
+	  set paths the game uses), then it runs*/
+	{
+		char games[ABOX_PATH_MAX];
+		DIR *d;
+		struct dirent *e;
+		size_t used = 0;
+		char boots[1024] = "";
+		snprintf(rel, sizeof(rel), "riscpc/hostfs/Games/%s", folder);
+		abox_user_path(games, sizeof(games), rel);
+		d = opendir(games);
+		while (d && (e = readdir(d)) != NULL)
+			if (e->d_name[0] == '!' && used + 160 < sizeof(boots))
+			{
+				char leaf[96];
+				snprintf(leaf, sizeof(leaf), "%s", e->d_name);
+				leaf[strcspn(leaf, ",")] = 0;
+				snprintf(path, sizeof(path), "%s" SEP "%s", games, e->d_name);
+				if (abox_dir_exists(path))
+					used += snprintf(boots + used, sizeof(boots) - used, "Filer_Boot HostFS:$.Games.%s.%s\n", folder, leaf);
+			}
+		if (d)
+			closedir(d);
+		snprintf(text, sizeof(text), "| Archimedes' Box: the game this Risc PC plays\n%sFiler_Run %s\n", boots, run);
+	}
+	abox_user_path(path, sizeof(path), "riscpc/hostfs/Start,feb");
+	write_text(path, text);
+
+	/*RPCEmu reads its folders from these (its own copy would look beside
+	  the program)*/
+	program_path(path, sizeof(path), "riscpc/poduleroms");
+#ifdef _WIN32
+	_putenv_s("ABOX_RPC_DATA", data);
+	_putenv_s("ABOX_RPC_ROMS", roms);
+	_putenv_s("ABOX_RPC_PODULEROMS", path);
+	_putenv_s("ABOX_RPC_HOSTFS", hostfs);
+	{
+		intptr_t r = _spawnl(wait ? _P_WAIT : _P_NOWAIT, engine, "rpcemu", NULL);
+		if (r == -1)
+		{
+			snprintf(err, err_size, "CAN'T START THE RISC PC. %s didn't start (%s).", engine, strerror(errno));
+			return -1;
+		}
+	}
+#else
+	setenv("ABOX_RPC_DATA", data, 1);
+	setenv("ABOX_RPC_ROMS", roms, 1);
+	setenv("ABOX_RPC_PODULEROMS", path, 1);
+	setenv("ABOX_RPC_HOSTFS", hostfs, 1);
+	{
+		pid_t pid = fork();
+		if (pid < 0)
+		{
+			snprintf(err, err_size, "CAN'T START THE RISC PC. %s", strerror(errno));
+			return -1;
+		}
+		if (pid == 0)
+		{
+			if (chdir(data) == 0)
+				execl(engine, "rpcemu", (char *)NULL);
+			_exit(127);
+		}
+		if (wait)
+		{
+			int status = 0;
+			waitpid(pid, &status, 0);
+			if (WIFEXITED(status) && WEXITSTATUS(status) == 127)
+			{
+				snprintf(err, err_size, "CAN'T START THE RISC PC. %s didn't start.", engine);
+				return -1;
+			}
+		}
+	}
+#endif
+	rpclog("Archimedes' Box: %s started on the Risc PC (RISC OS %d.%02d)\n", run, version / 100, version % 100);
+	return 0;
+}

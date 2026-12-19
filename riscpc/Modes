@@ -1,0 +1,2240 @@
+# Monitor definition file for Archimedes' Box's Risc PC
+# Written by tools/riscpc/make_modes.py: VGA and VESA timings
+
+file_format:1
+monitor_title:Archimedes' Box
+DPMS_state:0
+
+# 320 x 240, 50 Hz
+startmode
+mode_name:320 x 240
+x_res:320
+y_res:240
+pixel_rate:10500
+h_timings:48,24,0,320,0,8
+v_timings:2,33,120,240,120,10
+sync_pol:3
+endmode
+
+# 320 x 240, 56 Hz
+startmode
+mode_name:320 x 240
+x_res:320
+y_res:240
+pixel_rate:11760
+h_timings:48,24,0,320,0,8
+v_timings:2,33,120,240,120,10
+sync_pol:3
+endmode
+
+# 320 x 240, 60 Hz
+startmode
+mode_name:320 x 240
+x_res:320
+y_res:240
+pixel_rate:12600
+h_timings:48,24,0,320,0,8
+v_timings:2,33,120,240,120,10
+sync_pol:3
+endmode
+
+# 320 x 240, 70 Hz
+startmode
+mode_name:320 x 240
+x_res:320
+y_res:240
+pixel_rate:14700
+h_timings:48,24,0,320,0,8
+v_timings:2,33,120,240,120,10
+sync_pol:3
+endmode
+
+# 320 x 240, 72 Hz
+startmode
+mode_name:320 x 240
+x_res:320
+y_res:240
+pixel_rate:15120
+h_timings:48,24,0,320,0,8
+v_timings:2,33,120,240,120,10
+sync_pol:3
+endmode
+
+# 320 x 240, 75 Hz
+startmode
+mode_name:320 x 240
+x_res:320
+y_res:240
+pixel_rate:15750
+h_timings:48,24,0,320,0,8
+v_timings:2,33,120,240,120,10
+sync_pol:3
+endmode
+
+# 320 x 240, 85 Hz
+startmode
+mode_name:320 x 240
+x_res:320
+y_res:240
+pixel_rate:17850
+h_timings:48,24,0,320,0,8
+v_timings:2,33,120,240,120,10
+sync_pol:3
+endmode
+
+# 320 x 240, 100 Hz
+startmode
+mode_name:320 x 240
+x_res:320
+y_res:240
+pixel_rate:21000
+h_timings:48,24,0,320,0,8
+v_timings:2,33,120,240,120,10
+sync_pol:3
+endmode
+
+# 320 x 250, 50 Hz
+startmode
+mode_name:320 x 250
+x_res:320
+y_res:250
+pixel_rate:10500
+h_timings:48,24,0,320,0,8
+v_timings:2,33,115,250,115,10
+sync_pol:3
+endmode
+
+# 320 x 250, 56 Hz
+startmode
+mode_name:320 x 250
+x_res:320
+y_res:250
+pixel_rate:11760
+h_timings:48,24,0,320,0,8
+v_timings:2,33,115,250,115,10
+sync_pol:3
+endmode
+
+# 320 x 250, 60 Hz
+startmode
+mode_name:320 x 250
+x_res:320
+y_res:250
+pixel_rate:12600
+h_timings:48,24,0,320,0,8
+v_timings:2,33,115,250,115,10
+sync_pol:3
+endmode
+
+# 320 x 250, 70 Hz
+startmode
+mode_name:320 x 250
+x_res:320
+y_res:250
+pixel_rate:14700
+h_timings:48,24,0,320,0,8
+v_timings:2,33,115,250,115,10
+sync_pol:3
+endmode
+
+# 320 x 250, 72 Hz
+startmode
+mode_name:320 x 250
+x_res:320
+y_res:250
+pixel_rate:15120
+h_timings:48,24,0,320,0,8
+v_timings:2,33,115,250,115,10
+sync_pol:3
+endmode
+
+# 320 x 250, 75 Hz
+startmode
+mode_name:320 x 250
+x_res:320
+y_res:250
+pixel_rate:15750
+h_timings:48,24,0,320,0,8
+v_timings:2,33,115,250,115,10
+sync_pol:3
+endmode
+
+# 320 x 250, 85 Hz
+startmode
+mode_name:320 x 250
+x_res:320
+y_res:250
+pixel_rate:17850
+h_timings:48,24,0,320,0,8
+v_timings:2,33,115,250,115,10
+sync_pol:3
+endmode
+
+# 320 x 250, 100 Hz
+startmode
+mode_name:320 x 250
+x_res:320
+y_res:250
+pixel_rate:21000
+h_timings:48,24,0,320,0,8
+v_timings:2,33,115,250,115,10
+sync_pol:3
+endmode
+
+# 320 x 256, 50 Hz
+startmode
+mode_name:320 x 256
+x_res:320
+y_res:256
+pixel_rate:10500
+h_timings:48,24,0,320,0,8
+v_timings:2,33,112,256,112,10
+sync_pol:3
+endmode
+
+# 320 x 256, 56 Hz
+startmode
+mode_name:320 x 256
+x_res:320
+y_res:256
+pixel_rate:11760
+h_timings:48,24,0,320,0,8
+v_timings:2,33,112,256,112,10
+sync_pol:3
+endmode
+
+# 320 x 256, 60 Hz
+startmode
+mode_name:320 x 256
+x_res:320
+y_res:256
+pixel_rate:12600
+h_timings:48,24,0,320,0,8
+v_timings:2,33,112,256,112,10
+sync_pol:3
+endmode
+
+# 320 x 256, 70 Hz
+startmode
+mode_name:320 x 256
+x_res:320
+y_res:256
+pixel_rate:14700
+h_timings:48,24,0,320,0,8
+v_timings:2,33,112,256,112,10
+sync_pol:3
+endmode
+
+# 320 x 256, 72 Hz
+startmode
+mode_name:320 x 256
+x_res:320
+y_res:256
+pixel_rate:15120
+h_timings:48,24,0,320,0,8
+v_timings:2,33,112,256,112,10
+sync_pol:3
+endmode
+
+# 320 x 256, 75 Hz
+startmode
+mode_name:320 x 256
+x_res:320
+y_res:256
+pixel_rate:15750
+h_timings:48,24,0,320,0,8
+v_timings:2,33,112,256,112,10
+sync_pol:3
+endmode
+
+# 320 x 256, 85 Hz
+startmode
+mode_name:320 x 256
+x_res:320
+y_res:256
+pixel_rate:17850
+h_timings:48,24,0,320,0,8
+v_timings:2,33,112,256,112,10
+sync_pol:3
+endmode
+
+# 320 x 256, 100 Hz
+startmode
+mode_name:320 x 256
+x_res:320
+y_res:256
+pixel_rate:21000
+h_timings:48,24,0,320,0,8
+v_timings:2,33,112,256,112,10
+sync_pol:3
+endmode
+
+# 320 x 480, 50 Hz
+startmode
+mode_name:320 x 480
+x_res:320
+y_res:480
+pixel_rate:10500
+h_timings:48,24,0,320,0,8
+v_timings:2,33,0,480,0,10
+sync_pol:3
+endmode
+
+# 320 x 480, 56 Hz
+startmode
+mode_name:320 x 480
+x_res:320
+y_res:480
+pixel_rate:11760
+h_timings:48,24,0,320,0,8
+v_timings:2,33,0,480,0,10
+sync_pol:3
+endmode
+
+# 320 x 480, 60 Hz
+startmode
+mode_name:320 x 480
+x_res:320
+y_res:480
+pixel_rate:12600
+h_timings:48,24,0,320,0,8
+v_timings:2,33,0,480,0,10
+sync_pol:3
+endmode
+
+# 320 x 480, 70 Hz
+startmode
+mode_name:320 x 480
+x_res:320
+y_res:480
+pixel_rate:14700
+h_timings:48,24,0,320,0,8
+v_timings:2,33,0,480,0,10
+sync_pol:3
+endmode
+
+# 320 x 480, 72 Hz
+startmode
+mode_name:320 x 480
+x_res:320
+y_res:480
+pixel_rate:15120
+h_timings:48,24,0,320,0,8
+v_timings:2,33,0,480,0,10
+sync_pol:3
+endmode
+
+# 320 x 480, 75 Hz
+startmode
+mode_name:320 x 480
+x_res:320
+y_res:480
+pixel_rate:15750
+h_timings:48,24,0,320,0,8
+v_timings:2,33,0,480,0,10
+sync_pol:3
+endmode
+
+# 320 x 480, 85 Hz
+startmode
+mode_name:320 x 480
+x_res:320
+y_res:480
+pixel_rate:17850
+h_timings:48,24,0,320,0,8
+v_timings:2,33,0,480,0,10
+sync_pol:3
+endmode
+
+# 320 x 480, 100 Hz
+startmode
+mode_name:320 x 480
+x_res:320
+y_res:480
+pixel_rate:21000
+h_timings:48,24,0,320,0,8
+v_timings:2,33,0,480,0,10
+sync_pol:3
+endmode
+
+# 352 x 240, 50 Hz
+startmode
+mode_name:352 x 240
+x_res:352
+y_res:240
+pixel_rate:11602
+h_timings:54,26,0,352,0,10
+v_timings:2,33,120,240,120,10
+sync_pol:3
+endmode
+
+# 352 x 240, 56 Hz
+startmode
+mode_name:352 x 240
+x_res:352
+y_res:240
+pixel_rate:12995
+h_timings:54,26,0,352,0,10
+v_timings:2,33,120,240,120,10
+sync_pol:3
+endmode
+
+# 352 x 240, 60 Hz
+startmode
+mode_name:352 x 240
+x_res:352
+y_res:240
+pixel_rate:13923
+h_timings:54,26,0,352,0,10
+v_timings:2,33,120,240,120,10
+sync_pol:3
+endmode
+
+# 352 x 240, 70 Hz
+startmode
+mode_name:352 x 240
+x_res:352
+y_res:240
+pixel_rate:16244
+h_timings:54,26,0,352,0,10
+v_timings:2,33,120,240,120,10
+sync_pol:3
+endmode
+
+# 352 x 240, 72 Hz
+startmode
+mode_name:352 x 240
+x_res:352
+y_res:240
+pixel_rate:16708
+h_timings:54,26,0,352,0,10
+v_timings:2,33,120,240,120,10
+sync_pol:3
+endmode
+
+# 352 x 240, 75 Hz
+startmode
+mode_name:352 x 240
+x_res:352
+y_res:240
+pixel_rate:17404
+h_timings:54,26,0,352,0,10
+v_timings:2,33,120,240,120,10
+sync_pol:3
+endmode
+
+# 352 x 240, 85 Hz
+startmode
+mode_name:352 x 240
+x_res:352
+y_res:240
+pixel_rate:19724
+h_timings:54,26,0,352,0,10
+v_timings:2,33,120,240,120,10
+sync_pol:3
+endmode
+
+# 352 x 240, 100 Hz
+startmode
+mode_name:352 x 240
+x_res:352
+y_res:240
+pixel_rate:23205
+h_timings:54,26,0,352,0,10
+v_timings:2,33,120,240,120,10
+sync_pol:3
+endmode
+
+# 352 x 256, 50 Hz
+startmode
+mode_name:352 x 256
+x_res:352
+y_res:256
+pixel_rate:11602
+h_timings:54,26,0,352,0,10
+v_timings:2,33,112,256,112,10
+sync_pol:3
+endmode
+
+# 352 x 256, 56 Hz
+startmode
+mode_name:352 x 256
+x_res:352
+y_res:256
+pixel_rate:12995
+h_timings:54,26,0,352,0,10
+v_timings:2,33,112,256,112,10
+sync_pol:3
+endmode
+
+# 352 x 256, 60 Hz
+startmode
+mode_name:352 x 256
+x_res:352
+y_res:256
+pixel_rate:13923
+h_timings:54,26,0,352,0,10
+v_timings:2,33,112,256,112,10
+sync_pol:3
+endmode
+
+# 352 x 256, 70 Hz
+startmode
+mode_name:352 x 256
+x_res:352
+y_res:256
+pixel_rate:16244
+h_timings:54,26,0,352,0,10
+v_timings:2,33,112,256,112,10
+sync_pol:3
+endmode
+
+# 352 x 256, 72 Hz
+startmode
+mode_name:352 x 256
+x_res:352
+y_res:256
+pixel_rate:16708
+h_timings:54,26,0,352,0,10
+v_timings:2,33,112,256,112,10
+sync_pol:3
+endmode
+
+# 352 x 256, 75 Hz
+startmode
+mode_name:352 x 256
+x_res:352
+y_res:256
+pixel_rate:17404
+h_timings:54,26,0,352,0,10
+v_timings:2,33,112,256,112,10
+sync_pol:3
+endmode
+
+# 352 x 256, 85 Hz
+startmode
+mode_name:352 x 256
+x_res:352
+y_res:256
+pixel_rate:19724
+h_timings:54,26,0,352,0,10
+v_timings:2,33,112,256,112,10
+sync_pol:3
+endmode
+
+# 352 x 256, 100 Hz
+startmode
+mode_name:352 x 256
+x_res:352
+y_res:256
+pixel_rate:23205
+h_timings:54,26,0,352,0,10
+v_timings:2,33,112,256,112,10
+sync_pol:3
+endmode
+
+# 360 x 480, 50 Hz
+startmode
+mode_name:360 x 480
+x_res:360
+y_res:480
+pixel_rate:11865
+h_timings:54,28,0,360,0,10
+v_timings:2,33,0,480,0,10
+sync_pol:3
+endmode
+
+# 360 x 480, 56 Hz
+startmode
+mode_name:360 x 480
+x_res:360
+y_res:480
+pixel_rate:13289
+h_timings:54,28,0,360,0,10
+v_timings:2,33,0,480,0,10
+sync_pol:3
+endmode
+
+# 360 x 480, 60 Hz
+startmode
+mode_name:360 x 480
+x_res:360
+y_res:480
+pixel_rate:14238
+h_timings:54,28,0,360,0,10
+v_timings:2,33,0,480,0,10
+sync_pol:3
+endmode
+
+# 360 x 480, 70 Hz
+startmode
+mode_name:360 x 480
+x_res:360
+y_res:480
+pixel_rate:16611
+h_timings:54,28,0,360,0,10
+v_timings:2,33,0,480,0,10
+sync_pol:3
+endmode
+
+# 360 x 480, 72 Hz
+startmode
+mode_name:360 x 480
+x_res:360
+y_res:480
+pixel_rate:17086
+h_timings:54,28,0,360,0,10
+v_timings:2,33,0,480,0,10
+sync_pol:3
+endmode
+
+# 360 x 480, 75 Hz
+startmode
+mode_name:360 x 480
+x_res:360
+y_res:480
+pixel_rate:17798
+h_timings:54,28,0,360,0,10
+v_timings:2,33,0,480,0,10
+sync_pol:3
+endmode
+
+# 360 x 480, 85 Hz
+startmode
+mode_name:360 x 480
+x_res:360
+y_res:480
+pixel_rate:20170
+h_timings:54,28,0,360,0,10
+v_timings:2,33,0,480,0,10
+sync_pol:3
+endmode
+
+# 360 x 480, 100 Hz
+startmode
+mode_name:360 x 480
+x_res:360
+y_res:480
+pixel_rate:23730
+h_timings:54,28,0,360,0,10
+v_timings:2,33,0,480,0,10
+sync_pol:3
+endmode
+
+# 384 x 288, 50 Hz
+startmode
+mode_name:384 x 288
+x_res:384
+y_res:288
+pixel_rate:12652
+h_timings:58,30,0,384,0,10
+v_timings:2,33,96,288,96,10
+sync_pol:3
+endmode
+
+# 384 x 288, 56 Hz
+startmode
+mode_name:384 x 288
+x_res:384
+y_res:288
+pixel_rate:14171
+h_timings:58,30,0,384,0,10
+v_timings:2,33,96,288,96,10
+sync_pol:3
+endmode
+
+# 384 x 288, 60 Hz
+startmode
+mode_name:384 x 288
+x_res:384
+y_res:288
+pixel_rate:15183
+h_timings:58,30,0,384,0,10
+v_timings:2,33,96,288,96,10
+sync_pol:3
+endmode
+
+# 384 x 288, 70 Hz
+startmode
+mode_name:384 x 288
+x_res:384
+y_res:288
+pixel_rate:17714
+h_timings:58,30,0,384,0,10
+v_timings:2,33,96,288,96,10
+sync_pol:3
+endmode
+
+# 384 x 288, 72 Hz
+startmode
+mode_name:384 x 288
+x_res:384
+y_res:288
+pixel_rate:18220
+h_timings:58,30,0,384,0,10
+v_timings:2,33,96,288,96,10
+sync_pol:3
+endmode
+
+# 384 x 288, 75 Hz
+startmode
+mode_name:384 x 288
+x_res:384
+y_res:288
+pixel_rate:18979
+h_timings:58,30,0,384,0,10
+v_timings:2,33,96,288,96,10
+sync_pol:3
+endmode
+
+# 384 x 288, 85 Hz
+startmode
+mode_name:384 x 288
+x_res:384
+y_res:288
+pixel_rate:21509
+h_timings:58,30,0,384,0,10
+v_timings:2,33,96,288,96,10
+sync_pol:3
+endmode
+
+# 384 x 288, 100 Hz
+startmode
+mode_name:384 x 288
+x_res:384
+y_res:288
+pixel_rate:25305
+h_timings:58,30,0,384,0,10
+v_timings:2,33,96,288,96,10
+sync_pol:3
+endmode
+
+# 400 x 300, 50 Hz
+startmode
+mode_name:400 x 300
+x_res:400
+y_res:300
+pixel_rate:13125
+h_timings:60,30,0,400,0,10
+v_timings:2,33,90,300,90,10
+sync_pol:3
+endmode
+
+# 400 x 300, 56 Hz
+startmode
+mode_name:400 x 300
+x_res:400
+y_res:300
+pixel_rate:14700
+h_timings:60,30,0,400,0,10
+v_timings:2,33,90,300,90,10
+sync_pol:3
+endmode
+
+# 400 x 300, 60 Hz
+startmode
+mode_name:400 x 300
+x_res:400
+y_res:300
+pixel_rate:15750
+h_timings:60,30,0,400,0,10
+v_timings:2,33,90,300,90,10
+sync_pol:3
+endmode
+
+# 400 x 300, 70 Hz
+startmode
+mode_name:400 x 300
+x_res:400
+y_res:300
+pixel_rate:18375
+h_timings:60,30,0,400,0,10
+v_timings:2,33,90,300,90,10
+sync_pol:3
+endmode
+
+# 400 x 300, 72 Hz
+startmode
+mode_name:400 x 300
+x_res:400
+y_res:300
+pixel_rate:18900
+h_timings:60,30,0,400,0,10
+v_timings:2,33,90,300,90,10
+sync_pol:3
+endmode
+
+# 400 x 300, 75 Hz
+startmode
+mode_name:400 x 300
+x_res:400
+y_res:300
+pixel_rate:19688
+h_timings:60,30,0,400,0,10
+v_timings:2,33,90,300,90,10
+sync_pol:3
+endmode
+
+# 400 x 300, 85 Hz
+startmode
+mode_name:400 x 300
+x_res:400
+y_res:300
+pixel_rate:22312
+h_timings:60,30,0,400,0,10
+v_timings:2,33,90,300,90,10
+sync_pol:3
+endmode
+
+# 400 x 300, 100 Hz
+startmode
+mode_name:400 x 300
+x_res:400
+y_res:300
+pixel_rate:26250
+h_timings:60,30,0,400,0,10
+v_timings:2,33,90,300,90,10
+sync_pol:3
+endmode
+
+# 480 x 352, 50 Hz
+startmode
+mode_name:480 x 352
+x_res:480
+y_res:352
+pixel_rate:15750
+h_timings:72,36,0,480,0,12
+v_timings:2,33,64,352,64,10
+sync_pol:3
+endmode
+
+# 480 x 352, 56 Hz
+startmode
+mode_name:480 x 352
+x_res:480
+y_res:352
+pixel_rate:17640
+h_timings:72,36,0,480,0,12
+v_timings:2,33,64,352,64,10
+sync_pol:3
+endmode
+
+# 480 x 352, 60 Hz
+startmode
+mode_name:480 x 352
+x_res:480
+y_res:352
+pixel_rate:18900
+h_timings:72,36,0,480,0,12
+v_timings:2,33,64,352,64,10
+sync_pol:3
+endmode
+
+# 480 x 352, 70 Hz
+startmode
+mode_name:480 x 352
+x_res:480
+y_res:352
+pixel_rate:22050
+h_timings:72,36,0,480,0,12
+v_timings:2,33,64,352,64,10
+sync_pol:3
+endmode
+
+# 480 x 352, 72 Hz
+startmode
+mode_name:480 x 352
+x_res:480
+y_res:352
+pixel_rate:22680
+h_timings:72,36,0,480,0,12
+v_timings:2,33,64,352,64,10
+sync_pol:3
+endmode
+
+# 480 x 352, 75 Hz
+startmode
+mode_name:480 x 352
+x_res:480
+y_res:352
+pixel_rate:23625
+h_timings:72,36,0,480,0,12
+v_timings:2,33,64,352,64,10
+sync_pol:3
+endmode
+
+# 480 x 352, 85 Hz
+startmode
+mode_name:480 x 352
+x_res:480
+y_res:352
+pixel_rate:26775
+h_timings:72,36,0,480,0,12
+v_timings:2,33,64,352,64,10
+sync_pol:3
+endmode
+
+# 480 x 352, 100 Hz
+startmode
+mode_name:480 x 352
+x_res:480
+y_res:352
+pixel_rate:31500
+h_timings:72,36,0,480,0,12
+v_timings:2,33,64,352,64,10
+sync_pol:3
+endmode
+
+# 512 x 384, 50 Hz
+startmode
+mode_name:512 x 384
+x_res:512
+y_res:384
+pixel_rate:16852
+h_timings:78,38,0,512,0,14
+v_timings:2,33,48,384,48,10
+sync_pol:3
+endmode
+
+# 512 x 384, 56 Hz
+startmode
+mode_name:512 x 384
+x_res:512
+y_res:384
+pixel_rate:18875
+h_timings:78,38,0,512,0,14
+v_timings:2,33,48,384,48,10
+sync_pol:3
+endmode
+
+# 512 x 384, 60 Hz
+startmode
+mode_name:512 x 384
+x_res:512
+y_res:384
+pixel_rate:20223
+h_timings:78,38,0,512,0,14
+v_timings:2,33,48,384,48,10
+sync_pol:3
+endmode
+
+# 512 x 384, 70 Hz
+startmode
+mode_name:512 x 384
+x_res:512
+y_res:384
+pixel_rate:23594
+h_timings:78,38,0,512,0,14
+v_timings:2,33,48,384,48,10
+sync_pol:3
+endmode
+
+# 512 x 384, 72 Hz
+startmode
+mode_name:512 x 384
+x_res:512
+y_res:384
+pixel_rate:24268
+h_timings:78,38,0,512,0,14
+v_timings:2,33,48,384,48,10
+sync_pol:3
+endmode
+
+# 512 x 384, 75 Hz
+startmode
+mode_name:512 x 384
+x_res:512
+y_res:384
+pixel_rate:25279
+h_timings:78,38,0,512,0,14
+v_timings:2,33,48,384,48,10
+sync_pol:3
+endmode
+
+# 512 x 384, 85 Hz
+startmode
+mode_name:512 x 384
+x_res:512
+y_res:384
+pixel_rate:28649
+h_timings:78,38,0,512,0,14
+v_timings:2,33,48,384,48,10
+sync_pol:3
+endmode
+
+# 512 x 384, 100 Hz
+startmode
+mode_name:512 x 384
+x_res:512
+y_res:384
+pixel_rate:33705
+h_timings:78,38,0,512,0,14
+v_timings:2,33,48,384,48,10
+sync_pol:3
+endmode
+
+# 640 x 200, 50 Hz
+startmode
+mode_name:640 x 200
+x_res:640
+y_res:200
+pixel_rate:21000
+h_timings:96,48,0,640,0,16
+v_timings:2,33,140,200,140,10
+sync_pol:3
+endmode
+
+# 640 x 200, 56 Hz
+startmode
+mode_name:640 x 200
+x_res:640
+y_res:200
+pixel_rate:23520
+h_timings:96,48,0,640,0,16
+v_timings:2,33,140,200,140,10
+sync_pol:3
+endmode
+
+# 640 x 200, 60 Hz
+startmode
+mode_name:640 x 200
+x_res:640
+y_res:200
+pixel_rate:25200
+h_timings:96,48,0,640,0,16
+v_timings:2,33,140,200,140,10
+sync_pol:3
+endmode
+
+# 640 x 200, 70 Hz
+startmode
+mode_name:640 x 200
+x_res:640
+y_res:200
+pixel_rate:29400
+h_timings:96,48,0,640,0,16
+v_timings:2,33,140,200,140,10
+sync_pol:3
+endmode
+
+# 640 x 200, 72 Hz
+startmode
+mode_name:640 x 200
+x_res:640
+y_res:200
+pixel_rate:30240
+h_timings:96,48,0,640,0,16
+v_timings:2,33,140,200,140,10
+sync_pol:3
+endmode
+
+# 640 x 200, 75 Hz
+startmode
+mode_name:640 x 200
+x_res:640
+y_res:200
+pixel_rate:31500
+h_timings:96,48,0,640,0,16
+v_timings:2,33,140,200,140,10
+sync_pol:3
+endmode
+
+# 640 x 200, 85 Hz
+startmode
+mode_name:640 x 200
+x_res:640
+y_res:200
+pixel_rate:35700
+h_timings:96,48,0,640,0,16
+v_timings:2,33,140,200,140,10
+sync_pol:3
+endmode
+
+# 640 x 200, 100 Hz
+startmode
+mode_name:640 x 200
+x_res:640
+y_res:200
+pixel_rate:42000
+h_timings:96,48,0,640,0,16
+v_timings:2,33,140,200,140,10
+sync_pol:3
+endmode
+
+# 640 x 240, 50 Hz
+startmode
+mode_name:640 x 240
+x_res:640
+y_res:240
+pixel_rate:21000
+h_timings:96,48,0,640,0,16
+v_timings:2,33,120,240,120,10
+sync_pol:3
+endmode
+
+# 640 x 240, 56 Hz
+startmode
+mode_name:640 x 240
+x_res:640
+y_res:240
+pixel_rate:23520
+h_timings:96,48,0,640,0,16
+v_timings:2,33,120,240,120,10
+sync_pol:3
+endmode
+
+# 640 x 240, 60 Hz
+startmode
+mode_name:640 x 240
+x_res:640
+y_res:240
+pixel_rate:25200
+h_timings:96,48,0,640,0,16
+v_timings:2,33,120,240,120,10
+sync_pol:3
+endmode
+
+# 640 x 240, 70 Hz
+startmode
+mode_name:640 x 240
+x_res:640
+y_res:240
+pixel_rate:29400
+h_timings:96,48,0,640,0,16
+v_timings:2,33,120,240,120,10
+sync_pol:3
+endmode
+
+# 640 x 240, 72 Hz
+startmode
+mode_name:640 x 240
+x_res:640
+y_res:240
+pixel_rate:30240
+h_timings:96,48,0,640,0,16
+v_timings:2,33,120,240,120,10
+sync_pol:3
+endmode
+
+# 640 x 240, 75 Hz
+startmode
+mode_name:640 x 240
+x_res:640
+y_res:240
+pixel_rate:31500
+h_timings:96,48,0,640,0,16
+v_timings:2,33,120,240,120,10
+sync_pol:3
+endmode
+
+# 640 x 240, 85 Hz
+startmode
+mode_name:640 x 240
+x_res:640
+y_res:240
+pixel_rate:35700
+h_timings:96,48,0,640,0,16
+v_timings:2,33,120,240,120,10
+sync_pol:3
+endmode
+
+# 640 x 240, 100 Hz
+startmode
+mode_name:640 x 240
+x_res:640
+y_res:240
+pixel_rate:42000
+h_timings:96,48,0,640,0,16
+v_timings:2,33,120,240,120,10
+sync_pol:3
+endmode
+
+# 640 x 250, 50 Hz
+startmode
+mode_name:640 x 250
+x_res:640
+y_res:250
+pixel_rate:21000
+h_timings:96,48,0,640,0,16
+v_timings:2,33,115,250,115,10
+sync_pol:3
+endmode
+
+# 640 x 250, 56 Hz
+startmode
+mode_name:640 x 250
+x_res:640
+y_res:250
+pixel_rate:23520
+h_timings:96,48,0,640,0,16
+v_timings:2,33,115,250,115,10
+sync_pol:3
+endmode
+
+# 640 x 250, 60 Hz
+startmode
+mode_name:640 x 250
+x_res:640
+y_res:250
+pixel_rate:25200
+h_timings:96,48,0,640,0,16
+v_timings:2,33,115,250,115,10
+sync_pol:3
+endmode
+
+# 640 x 250, 70 Hz
+startmode
+mode_name:640 x 250
+x_res:640
+y_res:250
+pixel_rate:29400
+h_timings:96,48,0,640,0,16
+v_timings:2,33,115,250,115,10
+sync_pol:3
+endmode
+
+# 640 x 250, 72 Hz
+startmode
+mode_name:640 x 250
+x_res:640
+y_res:250
+pixel_rate:30240
+h_timings:96,48,0,640,0,16
+v_timings:2,33,115,250,115,10
+sync_pol:3
+endmode
+
+# 640 x 250, 75 Hz
+startmode
+mode_name:640 x 250
+x_res:640
+y_res:250
+pixel_rate:31500
+h_timings:96,48,0,640,0,16
+v_timings:2,33,115,250,115,10
+sync_pol:3
+endmode
+
+# 640 x 250, 85 Hz
+startmode
+mode_name:640 x 250
+x_res:640
+y_res:250
+pixel_rate:35700
+h_timings:96,48,0,640,0,16
+v_timings:2,33,115,250,115,10
+sync_pol:3
+endmode
+
+# 640 x 250, 100 Hz
+startmode
+mode_name:640 x 250
+x_res:640
+y_res:250
+pixel_rate:42000
+h_timings:96,48,0,640,0,16
+v_timings:2,33,115,250,115,10
+sync_pol:3
+endmode
+
+# 640 x 256, 50 Hz
+startmode
+mode_name:640 x 256
+x_res:640
+y_res:256
+pixel_rate:21000
+h_timings:96,48,0,640,0,16
+v_timings:2,33,112,256,112,10
+sync_pol:3
+endmode
+
+# 640 x 256, 56 Hz
+startmode
+mode_name:640 x 256
+x_res:640
+y_res:256
+pixel_rate:23520
+h_timings:96,48,0,640,0,16
+v_timings:2,33,112,256,112,10
+sync_pol:3
+endmode
+
+# 640 x 256, 60 Hz
+startmode
+mode_name:640 x 256
+x_res:640
+y_res:256
+pixel_rate:25200
+h_timings:96,48,0,640,0,16
+v_timings:2,33,112,256,112,10
+sync_pol:3
+endmode
+
+# 640 x 256, 70 Hz
+startmode
+mode_name:640 x 256
+x_res:640
+y_res:256
+pixel_rate:29400
+h_timings:96,48,0,640,0,16
+v_timings:2,33,112,256,112,10
+sync_pol:3
+endmode
+
+# 640 x 256, 72 Hz
+startmode
+mode_name:640 x 256
+x_res:640
+y_res:256
+pixel_rate:30240
+h_timings:96,48,0,640,0,16
+v_timings:2,33,112,256,112,10
+sync_pol:3
+endmode
+
+# 640 x 256, 75 Hz
+startmode
+mode_name:640 x 256
+x_res:640
+y_res:256
+pixel_rate:31500
+h_timings:96,48,0,640,0,16
+v_timings:2,33,112,256,112,10
+sync_pol:3
+endmode
+
+# 640 x 256, 85 Hz
+startmode
+mode_name:640 x 256
+x_res:640
+y_res:256
+pixel_rate:35700
+h_timings:96,48,0,640,0,16
+v_timings:2,33,112,256,112,10
+sync_pol:3
+endmode
+
+# 640 x 256, 100 Hz
+startmode
+mode_name:640 x 256
+x_res:640
+y_res:256
+pixel_rate:42000
+h_timings:96,48,0,640,0,16
+v_timings:2,33,112,256,112,10
+sync_pol:3
+endmode
+
+# 640 x 352, 50 Hz
+startmode
+mode_name:640 x 352
+x_res:640
+y_res:352
+pixel_rate:21000
+h_timings:96,48,0,640,0,16
+v_timings:2,33,64,352,64,10
+sync_pol:3
+endmode
+
+# 640 x 352, 56 Hz
+startmode
+mode_name:640 x 352
+x_res:640
+y_res:352
+pixel_rate:23520
+h_timings:96,48,0,640,0,16
+v_timings:2,33,64,352,64,10
+sync_pol:3
+endmode
+
+# 640 x 352, 60 Hz
+startmode
+mode_name:640 x 352
+x_res:640
+y_res:352
+pixel_rate:25200
+h_timings:96,48,0,640,0,16
+v_timings:2,33,64,352,64,10
+sync_pol:3
+endmode
+
+# 640 x 352, 70 Hz
+startmode
+mode_name:640 x 352
+x_res:640
+y_res:352
+pixel_rate:29400
+h_timings:96,48,0,640,0,16
+v_timings:2,33,64,352,64,10
+sync_pol:3
+endmode
+
+# 640 x 352, 72 Hz
+startmode
+mode_name:640 x 352
+x_res:640
+y_res:352
+pixel_rate:30240
+h_timings:96,48,0,640,0,16
+v_timings:2,33,64,352,64,10
+sync_pol:3
+endmode
+
+# 640 x 352, 75 Hz
+startmode
+mode_name:640 x 352
+x_res:640
+y_res:352
+pixel_rate:31500
+h_timings:96,48,0,640,0,16
+v_timings:2,33,64,352,64,10
+sync_pol:3
+endmode
+
+# 640 x 352, 85 Hz
+startmode
+mode_name:640 x 352
+x_res:640
+y_res:352
+pixel_rate:35700
+h_timings:96,48,0,640,0,16
+v_timings:2,33,64,352,64,10
+sync_pol:3
+endmode
+
+# 640 x 352, 100 Hz
+startmode
+mode_name:640 x 352
+x_res:640
+y_res:352
+pixel_rate:42000
+h_timings:96,48,0,640,0,16
+v_timings:2,33,64,352,64,10
+sync_pol:3
+endmode
+
+# 640 x 400, 50 Hz
+startmode
+mode_name:640 x 400
+x_res:640
+y_res:400
+pixel_rate:21000
+h_timings:96,48,0,640,0,16
+v_timings:2,33,40,400,40,10
+sync_pol:3
+endmode
+
+# 640 x 400, 56 Hz
+startmode
+mode_name:640 x 400
+x_res:640
+y_res:400
+pixel_rate:23520
+h_timings:96,48,0,640,0,16
+v_timings:2,33,40,400,40,10
+sync_pol:3
+endmode
+
+# 640 x 400, 60 Hz
+startmode
+mode_name:640 x 400
+x_res:640
+y_res:400
+pixel_rate:25200
+h_timings:96,48,0,640,0,16
+v_timings:2,33,40,400,40,10
+sync_pol:3
+endmode
+
+# 640 x 400, 70 Hz
+startmode
+mode_name:640 x 400
+x_res:640
+y_res:400
+pixel_rate:29400
+h_timings:96,48,0,640,0,16
+v_timings:2,33,40,400,40,10
+sync_pol:3
+endmode
+
+# 640 x 400, 72 Hz
+startmode
+mode_name:640 x 400
+x_res:640
+y_res:400
+pixel_rate:30240
+h_timings:96,48,0,640,0,16
+v_timings:2,33,40,400,40,10
+sync_pol:3
+endmode
+
+# 640 x 400, 75 Hz
+startmode
+mode_name:640 x 400
+x_res:640
+y_res:400
+pixel_rate:31500
+h_timings:96,48,0,640,0,16
+v_timings:2,33,40,400,40,10
+sync_pol:3
+endmode
+
+# 640 x 400, 85 Hz
+startmode
+mode_name:640 x 400
+x_res:640
+y_res:400
+pixel_rate:35700
+h_timings:96,48,0,640,0,16
+v_timings:2,33,40,400,40,10
+sync_pol:3
+endmode
+
+# 640 x 400, 100 Hz
+startmode
+mode_name:640 x 400
+x_res:640
+y_res:400
+pixel_rate:42000
+h_timings:96,48,0,640,0,16
+v_timings:2,33,40,400,40,10
+sync_pol:3
+endmode
+
+# 640 x 480, 50 Hz
+startmode
+mode_name:640 x 480
+x_res:640
+y_res:480
+pixel_rate:21000
+h_timings:96,48,0,640,0,16
+v_timings:2,33,0,480,0,10
+sync_pol:3
+endmode
+
+# 640 x 480, 56 Hz
+startmode
+mode_name:640 x 480
+x_res:640
+y_res:480
+pixel_rate:23520
+h_timings:96,48,0,640,0,16
+v_timings:2,33,0,480,0,10
+sync_pol:3
+endmode
+
+# 640 x 480, 60 Hz
+startmode
+mode_name:640 x 480
+x_res:640
+y_res:480
+pixel_rate:25200
+h_timings:96,48,0,640,0,16
+v_timings:2,33,0,480,0,10
+sync_pol:3
+endmode
+
+# 640 x 480, 70 Hz
+startmode
+mode_name:640 x 480
+x_res:640
+y_res:480
+pixel_rate:29400
+h_timings:96,48,0,640,0,16
+v_timings:2,33,0,480,0,10
+sync_pol:3
+endmode
+
+# 640 x 480, 72 Hz
+startmode
+mode_name:640 x 480
+x_res:640
+y_res:480
+pixel_rate:30240
+h_timings:96,48,0,640,0,16
+v_timings:2,33,0,480,0,10
+sync_pol:3
+endmode
+
+# 640 x 480, 75 Hz
+startmode
+mode_name:640 x 480
+x_res:640
+y_res:480
+pixel_rate:31500
+h_timings:96,48,0,640,0,16
+v_timings:2,33,0,480,0,10
+sync_pol:3
+endmode
+
+# 640 x 480, 85 Hz
+startmode
+mode_name:640 x 480
+x_res:640
+y_res:480
+pixel_rate:35700
+h_timings:96,48,0,640,0,16
+v_timings:2,33,0,480,0,10
+sync_pol:3
+endmode
+
+# 640 x 480, 100 Hz
+startmode
+mode_name:640 x 480
+x_res:640
+y_res:480
+pixel_rate:42000
+h_timings:96,48,0,640,0,16
+v_timings:2,33,0,480,0,10
+sync_pol:3
+endmode
+
+# 640 x 512, 50 Hz
+startmode
+mode_name:640 x 512
+x_res:640
+y_res:512
+pixel_rate:22280
+h_timings:96,48,0,640,0,16
+v_timings:3,32,0,512,0,10
+sync_pol:3
+endmode
+
+# 640 x 512, 56 Hz
+startmode
+mode_name:640 x 512
+x_res:640
+y_res:512
+pixel_rate:24954
+h_timings:96,48,0,640,0,16
+v_timings:3,32,0,512,0,10
+sync_pol:3
+endmode
+
+# 640 x 512, 60 Hz
+startmode
+mode_name:640 x 512
+x_res:640
+y_res:512
+pixel_rate:26736
+h_timings:96,48,0,640,0,16
+v_timings:3,32,0,512,0,10
+sync_pol:3
+endmode
+
+# 640 x 512, 70 Hz
+startmode
+mode_name:640 x 512
+x_res:640
+y_res:512
+pixel_rate:31192
+h_timings:96,48,0,640,0,16
+v_timings:3,32,0,512,0,10
+sync_pol:3
+endmode
+
+# 640 x 512, 72 Hz
+startmode
+mode_name:640 x 512
+x_res:640
+y_res:512
+pixel_rate:32083
+h_timings:96,48,0,640,0,16
+v_timings:3,32,0,512,0,10
+sync_pol:3
+endmode
+
+# 640 x 512, 75 Hz
+startmode
+mode_name:640 x 512
+x_res:640
+y_res:512
+pixel_rate:33420
+h_timings:96,48,0,640,0,16
+v_timings:3,32,0,512,0,10
+sync_pol:3
+endmode
+
+# 640 x 512, 85 Hz
+startmode
+mode_name:640 x 512
+x_res:640
+y_res:512
+pixel_rate:37876
+h_timings:96,48,0,640,0,16
+v_timings:3,32,0,512,0,10
+sync_pol:3
+endmode
+
+# 640 x 512, 100 Hz
+startmode
+mode_name:640 x 512
+x_res:640
+y_res:512
+pixel_rate:44560
+h_timings:96,48,0,640,0,16
+v_timings:3,32,0,512,0,10
+sync_pol:3
+endmode
+
+# 768 x 288, 50 Hz
+startmode
+mode_name:768 x 288
+x_res:768
+y_res:288
+pixel_rate:25252
+h_timings:116,58,0,768,0,20
+v_timings:2,33,96,288,96,10
+sync_pol:3
+endmode
+
+# 768 x 288, 56 Hz
+startmode
+mode_name:768 x 288
+x_res:768
+y_res:288
+pixel_rate:28283
+h_timings:116,58,0,768,0,20
+v_timings:2,33,96,288,96,10
+sync_pol:3
+endmode
+
+# 768 x 288, 60 Hz
+startmode
+mode_name:768 x 288
+x_res:768
+y_res:288
+pixel_rate:30303
+h_timings:116,58,0,768,0,20
+v_timings:2,33,96,288,96,10
+sync_pol:3
+endmode
+
+# 768 x 288, 70 Hz
+startmode
+mode_name:768 x 288
+x_res:768
+y_res:288
+pixel_rate:35354
+h_timings:116,58,0,768,0,20
+v_timings:2,33,96,288,96,10
+sync_pol:3
+endmode
+
+# 768 x 288, 72 Hz
+startmode
+mode_name:768 x 288
+x_res:768
+y_res:288
+pixel_rate:36364
+h_timings:116,58,0,768,0,20
+v_timings:2,33,96,288,96,10
+sync_pol:3
+endmode
+
+# 768 x 288, 75 Hz
+startmode
+mode_name:768 x 288
+x_res:768
+y_res:288
+pixel_rate:37879
+h_timings:116,58,0,768,0,20
+v_timings:2,33,96,288,96,10
+sync_pol:3
+endmode
+
+# 768 x 288, 85 Hz
+startmode
+mode_name:768 x 288
+x_res:768
+y_res:288
+pixel_rate:42929
+h_timings:116,58,0,768,0,20
+v_timings:2,33,96,288,96,10
+sync_pol:3
+endmode
+
+# 768 x 288, 100 Hz
+startmode
+mode_name:768 x 288
+x_res:768
+y_res:288
+pixel_rate:50505
+h_timings:116,58,0,768,0,20
+v_timings:2,33,96,288,96,10
+sync_pol:3
+endmode
+
+# 800 x 600, 50 Hz
+startmode
+mode_name:800 x 600
+x_res:800
+y_res:600
+pixel_rate:33158
+h_timings:128,88,0,800,0,40
+v_timings:4,23,0,600,0,1
+sync_pol:0
+endmode
+
+# 800 x 600, 56 Hz
+startmode
+mode_name:800 x 600
+x_res:800
+y_res:600
+pixel_rate:37137
+h_timings:128,88,0,800,0,40
+v_timings:4,23,0,600,0,1
+sync_pol:0
+endmode
+
+# 800 x 600, 60 Hz
+startmode
+mode_name:800 x 600
+x_res:800
+y_res:600
+pixel_rate:39790
+h_timings:128,88,0,800,0,40
+v_timings:4,23,0,600,0,1
+sync_pol:0
+endmode
+
+# 800 x 600, 70 Hz
+startmode
+mode_name:800 x 600
+x_res:800
+y_res:600
+pixel_rate:46422
+h_timings:128,88,0,800,0,40
+v_timings:4,23,0,600,0,1
+sync_pol:0
+endmode
+
+# 800 x 600, 72 Hz
+startmode
+mode_name:800 x 600
+x_res:800
+y_res:600
+pixel_rate:47748
+h_timings:128,88,0,800,0,40
+v_timings:4,23,0,600,0,1
+sync_pol:0
+endmode
+
+# 800 x 600, 75 Hz
+startmode
+mode_name:800 x 600
+x_res:800
+y_res:600
+pixel_rate:49738
+h_timings:128,88,0,800,0,40
+v_timings:4,23,0,600,0,1
+sync_pol:0
+endmode
+
+# 800 x 600, 85 Hz
+startmode
+mode_name:800 x 600
+x_res:800
+y_res:600
+pixel_rate:56369
+h_timings:128,88,0,800,0,40
+v_timings:4,23,0,600,0,1
+sync_pol:0
+endmode
+
+# 800 x 600, 100 Hz
+startmode
+mode_name:800 x 600
+x_res:800
+y_res:600
+pixel_rate:66317
+h_timings:128,88,0,800,0,40
+v_timings:4,23,0,600,0,1
+sync_pol:0
+endmode
+
+# 896 x 352, 50 Hz
+startmode
+mode_name:896 x 352
+x_res:896
+y_res:352
+pixel_rate:29400
+h_timings:134,68,0,896,0,22
+v_timings:2,33,64,352,64,10
+sync_pol:3
+endmode
+
+# 896 x 352, 56 Hz
+startmode
+mode_name:896 x 352
+x_res:896
+y_res:352
+pixel_rate:32928
+h_timings:134,68,0,896,0,22
+v_timings:2,33,64,352,64,10
+sync_pol:3
+endmode
+
+# 896 x 352, 60 Hz
+startmode
+mode_name:896 x 352
+x_res:896
+y_res:352
+pixel_rate:35280
+h_timings:134,68,0,896,0,22
+v_timings:2,33,64,352,64,10
+sync_pol:3
+endmode
+
+# 896 x 352, 70 Hz
+startmode
+mode_name:896 x 352
+x_res:896
+y_res:352
+pixel_rate:41160
+h_timings:134,68,0,896,0,22
+v_timings:2,33,64,352,64,10
+sync_pol:3
+endmode
+
+# 896 x 352, 72 Hz
+startmode
+mode_name:896 x 352
+x_res:896
+y_res:352
+pixel_rate:42336
+h_timings:134,68,0,896,0,22
+v_timings:2,33,64,352,64,10
+sync_pol:3
+endmode
+
+# 896 x 352, 75 Hz
+startmode
+mode_name:896 x 352
+x_res:896
+y_res:352
+pixel_rate:44100
+h_timings:134,68,0,896,0,22
+v_timings:2,33,64,352,64,10
+sync_pol:3
+endmode
+
+# 896 x 352, 85 Hz
+startmode
+mode_name:896 x 352
+x_res:896
+y_res:352
+pixel_rate:49980
+h_timings:134,68,0,896,0,22
+v_timings:2,33,64,352,64,10
+sync_pol:3
+endmode
+
+# 896 x 352, 100 Hz
+startmode
+mode_name:896 x 352
+x_res:896
+y_res:352
+pixel_rate:58800
+h_timings:134,68,0,896,0,22
+v_timings:2,33,64,352,64,10
+sync_pol:3
+endmode
+
+# 1024 x 768, 50 Hz
+startmode
+mode_name:1024 x 768
+x_res:1024
+y_res:768
+pixel_rate:54163
+h_timings:136,160,0,1024,0,24
+v_timings:6,29,0,768,0,3
+sync_pol:0
+endmode
+
+# 1024 x 768, 56 Hz
+startmode
+mode_name:1024 x 768
+x_res:1024
+y_res:768
+pixel_rate:60663
+h_timings:136,160,0,1024,0,24
+v_timings:6,29,0,768,0,3
+sync_pol:0
+endmode
+
+# 1024 x 768, 60 Hz
+startmode
+mode_name:1024 x 768
+x_res:1024
+y_res:768
+pixel_rate:64996
+h_timings:136,160,0,1024,0,24
+v_timings:6,29,0,768,0,3
+sync_pol:0
+endmode
+
+# 1024 x 768, 70 Hz
+startmode
+mode_name:1024 x 768
+x_res:1024
+y_res:768
+pixel_rate:75828
+h_timings:136,160,0,1024,0,24
+v_timings:6,29,0,768,0,3
+sync_pol:0
+endmode
+
+# 1024 x 768, 72 Hz
+startmode
+mode_name:1024 x 768
+x_res:1024
+y_res:768
+pixel_rate:77995
+h_timings:136,160,0,1024,0,24
+v_timings:6,29,0,768,0,3
+sync_pol:0
+endmode
+
+# 1024 x 768, 75 Hz
+startmode
+mode_name:1024 x 768
+x_res:1024
+y_res:768
+pixel_rate:81245
+h_timings:136,160,0,1024,0,24
+v_timings:6,29,0,768,0,3
+sync_pol:0
+endmode
+
+# 1024 x 768, 85 Hz
+startmode
+mode_name:1024 x 768
+x_res:1024
+y_res:768
+pixel_rate:92077
+h_timings:136,160,0,1024,0,24
+v_timings:6,29,0,768,0,3
+sync_pol:0
+endmode
+
+# 1024 x 768, 100 Hz
+startmode
+mode_name:1024 x 768
+x_res:1024
+y_res:768
+pixel_rate:108326
+h_timings:136,160,0,1024,0,24
+v_timings:6,29,0,768,0,3
+sync_pol:0
+endmode
+
+# 1056 x 250, 50 Hz
+startmode
+mode_name:1056 x 250
+x_res:1056
+y_res:250
+pixel_rate:34650
+h_timings:158,80,0,1056,0,26
+v_timings:2,33,115,250,115,10
+sync_pol:3
+endmode
+
+# 1056 x 250, 56 Hz
+startmode
+mode_name:1056 x 250
+x_res:1056
+y_res:250
+pixel_rate:38808
+h_timings:158,80,0,1056,0,26
+v_timings:2,33,115,250,115,10
+sync_pol:3
+endmode
+
+# 1056 x 250, 60 Hz
+startmode
+mode_name:1056 x 250
+x_res:1056
+y_res:250
+pixel_rate:41580
+h_timings:158,80,0,1056,0,26
+v_timings:2,33,115,250,115,10
+sync_pol:3
+endmode
+
+# 1056 x 250, 70 Hz
+startmode
+mode_name:1056 x 250
+x_res:1056
+y_res:250
+pixel_rate:48510
+h_timings:158,80,0,1056,0,26
+v_timings:2,33,115,250,115,10
+sync_pol:3
+endmode
+
+# 1056 x 250, 72 Hz
+startmode
+mode_name:1056 x 250
+x_res:1056
+y_res:250
+pixel_rate:49896
+h_timings:158,80,0,1056,0,26
+v_timings:2,33,115,250,115,10
+sync_pol:3
+endmode
+
+# 1056 x 250, 75 Hz
+startmode
+mode_name:1056 x 250
+x_res:1056
+y_res:250
+pixel_rate:51975
+h_timings:158,80,0,1056,0,26
+v_timings:2,33,115,250,115,10
+sync_pol:3
+endmode
+
+# 1056 x 250, 85 Hz
+startmode
+mode_name:1056 x 250
+x_res:1056
+y_res:250
+pixel_rate:58905
+h_timings:158,80,0,1056,0,26
+v_timings:2,33,115,250,115,10
+sync_pol:3
+endmode
+
+# 1056 x 250, 100 Hz
+startmode
+mode_name:1056 x 250
+x_res:1056
+y_res:250
+pixel_rate:69300
+h_timings:158,80,0,1056,0,26
+v_timings:2,33,115,250,115,10
+sync_pol:3
+endmode
+
+# 1056 x 256, 50 Hz
+startmode
+mode_name:1056 x 256
+x_res:1056
+y_res:256
+pixel_rate:34650
+h_timings:158,80,0,1056,0,26
+v_timings:2,33,112,256,112,10
+sync_pol:3
+endmode
+
+# 1056 x 256, 56 Hz
+startmode
+mode_name:1056 x 256
+x_res:1056
+y_res:256
+pixel_rate:38808
+h_timings:158,80,0,1056,0,26
+v_timings:2,33,112,256,112,10
+sync_pol:3
+endmode
+
+# 1056 x 256, 60 Hz
+startmode
+mode_name:1056 x 256
+x_res:1056
+y_res:256
+pixel_rate:41580
+h_timings:158,80,0,1056,0,26
+v_timings:2,33,112,256,112,10
+sync_pol:3
+endmode
+
+# 1056 x 256, 70 Hz
+startmode
+mode_name:1056 x 256
+x_res:1056
+y_res:256
+pixel_rate:48510
+h_timings:158,80,0,1056,0,26
+v_timings:2,33,112,256,112,10
+sync_pol:3
+endmode
+
+# 1056 x 256, 72 Hz
+startmode
+mode_name:1056 x 256
+x_res:1056
+y_res:256
+pixel_rate:49896
+h_timings:158,80,0,1056,0,26
+v_timings:2,33,112,256,112,10
+sync_pol:3
+endmode
+
+# 1056 x 256, 75 Hz
+startmode
+mode_name:1056 x 256
+x_res:1056
+y_res:256
+pixel_rate:51975
+h_timings:158,80,0,1056,0,26
+v_timings:2,33,112,256,112,10
+sync_pol:3
+endmode
+
+# 1056 x 256, 85 Hz
+startmode
+mode_name:1056 x 256
+x_res:1056
+y_res:256
+pixel_rate:58905
+h_timings:158,80,0,1056,0,26
+v_timings:2,33,112,256,112,10
+sync_pol:3
+endmode
+
+# 1056 x 256, 100 Hz
+startmode
+mode_name:1056 x 256
+x_res:1056
+y_res:256
+pixel_rate:69300
+h_timings:158,80,0,1056,0,26
+v_timings:2,33,112,256,112,10
+sync_pol:3
+endmode
+
+# 1280 x 1024, 50 Hz
+startmode
+mode_name:1280 x 1024
+x_res:1280
+y_res:1024
+pixel_rate:89970
+h_timings:112,248,0,1280,0,48
+v_timings:3,38,0,1024,0,1
+sync_pol:0
+endmode
+
+# 1280 x 1024, 56 Hz
+startmode
+mode_name:1280 x 1024
+x_res:1280
+y_res:1024
+pixel_rate:100767
+h_timings:112,248,0,1280,0,48
+v_timings:3,38,0,1024,0,1
+sync_pol:0
+endmode
+
+# 1280 x 1024, 60 Hz
+startmode
+mode_name:1280 x 1024
+x_res:1280
+y_res:1024
+pixel_rate:107964
+h_timings:112,248,0,1280,0,48
+v_timings:3,38,0,1024,0,1
+sync_pol:0
+endmode
+
