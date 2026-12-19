@@ -8,6 +8,10 @@
 #include <SDL.h>
 #include <string>
 #include <clocale>
+#ifndef _WIN32
+#include <langinfo.h>
+#include <strings.h>
+#endif
 #include <thread>
 #include <wx/filename.h>
 #include "wx-config_sel.h"
@@ -124,6 +128,24 @@ int main(int argc, char **argv)
 	  when they are opened (only the character type, so numbers still use
 	  a decimal point)*/
 	setlocale(LC_CTYPE, "");
+#ifndef _WIN32
+	/*With no language set at all (LANG empty, as when started from some
+	  front ends, services or scripts) the C library falls back to plain
+	  ASCII, and a game file named "QuAda 1.00ß.zip" can't be found. File
+	  names on Linux are UTF-8 in practice, so use UTF-8 then.*/
+	{
+		const char *cs = nl_langinfo(CODESET);
+		if (!cs || (strcasecmp(cs, "UTF-8") && strcasecmp(cs, "utf8")))
+		{
+			const char *cur = setlocale(LC_CTYPE, NULL);
+			if (cur && (!strcmp(cur, "C") || !strcmp(cur, "POSIX")))
+			{
+				if (!setlocale(LC_CTYPE, "C.UTF-8") && !setlocale(LC_CTYPE, "C.utf8"))
+					setlocale(LC_CTYPE, "en_US.UTF-8");
+			}
+		}
+	}
+#endif
 
 	/*Archimedes' Box: find the program folder as an absolute path. Front
 	  ends often start emulators from another working folder, so argv[0]

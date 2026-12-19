@@ -5,8 +5,11 @@ All notable Archimedes' Box changes are listed here (it was called ArcPlay until
 
 ## [Unreleased]
 
+### Game files with accented names on Linux
+- Started with no language set (an empty LANG, as some front ends, services and scripts do), Archimedes' Box couldn't find a game file whose name has an accent or other non-English letter, such as "QuAda 1.00ß.zip", and said "Can't find the game file". It now reads file names as UTF-8 in that case, as Linux names them. Windows wasn't affected.
+
 ### Genres
-- The game database now says what kind of game each one is (platform, shoot 'em up, puzzle, racing, sports, board game and so on), for 673 games and demos so far. The compatibility list on the website can be filtered by genre.
+- The game database now says what kind of game each one is (platform, shoot 'em up, puzzle, racing, sports, board game and so on), for about 740 games and demos so far. The compatibility list on the website can be filtered by genre.
 
 ### Games that write to free space on a .jfd disc
 - .jfd disc images leave out the parts of the disc that held nothing, even though the real disc was fully formatted. A game that keeps something in its disc's free space couldn't read or write it there. On a plain disc with no copy protection in its layout, those parts now read as blank and can be written, as on the real disc. Blaston (which keeps the machine's settings on its disc) and Hoverbod (whose set-up saves the old settings before it starts) now reach their title screens. 15 other games on .jfd discs were checked and still start as before.
