@@ -15,7 +15,7 @@ Acorn's own VGA monitor files show the Archimedes modes.
 # (width, height): lists with every mode a Risc PC game was seen to ask
 # for, plus the Archimedes' own screen sizes
 SIZES = [
-    (320, 240), (320, 250), (320, 256), (320, 480),
+    (320, 200), (320, 240), (320, 250), (320, 256), (320, 400), (320, 480),
     (352, 240), (352, 256), (360, 480), (384, 288), (400, 300),
     (480, 352), (512, 384),
     (640, 200), (640, 240), (640, 250), (640, 256), (640, 352), (640, 400), (640, 480), (640, 512),

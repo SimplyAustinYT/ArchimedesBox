@@ -6,7 +6,9 @@ All notable Archimedes' Box changes are listed here (it was called ArcPlay until
 ## [Unreleased]
 
 ### Risc PC games (prototype, on the riscpc-prototype branch)
-- Games made for the Risc PC (requires.cpu "risc-pc" in the game database) now play on RPCEmu, a Risc PC emulator (GPL 2), when it's in the program's `riscpc` folder and a Risc PC ROM (RISC OS 3.50 or later) is in `roms/riscpc`. Archimedes' Box puts the game on the Risc PC's hard disc, starts RISC OS with the System resources and its own screen modes, and runs the game. Without them it still says the game needs a Risc PC. Blurp plays this way. See `riscpc/README.md`.
+- Games made for the Risc PC (requires.cpu "risc-pc" in the game database) now play on RPCEmu, a Risc PC emulator (GPL 2), when it's in the program's `riscpc` folder and a Risc PC ROM (RISC OS 3.50 or later) is in `roms/riscpc`. Archimedes' Box puts the game on the Risc PC's hard disc, starts RISC OS with the System resources and its own screen modes, and runs the game. Without them it still says the game needs a Risc PC. Blurp plays this way, and Abuse and the Ankh demo start. See `riscpc/README.md`.
+- On RISC OS 3.50 the Risc PC loads the Toolbox modules from !System, as RISC OS 3.60 has them in its ROM: Abuse looked for them in a folder no one set up.
+- A Risc PC game on CD plays from the Risc PC's own CD-ROM drive (an .iso image), on RISC OS 3.60 or later: 3.50's ROM has no CD filing system, and Archimedes' Box says so.
 
 ### RISC OS System resources included
 - Archimedes' Box now comes with RISC OS Open's free "System resources" (the !System modules for RISC OS 3.1 to 4, Apache 2.0 licence), in a new `system` folder. It's installed into `user/hostfs/!System` the first time the program starts, so games that need ABCLib, CLib, FilterMgr, DrawFile, the Toolbox and other newer modules start without asking for a !System. A !System you add yourself is still merged over it.

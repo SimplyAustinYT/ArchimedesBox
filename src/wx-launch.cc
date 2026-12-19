@@ -641,11 +641,9 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 	/*A CD-ROM needs a CD-ROM card (its ROM holds the CD filing system)*/
 	const bool cd_image = abox_is_cd_image(game_path.mb_str()) ||
 			      (abox_is_zip_file(game_path.mb_str()) && abox_zip_game_is_cd(game_path.mb_str()));
-	if (cd_image && !abox_cd_card(exname, "")[0])
-	{
-		AboxCdRomNeeded(parent);
-		return false;
-	}
+	/*(asked once the game is known: a Risc PC game plays its CD on the
+	  Risc PC's own drive)*/
+	const bool cd_card_missing = cd_image && !abox_cd_card(exname, "")[0];
 	/*Run the game from its protected copy in user/saves so the original
 	  file is never modified and saves can be backed up. A CD-ROM can't be
 	  written to, so it's played from where it is.*/
@@ -938,6 +936,11 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 			char engine[ABOX_PATH_MAX], roms[ABOX_PATH_MAX];
 			riscpc = abox_riscpc_find(engine, sizeof(engine), roms, sizeof(roms), NULL) == 1;
 		}
+		if (cd_card_missing && !riscpc)
+		{
+			AboxCdRomNeeded(parent);
+			return false;
+		}
 		if (entry >= 0 && abox_gamedb_cpu(entry)[0] && !riscpc)
 		{
 			const bool sa = !strcmp(abox_gamedb_cpu(entry), "strongarm");
@@ -1049,6 +1052,25 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 				/*boot.run names the program when it isn't the folder's
 				  first (Repton 1 ProAction's !RPcRepton)*/
 				const char *run;
+				if (cd_image)
+				{
+					/*RPCEmu reads ISO images (2048-byte sectors) only*/
+					const char *dot = strrchr(save_path, '.');
+					if (!dot || strcasecmp(dot, ".iso"))
+					{
+						AboxShowError("THIS CD IMAGE ISN'T AN ISO. The Risc PC reads .iso CD images only: "
+							      "convert this one to an .iso to play it.", parent);
+						return false;
+					}
+					if (abox_riscpc_start(NULL, abox_gamedb_disc_app(entry), save_path, mode == ABOX_LAUNCH_DIRECT, rerr, sizeof(rerr)))
+					{
+						AboxShowError(wxString::FromUTF8(rerr), parent);
+						return false;
+					}
+					if (mode == ABOX_LAUNCH_DIRECT)
+						exit(0);
+					return false;
+				}
 				if (!abox_installed_app(app, sizeof(app)))
 				{
 					AboxShowError("THIS RISC PC GAME ISN'T ON THE HARD DISC YET. Archimedes' Box can only play Risc PC games "
@@ -1056,7 +1078,7 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 					return false;
 				}
 				run = abox_gamedb_boot_run(entry)[0] ? abox_gamedb_boot_run(entry) : app;
-				if (abox_riscpc_start(abox_install_name, run, mode == ABOX_LAUNCH_DIRECT, rerr, sizeof(rerr)))
+				if (abox_riscpc_start(abox_install_name, run, NULL, mode == ABOX_LAUNCH_DIRECT, rerr, sizeof(rerr)))
 				{
 					AboxShowError(wxString::FromUTF8(rerr), parent);
 					return false;

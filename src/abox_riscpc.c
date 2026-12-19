@@ -155,14 +155,26 @@ static void riscos_path(char *out, size_t size, const char *folder, const char *
 	snprintf(out, size, "HostFS:$.Games.%s.%s", folder, app);
 }
 
-int abox_riscpc_start(const char *folder, const char *app, int wait, char *err, size_t err_size)
+int abox_riscpc_start(const char *folder, const char *app, const char *cd_iso, int wait, char *err, size_t err_size)
 {
 	char engine[ABOX_PATH_MAX], roms[ABOX_PATH_MAX], data[ABOX_PATH_MAX], hostfs[ABOX_PATH_MAX];
-	char path[ABOX_PATH_MAX], from[ABOX_PATH_MAX], text[2048], run[512], rel[160];
+	char path[ABOX_PATH_MAX], from[ABOX_PATH_MAX], text[4096], run[512], rel[160];
 	int version = 0;
+	if (!folder)
+		folder = "";
+	if (!app)
+		app = "";
 	if (!abox_riscpc_find(engine, sizeof(engine), roms, sizeof(roms), &version))
 	{
 		snprintf(err, err_size, "NO RISC PC ROM. Put a RISC OS 3.50 or later ROM in the roms%sriscpc folder.", SEP);
+		return -1;
+	}
+	/*RISC OS 3.50's ROM has no CD filing system (Risc PCs loaded it from
+	  their hard disc); 3.60's has*/
+	if (cd_iso && version < 360)
+	{
+		snprintf(err, err_size, "THIS CD NEEDS RISC OS 3.60 OR LATER. RISC OS %d.%02d's ROM has no CD filing system: "
+			 "put a RISC OS 3.60 or later Risc PC ROM in the roms%sriscpc folder.", version / 100, version % 100, SEP);
 		return -1;
 	}
 	abox_user_path(data, sizeof(data), "riscpc");
@@ -173,12 +185,12 @@ int abox_riscpc_start(const char *folder, const char *app, int wait, char *err, 
 		snprintf(err, err_size, "CAN'T WRITE TO THE USER FOLDER. Check that the program folder isn't read-only.");
 		return -1;
 	}
-	/*The game, from the Archimedes' hard disc*/
+	/*The game, from the Archimedes' hard disc (a CD stays a CD)*/
 	snprintf(rel, sizeof(rel), "hostfs/Games/%s", folder);
 	abox_user_path(from, sizeof(from), rel);
 	snprintf(rel, sizeof(rel), "riscpc/hostfs/Games/%s", folder);
 	abox_user_path(path, sizeof(path), rel);
-	if (!abox_dir_exists(from) || copy_tree(from, path))
+	if (!cd_iso && (!abox_dir_exists(from) || copy_tree(from, path)))
 	{
 		snprintf(err, err_size, "CAN'T COPY THE GAME TO THE RISC PC. Its folder %s is missing or can't be read.", from);
 		return -1;
@@ -198,36 +210,71 @@ int abox_riscpc_start(const char *folder, const char *app, int wait, char *err, 
 		program_path(from, sizeof(from), "riscpc/cmos.ram");
 		abox_copy_file(from, path);
 	}
+	/*(QSettings reads a backslash as an escape: forward slashes, quoted)*/
+	char ini_path[ABOX_PATH_MAX + 2] = "";
+	if (cd_iso)
+	{
+		char *c;
+		snprintf(ini_path, sizeof(ini_path), "\"%s\"", cd_iso);
+		for (c = ini_path; *c; c++)
+			if (*c == '\\')
+				*c = '/';
+	}
 	/*RISC OS 3.50 only runs on the ARM710 Risc PC; 3.70 and later on the
 	  StrongARM one, which games made for it may need*/
 	snprintf(text, sizeof(text),
-		 "[General]\nmodel=%s\nmem_size=32\nvram_size=2\nsound_enabled=%d\ncdrom_enabled=0\n"
+		 "[General]\nmodel=%s\nmem_size=32\nvram_size=2\nsound_enabled=%d\n"
+		 /*a CD in the Risc PC's own CD-ROM drive (an ISO image)*/
+		 "cdrom_enabled=%d\ncdrom_type=%d\ncdrom_iso=%s\n"
 		 "cpu_idle=0\nmouse_following=1\nmouse_twobutton=0\nnetwork_type=off\nrefresh_rate=60\n"
 		 "show_fullscreen_message=0\nstretch_mode=1\n",
 		 version >= 370 ? "RPCSA" : "RPC710",
 		 /*(the test scripts run where there's no sound device)*/
-		 getenv("ABOX_TEST_NO_SOUND") ? 0 : 1);
+		 getenv("ABOX_TEST_NO_SOUND") ? 0 : 1, cd_iso ? 1 : 0, cd_iso ? 2 : 0, cd_iso ? ini_path : "");
 	abox_user_path(path, sizeof(path), "riscpc/rpc.cfg");
 	if (write_text(path, text))
 	{
 		snprintf(err, err_size, "CAN'T WRITE RPCEMU'S SETTINGS. Check that %s can be written to.", path);
 		return -1;
 	}
-	riscos_path(run, sizeof(run), folder, app);
+	if (cd_iso)
+		snprintf(run, sizeof(run), "CDFS::0.$.%s", app);
+	else
+		riscos_path(run, sizeof(run), folder, app);
 	/*(RISC OS 3.50 has no IfThere: the !System lines are only written
 	  when it's there)*/
 	abox_user_path(path, sizeof(path), "riscpc/hostfs/!System/SysPaths,ffb");
 	{
 		const int have_system = abox_file_exists(path);
 		abox_user_path(path, sizeof(path), "riscpc/hostfs/!Boot,feb");
-		snprintf(text, sizeof(text), "| Archimedes' Box: starts the game on the Risc PC\n%s"
+		/*RISC OS 3.60's ROM has the Toolbox modules (PRM 5a), so programs
+		  made for it may not load them: on 3.50 they come from !System
+		  (Abuse loads them from an <Auto$Dir> no one sets). (!System's
+		  newer window manager isn't loaded: on 3.50 it stops the desktop
+		  with "File 'WindowManager:Templates' not found".)*/
+		const char *ro36 = have_system && version < 360 ?
+			"RMEnsure Toolbox 0.00 RMLoad System:Modules.Toolbox.Toolbox\n"
+			"RMEnsure Window 0.00 RMLoad System:Modules.Toolbox.Window\n"
+			"RMEnsure Menu 0.00 RMLoad System:Modules.Toolbox.Menu\n"
+			"RMEnsure IconBar 0.00 RMLoad System:Modules.Toolbox.Iconbar\n"
+			"RMEnsure ProgInfo 0.00 RMLoad System:Modules.Toolbox.ProgInfo\n"
+			"RMEnsure FileInfo 0.00 RMLoad System:Modules.Toolbox.FileInfo\n"
+			"RMEnsure SaveAs 0.00 RMLoad System:Modules.Toolbox.SaveAs\n"
+			"RMEnsure DCS 0.00 RMLoad System:Modules.Toolbox.DCS_Quit\n"
+			"RMEnsure FontDbox 0.00 RMLoad System:Modules.Toolbox.FontDbox\n"
+			"RMEnsure FontMenu 0.00 RMLoad System:Modules.Toolbox.FontMenu\n"
+			"RMEnsure ColourDbox 0.00 RMLoad System:Modules.Toolbox.ColourDbox\n"
+			"RMEnsure ColourMenu 0.00 RMLoad System:Modules.Toolbox.ColourMenu\n"
+			"RMEnsure PrintDbox 0.00 RMLoad System:Modules.Toolbox.PrintDbox\n"
+			"RMEnsure Scale 0.00 RMLoad System:Modules.Toolbox.Scale\n" : "";
+		snprintf(text, sizeof(text), "| Archimedes' Box: starts the game on the Risc PC\n%s%s"
 			 "Set Wimp$ScrapDir HostFS:$.Scrap\n"
 			 "LoadModeFile HostFS:$.Modes\n"
 			 "Desktop -file HostFS:$.Start\n",
 			 have_system ? "Set System$Dir HostFS:$.!System\n"
 				       "Run HostFS:$.!System.SysPaths\n"
 				       "RMEnsure SharedCLibrary 5.17 RMLoad System:Modules.CLib\n"
-				       "RMEnsure CallASWI 0.02 RMLoad System:Modules.CallASWI\n" : "");
+				       "RMEnsure CallASWI 0.02 RMLoad System:Modules.CallASWI\n" : "", ro36);
 		write_text(path, text);
 	}
 	/*The game's programs are seen by the Filer first (their !Boot files
@@ -237,23 +284,43 @@ int abox_riscpc_start(const char *folder, const char *app, int wait, char *err, 
 		DIR *d;
 		struct dirent *e;
 		size_t used = 0;
-		char boots[1024] = "";
+		char boots[2048] = "";
 		snprintf(rel, sizeof(rel), "riscpc/hostfs/Games/%s", folder);
 		abox_user_path(games, sizeof(games), rel);
-		d = opendir(games);
+		d = cd_iso ? NULL : opendir(games);
+		/*(and those one folder down: AnkhDemo.!Ankh_Demo)*/
 		while (d && (e = readdir(d)) != NULL)
+		{
+			snprintf(path, sizeof(path), "%s" SEP "%s", games, e->d_name);
+			if (e->d_name[0] == '.' || !abox_dir_exists(path))
+				continue;
 			if (e->d_name[0] == '!' && used + 160 < sizeof(boots))
+				used += snprintf(boots + used, sizeof(boots) - used, "Filer_Boot HostFS:$.Games.%s.%s\n", folder, e->d_name);
+			else if (e->d_name[0] != '!')
 			{
-				char leaf[96];
-				snprintf(leaf, sizeof(leaf), "%s", e->d_name);
-				leaf[strcspn(leaf, ",")] = 0;
-				snprintf(path, sizeof(path), "%s" SEP "%s", games, e->d_name);
-				if (abox_dir_exists(path))
-					used += snprintf(boots + used, sizeof(boots) - used, "Filer_Boot HostFS:$.Games.%s.%s\n", folder, leaf);
+				DIR *d2 = opendir(path);
+				struct dirent *e2;
+				while (d2 && (e2 = readdir(d2)) != NULL)
+				{
+					char inner[ABOX_PATH_MAX];
+					snprintf(inner, sizeof(inner), "%s" SEP "%s", path, e2->d_name);
+					if (e2->d_name[0] == '!' && abox_dir_exists(inner) && used + 200 < sizeof(boots))
+						used += snprintf(boots + used, sizeof(boots) - used, "Filer_Boot HostFS:$.Games.%s.%s.%s\n",
+								 folder, e->d_name, e2->d_name);
+				}
+				if (d2)
+					closedir(d2);
 			}
+		}
 		if (d)
 			closedir(d);
-		snprintf(text, sizeof(text), "| Archimedes' Box: the game this Risc PC plays\n%sFiler_Run %s\n", boots, run);
+		if (cd_iso && !app[0])
+			/*no program named: the CD's window, to start it from*/
+			snprintf(text, sizeof(text), "| Archimedes' Box: the CD this Risc PC plays\nFiler_OpenDir CDFS::0.$\n");
+		else if (cd_iso)
+			snprintf(text, sizeof(text), "| Archimedes' Box: the CD this Risc PC plays\nFiler_Boot %s\nFiler_Run %s\n", run, run);
+		else
+			snprintf(text, sizeof(text), "| Archimedes' Box: the game this Risc PC plays\n%sFiler_Run %s\n", boots, run);
 	}
 	abox_user_path(path, sizeof(path), "riscpc/hostfs/Start,feb");
 	write_text(path, text);

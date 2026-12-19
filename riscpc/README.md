@@ -38,9 +38,16 @@ StrongARM one.
 2. It's copied to `user/riscpc/hostfs/Games/<folder>` (the first time only,
    so saves stay), with `!System` from the Archimedes' hard disc and `Modes`.
 3. `!Boot` loads the System resources and the modes and starts the desktop
-   with `Start`, which shows each of the game's programs to the Filer and runs
+   with `Start`, which shows each of the game's programs (and those one
+   folder down) to the Filer and runs
    the game (`boot.run` from the database when the program isn't the
    folder's first, as for Repton 1 ProAction's `!RPcRepton`).
+   On RISC OS 3.50, `!Boot` also loads the Toolbox modules from `!System`,
+   which RISC OS 3.60 has in its ROM (PRM 5a): programs made for 3.60 may
+   not load them, or look for them in a folder no one set up (Abuse's
+   `<Auto$Dir>`). Programs that check for the 3.60 window manager ("You need
+   RISC OS 3.6 or better") need a 3.60 or later ROM: !System's newer window
+   manager stops RISC OS 3.50's desktop.
 4. RPCEmu starts with its folders under `user/riscpc/`. Started from a front
    end, Archimedes' Box waits for it and closes with it.
 
@@ -55,8 +62,9 @@ cp build-rpcemu/rpcemu-recompiler <program folder>/riscpc/rpcemu
 
 ## Not done yet
 
-- Floppy and CD-ROM games (only games that come as an archive of their
-  program are put on the Risc PC's hard disc).
+- Floppy games (games that come as an archive of their program go on the
+  Risc PC's hard disc; a CD, as an .iso, goes in its CD-ROM drive, which
+  needs RISC OS 3.60 or later as 3.50's ROM has no CD filing system).
 - Controllers, the in-game menu, overlays and the picture settings: RPCEmu
   has its own window and keyboard and mouse only.
 - Windows builds of RPCEmu (it needs Qt 6).
