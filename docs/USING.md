@@ -9,12 +9,17 @@ This page covers what works in the **current** build. Planned features are in
    [releases page](https://github.com/SimplyAustinYT/ArchimedesBox/releases/latest):
    **ArchimedesBox-windows-x64.zip** for Windows, or
    **ArchimedesBox-linux-x64.tar.gz** for Linux (it needs SDL2 and wxWidgets
-   3.2, as on Ubuntu 24.04). A new build appears there each time a change
-   passes its tests.
+   3.2, as on Ubuntu 24.04). That's the stable release; the
+   [nightly build](https://github.com/SimplyAustinYT/ArchimedesBox/releases/tag/nightly)
+   has the newest work, made every night.
 2. Unzip it somewhere writable, e.g. `C:\Emulators\ArchimedesBox`.
    Avoid `C:\Program Files`, because your saves and settings are stored next
    to the program.
 3. The program is `ArchimedesBox.exe` (`archimedesbox` on Linux).
+   If Windows says "Windows protected your PC", click **More info**, then
+   **Run anyway**: it does that for new programs without a paid publisher
+   signature (see the README's section on it). You only need to do it once
+   per version.
 
 ## 1. Add your ROMs (one-time)
 
