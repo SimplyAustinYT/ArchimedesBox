@@ -329,7 +329,10 @@ static void leaf_name(const char *name, size_t len, uint32_t load, uint32_t exec
 		unsigned char c = (unsigned char)name[i];
 		if (c < 32 || c == 127)
 			break;
-		clean[o++] = c == '/' ? '.' : (strchr("\\:*?\"<>|", c) ? '_' : (char)c);
+		/*as HostFS names them, so the game finds them again ("ready?" is
+		  "ready#" on the host: RHFT's sounds)*/
+		clean[o++] = c == '/' ? '.' : c == '?' ? '#' : c == '<' ? '$' : c == '>' ? '^' :
+			     (strchr("\\:*\"|", c) ? '_' : (char)c);
 	}
 	clean[o] = 0;
 	if (!o)

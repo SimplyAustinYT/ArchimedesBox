@@ -763,7 +763,9 @@ static void host_leaf(const adfs_entry_t *e, char *out, size_t size)
 	for (i = 0; e->name[i] && i < 10; i++)
 	{
 		char c = e->name[i];
-		name[i] = c == '/' ? '.' : (strchr("\\:*?\"<>|", c) ? '_' : c);
+		/*as HostFS names them ("ready?" is "ready#" on the host)*/
+		name[i] = c == '/' ? '.' : c == '?' ? '#' : c == '<' ? '$' : c == '>' ? '^' :
+			  (strchr("\\:*\"|", c) ? '_' : c);
 	}
 	name[i] = 0;
 	if (e->is_dir)

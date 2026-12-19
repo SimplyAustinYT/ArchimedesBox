@@ -797,6 +797,20 @@ hostfs_open(ARMul_State *state)
     open_file[idx] = fopen(host_pathname, "rb+");
     state->Reg[0] = (uint32_t) (FILE_INFO_WORD_READ_OK | FILE_INFO_WORD_WRITE_OK);
     break;
+
+  default:
+    /* Archimedes' Box: a reason code FileSwitch isn't documented to pass
+       (Rock Hard Fluffy Thing's OPENUP of its map list arrives as -1 on
+       RISC OS 3.1). Left unopened, the game stopped with "Handle is either
+       illegal or has been closed"; open it for update as asked, or for
+       reading if it can't be written. */
+    open_file[idx] = fopen(host_pathname, "rb+");
+    state->Reg[0] = (uint32_t) (FILE_INFO_WORD_READ_OK | FILE_INFO_WORD_WRITE_OK);
+    if (open_file[idx] == NULL) {
+      open_file[idx] = fopen(host_pathname, "rb");
+      state->Reg[0] = FILE_INFO_WORD_READ_OK;
+    }
+    break;
   }
 
   /* Check for errors from opening the file */
