@@ -24,5 +24,11 @@ that aren't in RISC OS Open's archive. It is added to the same !System.
             *SystemSize, *RMAFree, *SpriteFree and *FontFree commands many
             games of the time call from their !Run files to make room.
             Written from scratch from the commands' documented behaviour
-            (no Acorn code). Built by tools/memalloc/build.py; GPL v2.0
-            like the rest of Archimedes' Box.
+            (no Acorn code). Built by tools/sysmodules/memalloc.py.
+  OSScrMode RISC OS 3.5's OS_ScreenMode call (choosing a screen mode by
+            its size and colours) on RISC OS 3.1, for programs built with
+            later libraries that stop with "SWI &65 not known". Loaded only
+            on RISC OS 3.1. Written from the call's documented behaviour
+            (no Acorn code); built by tools/sysmodules/osscreenmode.py.
+
+Both are GPL v2.0 like the rest of Archimedes' Box.

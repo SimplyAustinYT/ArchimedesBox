@@ -16,7 +16,8 @@ be made (games put "Error <message>" there).
 
 Needs the keystone assembler (pip install keystone-engine). Writes
 MemAlloc,ffa and, with --zip, system/Archimedes-Box-System-modules.zip
-(the module in !System.310.Modules, with its RISC OS file type), which
+(it and OSScrMode, from osscreenmode.py, in !System.310.Modules, with
+their RISC OS file type), which
 Archimedes' Box adds to its !System on first start.
 
 Licensed under GPL v2.0, see COPYING."""
@@ -153,14 +154,21 @@ hdr=struct.pack("<7I",0,0,0,0,title_off,help_off,table_off)
 mod=hdr+body+bytes(enc)
 if "--zip" in sys.argv:
     import os
-    out=os.path.join(os.path.dirname(os.path.abspath(__file__)),"..","..","system","Archimedes-Box-System-modules.zip")
+    out=os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)),"..","..","system","Archimedes-Box-System-modules.zip"))
     zi=zipfile.ZipInfo("!System/310/Modules/MemAlloc",date_time=(2026,12,19,12,0,0))
     zi.create_system=13
     zi.external_attr=0x81800000|0x33
     # Acorn extra field: "ARC0", load address (file type FFA, module), exec address, attributes (read/write)
     zi.extra=struct.pack("<HH4sIIII",0x4341,20,b"ARC0",0xFFFFFA00,0,3,0)
+    sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+    import osscreenmode
+    zs=zipfile.ZipInfo("!System/310/Modules/OSScrMode",date_time=(2026,12,19,12,0,0))
+    zs.create_system=13
+    zs.external_attr=0x81800000|0x33
+    zs.extra=struct.pack("<HH4sIIII",0x4341,20,b"ARC0",0xFFFFFA00,0,3,0)
     with zipfile.ZipFile(out,"w",zipfile.ZIP_DEFLATED) as z:
         z.writestr(zi,mod)
+        z.writestr(zs,osscreenmode.build())
     print("wrote",out)
 else:
     open("MemAlloc,ffa","wb").write(mod)
