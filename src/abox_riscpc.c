@@ -155,7 +155,7 @@ static void riscos_path(char *out, size_t size, const char *folder, const char *
 	snprintf(out, size, "HostFS:$.Games.%s.%s", folder, app);
 }
 
-int abox_riscpc_start(const char *folder, const char *app, const char *cd_iso, int wait, char *err, size_t err_size)
+int abox_riscpc_start(const char *folder, const char *app, const char *cd_iso, int fullscreen, int wait, char *err, size_t err_size)
 {
 	char engine[ABOX_PATH_MAX], roms[ABOX_PATH_MAX], data[ABOX_PATH_MAX], hostfs[ABOX_PATH_MAX];
 	char path[ABOX_PATH_MAX], from[ABOX_PATH_MAX], text[4096], run[512], rel[160];
@@ -377,6 +377,7 @@ int abox_riscpc_start(const char *folder, const char *app, const char *cd_iso, i
 	_putenv_s("ABOX_RPC_ROMS", roms);
 	_putenv_s("ABOX_RPC_PODULEROMS", path);
 	_putenv_s("ABOX_RPC_HOSTFS", hostfs);
+	_putenv_s("ABOX_RPC_FULLSCREEN", fullscreen ? "1" : ""); /*(empty removes it)*/
 	{
 		intptr_t r = _spawnl(wait ? _P_WAIT : _P_NOWAIT, engine, "rpcemu", NULL);
 		if (r == -1)
@@ -390,6 +391,11 @@ int abox_riscpc_start(const char *folder, const char *app, const char *cd_iso, i
 	setenv("ABOX_RPC_ROMS", roms, 1);
 	setenv("ABOX_RPC_PODULEROMS", path, 1);
 	setenv("ABOX_RPC_HOSTFS", hostfs, 1);
+	/*full-screen as Archimedes' Box plays (Ctrl-End leaves it)*/
+	if (fullscreen)
+		setenv("ABOX_RPC_FULLSCREEN", "1", 1);
+	else
+		unsetenv("ABOX_RPC_FULLSCREEN");
 	{
 		pid_t pid = fork();
 		if (pid < 0)

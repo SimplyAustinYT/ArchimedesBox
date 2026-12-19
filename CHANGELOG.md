@@ -11,6 +11,7 @@ All notable Archimedes' Box changes are listed here (it was called ArcPlay until
 - The Risc PC sets up `Boot$Dir` and `Choices$Write` as a Risc PC's own !Boot does, for programs that keep their settings there: Bubble Impact stopped with "File name '.choices.BubImpact' not recognised".
 - The Risc PC also loads BootCommands (IfThere and the like, which a Risc PC's !Boot loads; the Emotions demo used it) and sets `Wimp$Scrap` as !Scrap does (Tremor 2 stopped with "needs a !Scrap directory (and file)" and now plays).
 - A program named by the database's `boot.run` is found one folder down too: Repton 2 ProAction now plays, as does Repton 1 ProAction, now marked as needing a Risc PC.
+- The Risc PC starts full-screen when Archimedes' Box would (Ctrl-End leaves full-screen, as in RPCEmu).
 - A Risc PC game on CD plays from the Risc PC's own CD-ROM drive (an .iso image), on RISC OS 3.60 or later: 3.50's ROM has no CD filing system, and Archimedes' Box says so.
 
 ### RISC OS System resources included

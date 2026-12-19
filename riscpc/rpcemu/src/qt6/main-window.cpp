@@ -129,6 +129,13 @@ MainWindow::MainWindow(Emulator &emulator)
     // Prevents the menu code stealing the keyboard focus and preventing keys
     // like escape from working, when opening more than one menu on the menubar
     this->setFocus();
+
+    // Archimedes' Box: start full-screen when it asks (Ctrl-End leaves)
+    if (getenv("ABOX_RPC_FULLSCREEN") != NULL)
+    {
+        config_copy.show_fullscreen_message = 0;
+        QTimer::singleShot(500, this, &MainWindow::menu_fullscreen);
+    }
 }
 
 MainWindow::~MainWindow()

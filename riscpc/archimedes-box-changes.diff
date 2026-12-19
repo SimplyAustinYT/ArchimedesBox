@@ -42,6 +42,24 @@ index c02b6f2..7b4bae2 100644
  
      if (podulerom != NULL)
      {
+diff --git a/src/qt6/main-window.cpp b/src/qt6/main-window.cpp
+index ec3349c..469dee9 100644
+--- a/src/qt6/main-window.cpp
++++ b/src/qt6/main-window.cpp
+@@ -129,6 +129,13 @@ MainWindow::MainWindow(Emulator &emulator)
+     // Prevents the menu code stealing the keyboard focus and preventing keys
+     // like escape from working, when opening more than one menu on the menubar
+     this->setFocus();
++
++    // Archimedes' Box: start full-screen when it asks (Ctrl-End leaves)
++    if (getenv("ABOX_RPC_FULLSCREEN") != NULL)
++    {
++        config_copy.show_fullscreen_message = 0;
++        QTimer::singleShot(500, this, &MainWindow::menu_fullscreen);
++    }
+ }
+ 
+ MainWindow::~MainWindow()
 diff --git a/src/qt6/paths.cpp b/src/qt6/paths.cpp
 index 5da3666..7d64f17 100644
 --- a/src/qt6/paths.cpp

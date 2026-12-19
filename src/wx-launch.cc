@@ -1049,6 +1049,9 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 			if (riscpc)
 			{
 				char rerr[512] = "";
+				/*full-screen as the Archimedes would start: the command
+				  line's choice from a front end, else the library's*/
+				const int riscpc_fullscreen = mode == ABOX_LAUNCH_DIRECT ? abox_start_fullscreen : abox_settings.fullscreen;
 				/*boot.run names the program when it isn't the folder's
 				  first (Repton 1 ProAction's !RPcRepton)*/
 				const char *run;
@@ -1062,7 +1065,7 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 							      "convert this one to an .iso to play it.", parent);
 						return false;
 					}
-					if (abox_riscpc_start(NULL, abox_gamedb_disc_app(entry), save_path, mode == ABOX_LAUNCH_DIRECT, rerr, sizeof(rerr)))
+					if (abox_riscpc_start(NULL, abox_gamedb_disc_app(entry), save_path, riscpc_fullscreen, mode == ABOX_LAUNCH_DIRECT, rerr, sizeof(rerr)))
 					{
 						AboxShowError(wxString::FromUTF8(rerr), parent);
 						return false;
@@ -1078,7 +1081,7 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 					return false;
 				}
 				run = abox_gamedb_boot_run(entry)[0] ? abox_gamedb_boot_run(entry) : app;
-				if (abox_riscpc_start(abox_install_name, run, NULL, mode == ABOX_LAUNCH_DIRECT, rerr, sizeof(rerr)))
+				if (abox_riscpc_start(abox_install_name, run, NULL, riscpc_fullscreen, mode == ABOX_LAUNCH_DIRECT, rerr, sizeof(rerr)))
 				{
 					AboxShowError(wxString::FromUTF8(rerr), parent);
 					return false;
