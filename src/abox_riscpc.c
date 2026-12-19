@@ -243,7 +243,30 @@ int abox_riscpc_start(const char *folder, const char *app, const char *cd_iso, i
 	if (cd_iso)
 		snprintf(run, sizeof(run), "CDFS::0.$.%s", app);
 	else
-		riscos_path(run, sizeof(run), folder, app);
+	{
+		/*boot.run's program may be one folder down (Repton 2 ProAction:
+		  "Repton 2.!NewRep2")*/
+		char where[ABOX_PATH_MAX], found[256] = "";
+		snprintf(rel, sizeof(rel), "riscpc/hostfs/Games/%s", folder);
+		abox_user_path(where, sizeof(where), rel);
+		snprintf(path, sizeof(path), "%s" SEP "%s", where, app);
+		if (!strchr(app, '.') && !abox_dir_exists(path))
+		{
+			DIR *d = opendir(where);
+			struct dirent *e;
+			while (d && !found[0] && (e = readdir(d)) != NULL)
+			{
+				if (e->d_name[0] == '.')
+					continue;
+				snprintf(path, sizeof(path), "%s" SEP "%s" SEP "%s", where, e->d_name, app);
+				if (abox_dir_exists(path))
+					snprintf(found, sizeof(found), "%s.%s", e->d_name, app);
+			}
+			if (d)
+				closedir(d);
+		}
+		riscos_path(run, sizeof(run), folder, found[0] ? found : app);
+	}
 	/*(RISC OS 3.50 has no IfThere: the !System lines are only written
 	  when it's there)*/
 	abox_user_path(path, sizeof(path), "riscpc/hostfs/!System/SysPaths,ffb");
