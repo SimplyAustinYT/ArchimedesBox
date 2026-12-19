@@ -390,7 +390,25 @@ int abox_riscpc_start(const char *folder, const char *app, const char *disc, int
 			"RMEnsure ColourMenu 0.00 RMLoad System:Modules.Toolbox.ColourMenu\n"
 			"RMEnsure PrintDbox 0.00 RMLoad System:Modules.Toolbox.PrintDbox\n"
 			"RMEnsure Scale 0.00 RMLoad System:Modules.Toolbox.Scale\n" : "";
-		snprintf(text, sizeof(text), "| Archimedes' Box: starts the game on the Risc PC\n%s%s"
+		/*modules the game database says the game needs loaded first
+		  (boot.load_modules), as on the Archimedes*/
+		char wanted[sizeof(abox_boot_load_modules) * 3] = "";
+		if (have_system)
+		{
+			char list[sizeof(abox_boot_load_modules)], *one = list, *next;
+			size_t used = 0;
+			snprintf(list, sizeof(list), "%s", abox_boot_load_modules);
+			for (; one && *one; one = next)
+			{
+				next = strchr(one, ',');
+				if (next)
+					*next++ = 0;
+				used += snprintf(wanted + used, sizeof(wanted) - used, "RMLoad System:Modules.%s\n", one);
+				if (used >= sizeof(wanted))
+					break;
+			}
+		}
+		snprintf(text, sizeof(text), "| Archimedes' Box: starts the game on the Risc PC\n%s%s%s"
 			 /*as !Scrap's !Boot sets them (Tremor 2: "needs a !Scrap
 			   directory (and file)")*/
 			 "Set Wimp$ScrapDir HostFS:$.Scrap\n"
@@ -411,7 +429,7 @@ int abox_riscpc_start(const char *folder, const char *app, const char *disc, int
 				       /*IfThere, X, Repeat...: a Risc PC's !Boot loads them and
 				         programs use them (Emotions demo: "File 'IfThere' not
 				         found")*/
-				       "RMEnsure BootCommands 0.00 RMLoad System:Modules.BootCmds\n" : "", ro36);
+				       "RMEnsure BootCommands 0.00 RMLoad System:Modules.BootCmds\n" : "", ro36, wanted);
 		write_text(path, text);
 	}
 	/*The game's programs are seen by the Filer first (their !Boot files
