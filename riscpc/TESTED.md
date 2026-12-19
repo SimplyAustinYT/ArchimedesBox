@@ -29,6 +29,9 @@ merges those into its !System.
 | Star Mine | its menu, then the game (the cockpit view) |
 | Escape from the Arcade | its title, then "Choose Carol or Colin" |
 | Protector | its controls and high score screens ("Click Mouse to Start") |
+| Iron Dignity Demo | its textured 3D flythrough in 16 million colours (RISC OS 4.02) |
+| A-maze-ing | nothing appears: it asks for a 1280x720 256-colour mode with triple buffering, more than the Risc PC's 2MB of video memory |
+| Wari | "The gadget flags have reserved bits set": it wants RISC OS Select's TextGadgets 0.49 |
 
 ## Start
 
