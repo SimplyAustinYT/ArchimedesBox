@@ -238,6 +238,11 @@ static bool CheckSystemResources(int entry, const char *missing_now, bool before
 		buttons.Add("Open the folder");
 	}
 	bool playit = !strcasecmp(missing, "!PlayIt");
+	/*RISC OS Open's System resources come with the program (system/): a
+	  module still missing isn't in them, so pointing there would only send
+	  the player round in a circle*/
+	bool bundled = wxFileExists(wxString::FromUTF8(abox_program_dir()) + wxFileName::GetPathSeparator() + "system"
+				    + wxFileName::GetPathSeparator() + "RISC-OS-Open-System-resources.zip");
 	if (playit)
 		abox_user_path(dest, sizeof(dest), "hostfs"); /*!PlayIt goes in here, next to !System*/
 	wxString text = playit ? wxString::Format(
@@ -252,12 +257,17 @@ static bool CheckSystemResources(int entry, const char *missing_now, bool before
 		"THIS GAME NEEDS THE RISC OS SYSTEM RESOURCES (!SYSTEM). DRAG YOUR !SYSTEM FOLDER ONTO THIS BOX TO ADD IT.\n\n"
 		"Missing: %s\n\n"
 		"%s"
-		"Where to get it: the !System folder from your Archimedes' hard disc or its Applications discs, or the "
-		"free \"System resources\" download from RISC OS Open (riscosopen.org). You can also drop a !Boot folder "
-		"or the folder that holds !System.\n\n"
+		"%s"
 		"%s"
 		"Where it goes (if you'd rather copy it yourself): %s",
 		wxString::FromUTF8(missing),
+		bundled ? "Where to get it: Archimedes' Box already has RISC OS Open's free System resources, but this module "
+		          "isn't one of them. It's in Acorn's own !System of the time: the one on an Archimedes' hard disc, or on "
+		          "the Applications discs that came with the machine. You can also drop a !Boot folder or the folder that "
+		          "holds !System.\n\n"
+		        : "Where to get it: the !System folder from your Archimedes' hard disc or its Applications discs, or the "
+		          "free \"System resources\" download from RISC OS Open (riscosopen.org). You can also drop a !Boot folder "
+		          "or the folder that holds !System.\n\n",
 		before ? "Without it the game stops with \"File 'System:Modules...' not found\".\n\n" : "The game stopped because it couldn't find this in System:.\n\n",
 		wxString::FromUTF8(missing).Lower().Contains("!playit") ? "!PlayIt (the free sound player from riscos.info, also on most hard discs of the time in !Boot.Resources) "
 		                                 "can be dropped on this box too.\n\n" : "",
@@ -282,8 +292,10 @@ static bool CheckSystemResources(int entry, const char *missing_now, bool before
 				AboxRoMessage(parent, playit ? "!PlayIt needed" : "System resources needed",
 					      playit ? "THAT ISN'T !PLAYIT. DROP THE !PLAYIT FOLDER ITSELF (WITH ITS !BOOT FILE INSIDE).\n\n"
 					               "What you dropped was copied in, but !PlayIt is still missing."
-					             : "THAT !SYSTEM DOESN'T HAVE WHAT THIS GAME NEEDS. TRY A NEWER ONE (RISC OS OPEN'S SYSTEM RESOURCES).\n\n"
-					               "What you dropped was copied in, but the module is still missing.", wxArrayString(1, &buttons[0]), nullptr, "error");
+					             : (bundled ? "THAT !SYSTEM DOESN'T HAVE WHAT THIS GAME NEEDS. TRY ACORN'S OWN !SYSTEM FROM A HARD DISC OF THE TIME.\n\n"
+					                         "What you dropped was copied in, but the module is still missing."
+					                       : "THAT !SYSTEM DOESN'T HAVE WHAT THIS GAME NEEDS. TRY A NEWER ONE (RISC OS OPEN'S SYSTEM RESOURCES).\n\n"
+					                         "What you dropped was copied in, but the module is still missing."), wxArrayString(1, &buttons[0]), nullptr, "error");
 				continue;
 			}
 			AboxRoMessage(parent, playit ? "!PlayIt added" : "System resources added",
