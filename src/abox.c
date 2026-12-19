@@ -2353,6 +2353,37 @@ int abox_installed_app(char *app, size_t size)
 	if (!abox_install_name[0])
 		return 0;
 	install_dir(dir, sizeof(dir));
+	/*A file inside the game's folder that the game database names
+	  ("!penzance.!Run2"): the railway simulations whose !Run opens them in a
+	  graphics task window through a module of the time (WindOpen) start
+	  their program this way instead, as a full-screen game*/
+	if (strchr(abox_boot_run_override, '.') && strlen(abox_boot_run_override) < size)
+	{
+		char path[ABOX_PATH_MAX], *leaf;
+		size_t k, at = strlen(dir);
+		if (snprintf(path, sizeof(path), "%s%c%s", dir, ABOX_SEP, abox_boot_run_override) < (int)sizeof(path))
+		{
+			for (k = at + 1; path[k]; k++)
+				if (path[k] == '.')
+					path[k] = ABOX_SEP;
+			leaf = strrchr(path, ABOX_SEP);
+			*leaf++ = 0;
+			d = opendir(path);
+			if (d)
+			{
+				size_t n = strlen(leaf);
+				while ((e = readdir(d)) != NULL && !found)
+					if (!strncasecmp(e->d_name, leaf, n) && (e->d_name[n] == 0 || e->d_name[n] == ','))
+						found = 1;
+				closedir(d);
+			}
+			if (found)
+			{
+				snprintf(app, size, "%s", abox_boot_run_override);
+				return 1;
+			}
+		}
+	}
 	d = opendir(dir);
 	if (!d)
 		return 0;
@@ -3406,6 +3437,17 @@ static int desktop_boot_and_run(const char *app, char *cmd, size_t size)
 		if (!abox_disc_wants_ramdisc(boot_disc, boot_disc_size) &&
 		    (folder_says(dir, "RAM::RamDisc0", 2) || folder_says(dir, "RAM::0.$", 2) || folder_says(dir, "RAM:$.", 2)))
 			fprintf(f, "ChangeDynamicArea -RamFsSize 192K\n");
+		/*a program inside an application ("!penzance.!Run2", named by the
+		  game database): its own !Run would have set the current folder
+		  to the application first (CHAIN "PZ")*/
+		{
+			const char *leaf = strrchr(app, '.');
+			const char *parent = leaf;
+			while (parent > app && parent[-1] != '.')
+				parent--;
+			if (leaf && parent > app + 9 && parent[0] == '!')
+				fprintf(f, "Dir %.*s\n", (int)(leaf - app), app);
+		}
 	}
 	if (boot_disc && !strncasecmp(app, "adfs::0.$.", 10))
 	{

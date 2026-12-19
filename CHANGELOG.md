@@ -10,6 +10,9 @@ All notable Archimedes' Box changes are listed here (it was called ArcPlay until
 - MemAlloc comes with it too: Archimedes' Box's own version of the small module many games of the time load from their !Run files for *ScreenSize, *SpriteSize, *RMASize and the like, written from scratch from the commands' documented behaviour (no Acorn code). Battle, Brix2, Navigator, Shove, WhichWay and Arkanoid now start without asking for it.
 - When a game needs a module neither of these has (WindOpen or DRenderer, for example), the box that asks for it now says it's in Acorn's own !System of the time, rather than pointing at the RISC OS Open download Archimedes' Box already has.
 
+### Railway simulations without WindOpen
+- The game database can now name a program inside a game's application to start (`!penzance.!Run2`), and it runs with the application as the current folder, as the game's own `!Run` would have set it. Dee-Kay Systems' railway simulations (Penzance Traffic Control, Paddington Control, Cornish Riviera and the others) use this to start full screen, as on a BBC Micro, instead of asking for the WindOpen module of the time that opened them in a desktop window.
+
 ### Free games on the website
 - archimedesbox.com has a new Free games page: 42 freeware and public-domain Archimedes games whose own documentation allows them to be shared, to download one by one or as a single 6 MB pack. Each is the original archive, unaltered, with the author's own words quoted and every game's terms gathered in one file. The program itself is unchanged.
 
