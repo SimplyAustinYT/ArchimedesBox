@@ -47,7 +47,7 @@
 #elif defined(RPCEMU_PLATFORM_MACOS)
 #include "hostfs-macosx.h"
 #elif defined(RPCEMU_PLATFORM_WIN32)
-#include "hostfs-win32.h"
+#include "hostfs-win.h"
 #endif
 
 #define HOSTFS_PROTOCOL_VERSION 3

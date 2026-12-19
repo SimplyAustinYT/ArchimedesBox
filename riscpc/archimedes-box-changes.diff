@@ -9,9 +9,18 @@ index c008c01..39bc706 100644
  # Add external macros.
  include(cmake/platform.cmake)
 diff --git a/src/filesystem/hostfs-standard.c b/src/filesystem/hostfs-standard.c
-index 4d20861..4603ba1 100644
+index 4d20861..40c7200 100644
 --- a/src/filesystem/hostfs-standard.c
 +++ b/src/filesystem/hostfs-standard.c
+@@ -47,7 +47,7 @@
+ #elif defined(RPCEMU_PLATFORM_MACOS)
+ #include "hostfs-macosx.h"
+ #elif defined(RPCEMU_PLATFORM_WIN32)
+-#include "hostfs-win32.h"
++#include "hostfs-win.h"
+ #endif
+ 
+ #define HOSTFS_PROTOCOL_VERSION 3
 @@ -2155,7 +2155,11 @@ static void hostfs_register(ARMul_State *state)
   */
  void hostfs_init(void)
@@ -43,7 +52,7 @@ index c02b6f2..7b4bae2 100644
      if (podulerom != NULL)
      {
 diff --git a/src/qt6/main-window.cpp b/src/qt6/main-window.cpp
-index ec3349c..469dee9 100644
+index ec3349c..c5e8d36 100644
 --- a/src/qt6/main-window.cpp
 +++ b/src/qt6/main-window.cpp
 @@ -129,6 +129,13 @@ MainWindow::MainWindow(Emulator &emulator)
@@ -60,6 +69,29 @@ index ec3349c..469dee9 100644
  }
  
  MainWindow::~MainWindow()
+@@ -1459,7 +1466,7 @@ bool MainWindow::nativeEvent(const QByteArray &eventType, void *message, qintptr
+ {
+     if (terminating)
+     {
+-        return;
++        return false;
+     }
+ 
+     Q_UNUSED(result);
+@@ -1483,11 +1490,11 @@ bool MainWindow::nativeEvent(const QByteArray &eventType, void *message, qintptr
+ 
+         if (msg->message == WM_SYSKEYDOWN)
+         {
+-            native_keypress_event(scan_code);
++            native_keypress_event(scan_code, 0);
+         }
+         else
+         {
+-            native_keyrelease_event(scan_code);
++            native_keyrelease_event(scan_code, 0);
+         }
+         return true;
+     }
 diff --git a/src/qt6/paths.cpp b/src/qt6/paths.cpp
 index 5da3666..7d64f17 100644
 --- a/src/qt6/paths.cpp

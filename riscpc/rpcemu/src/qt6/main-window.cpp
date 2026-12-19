@@ -1466,7 +1466,7 @@ bool MainWindow::nativeEvent(const QByteArray &eventType, void *message, qintptr
 {
     if (terminating)
     {
-        return;
+        return false;
     }
 
     Q_UNUSED(result);
@@ -1490,11 +1490,11 @@ bool MainWindow::nativeEvent(const QByteArray &eventType, void *message, qintptr
 
         if (msg->message == WM_SYSKEYDOWN)
         {
-            native_keypress_event(scan_code);
+            native_keypress_event(scan_code, 0);
         }
         else
         {
-            native_keyrelease_event(scan_code);
+            native_keyrelease_event(scan_code, 0);
         }
         return true;
     }
