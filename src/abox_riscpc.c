@@ -75,12 +75,15 @@ static int rom_version(const char *path)
 	for (i = 0; i + 13 < n && !version; i++)
 	{
 		size_t v = i + 7;
-		if (memcmp(buf + i, "RISC OS\t", 8))
+		/*("RISC OS 6.16 (19 Apr 2009)" in RISC OS Select 5's: a space, and
+		  the date after it, which tells it from "RISC OS 3.1 or later")*/
+		if (memcmp(buf + i, "RISC OS", 7) || (buf[v] != '\t' && buf[v] != ' '))
 			continue;
-		while (v < n && buf[v] == '\t')
+		while (v < n && (buf[v] == '\t' || buf[v] == ' '))
 			v++;
-		if (v + 4 <= n && buf[v] >= '0' && buf[v] <= '9' && buf[v + 1] == '.' &&
-		    buf[v + 2] >= '0' && buf[v + 2] <= '9' && buf[v + 3] >= '0' && buf[v + 3] <= '9')
+		if (v + 6 <= n && buf[v] >= '0' && buf[v] <= '9' && buf[v + 1] == '.' &&
+		    buf[v + 2] >= '0' && buf[v + 2] <= '9' && buf[v + 3] >= '0' && buf[v + 3] <= '9' &&
+		    buf[v + 4] == ' ' && buf[v + 5] == '(')
 			version = (buf[v] - '0') * 100 + (buf[v + 2] - '0') * 10 + (buf[v + 3] - '0');
 	}
 	return version;
