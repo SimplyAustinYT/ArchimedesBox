@@ -2340,6 +2340,26 @@ static int app_choice_score(const char *name)
 	return score;
 }
 
+/*A name on the PC as RISC OS shows it on HostFS: the PC's "." is RISC
+  OS's "/" ("!High.Low" is !High/Low), as "." separates RISC OS folders*/
+static void host_leaf_to_riscos(char *s)
+{
+	for (; *s; s++)
+		if (*s == '.')
+			*s = '/';
+}
+
+/*A HostFS path's part after "HostFS:$." as a path under hostfs/ on the
+  PC: RISC OS's "." separates folders and its "/" is the PC's "."*/
+static void riscos_to_host_rel(char *rel, size_t from)
+{
+	for (; rel[from]; from++)
+		if (rel[from] == '.')
+			rel[from] = '/';
+		else if (rel[from] == '/')
+			rel[from] = '.';
+}
+
 int abox_installed_app(char *app, size_t size)
 {
 	/*RISC OS's own folders that come on game discs: never the game*/
@@ -2403,6 +2423,7 @@ int abox_installed_app(char *app, size_t size)
 		if (abox_boot_run_override[0] && !strcasecmp(e->d_name, abox_boot_run_override))
 		{
 			snprintf(app, size, "%s", e->d_name);
+			host_leaf_to_riscos(app);
 			found = 2;
 		}
 		else
@@ -2414,6 +2435,7 @@ int abox_installed_app(char *app, size_t size)
 			if (!found || score > best_score)
 			{
 				snprintf(app, size, "%s", e->d_name);
+				host_leaf_to_riscos(app);
 				best_score = score;
 				found = 1;
 			}
@@ -2459,7 +2481,12 @@ int abox_installed_app(char *app, size_t size)
 				if (score > best)
 				{
 					best = score;
-					snprintf(app, size, "%s.%s", e->d_name, f->d_name);
+					char inner[256], leaf[256];
+					snprintf(inner, sizeof(inner), "%s", e->d_name);
+					snprintf(leaf, sizeof(leaf), "%s", f->d_name);
+					host_leaf_to_riscos(inner);
+					host_leaf_to_riscos(leaf);
+					snprintf(app, size, "%s.%s", inner, leaf);
 				}
 			}
 			closedir(in);
@@ -3294,14 +3321,11 @@ int abox_grow_screen_kb;
 static int hostfs_app_boot_ok(const char *app)
 {
 	char rel[ABOX_PATH_MAX], dir[ABOX_PATH_MAX], boot[ABOX_PATH_MAX + 16], line[256];
-	size_t k;
 	FILE *f;
 	if (strncasecmp(app, "HostFS:$.", 9))
 		return 1;
 	snprintf(rel, sizeof(rel), "hostfs/%s", app + 9);
-	for (k = 7; rel[k]; k++)
-		if (rel[k] == '.')
-			rel[k] = '/';
+	riscos_to_host_rel(rel, 7);
 	abox_user_path(dir, sizeof(dir), rel);
 	snprintf(boot, sizeof(boot), "%s%c!Boot,feb", dir, ABOX_SEP);
 	if (!(f = fopen(boot, "rb")))
@@ -3477,11 +3501,8 @@ static int desktop_boot_and_run(const char *app, char *cmd, size_t size)
 		if (!wants && !strncasecmp(app, "HostFS:$.", 9))
 		{
 			char rel[ABOX_PATH_MAX], dir[ABOX_PATH_MAX];
-			size_t k;
 			snprintf(rel, sizeof(rel), "hostfs/%s", app + 9);
-			for (k = 7; rel[k]; k++)
-				if (rel[k] == '.')
-					rel[k] = '/';
+			riscos_to_host_rel(rel, 7);
 			abox_user_path(dir, sizeof(dir), rel);
 			wants = folder_says(dir, "screen memory", 2);
 		}
@@ -3498,11 +3519,8 @@ static int desktop_boot_and_run(const char *app, char *cmd, size_t size)
 	if (!strncasecmp(app, "HostFS:$.", 9))
 	{
 		char rel[ABOX_PATH_MAX], dir[ABOX_PATH_MAX];
-		size_t k;
 		snprintf(rel, sizeof(rel), "hostfs/%s", app + 9);
-		for (k = 7; rel[k]; k++)
-			if (rel[k] == '.')
-				rel[k] = '/';
+		riscos_to_host_rel(rel, 7);
 		abox_user_path(dir, sizeof(dir), rel);
 		if (!abox_disc_wants_sprite_area(boot_disc, boot_disc_size) && folder_uses_sprite_area(dir, 2))
 			fprintf(f, "ChangeDynamicArea -SpriteSize %ldK\n", sprite_area_kb(dir));
