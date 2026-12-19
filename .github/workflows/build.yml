@@ -52,7 +52,8 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y build-essential autoconf automake libtool pkg-config \
-            libsdl2-dev libwxgtk3.2-dev zlib1g-dev libarchive-dev libasound2-dev libcurl4-openssl-dev
+            libsdl2-dev libwxgtk3.2-dev zlib1g-dev libarchive-dev libasound2-dev libcurl4-openssl-dev \
+            cmake qt6-base-dev qt6-multimedia-dev
 
       - name: Unit tests
         run: make -C tests check pad
@@ -68,6 +69,13 @@ jobs:
 
       - name: Smoke test
         run: ./archimedesbox --list-profiles
+
+      # The Risc PC for games that need one: RPCEmu (GPL 2), from riscpc/rpcemu
+      - name: Build RPCEmu (the Risc PC)
+        run: |
+          cmake -S riscpc/rpcemu/src -B build-rpcemu -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-rpcemu -j"$(nproc)"
+          ls build-rpcemu
 
       - name: Package
         run: |
@@ -87,6 +95,7 @@ jobs:
           # release's build.txt to say when a newer one is ready
           echo "${{ github.run_number }} ${GITHUB_SHA::7}" > pkg/ArchimedesBox/build.txt
           cp -r docs assets pkg/ArchimedesBox/
+          sh tools/riscpc/package.sh pkg/ArchimedesBox build-rpcemu/rpcemu-recompiler
           # a tarball keeps the program's permission to run
           tar -czf ArchimedesBox-linux-x64.tar.gz -C pkg ArchimedesBox
 
@@ -145,6 +154,11 @@ jobs:
             mingw-w64-ucrt-x86_64-wxwidgets3.2-msw
             mingw-w64-ucrt-x86_64-zlib
             mingw-w64-ucrt-x86_64-libarchive
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-qt6-base
+            mingw-w64-ucrt-x86_64-qt6-multimedia
+            mingw-w64-ucrt-x86_64-qt6-tools
 
       - name: Unit tests
         run: make -C tests check
@@ -156,6 +170,13 @@ jobs:
           # configure selects mingw32-make on MinGW; run it directly so the
           # parallel-build jobserver works
           mingw32-make -j"$(nproc)"
+
+      # The Risc PC for games that need one: RPCEmu (GPL 2), from riscpc/rpcemu
+      - name: Build RPCEmu (the Risc PC)
+        run: |
+          cmake -S riscpc/rpcemu/src -B build-rpcemu -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-rpcemu
+          ls build-rpcemu
 
       - name: Get the game database (signed, from archimedes-gamedb)
         shell: bash
@@ -197,6 +218,18 @@ jobs:
           cp -r roms cmos configs hostfs ddnoise frontends gamedb shaders bezels licenses system dist/ArchimedesBox/
           cp README.md COPYING CHANGELOG.md dist/ArchimedesBox/
           cp -r docs assets dist/ArchimedesBox/
+          # The Risc PC: RPCEmu with the Qt it needs beside it in riscpc/
+          sh tools/riscpc/package.sh dist/ArchimedesBox build-rpcemu/rpcemu-recompiler.exe
+          (windeployqt6 --release --no-translations --no-compiler-runtime dist/ArchimedesBox/riscpc/rpcemu.exe ||
+           windeployqt-qt6 --release --no-translations --no-compiler-runtime dist/ArchimedesBox/riscpc/rpcemu.exe)
+          for pass in 1 2 3 4 5; do
+            for f in dist/ArchimedesBox/riscpc/*.exe dist/ArchimedesBox/riscpc/*.dll; do
+              ldd "$f" | awk '/ucrt64/ {print $3}'
+            done | sort -u | while read -r dll; do
+              [ -f "dist/ArchimedesBox/riscpc/$(basename "$dll")" ] || cp "$dll" dist/ArchimedesBox/riscpc/
+            done
+          done
+          ls -R dist/ArchimedesBox/riscpc | head -60
 
       - name: Upload artifact
         id: upload-windows
