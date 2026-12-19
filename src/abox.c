@@ -3439,13 +3439,16 @@ static int desktop_boot_and_run(const char *app, char *cmd, size_t size)
 			fprintf(f, "ChangeDynamicArea -RamFsSize 192K\n");
 		/*a program inside an application ("!penzance.!Run2", named by the
 		  game database): its own !Run would have set the current folder
-		  to the application first (CHAIN "PZ")*/
+		  to the application first (CHAIN "PZ"). A program on its own, not
+		  in an application (an archive of a BASIC game): its folder, where
+		  its player would have set the current folder before running it
+		  (Bob and Trev's OPENIN "config")*/
 		{
 			const char *leaf = strrchr(app, '.');
 			const char *parent = leaf;
 			while (parent > app && parent[-1] != '.')
 				parent--;
-			if (leaf && parent > app + 9 && parent[0] == '!')
+			if (leaf && parent > app + 9 && (parent[0] == '!' || leaf[1] != '!'))
 				fprintf(f, "Dir %.*s\n", (int)(leaf - app), app);
 		}
 	}
