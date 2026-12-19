@@ -33,7 +33,8 @@ their own. RISC OS 3.50 and 3.60 run on the ARM710 Risc PC; 3.70 and later on
 the StrongARM one. With several ROMs in `roms/riscpc/`, the newest one is
 used, unless the game database gives the game a newest version that works
 (`requires.riscos_max`, such as 3.71 for SimCity 2000). Tested: 3.50, 3.60,
-3.70, 3.71 and 4.02.
+3.70, 3.71, 4.02, and RISC OS Select 4.39 and 6.16 (whose 6MB ROMs RPCEmu also
+boots; see TESTED.md).
 
 ## How a game starts (src/abox_riscpc.c)
 
