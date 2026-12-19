@@ -724,7 +724,7 @@ GameLibraryDialog::GameLibraryDialog(wxWindow *parent)
 	{
 		AboxRoListHeader *header = new AboxRoListHeader(this, list, "Name\tYear\tStatus");
 		header->SetToolTip("Status: how the game runs here, from testing. Plays: tested and playable. "
-				   "Starts: it starts, not played through yet. Problems: something stops it (see its notes). "
+				   "Starts: it starts by itself but hasn't been played here yet, so it may well play fine. Problems: something stops it (see its notes). "
 				   "Not tested: not tried yet. A bad copy or a missing disc is shown first, in red. "
 				   "Which file you have (and whether it matches a published list) is under Copy to play.");
 		left->Add(header, 0, wxEXPAND);
@@ -1921,7 +1921,7 @@ void GameLibraryDialog::ShowGameDetails()
 		else if (!strcmp(works, "plays"))
 			mark = AboxRoMarkGood, text = "Works: played and checked here";
 		else if (!strcmp(works, "starts"))
-			mark = AboxRoMarkGood, text = "Starts: reaches its title screen";
+			mark = AboxRoMarkGood, text = "Starts: reaches its title screen, not played yet";
 		else if (!strcmp(works, "problems"))
 			mark = AboxRoMarkBad, text = "Known problem when tested: it may not run";
 		else if (!disc)

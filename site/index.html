@@ -733,7 +733,7 @@ const pct=(c,v)=>(100*(c[v]||0)/n);
 $('homestats').innerHTML=[
 [n.toLocaleString(),'games and playable demos in the database'],
 [(CR.plays||0).toLocaleString(),'played through with their layouts'],
-[((CR.plays||0)+(CR.starts||0)).toLocaleString(),'tested and starting by themselves'],
+[((CR.plays||0)+(CR.starts||0)).toLocaleString(),'tested and starting by themselves (played or not yet)'],
 [((CP.confirmed||0)+(CP.worked||0)).toLocaleString(),'with controls confirmed or worked out']
 ].map(s=>`<div class="stat"><b>${s[0]}</b><span>${s[1]}</span></div>`).join('');
 

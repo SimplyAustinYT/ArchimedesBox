@@ -5,6 +5,9 @@ All notable Archimedes' Box changes are listed here (it was called ArcPlay until
 
 ## [Unreleased]
 
+### Clearer "Starts"
+- In the library, the game's details and on the website, "Starts" now says it hasn't been played yet: the game reaches its title screen by itself, and may well play fine, but nobody has played it here yet.
+
 ## [0.2.0-alpha.2] - 2026-12-19
 
 Alpha release 2: fixes found by testing games that had never been started

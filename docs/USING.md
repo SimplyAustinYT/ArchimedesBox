@@ -71,8 +71,8 @@ bottom right resizes it.
   kind comes from the game database. LT/RT on a controller go through them.
   The Archimedes logo above it shows what Archimedes' Box is and whose work it uses.
 - **One line per game**, with its year and its **Status**: how it runs here,
-  from testing. **Plays** (tested and playable), **Starts** (it starts, not
-  played through yet), **Problems** (something stops it: its notes say
+  from testing. **Plays** (tested and playable), **Starts** (it starts by itself
+  but hasn't been played yet, so it may well play fine), **Problems** (something stops it: its notes say
   what) or **Not tested**. A copy that can't work is shown first, in red:
   **Bad copy** (damaged when it was copied) or **Disc missing**.
 - **Copy to play** (on the right) lists your copies of the chosen game, each
