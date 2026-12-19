@@ -2316,7 +2316,7 @@ static int has_run_file(const char *dir)
   better), for archives that hold the game beside its editor*/
 static int app_choice_score(const char *name)
 {
-	static const char *const tools[] = { "ed", "edit", "editor", "design", "designer", "maker", "creator", "setup", "install", "help", "readme", "docs", NULL };
+	static const char *const tools[] = { "ed", "edit", "editor", "design", "designer", "maker", "creator", "setup", "install", "help", "readme", "docs", "manual", NULL };
 	const char *n = name[0] == '!' ? name + 1 : name;
 	size_t len = strlen(n), k;
 	int score = 2;
