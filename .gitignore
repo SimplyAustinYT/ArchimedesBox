@@ -68,3 +68,4 @@ site/about/
 site/credits/
 site/help/
 site/404.html
+__pycache__/
