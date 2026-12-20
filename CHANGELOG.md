@@ -7,6 +7,9 @@ All notable Archimedes' Box changes are listed here (it was called ArcPlay until
 
 ### Risc PC games (prototype, on the riscpc-prototype branch)
 
+- RISC OS Select ROMs work on the Risc PC (4.39 plays the same games as 4.02, and Wari, Chicken and Munchy too). The newest RISC OS 4 ROM is used by default: Select 6.16 refuses older programs ("obsolete executable file format"), so it's only used when it's the only Risc PC ROM or a game asks for it. A fresh CMOS each start stops Select warning that the system wasn't shut down.
+- !PlayIt, when the player has added it to the Archimedes' hard disc, is copied to the Risc PC and booted before the game.
+
 - Programs with names longer than RISC OS 3.1's ten letters (!StuntDriver) are found when the game goes to the Risc PC: Stunt Drivers plays instead of starting its library file.
 - Zipped !System folders on a game's CD (AMCOG's audio-modules, RDSP's zip) are unpacked and merged into the Risc PC's !System: Legends of Magic finds TimPlayer and starts.
 - Games made for the Risc PC (requires.cpu "risc-pc" in the game database) now play on RPCEmu, a Risc PC emulator (GPL 2), when it's in the program's `riscpc` folder and a Risc PC ROM (RISC OS 3.50 or later) is in `roms/riscpc`. Archimedes' Box puts the game on the Risc PC's hard disc, starts RISC OS with the System resources and its own screen modes, and runs the game. Without them it still says the game needs a Risc PC. Blurp, Repton 1 and 2 ProAction, Trapper, Tremor 2 and the Sim City 2000 Risc PC version play this way; Heretic, Hexen and the FQuake demo run their demos; Bubble Impact gets to its game; Abuse and the Ankh demo start. See `riscpc/README.md`, and `riscpc/TESTED.md` for each game tried.

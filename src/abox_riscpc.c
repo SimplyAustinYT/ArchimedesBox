@@ -499,6 +499,19 @@ int abox_riscpc_start(const char *folder, const char *app, const char *disc, int
 		struct dirent *e;
 		size_t used = 0;
 		char boots[2048] = "";
+		/*!PlayIt, the sample player some games use (Desdemona: "PlayIt
+		  resource could not be found"), if the player added it to the
+		  Archimedes' hard disc: copied and booted here too*/
+		{
+			char from_p[ABOX_PATH_MAX], to_p[ABOX_PATH_MAX];
+			abox_user_path(from_p, sizeof(from_p), "hostfs/!PlayIt");
+			abox_user_path(to_p, sizeof(to_p), "riscpc/hostfs/!PlayIt");
+			if (abox_dir_exists(from_p))
+			{
+				copy_tree(from_p, to_p);
+				used += snprintf(boots + used, sizeof(boots) - used, "Filer_Boot HostFS:$.!PlayIt\n");
+			}
+		}
 		snprintf(rel, sizeof(rel), "riscpc/hostfs/Games/%s", folder);
 		abox_user_path(games, sizeof(games), rel);
 		d = disc ? NULL : opendir(games);
@@ -530,9 +543,9 @@ int abox_riscpc_start(const char *folder, const char *app, const char *disc, int
 			closedir(d);
 		if (disc && !app[0])
 			/*no program named: the disc's window, to start it from*/
-			snprintf(text, sizeof(text), "| Archimedes' Box: the disc this Risc PC plays\nFiler_OpenDir %s::0.$\n", floppy ? "ADFS" : "CDFS");
+			snprintf(text, sizeof(text), "| Archimedes' Box: the disc this Risc PC plays\n%sFiler_OpenDir %s::0.$\n", boots, floppy ? "ADFS" : "CDFS");
 		else if (disc)
-			snprintf(text, sizeof(text), "| Archimedes' Box: the CD this Risc PC plays\nFiler_Boot %s\nFiler_Run %s\n", run, run);
+			snprintf(text, sizeof(text), "| Archimedes' Box: the CD this Risc PC plays\n%sFiler_Boot %s\nFiler_Run %s\n", boots, run, run);
 		else
 			/*Wimp$Scrap as !Scrap's !Boot sets it (Tremor 2: "needs a !Scrap
 			  directory (and file)"); set here, as in !Boot it stops RISC OS
