@@ -3158,7 +3158,31 @@ static void write_scratch_lines(FILE *f)
 		char pb[ABOX_PATH_MAX];
 		abox_user_path(pb, sizeof(pb), "hostfs/!PlayIt/!Boot,feb");
 		if (abox_file_exists(pb))
+		{
+			/*a !PlayIt made from PlayIt's modules by an earlier version
+			  has no PlayIt:Ensure, which later games run to load the module
+			  (Desdemona: "File 'PlayIt:Ensure' not found"): added, where
+			  PlayIt$Path looks (the !PlayIt and its Drivers folder)*/
+			static const char *const where[] = { "hostfs/!PlayIt/Ensure,feb", "hostfs/!PlayIt/Drivers/Ensure,feb" };
+			char ep[ABOX_PATH_MAX], dp[ABOX_PATH_MAX];
+			abox_user_path(dp, sizeof(dp), "hostfs/!PlayIt/Drivers");
+			abox_user_path(ep, sizeof(ep), "hostfs/!PlayIt/Ensure");
+			if (!abox_file_exists(ep))
+				for (int k = 0; k < 2; k++)
+				{
+					abox_user_path(ep, sizeof(ep), where[k]);
+					if ((k == 0 || is_dir_path(dp)) && !abox_file_exists(ep))
+					{
+						FILE *e = fopen(ep, "wb");
+						if (e)
+						{
+							fputs("RMEnsure PlayIt 0 RMLoad <PlayIt$Dir>.PlayIt\n", e);
+							fclose(e);
+						}
+					}
+				}
 			fprintf(f, "If \"<PlayIt$Dir>\" = \"\" Then Run HostFS:$.!PlayIt.!Boot\n");
+		}
 		/*!65Host, Acorn's BBC Micro emulator (RISC OS 3's Applications
 		  Disc 2), if the player has added it: seen by the desktop, so
 		  BBC games run through it find <65Host$Dir> (BBCGames)*/

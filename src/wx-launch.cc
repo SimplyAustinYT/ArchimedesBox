@@ -152,11 +152,20 @@ static int build_playit(const wxString &folder)
 	static const char boot[] =
 		"| Archimedes' Box: !PlayIt made from the PlayIt module and drivers you added\n"
 		"Set PlayIt$Dir <Obey$Dir>\n"
-		"Set PlayIt$Path <PlayIt$Dir>.Drivers.\n";
+		"Set PlayIt$Path <PlayIt$Dir>.,<PlayIt$Dir>.Drivers.\n";
 	{
 		wxFFile f(to + sep + "!Boot,feb", "wb");
 		if (f.IsOpened())
 			f.Write(boot, sizeof(boot) - 1);
+	}
+	/*PlayIt:Ensure, which later games run to load the module (Desdemona,
+	  Islands: "File 'PlayIt:Ensure' not found" without it), as !PlayIt
+	  itself has*/
+	{
+		static const char ensure[] = "RMEnsure PlayIt 0 RMLoad <PlayIt$Dir>.PlayIt\n";
+		wxFFile f(to + sep + "Ensure,feb", "wb");
+		if (f.IsOpened())
+			f.Write(ensure, sizeof(ensure) - 1);
 	}
 	{
 		static const char run[] = "RMEnsure PlayIt 0 RMLoad <PlayIt$Dir>.PlayIt\n";

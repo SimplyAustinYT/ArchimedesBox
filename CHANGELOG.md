@@ -5,6 +5,15 @@ All notable Archimedes' Box changes are listed here (it was called ArcPlay until
 
 ## [Unreleased]
 
+### More games start
+
+- RO31Compat (Archimedes' Box's own module for RISC OS 3.1) now also answers
+  RISC OS 3.5's Wimp_ReadSysInfo 8 (the desktop font: the system font, 0),
+  which stopped Desdemona with "Bad parameter passed to Wimp in R0".
+- A !PlayIt made from PlayIt's modules now has PlayIt:Ensure, which later
+  games run to load PlayIt ("File 'PlayIt:Ensure' not found": Desdemona,
+  Islands). One made by an earlier version gets it when a game starts.
+
 ### One library per machine
 
 - Square buttons at the top left of the library: the Archimedes logo, the

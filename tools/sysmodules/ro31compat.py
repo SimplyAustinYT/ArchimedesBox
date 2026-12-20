@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""RO31Compat for Archimedes' Box: two RISC OS 3.5 behaviours on RISC OS 3.1.
+"""RO31Compat for Archimedes' Box: three RISC OS 3.5 behaviours on RISC OS 3.1.
 
 1. OS_ScreenMode (SWI &65).
 
@@ -24,7 +24,14 @@ says it was written for the RISC OS 3.5 window manager or later (version
 Wimp_Initialise", even when it uses nothing newer. The module passes it on
 as version 300 (RISC OS 3), as a user of the time would have patched it.
 
-Both are also caught when they come through OS_CallASWI or
+3. Wimp_ReadSysInfo 8, the desktop font. RISC OS 3.5 added reason 8,
+which gives the font handle the desktop draws its text in, or 0 when it
+uses the system font. RISC OS 3.1's desktop always uses the system font, so
+the module answers 0; RISC OS 3.1 itself stops with "Bad parameter passed to
+Wimp in R0" (Desdemona asks, through its DeskLib-style library, when it
+opens its windows).
+
+All three are also caught when they come through OS_CallASWI or
 OS_CallASWIR12 (the way later C libraries make their calls once the
 CallASWI module is loaded). RISC OS 3.1
 sends unknown calls in its own range straight to "SWI not known" without
@@ -99,6 +106,15 @@ swihandler:
  ldreq r10,[sp,#4]
  bic r10,r10,#0xff000000
  bic r10,r10,#0x20000
+ ldr r9,readsysinfo
+ cmp r10,r9
+ bne notrsi
+ cmp r0,#8
+ bne notrsi
+ mov r0,#0
+ ldmfd sp!,{r9,r10}
+ bics pc,lr,#0x10000000
+notrsi:
  ldr r9,wimpinit
  cmp r10,r9
  bne notwimp
@@ -159,6 +175,8 @@ ldrpcpc:
  .word 0xe59ff000
 wimpinit:
  .word 0x400c0
+readsysinfo:
+ .word 0x400f2
 saved:
  .word 0
 orig:
@@ -184,7 +202,7 @@ def build():
     enc, _ = Ks(KS_ARCH_ARM, KS_MODE_ARM).asm(SRC, CODE_AT)
     code = bytes(enc) + MODES
     title = b"RO31Compat\0"
-    helps = b"RO31Compat\t1.00 (19 Dec 2026) Archimedes' Box\0"
+    helps = b"RO31Compat\t1.01 (20 Dec 2026) Archimedes' Box\0"
     head = struct.pack("<7I", 0, label("init"), label("final"), 0, 28, 28 + len(title), 0)
     body = head + title + helps
     assert len(body) <= CODE_AT
