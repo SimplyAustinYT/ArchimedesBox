@@ -23,6 +23,13 @@ All notable Archimedes' Box changes are listed here (it was called ArcPlay until
   PC's), so the libraries stay tidy. Right-click the Archimedes logo for
   About.
 
+### BBC Micro ROMs for B-em
+
+- Drop the BBC Micro's ROM files (os12.rom, basic2.rom, dfs09.rom and the
+  others B-em knows), or a folder or zip of them, onto the library and
+  they go into B-em's roms folder. Until they're there, BBC games say
+  "Needs BBC ROM", with the files named in their details.
+
 ### "Needs ..." in the library
 
 - A game that would run but is missing something it needs now says so in
@@ -60,6 +67,9 @@ All notable Archimedes' Box changes are listed here (it was called ArcPlay until
 
 ### PlayIt from its modules
 - PlayIt as some discs have it, an archive of its modules and drivers with no `!PlayIt` application (the RISC OS 4 CD's `PLYIT154`), can now be dropped on the box that asks for !PlayIt. Archimedes' Box makes the `!PlayIt` a hard disc of the time had from it (the module, its drivers and a `!Boot` that sets `PlayIt$Path`), so games that ask for `<PlayIt$Path>Standard` find it: MastMind now starts. An archive holding the `!PlayIt` application itself can be dropped too.
+
+### BBC Micro games in B-em
+- With B-em, the BBC Micro emulator (github.com/stardot/b-em), unzipped into `user/bbc/b-em`, BBC Micro discs (`.ssd`, `.dsd`) play in it instead of !65Host: it emulates the BBC's own hardware, so games that drive the BBC's video and timer chips directly run. The disc boots by itself, full screen. BBC tapes (`.uef`, `.csw`) play in it too; without it they say where to get it.
 
 ### BBC Micro games through !65Host
 - BBC Micro games that run through Acorn's BBC Micro emulator `!65Host` (it came with RISC OS 3 on Applications Disc 2) now start once you've added it: drop `!65Host`, the folder that holds it, or that Applications disc's `.adf` on the box that asks for it, and Archimedes' Box keeps it next to `!System` and has the desktop see it before the game starts. BBCGames' Duck now plays (it stopped with "!65host cannot be found"). A game that says it can't find !65Host gets the same box when it ends, and the game database can say a game needs it (`requires.resources`: `"!65Host"`).

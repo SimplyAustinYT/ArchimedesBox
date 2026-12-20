@@ -89,7 +89,10 @@ a `!Boot`, a `!Fonts` (Stargate needs the Sassoon font from RISC OS's
 HardDisc4), `!PlayIt` or an archive of its modules (the RISC OS 4 CD's
 `PLYIT154`), Acorn's BBC Micro emulator `!65Host`, a whole HardDisc4 (folder or
 zip), or a zip of any of them. The game then goes back to showing how it ran
-when tested. BBC Micro discs (`.ssd`, `.dsd`) start through `!65Host`. Anything
+when tested. BBC Micro discs (`.ssd`, `.dsd`) start through `!65Host`, or, with B-em
+(the BBC Micro emulator, github.com/stardot/b-em) dropped on the library and
+your BBC ROMs added, BBC discs and tapes (`.uef`) play in B-em, with the BBC's
+own hardware emulated. Anything
 that could stop you playing (a code from the manual, a Risc PC-only game) is in
 red.
 
