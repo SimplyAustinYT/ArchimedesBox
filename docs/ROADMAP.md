@@ -48,7 +48,12 @@ Legend: ✅ done · 🔨 in progress · ⬜ not started
 - ✅ ROM import: ROM files or .zip/.7z/.rar archives picked, dropped on the library
   or put in `roms\` are unpacked, identified from the ROM's version string and filed
 - ⬜ ROM identification by checksum (to tell apart A500/variant ROM sets)
-- ⬜ ROM status screen (installed, missing, which games need what)
+- 🔨 Which games need what: the library says **Needs ...** (ROM, !System, !PlayIt,
+  !65Host, B-em, BBC ROMs, fonts, CD ROM) and how to add it; a full ROM status screen is still to come
+- ✅ RISC OS parts dropped on the library are filed: !System, !Boot, !Fonts, !PlayIt,
+  !65Host, B-em and BBC ROMs, a whole HardDisc4, or archives of them
+- ✅ Free !System modules pre-installed (RISC OS Open's System resources, MemAlloc,
+  RO31Compat, SharedUnixLibrary, DRenderer)
 - ✅ Game recognition by checksum (TOSEC, No-Intro, MAME, Redump, the Archimedes Archive),
   by disc contents and by title: proper titles, the right machine, card and controls for each game, with user overrides
 - ✅ Settings for each game remembered in the library (machine, card, copy, layout)
@@ -78,6 +83,8 @@ Legend: ✅ done · 🔨 in progress · ⬜ not started
 ## Milestone 5: Controller-first front end 🔨
 
 - ✅ The library, Options, Controls and every message work with a controller
+- ✅ A library per machine (Archimedes, BBC Micro, Risc PC), switched with square buttons
+- ✅ A RISC OS-style start-up box while a big library loads
 - ⬜ Full-screen interface usable entirely with a controller
   (library grid with box art, settings, mapping, first-run wizard)
 - ⬜ Box art and info from ScreenScraper or LaunchBox's games database
