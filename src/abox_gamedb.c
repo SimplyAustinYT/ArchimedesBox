@@ -1099,6 +1099,20 @@ const char *abox_gamedb_cpu(int index)
 	return r ? str(r, "cpu") : "";
 }
 
+/*requires.fonts: outline fonts the game uses that aren't in the ROM
+  ("Sassoon.Primary"), which the player adds as a !Fonts*/
+int abox_gamedb_fonts(int index, char out[][40], int max)
+{
+	const cJSON *r = index >= 0 && index < entry_count ? cJSON_GetObjectItemCaseSensitive(entries[index], "requires") : NULL;
+	const cJSON *list = r ? cJSON_GetObjectItemCaseSensitive(r, "fonts") : NULL, *m;
+	int n = 0;
+	if (cJSON_IsArray(list))
+		cJSON_ArrayForEach(m, list)
+			if (cJSON_IsString(m) && m->valuestring[0] && strlen(m->valuestring) < 40 && n < max)
+				snprintf(out[n++], 40, "%s", m->valuestring);
+	return n;
+}
+
 const char *abox_protection_words(const char *protection)
 {
 	if (!protection || !protection[0])

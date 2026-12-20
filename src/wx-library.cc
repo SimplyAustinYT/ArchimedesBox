@@ -64,6 +64,7 @@ struct CopyInfo
 	int mark = AboxRoMarkUnknown;
 	int missing = 0;        /*discs of its set you don't have (by the database)*/
 	int set_size = 0;       /*how many discs the set has*/
+	std::string path;       /*the file*/
 };
 
 /*What the "Your copy" column says: a missing disc comes first, as it
@@ -106,6 +107,17 @@ static void GroupStatus(const GameGroup &g, wxString *text, int *mark)
 		*text = "Bad copy";
 		*mark = AboxRoMarkBad;
 		return;
+	}
+	/*something it needs isn't installed yet (a ROM, !System modules,
+	  fonts...): said first, until it's added*/
+	{
+		wxString needs;
+		if (AboxGameNeeds(g.entry, g.copies.empty() ? "" : g.copies[0].path.c_str(), &needs, NULL))
+		{
+			*text = needs;
+			*mark = AboxRoMarkPartly;
+			return;
+		}
 	}
 	const char *w = g.entry >= 0 ? abox_gamedb_works(g.entry) : "";
 	if (!strcmp(w, "plays"))
@@ -704,7 +716,7 @@ GameLibraryDialog::GameLibraryDialog(wxWindow *parent)
 		GroupStatus(g, &status, &mark);
 		return name + "\t" + (year ? wxString::Format("%d", year) : wxString()) + "\t" + status;
 	});
-	list->SetColumns({ 5, 13 });
+	list->SetColumns({ 5, 15 });
 	list->SetRowMedia([this](size_t row) { return RowMedia(row); });
 	list->SetRowStyle([this](size_t row, int col) -> wxColour {
 		if (col != 2 || row >= shown.size() || list->IsSelected(row))
@@ -725,7 +737,8 @@ GameLibraryDialog::GameLibraryDialog(wxWindow *parent)
 		AboxRoListHeader *header = new AboxRoListHeader(this, list, "Name\tYear\tStatus");
 		header->SetToolTip("Status: how the game runs here, from testing. Plays: tested and playable. "
 				   "Starts: it starts by itself but hasn't been played here yet, so it may well play fine. Problems: something stops it (see its notes). "
-				   "Not tested: not tried yet. A bad copy or a missing disc is shown first, in red. "
+				   "Not tested: not tried yet. Needs ...: a part it needs isn't installed yet (a ROM, !System modules, fonts...); its details say what, and it changes back once you add it. "
+				   "A bad copy or a missing disc is shown first, in red. "
 				   "Which file you have (and whether it matches a published list) is under Copy to play.");
 		left->Add(header, 0, wxEXPAND);
 	}
@@ -890,6 +903,13 @@ GameLibraryDialog::GameLibraryDialog(wxWindow *parent)
 	Bind(wxEVT_BUTTON, &GameLibraryDialog::OnQuit, this, wxID_EXIT);
 	SetDropTarget(new LibraryDropTarget(this));
 	list->SetDropTarget(new LibraryDropTarget(this));
+	/*tests: files dropped on the library as it opens (ABOX_TEST_DROP,
+	  paths separated by |)*/
+	if (getenv("ABOX_TEST_DROP"))
+	{
+		wxArrayString drop = wxSplit(wxString::FromUTF8(getenv("ABOX_TEST_DROP")), '|', 0);
+		CallAfter([this, drop]() { DropFiles(drop); });
+	}
 	Bind(wxEVT_CLOSE_WINDOW, &GameLibraryDialog::OnClose, this);
 	list->Bind(wxEVT_LISTBOX, &GameLibraryDialog::OnGameSelected, this);
 	AboxPadNav::SetHandler(this, [this](const AboxPadPress &p) { return OnPad(p); });
@@ -1543,6 +1563,7 @@ void GameLibraryDialog::BuildGroups()
 			g.discs.push_back(n && set_discs.count(key) ? set_discs[key] : 1);
 		}
 		g.copies.push_back(copy_info(idx, sums[c], games.games[c].name));
+		g.copies.back().path = games.games[c].path;
 	}
 	/*Sets the database numbers: how many of their discs you have. A disc
 	  counts if it's in the same folder (or a sibling "Disk 2" folder, which
@@ -1926,10 +1947,10 @@ void GameLibraryDialog::ShowGameDetails()
 		int mark = AboxRoMarkUnknown;
 		const char *works = gr.entry >= 0 ? abox_gamedb_works(gr.entry) : "";
 		char missing[256] = "";
-		if (gr.entry >= 0 && abox_gamedb_cpu(gr.entry)[0])
-			mark = AboxRoMarkBad, text = "Needs a Risc PC: it won't run here";
-		else if (gr.entry >= 0 && abox_system_modules_missing(gr.entry, missing, sizeof(missing)) > 0)
-			mark = AboxRoMarkPartly, text = "Needs !System modules: " + wxString::FromUTF8(missing) + " (asked for when you play)";
+		wxString needs_detail;
+		(void)missing;
+		if (AboxGameNeeds(gr.entry, gr.copies.empty() ? "" : gr.copies[0].path.c_str(), NULL, &needs_detail))
+			mark = gr.entry >= 0 && abox_gamedb_cpu(gr.entry)[0] ? AboxRoMarkBad : AboxRoMarkPartly, text = needs_detail;
 		else if (!strcmp(works, "plays"))
 			mark = AboxRoMarkGood, text = "Works: played and checked here";
 		else if (!strcmp(works, "starts"))
@@ -2664,12 +2685,63 @@ void GameLibraryDialog::DropFiles(const wxArrayString &files)
 	wxArrayString others;
 	int folders_added = 0, installed = 0;
 
+	wxString support; /*RISC OS parts installed (!System, fonts, B-em...)*/
+	wxChar sep = wxFileName::GetPathSeparator();
 	for (size_t c = 0; c < files.size(); c++)
 	{
+		wxString leaf = wxFileName(files[c]).GetFullName().Lower();
 		if (wxDirExists(files[c]))
+		{
+			/*the parts themselves, a !Boot or a whole hard disc (HardDisc4),
+			  or B-em's folder: installed, not added as a games folder*/
+			bool part = leaf == "!system" || leaf == "!boot" || leaf == "!fonts" || leaf == "!playit" ||
+				    leaf == "!65host" || wxDirExists(files[c] + sep + "!Boot") ||
+				    wxFileExists(files[c] + sep + "b-em.exe") || wxFileExists(files[c] + sep + "b-em");
+			if (part)
+			{
+				wxBusyCursor busy;
+				wxString got = AboxInstallSupportFiles(files[c]);
+				if (!got.empty())
+				{
+					support += got + "\n";
+					continue;
+				}
+			}
 			folders_added += AddFolder(files[c]) ? 1 : 0;
+		}
 		else
+		{
+			/*an archive or floppy of them (HardDisc4's zip, B-em's zip, a
+			  zipped !System or !Fonts), when it isn't a game*/
+			bool game_zip = abox_is_zip_file(files[c].mb_str()) && abox_zip_contains_game(files[c].mb_str());
+			/*(a game's archive only for B-em, whose zip carries a few
+			  BBC games: !System folders that come with games stay theirs)*/
+			if (abox_archive_kind(files[c].mb_str()) != ABOX_ARCHIVE_NONE ||
+			    (!game_zip && (leaf.EndsWith(".adf") || leaf.EndsWith(".adl"))))
+			{
+				wxString got;
+				{
+					wxBusyCursor busy;
+					got = AboxInstallSupportFiles(files[c], game_zip);
+				}
+				if (!got.empty())
+				{
+					support += got + "\n";
+					/*(a floppy is still added: it may be a game's own disc)*/
+					if (abox_archive_kind(files[c].mb_str()) != ABOX_ARCHIVE_NONE)
+						continue;
+				}
+			}
 			others.Add(files[c]);
+		}
+	}
+	if (!support.empty())
+	{
+		support.Trim();
+		AboxRoMessage(this, "RISC OS parts installed",
+			      "RISC OS PARTS FOUND IN WHAT YOU DROPPED, AND INSTALLED. Games that need them can now find them.\n\n" +
+			      support, one_button("OK"));
+		Refresh(); /*games that needed them change back to their status*/
 	}
 	wxString report;
 	if (!others.empty())

@@ -5,6 +5,34 @@ All notable Archimedes' Box changes are listed here (it was called ArcPlay until
 
 ## [Unreleased]
 
+### "Needs ..." in the library
+
+- A game that would run but is missing something it needs now says so in
+  the library's Status column, instead of its tested status: Needs ROM,
+  Needs !System, Needs !PlayIt, Needs !65Host, Needs B-em, Needs fonts,
+  Needs CD ROM, or Risc PC only. Its details say exactly what's missing and
+  how to add it (drop it on the library). Once it's added, the game goes
+  back to Plays, Starts or whatever testing found.
+
+### Drop RISC OS parts on the library
+
+- Drop a !System, a !Boot, a !Fonts, !PlayIt, !65Host, B-em, a whole
+  HardDisc4 (folder or zip), or an archive of any of them onto the library,
+  and Archimedes' Box puts each part where games find it, as it does for
+  ROMs, then says what it installed. Game discs dropped are still added as
+  games, and the !System folders that come with games aren't taken from
+  them.
+- Fonts that aren't in the ROM (Sassoon, NewHall, Selwyn, Sidney from
+  HardDisc4) go in user/hostfs/!Fonts and are added to RISC OS's fonts
+  when a game starts: Stargate needs Sassoon.
+
+### SDL games' libraries included
+
+- The program folder now brings SharedUnixLibrary (BSD) and DRenderer
+  (GPL v2.0), the two !System modules games ported from Linux load, so
+  those games no longer need you to find them. Their licences are in the
+  zip in the system folder.
+
 ### RISC OS System resources included
 - Archimedes' Box now comes with RISC OS Open's free "System resources" (the !System modules for RISC OS 3.1 to 4, Apache 2.0 licence), in a new `system` folder. It's installed into `user/hostfs/!System` the first time the program starts, so games that need ABCLib, CLib, FilterMgr, DrawFile, the Toolbox and other newer modules start without asking for a !System. A !System you add yourself is still merged over it.
 - MemAlloc comes with it too: Archimedes' Box's own version of the small module many games of the time load from their !Run files for *ScreenSize, *SpriteSize, *RMASize and the like, written from scratch from the commands' documented behaviour (no Acorn code). Battle, Brix2, Navigator, Shove, WhichWay and Arkanoid now start without asking for it. When a game asks for an area to shrink further than it can (*RMASize 0 while modules are in it), MemAlloc now shrinks it as far as it can and carries on, unless the game said what to do instead: YAIG stopped with "Unable to move memory" and now plays.
