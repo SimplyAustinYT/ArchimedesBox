@@ -131,3 +131,16 @@ Harenae, FreeCell, Invaders (T Swanborough), Kevmon, KHangman, Kim, KQuiz,
 Magic Mushrooms, Decrypt and Tiles (which on the Archimedes meets its
 first-start error). The Dune II demo stops with "File name '.!Run' not
 recognised" (its `<DuneIntro$Dir>` is never set).
+
+## Unix Porting Project games (2004 CD, Select 4.39)
+
+The SDL games from the Unix Porting Project CD (`downloads/games`), with
+SharedUnixLibrary 1.16 and DigitalRenderer 0.56 in !System. None of them start
+on the Archimedes (they ask for 3MB to 16MB of free memory, or a 16-bit
+screen mode).
+
+| Result | Games |
+|---|---|
+| plays | Defendguin, Glutton, MunchMan, Pipe Night Dreams, Rock Dodger, SDLRoids, Tutris, Tux of Math Command |
+| reaches its title, menu or board | Atakks, Balloon Chase, Blackbox, BumpRace, Circus Linux!, Gamma Patrol (preview), Gem Drop X, Heroes, IceBreaker, Komi, LBreakout, Naster, Penguin Command, Rocks'n'Diamonds, SDL Bomber, SuperTux 0.1.2, xrick, xu4 (Ultima IV) |
+| doesn't start | Aleph One (needs the Marathon files), Dumbbell (white screen), Tower Toppler (black screen) |
