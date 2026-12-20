@@ -286,6 +286,11 @@ int abox_adf_root_names(const uint8_t *data, size_t size, char names[][11], int 
   already are merged into, so the halves of a split game join up. Returns
   the number of files copied, or -1.*/
 int abox_adf_extract(const uint8_t *data, size_t size, const char *dest_dir);
+/*A BBC Micro DFS disc (.ssd, or side 0 of a .dsd when dsd is set) as an
+  ADFS L-format .adl (655360 bytes, written to adl) that !65Host, Acorn's
+  BBC Micro emulator, can read, with a !PlayBBC application that starts it
+  on the disc. Returns the sectors used, or -1 if it isn't a DFS disc.*/
+int abox_bbc_disc_to_adl(const uint8_t *disc, size_t size, int dsd, uint8_t *adl);
 /*Mends new-format (E and F) directories that FileCore would call "Broken
   directory": a sequence number or check byte that doesn't match, as left
   by a write that stopped half way. Returns how many it mended.*/

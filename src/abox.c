@@ -942,6 +942,45 @@ int abox_prepare_save_disc(const char *game_path, char *out, size_t out_size,
 
 	file_name = last_sep(game_path);
 	file_name = file_name ? file_name + 1 : game_path;
+	/*A BBC Micro disc (.ssd, .dsd): RISC OS can't read a DFS disc, so its
+	  copy is an ADFS floppy holding its files and !PlayBBC, which runs them
+	  through Acorn's BBC Micro emulator, !65Host (abox_bbc_disc_to_adl)*/
+	{
+		const char *dot = strrchr(file_name, '.');
+		if (dot && (!strcasecmp(dot, ".ssd") || !strcasecmp(dot, ".dsd")))
+		{
+			if (snprintf(out, out_size, "%s%c%.*s.adl", dir, ABOX_SEP, (int)(dot - file_name), file_name) >= (int)out_size)
+				return -1;
+			if (!abox_file_exists(out))
+			{
+				size_t got = 0;
+				uint8_t *disc = malloc(2 * 80 * 10 * 256);
+				uint8_t *adl = calloc(1, 655360);
+				FILE *in = disc ? fopen(game_path, "rb") : NULL;
+				if (in)
+				{
+					got = fread(disc, 1, 2 * 80 * 10 * 256, in);
+					fclose(in);
+				}
+				int ok = disc && adl && abox_bbc_disc_to_adl(disc, got, !strcasecmp(dot, ".dsd"), adl) > 0;
+				FILE *f = ok ? fopen(out, "wb") : NULL;
+				if (f)
+				{
+					ok = fwrite(adl, 1, 655360, f) == 655360;
+					fclose(f);
+				}
+				free(disc);
+				free(adl);
+				if (!ok || !f)
+				{
+					remove(out);
+					snprintf(err, err_size, "This BBC Micro disc couldn't be read (it isn't a DFS disc Archimedes' Box knows):\n%s", game_path);
+					return -1;
+				}
+			}
+			return 0;
+		}
+	}
 	if (snprintf(out, out_size, "%s%c%s", dir, ABOX_SEP, file_name) >= (int)out_size)
 	{
 		snprintf(err, err_size, "The save folder path is too long. Move %s to a shorter folder path.", ABOX_NAME);

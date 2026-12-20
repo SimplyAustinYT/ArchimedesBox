@@ -2198,10 +2198,40 @@ static void test_install_names(void)
 	CHECK(!strcmp(abox_install_name, "ManicMine3"));
 }
 
+
+/*A BBC Micro .ssd made into an ADFS floppy for !65Host: the BBC files, a
+  DFS directory as a folder, and !PlayBBC, readable by RISC OS*/
+static void test_bbc_disc(void)
+{
+	static uint8_t ssd[200 * 1024], adl[655360];
+	char names[16][11];
+	int n, k, found = 0;
+	memcpy(ssd, "BBCTEST\0", 8);
+	memcpy(ssd + 8, "!BOOT  $", 8);          /*file 0: $.!BOOT*/
+	memcpy(ssd + 16, "LEVEL1 1", 8);         /*file 1: 1.LEVEL1*/
+	ssd[256 + 5] = 2 * 8;
+	ssd[256 + 6] = 3 << 4 | 3;               /*boot option 3 (exec), 800 sectors*/
+	ssd[256 + 7] = 800 & 255;
+	ssd[256 + 8 + 4] = 10; ssd[256 + 8 + 7] = 2;   /*!BOOT: 10 bytes at sector 2*/
+	ssd[256 + 16 + 4] = 0; ssd[256 + 16 + 5] = 1; ssd[256 + 16 + 7] = 3; /*LEVEL1: 256 bytes at 3*/
+	ssd[256 + 16 + 0] = 0x00; ssd[256 + 16 + 1] = 0x4A;  /*loads at &4A00*/
+	memcpy(ssd + 2 * 256, "*BASIC\rRUN\r", 10);
+	CHECK(abox_bbc_disc_to_adl(ssd, sizeof(ssd), 0, adl) > 7);
+	n = abox_adf_root_names(adl, sizeof(adl), names, 16);
+	CHECK(n == 3);
+	for (k = 0; k < n; k++)
+		found |= (!strcmp(names[k], "!PlayBBC") ? 1 : 0) | (!strcmp(names[k], "!BOOT") ? 2 : 0) | (!strcmp(names[k], "1") ? 4 : 0);
+	CHECK(found == 7);
+	/*not a DFS disc*/
+	memset(ssd + 256, 0xFF, 8);
+	CHECK(abox_bbc_disc_to_adl(ssd, sizeof(ssd), 0, adl) < 0);
+}
+
 int main(void)
 {
 	CHECK(abox_mkdir_p("test_tmp") == 0);
 	test_game_file_detection();
+	test_bbc_disc();
 	test_display_name();
 	test_program_dir();
 	test_profiles();
