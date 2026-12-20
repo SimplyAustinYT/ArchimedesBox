@@ -29,9 +29,21 @@ All notable Archimedes' Box changes are listed here (it was called ArcPlay until
 - RO31Compat (Archimedes' Box's own module for RISC OS 3.1) now also answers
   RISC OS 3.5's Wimp_ReadSysInfo 8 (the desktop font: the system font, 0),
   which stopped Desdemona with "Bad parameter passed to Wimp in R0".
+- A CD dump's .bin started on its own (a front end that lists the .bin)
+  plays through the .cue beside it, instead of "not a game file".
+- Games ported with UnixLib that bring their own "etc" folder (termcap)
+  have UnixLib pointed at it (UnixFS$/etc), as their ReadMe asks: NetHack
+  gets past "Unknown terminal type: acorn12".
 - A !PlayIt made from PlayIt's modules now has PlayIt:Ensure, which later
   games run to load PlayIt ("File 'PlayIt:Ensure' not found": Desdemona,
   Islands). One made by an earlier version gets it when a game starts.
+
+### A start-up box
+
+- While Archimedes' Box starts and reads a big library, a box like the one
+  RISC OS 3 shows as it starts: the logo, the name, the year and version,
+  and "Initialising . . .", until the library is on screen. Games started
+  from a front end don't show it.
 
 ### One library per machine
 

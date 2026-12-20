@@ -373,6 +373,25 @@ int main(int argc, char **argv)
 	abox_autoboot = opt_autoboot >= 0 ? opt_autoboot : abox_settings.autoboot;
 	abox_start_fullscreen = opt_fullscreen >= 0 ? opt_fullscreen : abox_settings.fullscreen;
 
+	/*a CD dump's .bin given on its own (a front end listing the .bin): its
+	  .cue beside it says how to read it, so the .cue is played*/
+	static char cue_target[ABOX_PATH_MAX];
+	if (target)
+	{
+		wxFileName bin(wxString(target, wxConvLibc));
+		if (bin.GetExt().Lower() == "bin")
+			for (const char *e : { "cue", "CUE", "Cue" })
+			{
+				wxFileName cue(bin);
+				cue.SetExt(e);
+				if (cue.FileExists() && strlen(cue.GetFullPath().mb_str()) < sizeof(cue_target))
+				{
+					strcpy(cue_target, cue.GetFullPath().mb_str());
+					target = cue_target;
+					break;
+				}
+			}
+	}
 	if (target)
 	{
 		if (abox_is_launchable_file(target) || abox_is_playlist(target))
