@@ -335,6 +335,146 @@ static int install_system_folder(const wxString &dropped)
 	return copy_tree(src, wxString::FromUTF8(dest)) + n65;
 }
 
+/*Fonts that aren't in the machines' ROMs (Sassoon, NewHall, Selwyn,
+  Sidney from RISC OS's HardDisc4 !Fonts): every font folder in a !Fonts
+  copied into user/hostfs/!Fonts, which the boot adds to Font$Path.
+  Returns how many files were copied.*/
+static int install_fonts(const wxString &fonts, wxString *names)
+{
+	wxChar sep = wxFileName::GetPathSeparator();
+	char dest[ABOX_PATH_MAX];
+	abox_user_path(dest, sizeof(dest), "hostfs/!Fonts");
+	wxString to = wxString::FromUTF8(dest);
+	wxDir d(fonts);
+	wxString name;
+	int n = 0;
+	for (bool ok = d.IsOpened() && d.GetFirst(&name, wxEmptyString, wxDIR_DIRS); ok; ok = d.GetNext(&name))
+	{
+		if (name.StartsWith("!"))
+			continue;
+		int k = copy_tree(fonts + sep + name, to + sep + name);
+		if (k > 0 && names)
+			*names += (names->empty() ? "" : ", ") + name;
+		n += k;
+	}
+	return n;
+}
+
+/*B-em, the BBC Micro emulator (its Windows zip, or the folder): copied to
+  user/bbc/b-em, where BBC games find it*/
+static bool is_bem_folder(const wxString &dir)
+{
+	wxChar sep = wxFileName::GetPathSeparator();
+	return wxFileExists(dir + sep + "b-em.exe") || wxFileExists(dir + sep + "b-em");
+}
+
+/*Looks through a folder (and folders in it, a few deep) for the RISC OS
+  parts games need, and installs each where Archimedes' Box keeps it:
+  !System merged into user/hostfs/!System, !Fonts' fonts, !PlayIt (or the
+  PlayIt module and drivers), !65Host and B-em. A whole hard disc
+  (HardDisc4, with them in !Boot.Resources) works too. What was installed
+  is added to what.*/
+static bool support_bem_only; /*a game's archive: only B-em is taken from it*/
+static int install_support_walk(const wxString &dir, int depth, wxString &what)
+{
+	wxChar sep = wxFileName::GetPathSeparator();
+	char dest[ABOX_PATH_MAX];
+	int total = 0;
+	wxString leaf = wxFileName(dir).GetFullName().Lower();
+	if (is_bem_folder(dir))
+	{
+		abox_user_path(dest, sizeof(dest), "bbc/b-em");
+		int n = copy_tree(dir, wxString::FromUTF8(dest));
+		if (n)
+			what += "B-em (the BBC Micro emulator)\n";
+		return n;
+	}
+	if (support_bem_only)
+		return 0;
+	if (leaf == "!system")
+	{
+		abox_user_path(dest, sizeof(dest), "hostfs/!System");
+		int n = copy_tree(dir, wxString::FromUTF8(dest));
+		if (n)
+			what += wxString::Format("!System (%d files)\n", n);
+		return n;
+	}
+	if (leaf == "!fonts")
+	{
+		wxString names;
+		int n = install_fonts(dir, &names);
+		if (n)
+			what += "Fonts: " + names + "\n";
+		return n;
+	}
+	if (leaf == "!playit")
+	{
+		abox_user_path(dest, sizeof(dest), "hostfs/!PlayIt");
+		int n = copy_tree(dir, wxString::FromUTF8(dest));
+		if (n)
+			what += "!PlayIt\n";
+		return n;
+	}
+	if (leaf == "!65host")
+	{
+		int n = install_65host(dir);
+		if (n)
+			what += "!65Host (Acorn's BBC Micro emulator)\n";
+		return n;
+	}
+	{
+		int n = build_playit(dir);
+		if (n)
+		{
+			what += "!PlayIt (made from the PlayIt module and its drivers)\n";
+			total += n;
+		}
+	}
+	if (depth <= 0)
+		return total;
+	wxDir d(dir);
+	wxString name;
+	for (bool ok = d.IsOpened() && d.GetFirst(&name, wxEmptyString, wxDIR_DIRS); ok; ok = d.GetNext(&name))
+		total += install_support_walk(dir + sep + name, depth - 1, what);
+	return total;
+}
+
+/*A file or folder the player dropped, if it holds RISC OS parts games
+  need (a !System, !Boot, !Fonts, !PlayIt, !65Host, B-em, a whole
+  HardDisc4, or an archive or floppy image of them): installed, and what
+  was installed returned ("" if it held none)*/
+wxString AboxInstallSupportFiles(const wxString &path, bool bem_only)
+{
+	wxString what;
+	support_bem_only = bem_only;
+	if (wxDirExists(path))
+	{
+		install_support_walk(path, 4, what);
+		return what.Trim();
+	}
+	if (!wxFileExists(path))
+		return what;
+	wxString low = path.Lower();
+	if (abox_archive_kind(path.mb_str()) != ABOX_ARCHIVE_NONE)
+	{
+		char tmp[ABOX_PATH_MAX], err[128];
+		abox_user_path(tmp, sizeof(tmp), "support-unpack");
+		wxString t = wxString::FromUTF8(tmp);
+		if (wxDirExists(t))
+			wxFileName::Rmdir(t, wxPATH_RMDIR_RECURSIVE);
+		if (abox_archive_extract(path.mb_str(), tmp, err, sizeof(err)) > 0)
+			install_support_walk(t, bem_only ? 0 : 5, what);
+		wxFileName::Rmdir(t, wxPATH_RMDIR_RECURSIVE);
+	}
+	else if (low.EndsWith(".adf") || low.EndsWith(".adl"))
+	{
+		int n = install_system_folder(path);
+		if (n > 0)
+			what = wxString::Format("RISC OS parts from %s (%d files)", wxFileName(path).GetFullName(), n);
+	}
+	return what.Trim();
+}
+
 /*Every module in a comma-separated list is in the player's !System*/
 static bool all_present(const char *list)
 {

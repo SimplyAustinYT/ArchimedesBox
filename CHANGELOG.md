@@ -24,6 +24,18 @@ All notable Archimedes' Box changes are listed here (it was called ArcPlay until
 - A Risc PC CD that only holds the game as a zip (AMCOG's) has the zip's program put on the Risc PC's hard disc, and any !System folders that come with it (AMPlayer, RDSP) merged into the Risc PC's !System, as the CD's ReadMe has the player do: Cyborg, Star Mine and Escape from the Arcade now play.
 - A Risc PC game on CD plays from the Risc PC's own CD-ROM drive (an .iso image), on RISC OS 3.60 or later: 3.50's ROM has no CD filing system, and Archimedes' Box says so.
 
+### Drop RISC OS parts on the library
+
+- Drop a !System, a !Boot, a !Fonts, !PlayIt, !65Host, B-em, a whole
+  HardDisc4 (folder or zip), or an archive of any of them onto the library,
+  and Archimedes' Box puts each part where games find it, as it does for
+  ROMs, then says what it installed. Game discs dropped are still added as
+  games, and the !System folders that come with games aren't taken from
+  them.
+- Fonts that aren't in the ROM (Sassoon, NewHall, Selwyn, Sidney from
+  HardDisc4) go in user/hostfs/!Fonts and are added to RISC OS's fonts
+  when a game starts: Stargate needs Sassoon.
+
 ### SDL games' libraries included
 
 - The program folder now brings SharedUnixLibrary (BSD) and DRenderer
