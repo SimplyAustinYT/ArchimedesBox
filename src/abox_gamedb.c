@@ -1055,11 +1055,12 @@ int abox_gamedb_system_modules(int index, char out[][40], int max)
 			if (cJSON_IsString(m) && m->valuestring[0] && strlen(m->valuestring) < 40 && n < max)
 				snprintf(out[n++], 40, "%s", m->valuestring);
 	/*requires.resources: shared applications from !Boot.Resources the game
-	  uses ("!PlayIt"), checked and added the same way*/
+	  uses ("!PlayIt"), or Acorn's BBC Micro emulator for a BBC game
+	  ("!65Host"), checked and added the same way*/
 	list = r ? cJSON_GetObjectItemCaseSensitive(r, "resources") : NULL;
 	if (cJSON_IsArray(list))
 		cJSON_ArrayForEach(m, list)
-			if (cJSON_IsString(m) && !strcasecmp(m->valuestring, "!PlayIt") && n < max)
+			if (cJSON_IsString(m) && (!strcasecmp(m->valuestring, "!PlayIt") || !strcasecmp(m->valuestring, "!65Host")) && n < max)
 				snprintf(out[n++], 40, "%s", m->valuestring);
 	return n;
 }

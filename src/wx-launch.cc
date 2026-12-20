@@ -117,11 +117,158 @@ static int copy_tree(const wxString &from, const wxString &to)
 	return copied;
 }
 
+/*PlayIt as it came on some discs (the RISC OS 4 CD's PLYIT154 archive): no
+  !PlayIt application, just a Modules folder with the PlayIt module and its
+  drivers (Standard, Acorn16bit...). Made into the !PlayIt a hard disc of the
+  time had: the module, its drivers in Drivers, and a !Boot setting
+  PlayIt$Dir and PlayIt$Path (Mastermind asks for <PlayIt$Path>Standard).
+  Returns how many files were copied, 0 if the folder isn't one.*/
+static int build_playit(const wxString &folder)
+{
+	wxChar sep = wxFileName::GetPathSeparator();
+	wxString mods = folder + sep + "Modules";
+	wxString module, name;
+	if (!wxDirExists(mods))
+		return 0;
+	{
+		wxDir d(mods);
+		for (bool ok = d.IsOpened() && d.GetFirst(&name, wxEmptyString, wxDIR_FILES); ok; ok = d.GetNext(&name))
+			if (name.Lower() == "playit,ffa" || name.Lower() == "playit")
+				module = mods + sep + name;
+	}
+	if (module.empty() || (!wxFileExists(mods + sep + "Standard,ffd") && !wxFileExists(mods + sep + "Standard")))
+		return 0;
+	char dest[ABOX_PATH_MAX];
+	abox_user_path(dest, sizeof(dest), "hostfs/!PlayIt");
+	wxString to = wxString::FromUTF8(dest);
+	wxFileName::Mkdir(to + sep + "Drivers", wxS_DIR_DEFAULT, wxPATH_MKDIR_FULL);
+	int n = wxCopyFile(module, to + sep + "PlayIt,ffa", true) ? 1 : 0;
+	wxDir d(mods);
+	for (bool ok = d.IsOpened() && d.GetFirst(&name, wxEmptyString, wxDIR_FILES); ok; ok = d.GetNext(&name))
+		if (name.Lower().EndsWith(",ffd") && wxCopyFile(mods + sep + name, to + sep + "Drivers" + sep + name, true))
+			n++;
+	static const char boot[] =
+		"| Archimedes' Box: !PlayIt made from the PlayIt module and drivers you added\n"
+		"Set PlayIt$Dir <Obey$Dir>\n"
+		"Set PlayIt$Path <PlayIt$Dir>.Drivers.\n";
+	{
+		wxFFile f(to + sep + "!Boot,feb", "wb");
+		if (f.IsOpened())
+			f.Write(boot, sizeof(boot) - 1);
+	}
+	{
+		static const char run[] = "RMEnsure PlayIt 0 RMLoad <PlayIt$Dir>.PlayIt\n";
+		wxFFile f(to + sep + "!Run,feb", "wb");
+		if (f.IsOpened())
+		{
+			f.Write(boot, sizeof(boot) - 1);
+			f.Write(run, sizeof(run) - 1);
+		}
+	}
+	return n;
+}
+
+/*!65Host, Acorn's BBC Micro emulator (RISC OS 3's Applications Disc 2), or
+  a folder holding it: copied next to !System and booted with it. Returns
+  how many files were copied, 0 if there's none.*/
+static int install_65host(const wxString &folder)
+{
+	wxChar sep = wxFileName::GetPathSeparator();
+	wxString host;
+	if (wxFileName(folder).GetFullName().Lower() == "!65host")
+		host = folder;
+	else
+	{
+		wxDir d(folder);
+		wxString name;
+		for (bool ok = d.IsOpened() && d.GetFirst(&name, wxEmptyString, wxDIR_DIRS); ok; ok = d.GetNext(&name))
+			if (name.Lower() == "!65host")
+				host = folder + sep + name;
+	}
+	if (host.empty())
+		return 0;
+	char dest[ABOX_PATH_MAX];
+	abox_user_path(dest, sizeof(dest), "hostfs/!65Host");
+	return copy_tree(host, wxString::FromUTF8(dest));
+}
+
 static int install_system_folder(const wxString &dropped)
 {
 	wxChar sep = wxFileName::GetPathSeparator();
 	wxString src = dropped;
 	char dest[ABOX_PATH_MAX];
+	int n65 = 0; /*files of a !65Host found beside the rest*/
+	/*an archive of PlayIt's modules (no !PlayIt inside): unpacked to a
+	  scratch folder and made into !PlayIt*/
+	if (wxFileExists(src) && abox_archive_kind(src.mb_str()) != ABOX_ARCHIVE_NONE && !abox_archive_is_system_pack(src.mb_str()))
+	{
+		char tmp[ABOX_PATH_MAX], err[128];
+		abox_user_path(tmp, sizeof(tmp), "system-unpack");
+		wxString t = wxString::FromUTF8(tmp);
+		if (wxDirExists(t))
+			wxFileName::Rmdir(t, wxPATH_RMDIR_RECURSIVE);
+		int n = 0;
+		if (abox_archive_extract(src.mb_str(), tmp, err, sizeof(err)) > 0)
+		{
+			n = build_playit(t);
+			/*(or an archive of the !PlayIt application itself)*/
+			if (!n && wxDirExists(t + sep + "!PlayIt"))
+			{
+				abox_user_path(dest, sizeof(dest), "hostfs/!PlayIt");
+				n = copy_tree(t + sep + "!PlayIt", wxString::FromUTF8(dest));
+			}
+			n += install_65host(t); /*(or of !65Host)*/
+		}
+		wxFileName::Rmdir(t, wxPATH_RMDIR_RECURSIVE);
+		if (n)
+			return n;
+	}
+	if (wxDirExists(src))
+	{
+		int n = build_playit(src);
+		if (n)
+			return n;
+		n65 = install_65host(src);
+		if (n65 && wxFileName(src).GetFullName().Lower() == "!65host")
+			return n65;
+	}
+	/*a floppy image holding !65Host or !PlayIt (RISC OS 3's Applications
+	  Disc 2): unpacked to a scratch folder and looked through*/
+	if (wxFileExists(src) && abox_archive_kind(src.mb_str()) == ABOX_ARCHIVE_NONE)
+	{
+		wxString low = src.Lower();
+		if (low.EndsWith(".adf") || low.EndsWith(".adl"))
+		{
+			wxFFile in(src, "rb");
+			wxFileOffset len = in.IsOpened() ? in.Length() : 0;
+			int n = 0;
+			if (len > 0 && len <= 1700 * 1024)
+			{
+				std::vector<uint8_t> disc((size_t)len);
+				if (in.Read(disc.data(), disc.size()) == disc.size())
+				{
+					char tmp[ABOX_PATH_MAX];
+					abox_user_path(tmp, sizeof(tmp), "system-unpack");
+					wxString t = wxString::FromUTF8(tmp);
+					if (wxDirExists(t))
+						wxFileName::Rmdir(t, wxPATH_RMDIR_RECURSIVE);
+					if (abox_adf_extract(disc.data(), disc.size(), tmp) > 0)
+					{
+						n = install_65host(t);
+						wxString pi = t + sep + "!PlayIt";
+						if (wxDirExists(pi))
+						{
+							abox_user_path(dest, sizeof(dest), "hostfs/!PlayIt");
+							n += copy_tree(pi, wxString::FromUTF8(dest));
+						}
+					}
+					wxFileName::Rmdir(t, wxPATH_RMDIR_RECURSIVE);
+				}
+			}
+			if (n)
+				return n;
+		}
+	}
 	/*a zipped !System (RISC OS Open's "Universal !System"): unpacked, with
 	  its RISC OS file types, to a scratch folder, then merged like a folder*/
 	if (wxFileExists(src) && abox_archive_is_system_pack(src.mb_str()))
@@ -180,12 +327,12 @@ static int install_system_folder(const wxString &dropped)
 		{
 			wxString res = src + sep + "Resources" + sep + "!System"; /*!Boot.Resources.!System*/
 			if (!wxDirExists(res))
-				return 0;
+				return n65;
 			src = res;
 		}
 	}
 	abox_user_path(dest, sizeof(dest), "hostfs/!System");
-	return copy_tree(src, wxString::FromUTF8(dest));
+	return copy_tree(src, wxString::FromUTF8(dest)) + n65;
 }
 
 /*Every module in a comma-separated list is in the player's !System*/
@@ -243,9 +390,17 @@ static bool CheckSystemResources(int entry, const char *missing_now, bool before
 	  the player round in a circle*/
 	bool bundled = wxFileExists(wxString::FromUTF8(abox_program_dir()) + wxFileName::GetPathSeparator() + "system"
 				    + wxFileName::GetPathSeparator() + "RISC-OS-Open-System-resources.zip");
-	if (playit)
-		abox_user_path(dest, sizeof(dest), "hostfs"); /*!PlayIt goes in here, next to !System*/
-	wxString text = playit ? wxString::Format(
+	bool bbc = !strcasecmp(missing, "!65Host");
+	if (playit || bbc)
+		abox_user_path(dest, sizeof(dest), "hostfs"); /*!PlayIt and !65Host go in here, next to !System*/
+	wxString text = bbc ? wxString::Format(
+		"THIS IS A BBC MICRO GAME, RUN THROUGH ACORN'S BBC MICRO EMULATOR, !65HOST. DRAG YOUR !65HOST FOLDER ONTO THIS BOX TO ADD IT.\n\n"
+		"%s"
+		"Where to get it: !65Host came with RISC OS 3, on Acorn's Applications Disc 2 (and with RISC OS 2's applications). "
+		"You can also drop the folder that holds !65Host, or that Applications disc's .adf image.\n\n"
+		"Where it goes (if you'd rather copy it yourself): %s",
+		before ? "Without it the game stops with \"!65host cannot be found\".\n\n" : "The game stopped because it couldn't find !65Host.\n\n",
+		wxString::FromUTF8(dest)) : playit ? wxString::Format(
 		"THIS GAME PLAYS ITS SOUNDS THROUGH !PLAYIT. DRAG YOUR !PLAYIT FOLDER ONTO THIS BOX TO ADD IT.\n\n"
 		"%s"
 		"Where to get it: !PlayIt is free. It was on most Archimedes hard discs of the time (in !Boot.Resources), "
@@ -275,7 +430,7 @@ static bool CheckSystemResources(int entry, const char *missing_now, bool before
 	bool installed = false;
 	for (;;)
 	{
-		int r = AboxRoMessage(parent, playit ? "!PlayIt needed" : "System resources needed", text, buttons,
+		int r = AboxRoMessage(parent, bbc ? "!65Host needed" : playit ? "!PlayIt needed" : "System resources needed", text, buttons,
 			[&installed](const wxArrayString &files) {
 				for (const wxString &f : files)
 					if (install_system_folder(f) > 0)
@@ -289,8 +444,10 @@ static bool CheckSystemResources(int entry, const char *missing_now, bool before
 			    : abox_system_modules_missing(entry, still, sizeof(still)) > 0)
 			{
 				installed = false;
-				AboxRoMessage(parent, playit ? "!PlayIt needed" : "System resources needed",
-					      playit ? "THAT ISN'T !PLAYIT. DROP THE !PLAYIT FOLDER ITSELF (WITH ITS !BOOT FILE INSIDE).\n\n"
+				AboxRoMessage(parent, bbc ? "!65Host needed" : playit ? "!PlayIt needed" : "System resources needed",
+					      bbc ? "THAT ISN'T !65HOST. DROP THE !65HOST FOLDER ITSELF, OR THE DISC IT'S ON.\n\n"
+					            "What you dropped was copied in, but !65Host is still missing."
+					      : playit ? "THAT ISN'T !PLAYIT. DROP THE !PLAYIT FOLDER ITSELF (WITH ITS !BOOT FILE INSIDE).\n\n"
 					               "What you dropped was copied in, but !PlayIt is still missing."
 					             : (bundled ? "THAT !SYSTEM DOESN'T HAVE WHAT THIS GAME NEEDS. TRY ANOTHER, SUCH AS ONE FROM A HARD DISC OF THE TIME.\n\n"
 					                         "What you dropped was copied in, but the module is still missing."
@@ -298,8 +455,8 @@ static bool CheckSystemResources(int entry, const char *missing_now, bool before
 					                         "What you dropped was copied in, but the module is still missing."), wxArrayString(1, &buttons[0]), nullptr, "error");
 				continue;
 			}
-			AboxRoMessage(parent, playit ? "!PlayIt added" : "System resources added",
-				      playit ? "!PlayIt is installed. Games will find it from now on." : "!System is installed. The game will find it from now on.",
+			AboxRoMessage(parent, bbc ? "!65Host added" : playit ? "!PlayIt added" : "System resources added",
+				      bbc ? "!65Host is installed. BBC Micro games will find it from now on." : playit ? "!PlayIt is installed. Games will find it from now on." : "!System is installed. The game will find it from now on.",
 				      wxArrayString(1, &buttons[0]), nullptr, "info");
 			return true;
 		}

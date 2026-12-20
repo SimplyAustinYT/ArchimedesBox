@@ -83,7 +83,10 @@ resources, plus Archimedes' Box's own MemAlloc), so games that need them just
 start; for the few modules that aren't in either, a game says so before it starts, and you can drop your
 `!System` onto the message to add it. The few games
 that play their sounds through `!PlayIt` (a free sound player of the time)
-ask for it the same way. The library
+ask for it the same way: drop `!PlayIt`, or PlayIt as some discs have it, an
+archive of its modules (the RISC OS 4 CD's `PLYIT154`). BBC Micro games that run through Acorn's
+BBC Micro emulator ask for `!65Host` (from RISC OS 3's Applications Disc 2) the same way,
+and BBC Micro discs (`.ssd`, `.dsd`) start through it. The library
 shows how each game ran when it was tested, and anything that could stop
 you playing (a code from the manual, a Risc PC-only game) is in red.
 

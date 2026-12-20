@@ -1680,3 +1680,194 @@ long abox_adf_read_file(const uint8_t *d, size_t size, const char *path, char *o
 	}
 	return -1;
 }
+
+/* ------------------------------------------------- BBC Micro discs (.ssd) */
+
+/*A BBC Micro DFS disc (.ssd, or side 0 of a .dsd) made into an ADFS L-format
+  floppy that Acorn's BBC Micro emulator, !65Host, can read: its ARFS filing
+  system reads the floppy in drive 0 (ADFS::0), not a DFS disc or HostFS.
+  The BBC files go in $ (DFS directories other than $ become folders, so
+  "1.LEVD1" is found), with their BBC load and execution addresses, and a
+  !PlayBBC application that starts !65Host with the disc's own boot option
+  (&B03 !BOOT runs !BOOT as an exec file, as SHIFT-BREAK did). The image is
+  written as an .adl file stores it: sides interleaved by track, while
+  FileCore numbers an L-format disc's sectors side 0 first (tracks 0-79),
+  then side 1.*/
+#define BBC_L_SECTORS 2560
+typedef struct { char name[11]; uint32_t load, exec, len, sector; int dir; } bbc_entry_t;
+
+static int bbc_entry_cmp(const void *a, const void *b)
+{
+	return strcasecmp(((const bbc_entry_t *)a)->name, ((const bbc_entry_t *)b)->name);
+}
+
+static void bbc_write_dir(uint8_t *img, uint32_t sector, const char *name, uint32_t parent, bbc_entry_t *e, int n)
+{
+	uint8_t *d = img + (size_t)sector * 256;
+	int k, c;
+	memset(d, 0, 0x500);
+	memcpy(d + 1, "Hugo", 4);
+	qsort(e, n, sizeof(*e), bbc_entry_cmp);
+	for (k = 0; k < n && k < 47; k++)
+	{
+		uint8_t *o = d + 5 + k * 26;
+		for (c = 0; c < 10; c++)
+			o[c] = e[k].name[c] && c < (int)strlen(e[k].name) ? (uint8_t)e[k].name[c] : '\r';
+		o[0] |= 0x80; /*R*/
+		o[1] |= 0x80; /*W*/
+		if (e[k].dir)
+			o[3] |= 0x80; /*D*/
+		o[10] = e[k].load; o[11] = e[k].load >> 8; o[12] = e[k].load >> 16; o[13] = e[k].load >> 24;
+		o[14] = e[k].exec; o[15] = e[k].exec >> 8; o[16] = e[k].exec >> 16; o[17] = e[k].exec >> 24;
+		o[18] = e[k].len; o[19] = e[k].len >> 8; o[20] = e[k].len >> 16; o[21] = e[k].len >> 24;
+		o[22] = e[k].sector; o[23] = e[k].sector >> 8; o[24] = e[k].sector >> 16;
+	}
+	for (c = 0; c < 10; c++)
+		d[0x4CC + c] = c < (int)strlen(name) ? (uint8_t)name[c] : '\r';
+	d[0x4D6] = parent; d[0x4D7] = parent >> 8; d[0x4D8] = parent >> 16;
+	for (c = 0; c < 19; c++)
+		d[0x4D9 + c] = c < (int)strlen(name) ? (uint8_t)name[c] : '\r';
+	memcpy(d + 0x4FB, "Hugo", 4);
+}
+
+static uint8_t bbc_map_check(const uint8_t *b)
+{
+	unsigned s = 255;
+	int i;
+	for (i = 254; i >= 0; i--)
+	{
+		s += b[i];
+		if (s > 255)
+			s = (s & 255) + 1;
+	}
+	return (uint8_t)s;
+}
+
+int abox_bbc_disc_to_adl(const uint8_t *disc, size_t size, int dsd, uint8_t *adl)
+{
+	/*DFS sector n: track n/10, sector n%10 (a .dsd interleaves its sides by track)*/
+	#define BBC_SECT(n) (dsd ? ((size_t)((n) / 10) * 20 + (n) % 10) * 256 : (size_t)(n) * 256)
+	static uint8_t img[BBC_L_SECTORS * 256];
+	bbc_entry_t root[47], sub[8][31];
+	char subname[8];
+	int nsub = 0, nroot = 0, nsubent[8] = { 0 };
+	uint32_t next = 7, subsect[8];
+	const uint8_t *cat0 = disc, *cat1 = disc + 256;
+	int files, k, boot = -1, opt;
+	if (size < 512)
+		return -1;
+	files = cat1[5] >> 3;
+	if ((cat1[5] & 7) || files > 31 || ((cat1[6] & 3) << 8 | cat1[7]) < 2)
+		return -1;
+	opt = (cat1[6] >> 4) & 3;
+	memset(img, 0, sizeof(img));
+	/*(!PlayBBC first, in track 0, where Archimedes' Box looks for the disc's
+	  program before it starts)*/
+	for (k = 0; k < files; k++)
+		if ((cat0[15 + k * 8] & 0x7F) == '$' && !strncasecmp((const char *)cat0 + 8 + k * 8, "!BOOT  ", 7))
+			boot = 1;
+	/*!PlayBBC: starts !65Host on this disc*/
+	{
+		char run[400];
+		uint32_t app = next, file = next + 5;
+		bbc_entry_t ae[1];
+		int n;
+		if (boot > 0)
+			n = snprintf(run, sizeof(run), "| Archimedes' Box: plays this BBC Micro disc through !65Host\n"
+				     "If \"<65Host$Dir>\" = \"\" Then Error 0 !65host cannot be found.\n"
+				     "Dir <Obey$Dir>.^\nRun <65Host$Dir>.!Run &B0%d !BOOT\n", opt ? opt : 3);
+		else
+			n = snprintf(run, sizeof(run), "| Archimedes' Box: plays this BBC Micro disc through !65Host\n"
+				     "If \"<65Host$Dir>\" = \"\" Then Error 0 !65host cannot be found.\n"
+				     "Dir <Obey$Dir>.^\nRun <65Host$Dir>.!Run\n");
+		memcpy(img + (size_t)file * 256, run, n);
+		snprintf(ae[0].name, sizeof(ae[0].name), "!Run");
+		ae[0].load = 0xFFFFEB00; ae[0].exec = 0; ae[0].len = n; ae[0].sector = file; ae[0].dir = 0;
+		bbc_write_dir(img, app, "!PlayBBC", 2, ae, 1);
+		next = file + 2;
+		bbc_entry_t *e = &root[nroot++];
+		snprintf(e->name, sizeof(e->name), "!PlayBBC");
+		e->load = e->exec = 0; e->len = 0x500; e->sector = app; e->dir = 1;
+	}
+	for (k = 0; k < files; k++)
+	{
+		const uint8_t *nm = cat0 + 8 + k * 8, *in = cat1 + 8 + k * 8;
+		char dirc = (char)(nm[7] & 0x7F), name[11];
+		uint32_t load = in[0] | in[1] << 8 | ((in[6] >> 2) & 3) << 16;
+		uint32_t exec = in[2] | in[3] << 8 | ((in[6] >> 6) & 3) << 16;
+		uint32_t len = in[4] | in[5] << 8 | ((in[6] >> 4) & 3) << 16;
+		uint32_t start = in[7] | (in[6] & 3) << 8, sectors = (len + 255) / 256, s;
+		int c, j;
+		bbc_entry_t *e;
+		for (c = 0; c < 7 && nm[c] != ' ' && nm[c]; c++)
+		{
+			char ch = (char)(nm[c] & 0x7F);
+			/*characters an ADFS name can't have*/
+			name[c] = strchr(" .:*#$&@^%\\\"", ch) || ch < 33 ? '_' : ch;
+		}
+		name[c] = 0;
+		if (!c)
+			continue;
+		if ((load & 0x30000) == 0x30000)
+			load |= 0xFFFF0000;
+		if ((exec & 0x30000) == 0x30000)
+			exec |= 0xFFFF0000;
+		if (next + sectors + 64 > BBC_L_SECTORS)
+			return -1;
+		for (s = 0; s < sectors; s++)
+		{
+			size_t from = BBC_SECT(start + s);
+			if (from + 256 <= size)
+				memcpy(img + (size_t)(next + s) * 256, disc + from, 256);
+		}
+		if (len % 256 && sectors)
+			memset(img + (size_t)(next + sectors - 1) * 256 + len % 256, 0, 256 - len % 256);
+		if (dirc == '$')
+		{
+			e = &root[nroot++];
+		}
+		else
+		{
+			for (j = 0; j < nsub && subname[j] != dirc; j++)
+				;
+			if (j == nsub)
+			{
+				if (nsub == 8)
+					return -1;
+				subname[nsub++] = dirc;
+			}
+			e = &sub[j][nsubent[j]++];
+		}
+		snprintf(e->name, sizeof(e->name), "%s", name);
+		e->load = load; e->exec = exec; e->len = len; e->sector = next; e->dir = 0;
+		next += sectors ? sectors : 1;
+	}
+	/*the DFS directories as folders*/
+	for (k = 0; k < nsub; k++)
+	{
+		char nm[2] = { subname[k], 0 };
+		subsect[k] = next;
+		next += 5;
+		bbc_write_dir(img, subsect[k], nm, 2, sub[k], nsubent[k]);
+		bbc_entry_t *e = &root[nroot++];
+		snprintf(e->name, sizeof(e->name), "%c", strchr(" .:*#$&@^%\\\"", subname[k]) ? '_' : subname[k]);
+		e->load = e->exec = 0; e->len = 0x500; e->sector = subsect[k]; e->dir = 1;
+	}
+	bbc_write_dir(img, 2, "$", 2, root, nroot);
+	/*the free space map: one run from the first free sector to the end*/
+	img[0] = next; img[1] = next >> 8; img[2] = next >> 16;
+	img[256] = (BBC_L_SECTORS - next); img[257] = (BBC_L_SECTORS - next) >> 8; img[258] = (BBC_L_SECTORS - next) >> 16;
+	img[252] = BBC_L_SECTORS & 255; img[253] = BBC_L_SECTORS >> 8; img[254] = 0;
+	img[256 + 254] = 3;
+	img[255] = bbc_map_check(img);
+	img[511] = bbc_map_check(img + 256);
+	/*side 0 first as FileCore counts, interleaved by track as the .adl holds it*/
+	for (k = 0; k < BBC_L_SECTORS; k++)
+	{
+		int t = k / 16, s = k % 16;
+		int phys = t < 80 ? (t * 2) * 16 + s : ((t - 80) * 2 + 1) * 16 + s;
+		memcpy(adl + (size_t)phys * 256, img + (size_t)k * 256, 256);
+	}
+	return (int)next;
+	#undef BBC_SECT
+}
