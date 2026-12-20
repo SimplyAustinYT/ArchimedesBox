@@ -114,3 +114,12 @@ Castle Harenae, Chicken, SuperSnake and Magic Mushrooms. Ankh, capped at
 4.02, still reaches its menu. So Archimedes' Box uses the newest RISC OS 4
 ROM by default, and 6.16 only when it's the only Risc PC ROM there or a game
 asks for it (`requires.riscos_max` 6.16).
+
+## Archimedes problem games that work on the Risc PC (Select 4.39)
+
+| Game | On the Risc PC |
+|---|---|
+| Munchy | plays (with AMPlayer in !System, as AMCOG's CDs bring it); "Not enough memory in module area" on the A5000 |
+| Vingt et Un | plays (deals and bets); "Invalid sprite mode" on the Archimedes |
+| GNU Chess 4 | plays in its task window (moves typed in lower case); silent on the Archimedes |
+| Stargate | gets past AMPlayer, then needs the Sassoon fonts |
