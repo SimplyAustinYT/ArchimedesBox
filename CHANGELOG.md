@@ -5,6 +5,15 @@ All notable Archimedes' Box changes are listed here (it was called ArcPlay until
 
 ## [Unreleased]
 
+### "Needs ..." in the library
+
+- A game that would run but is missing something it needs now says so in
+  the library's Status column, instead of its tested status: Needs ROM,
+  Needs !System, Needs !PlayIt, Needs !65Host, Needs B-em, Needs fonts,
+  Needs CD ROM, or Risc PC only. Its details say exactly what's missing and
+  how to add it (drop it on the library). Once it's added, the game goes
+  back to Plays, Starts or whatever testing found.
+
 ### Drop RISC OS parts on the library
 
 - Drop a !System, a !Boot, a !Fonts, !PlayIt, !65Host, B-em, a whole

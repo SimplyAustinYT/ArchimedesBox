@@ -1,6 +1,8 @@
 /*Archimedes' Box - preparing a game launch (shared by the command line and
   the game library). Licensed under GPL v2.0, see COPYING.*/
 #include <vector>
+#include <map>
+#include <string>
 #include <wx/dir.h>
 #include <wx/ffile.h>
 #include <wx/log.h>
@@ -473,6 +475,149 @@ wxString AboxInstallSupportFiles(const wxString &path, bool bem_only)
 			what = wxString::Format("RISC OS parts from %s (%d files)", wxFileName(path).GetFullName(), n);
 	}
 	return what.Trim();
+}
+
+/*What a game needs that isn't installed yet, for the library: a short
+  label for its Status column ("Needs RISC OS 2 ROM") and what to do, for
+  its details. Empty when it has all it needs. Checked again every few
+  seconds, so a game turns back to its tested status (Plays...) as soon as
+  the part is added.*/
+static wxString needs_rom_words(const char *rom_set)
+{
+	static const struct { const char *set, *words; } names[] = {
+		{ "arthur030", "Arthur 0.30" }, { "arthur120", "Arthur 1.20" }, { "riscos200", "RISC OS 2" },
+		{ "riscos201", "RISC OS 2.01" }, { "riscos300", "RISC OS 3.00" }, { "riscos310", "RISC OS 3.10" },
+		{ "riscos311", "RISC OS 3.11" }, { "riscos319", "RISC OS 3.19" },
+	};
+	for (const auto &n : names)
+		if (!strcmp(rom_set, n.set))
+			return n.words;
+	return rom_set;
+}
+
+static bool font_present(const char *font)
+{
+	/*"Sassoon.Primary": user/hostfs/!Fonts/Sassoon/Primary*/
+	char rel[ABOX_PATH_MAX], path[ABOX_PATH_MAX];
+	snprintf(rel, sizeof(rel), "hostfs/!Fonts/%s", font);
+	for (char *c = rel + strlen("hostfs/!Fonts/"); *c; c++)
+		if (*c == '.')
+			*c = '/';
+	abox_user_path(path, sizeof(path), rel);
+	return wxDirExists(wxString::FromUTF8(path));
+}
+
+static bool bem_present(void)
+{
+	char path[ABOX_PATH_MAX];
+	abox_user_path(path, sizeof(path), "bbc/b-em");
+	return is_bem_folder(wxString::FromUTF8(path));
+}
+
+static void game_needs_now(int entry, const char *path, wxString *label, wxString *detail)
+{
+	wxString low = wxString::FromUTF8(path ? path : "").Lower();
+	label->clear();
+	detail->clear();
+	/*BBC Micro discs and tapes*/
+	if (low.EndsWith(".uef") || low.EndsWith(".csw"))
+	{
+		if (!bem_present())
+		{
+			*label = "Needs B-em";
+			*detail = "Needs B-em, the BBC Micro emulator, for this BBC tape: drop B-em's folder or zip onto the library to add it.";
+		}
+		return;
+	}
+	if ((low.EndsWith(".ssd") || low.EndsWith(".dsd")) && !bem_present() && !abox_system_module_present("!65Host"))
+	{
+		*label = "Needs !65Host";
+		*detail = "Needs Acorn's BBC Micro emulator !65Host (RISC OS 3's Applications Disc 2) or B-em: drop either onto the library to add it.";
+		return;
+	}
+	if (entry >= 0 && abox_gamedb_cpu(entry)[0])
+	{
+		*label = "Risc PC only";
+		*detail = "Needs a Risc PC: it won't run on the Archimedes machines here.";
+		return;
+	}
+	/*the RISC OS ROM its machine uses*/
+	if (entry >= 0)
+	{
+		int why;
+		const abox_profile_t *profile = abox_game_profile(NULL, abox_gamedb_machine(entry), 0, &why);
+		if (profile)
+			for (int r = 0; r < ROM_MAX; r++)
+				if (!strcmp(config_get_romset_name(r), profile->rom_set) && !(romset_available_mask & (1 << r)))
+				{
+					wxString rom = needs_rom_words(profile->rom_set);
+					*label = "Needs ROM";
+					*detail = "Needs the " + rom + " ROM: drop your ROM file (or a folder or zip of ROMs) onto the library to add it.";
+					return;
+				}
+	}
+	/*a CD needs the CD-ROM card's ROM*/
+	if (abox_is_cd_image(path ? path : "") && !abox_cd_card(exname, "")[0])
+	{
+		*label = "Needs CD ROM";
+		*detail = "Needs a CD-ROM card's ROM (the AKA32 or Eesox card): drop it onto the library to add it.";
+		return;
+	}
+	if (entry < 0)
+		return;
+	char mods[16][40];
+	int n = abox_gamedb_system_modules(entry, mods, 16);
+	wxString sys, apps;
+	for (int k = 0; k < n; k++)
+		if (!abox_system_module_present(mods[k]))
+		{
+			wxString *to = mods[k][0] == '!' ? &apps : &sys;
+			*to += (to->empty() ? "" : ", ") + wxString::FromUTF8(mods[k]);
+		}
+	if (!apps.empty())
+	{
+		*label = "Needs " + apps.BeforeFirst(',');
+		*detail = "Needs " + apps + ": drop it (or a !Boot or disc that has it) onto the library to add it.";
+		return;
+	}
+	if (!sys.empty())
+	{
+		*label = "Needs !System";
+		*detail = "Needs these RISC OS modules from a !System: " + sys + ". Drop a !System folder, a !Boot or a zip of them onto the library to add them.";
+		return;
+	}
+	char fonts[8][40];
+	n = abox_gamedb_fonts(entry, fonts, 8);
+	wxString nf;
+	for (int k = 0; k < n; k++)
+		if (!font_present(fonts[k]))
+			nf += (nf.empty() ? "" : ", ") + wxString::FromUTF8(fonts[k]);
+	if (!nf.empty())
+	{
+		*label = "Needs fonts";
+		*detail = "Needs these fonts, which aren't in the ROM: " + nf + ". Drop a !Fonts folder (RISC OS's HardDisc4 has them) onto the library to add them.";
+	}
+}
+
+bool AboxGameNeeds(int entry, const char *path, wxString *label, wxString *detail)
+{
+	struct Cached { wxString label, detail; wxLongLong when; };
+	static std::map<std::string, Cached> cache;
+	std::string key = std::to_string(entry) + "|" + (path ? path : "");
+	wxLongLong now = wxGetLocalTimeMillis();
+	auto it = cache.find(key);
+	if (it == cache.end() || now - it->second.when > 3000)
+	{
+		Cached c;
+		game_needs_now(entry, path, &c.label, &c.detail);
+		c.when = now;
+		it = cache.insert_or_assign(key, c).first;
+	}
+	if (label)
+		*label = it->second.label;
+	if (detail)
+		*detail = it->second.detail;
+	return !it->second.label.empty();
 }
 
 /*Every module in a comma-separated list is in the player's !System*/
