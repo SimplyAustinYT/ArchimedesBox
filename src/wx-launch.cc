@@ -730,6 +730,21 @@ bool AboxRelaunchBigger(wxWindow *parent)
 	return AboxPrepareLaunch(relaunch_path, p, relaunch_mode, parent);
 }
 
+/*B-em, the BBC Micro emulator (github.com/stardot/b-em), if the player has
+  added it: its folder as it unzips (b-em.exe with its roms, discs and
+  DLLs) in user/bbc/b-em. BBC Micro discs and tapes then play in it, with
+  the BBC's own hardware emulated, instead of through !65Host.*/
+static wxString find_bem()
+{
+	char p[ABOX_PATH_MAX];
+#ifdef _WIN32
+	abox_user_path(p, sizeof(p), "bbc/b-em/b-em.exe");
+#else
+	abox_user_path(p, sizeof(p), "bbc/b-em/b-em");
+#endif
+	return abox_file_exists(p) ? wxString::FromUTF8(p) : wxString();
+}
+
 bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profile,
 		       abox_launch_mode_t mode, wxWindow *parent)
 {
@@ -753,6 +768,35 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 	{
 		AboxShowError("Can't find the game file:\n" + game_path, parent);
 		return false;
+	}
+	/*A BBC Micro disc or tape with B-em added: played in B-em (its own
+	  window, full screen, booting the disc as SHIFT-BREAK did). Without
+	  it, discs go to !65Host (abox_prepare_save_disc) and tapes can't play.*/
+	{
+		wxString ext = game_file.GetExt().Lower();
+		bool disc = ext == "ssd" || ext == "dsd", tape = ext == "uef" || ext == "csw";
+		if (disc || tape)
+		{
+			wxString bem = find_bem();
+			if (!bem.empty() && !getenv("ABOX_BBC_65HOST"))
+			{
+				wxExecuteEnv env;
+				env.cwd = wxFileName(bem).GetPath();
+				wxString cmd = "\"" + bem + "\" " + (disc ? "-disc \"" + game_path + "\" -autoboot" : "-tape \"" + game_path + "\"") + " -fullscreen";
+				rpclog("Archimedes' Box: BBC Micro game, playing it in B-em: %s\n", (const char *)cmd.mb_str());
+				wxExecute(cmd, wxEXEC_SYNC, NULL, &env);
+				return false;
+			}
+			if (tape)
+			{
+				char where[ABOX_PATH_MAX];
+				abox_user_path(where, sizeof(where), "bbc/b-em");
+				AboxShowError("THIS IS A BBC MICRO TAPE, WHICH NEEDS B-EM, THE BBC MICRO EMULATOR. ADD IT TO PLAY BBC TAPES.\n\n"
+					      "Where to get it: github.com/stardot/b-em (Releases). Unzip its folder so that b-em.exe ends up in:\n" +
+					      wxString::FromUTF8(where), parent);
+				return false;
+			}
+		}
 	}
 	/*A playlist (.m3u) from a front end: its first disc starts the game and
 	  the others, in the playlist's order, are the discs to swap to*/
