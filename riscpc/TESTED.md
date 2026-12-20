@@ -166,3 +166,10 @@ floppy's files, copying the patch over them and running the !App (Select 4.39):
 
 Multi-disc games (Battle Chess, Chuck Rock, Heimdall, Lotus 2, Quest for Gold)
 need each README's install layout first and weren't tried yet.
+
+## Stargate with the Sassoon fonts (December 2026)
+
+Stargate (T Swanborough, 2022) stopped with "Sassoon.Primary font not
+found". With HardDisc4's !Fonts dropped on the library (copied to the Risc
+PC and added to Font$Path) and AMPlayer in !System, it loads onto the icon
+bar and its title window opens.
