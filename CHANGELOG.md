@@ -24,6 +24,40 @@ All notable Archimedes' Box changes are listed here (it was called ArcPlay until
 - A Risc PC CD that only holds the game as a zip (AMCOG's) has the zip's program put on the Risc PC's hard disc, and any !System folders that come with it (AMPlayer, RDSP) merged into the Risc PC's !System, as the CD's ReadMe has the player do: Cyborg, Star Mine and Escape from the Arcade now play.
 - A Risc PC game on CD plays from the Risc PC's own CD-ROM drive (an .iso image), on RISC OS 3.60 or later: 3.50's ROM has no CD filing system, and Archimedes' Box says so.
 
+### More games start
+
+- RO31Compat (Archimedes' Box's own module for RISC OS 3.1) now also answers
+  RISC OS 3.5's Wimp_ReadSysInfo 8 (the desktop font: the system font, 0),
+  which stopped Desdemona with "Bad parameter passed to Wimp in R0".
+- A !PlayIt made from PlayIt's modules now has PlayIt:Ensure, which later
+  games run to load PlayIt ("File 'PlayIt:Ensure' not found": Desdemona,
+  Islands). One made by an earlier version gets it when a game starts.
+
+### One library per machine
+
+- Square buttons at the top left of the library: the Archimedes logo, the
+  BBC Micro and the Risc PC. Each lists only that machine's games (the game
+  database says which machine a game is for: BBC discs and tapes and games
+  run through !65Host are the BBC's, games that need a Risc PC are the Risc
+  PC's), so the libraries stay tidy. Right-click the Archimedes logo for
+  About.
+
+### BBC Micro ROMs for B-em
+
+- Drop the BBC Micro's ROM files (os12.rom, basic2.rom, dfs09.rom and the
+  others B-em knows), or a folder or zip of them, onto the library and
+  they go into B-em's roms folder. Until they're there, BBC games say
+  "Needs BBC ROM", with the files named in their details.
+
+### "Needs ..." in the library
+
+- A game that would run but is missing something it needs now says so in
+  the library's Status column, instead of its tested status: Needs ROM,
+  Needs !System, Needs !PlayIt, Needs !65Host, Needs B-em, Needs fonts,
+  Needs CD ROM, or Risc PC only. Its details say exactly what's missing and
+  how to add it (drop it on the library). Once it's added, the game goes
+  back to Plays, Starts or whatever testing found.
+
 ### Drop RISC OS parts on the library
 
 - Drop a !System, a !Boot, a !Fonts, !PlayIt, !65Host, B-em, a whole
@@ -52,6 +86,9 @@ All notable Archimedes' Box changes are listed here (it was called ArcPlay until
 
 ### PlayIt from its modules
 - PlayIt as some discs have it, an archive of its modules and drivers with no `!PlayIt` application (the RISC OS 4 CD's `PLYIT154`), can now be dropped on the box that asks for !PlayIt. Archimedes' Box makes the `!PlayIt` a hard disc of the time had from it (the module, its drivers and a `!Boot` that sets `PlayIt$Path`), so games that ask for `<PlayIt$Path>Standard` find it: MastMind now starts. An archive holding the `!PlayIt` application itself can be dropped too.
+
+### BBC Micro games in B-em
+- With B-em, the BBC Micro emulator (github.com/stardot/b-em), unzipped into `user/bbc/b-em`, BBC Micro discs (`.ssd`, `.dsd`) play in it instead of !65Host: it emulates the BBC's own hardware, so games that drive the BBC's video and timer chips directly run. The disc boots by itself, full screen. BBC tapes (`.uef`, `.csw`) play in it too; without it they say where to get it.
 
 ### BBC Micro games through !65Host
 - BBC Micro games that run through Acorn's BBC Micro emulator `!65Host` (it came with RISC OS 3 on Applications Disc 2) now start once you've added it: drop `!65Host`, the folder that holds it, or that Applications disc's `.adf` on the box that asks for it, and Archimedes' Box keeps it next to `!System` and has the desktop see it before the game starts. BBCGames' Duck now plays (it stopped with "!65host cannot be found"). A game that says it can't find !65Host gets the same box when it ends, and the game database can say a game needs it (`requires.resources`: `"!65Host"`).

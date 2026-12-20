@@ -89,6 +89,13 @@ static int rom_version(const char *path)
 	return version;
 }
 
+int abox_riscpc_engine_present(void)
+{
+	char engine[ABOX_PATH_MAX];
+	program_path(engine, sizeof(engine), "riscpc/" ENGINE);
+	return abox_file_exists(engine);
+}
+
 int abox_riscpc_find(char *engine, size_t engine_size, char *rom, size_t rom_size, int *version)
 {
 	return abox_riscpc_find_upto(engine, engine_size, rom, rom_size, version, 0);

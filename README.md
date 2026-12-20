@@ -79,16 +79,24 @@ by name or by looking for a file that's only on it, that disc goes in for you.
 <img src="docs/images/icons/app.png" height="34" alt=""> **Sorts out what a game needs.** A game that says it needs more
 memory or another screen mode starts again on a bigger machine by itself.
 Modules from RISC OS's `!System` come with it (RISC OS Open's free System
-resources, plus Archimedes' Box's own MemAlloc), so games that need them just
-start; for the few modules that aren't in either, a game says so before it starts, and you can drop your
-`!System` onto the message to add it. The few games
-that play their sounds through `!PlayIt` (a free sound player of the time)
-ask for it the same way: drop `!PlayIt`, or PlayIt as some discs have it, an
-archive of its modules (the RISC OS 4 CD's `PLYIT154`). BBC Micro games that run through Acorn's
-BBC Micro emulator ask for `!65Host` (from RISC OS 3's Applications Disc 2) the same way,
-and BBC Micro discs (`.ssd`, `.dsd`) start through it. The library
-shows how each game ran when it was tested, and anything that could stop
-you playing (a code from the manual, a Risc PC-only game) is in red.
+resources, Archimedes' Box's own MemAlloc and RO31Compat, and the
+SharedUnixLibrary and DRenderer modules that games ported from Linux load), so
+games that need them just start. Anything else a game needs shows in the
+library as **Needs ...** (Needs ROM, Needs !System, Needs !PlayIt, Needs
+!65Host, Needs fonts, Needs CD ROM), and the game's details say exactly what's
+missing. Drop it on the library and it's put in the right place: a `!System`,
+a `!Boot`, a `!Fonts` (Stargate needs the Sassoon font from RISC OS's
+HardDisc4), `!PlayIt` or an archive of its modules (the RISC OS 4 CD's
+`PLYIT154`), Acorn's BBC Micro emulator `!65Host`, a whole HardDisc4 (folder or
+zip), or a zip of any of them. The game then goes back to showing how it ran
+when tested. BBC Micro discs (`.ssd`, `.dsd`) start through `!65Host`, or, with B-em
+(the BBC Micro emulator, github.com/stardot/b-em) dropped on the library and
+your BBC ROMs added, BBC discs and tapes (`.uef`) play in B-em, with the BBC's
+own hardware emulated. Anything
+that could stop you playing (a code from the manual, a Risc PC-only game) is in
+red.
+
+<img src="docs/images/icons/harddisc.png" height="34" alt=""> **A library per machine.** Square buttons at the top of the library switch between Archimedes, BBC Micro and Risc PC games, so each machine's games stay in their own list.
 
 <img src="docs/images/icons/directory.png" height="34" alt=""> **The game's own instructions,** read from its disc, in the
 in-game menu, and suggested controls from the keys a game actually checks.
@@ -141,9 +149,12 @@ setup it would get from the library.
 2. **Add your RISC OS ROM.** Archimedes' Box doesn't include one, so use a ROM
    you own. Click **Options... → Add ROM...** or drop the file (even still in
    its `.zip`) onto the window, and it's identified and filed for you.
-3. **Add your games.** Click **Add folder...** and pick your games folder.
+3. **Add anything else you have** (optional): drop a `!Boot` or HardDisc4,
+   `!PlayIt`, `!65Host` or a `!Fonts` on the library, and games that need them
+   stop saying **Needs ...**.
+4. **Add your games.** Click **Add folder...** and pick your games folder.
    Everything inside it, subfolders included, appears in the library.
-4. **Play.** Double-click a game, or press **A** on your controller.
+5. **Play.** Double-click a game, or press **A** on your controller.
    **Ctrl+End** (or the Guide button) opens the menu while you play.
 
 From a front end, it's just:

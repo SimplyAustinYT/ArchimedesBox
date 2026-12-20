@@ -236,7 +236,9 @@ namespace AboxRo
 				{
 					/*a sprite's own colours (the Archimedes logo)*/
 					static const struct { char c; unsigned char r, g, b; } own[] = {
-						{ 'B', 0, 155, 222 }, { 'W', 255, 255, 255 }, { 'R', 246, 85, 75 }, { 'Y', 243, 205, 46 } };
+						{ 'B', 0, 155, 222 }, { 'W', 255, 255, 255 }, { 'R', 246, 85, 75 }, { 'Y', 243, 205, 46 },
+						{ 'C', 236, 226, 200 }, { 'K', 24, 24, 24 }, { 'O', 214, 52, 36 }, { 'S', 96, 96, 96 },
+						{ 'L', 196, 196, 196 }, { 'G', 40, 190, 60 } };
 					for (const auto &o : own)
 						if (o.c == c)
 							img.SetRGB(x, y, o.r, o.g, o.b);

@@ -1,6 +1,8 @@
 /*Archimedes' Box - preparing a game launch (shared by the command line and
   the game library). Licensed under GPL v2.0, see COPYING.*/
 #include <vector>
+#include <map>
+#include <string>
 #include <wx/dir.h>
 #include <wx/ffile.h>
 #include <wx/log.h>
@@ -150,11 +152,20 @@ static int build_playit(const wxString &folder)
 	static const char boot[] =
 		"| Archimedes' Box: !PlayIt made from the PlayIt module and drivers you added\n"
 		"Set PlayIt$Dir <Obey$Dir>\n"
-		"Set PlayIt$Path <PlayIt$Dir>.Drivers.\n";
+		"Set PlayIt$Path <PlayIt$Dir>.,<PlayIt$Dir>.Drivers.\n";
 	{
 		wxFFile f(to + sep + "!Boot,feb", "wb");
 		if (f.IsOpened())
 			f.Write(boot, sizeof(boot) - 1);
+	}
+	/*PlayIt:Ensure, which later games run to load the module (Desdemona,
+	  Islands: "File 'PlayIt:Ensure' not found" without it), as !PlayIt
+	  itself has*/
+	{
+		static const char ensure[] = "RMEnsure PlayIt 0 RMLoad <PlayIt$Dir>.PlayIt\n";
+		wxFFile f(to + sep + "Ensure,feb", "wb");
+		if (f.IsOpened())
+			f.Write(ensure, sizeof(ensure) - 1);
 	}
 	{
 		static const char run[] = "RMEnsure PlayIt 0 RMLoad <PlayIt$Dir>.PlayIt\n";
@@ -375,6 +386,7 @@ static bool is_bem_folder(const wxString &dir)
   (HardDisc4, with them in !Boot.Resources) works too. What was installed
   is added to what.*/
 static bool support_bem_only; /*a game's archive: only B-em is taken from it*/
+static int install_bbc_rom(const wxString &file);
 static int install_support_walk(const wxString &dir, int depth, wxString &what)
 {
 	wxChar sep = wxFileName::GetPathSeparator();
@@ -391,6 +403,19 @@ static int install_support_walk(const wxString &dir, int depth, wxString &what)
 	}
 	if (support_bem_only)
 		return 0;
+	/*BBC ROM files (os12.rom, basic2.rom...) here*/
+	{
+		wxDir d(dir);
+		wxString name;
+		int roms = 0;
+		for (bool ok = d.IsOpened() && d.GetFirst(&name, "*.rom", wxDIR_FILES); ok; ok = d.GetNext(&name))
+			roms += install_bbc_rom(dir + sep + name);
+		if (roms)
+		{
+			what += wxString::Format("BBC Micro ROMs for B-em (%d)\n", roms);
+			total += roms;
+		}
+	}
 	if (leaf == "!system")
 	{
 		abox_user_path(dest, sizeof(dest), "hostfs/!System");
@@ -455,6 +480,8 @@ wxString AboxInstallSupportFiles(const wxString &path, bool bem_only)
 	if (!wxFileExists(path))
 		return what;
 	wxString low = path.Lower();
+	if (low.EndsWith(".rom") && install_bbc_rom(path))
+		return "BBC Micro ROM for B-em: " + wxFileName(path).GetFullName();
 	if (abox_archive_kind(path.mb_str()) != ABOX_ARCHIVE_NONE)
 	{
 		char tmp[ABOX_PATH_MAX], err[128];
@@ -473,6 +500,220 @@ wxString AboxInstallSupportFiles(const wxString &path, bool bem_only)
 			what = wxString::Format("RISC OS parts from %s (%d files)", wxFileName(path).GetFullName(), n);
 	}
 	return what.Trim();
+}
+
+/*What a game needs that isn't installed yet, for the library: a short
+  label for its Status column ("Needs RISC OS 2 ROM") and what to do, for
+  its details. Empty when it has all it needs. Checked again every few
+  seconds, so a game turns back to its tested status (Plays...) as soon as
+  the part is added.*/
+static wxString needs_rom_words(const char *rom_set)
+{
+	static const struct { const char *set, *words; } names[] = {
+		{ "arthur030", "Arthur 0.30" }, { "arthur120", "Arthur 1.20" }, { "riscos200", "RISC OS 2" },
+		{ "riscos201", "RISC OS 2.01" }, { "riscos300", "RISC OS 3.00" }, { "riscos310", "RISC OS 3.10" },
+		{ "riscos311", "RISC OS 3.11" }, { "riscos319", "RISC OS 3.19" },
+	};
+	for (const auto &n : names)
+		if (!strcmp(rom_set, n.set))
+			return n.words;
+	return rom_set;
+}
+
+static bool font_present(const char *font)
+{
+	/*"Sassoon.Primary": user/hostfs/!Fonts/Sassoon/Primary*/
+	char rel[ABOX_PATH_MAX], path[ABOX_PATH_MAX];
+	snprintf(rel, sizeof(rel), "hostfs/!Fonts/%s", font);
+	for (char *c = rel + strlen("hostfs/!Fonts/"); *c; c++)
+		if (*c == '.')
+			*c = '/';
+	abox_user_path(path, sizeof(path), rel);
+	return wxDirExists(wxString::FromUTF8(path));
+}
+
+/*The BBC Micro's ROMs B-em needs (its standard Model B: OS 1.20, BASIC 2
+  and Acorn's DFS 0.90), which aren't free to pass on: the player adds
+  them. The others B-em knows go in the same folders by name.*/
+static const char *const bbc_os_roms[] = { "os12.rom", "os01.rom", "os51.rom", "usmos.rom", "bpos.rom", "deos.rom",
+					   "mos320.rom", "mos320p.rom", "mos323.rom", "mos350.rom", "mos350p.rom", "mos353.rom", NULL };
+static const char *const bbc_general_roms[] = { "basic2.rom", "dfs09.rom", "basic1.rom", "basic4.rom", "basic48.rom",
+						"dfs226.rom", "adfs130.rom", "adfs210.rom", "integra120.rom", "integra12p.rom",
+						"logo1.rom", "logo2.rom", "oddos345.rom", "stladfs21.rom", "stldfs21.rom",
+						"usbasic.rom", "usdnfs.rom", "utils.rom", "wddfs153.rom", "wordwiseplus14f.rom", NULL };
+
+static bool bbc_roms_present(void)
+{
+	static const char *const need[] = { "bbc/b-em/roms/os/os12.rom", "bbc/b-em/roms/general/basic2.rom",
+					    "bbc/b-em/roms/general/dfs09.rom", NULL };
+	char p[ABOX_PATH_MAX];
+	for (int k = 0; need[k]; k++)
+	{
+		abox_user_path(p, sizeof(p), need[k]);
+		if (!abox_file_exists(p))
+			return false;
+	}
+	return true;
+}
+
+/*A BBC ROM file (by its name, as B-em and MAME's sets call them): copied
+  into B-em's roms folder. Returns 1 if it was one.*/
+static int install_bbc_rom(const wxString &file)
+{
+	wxString name = wxFileName(file).GetFullName().Lower();
+	const char *sub = NULL;
+	for (int k = 0; bbc_os_roms[k] && !sub; k++)
+		if (name == bbc_os_roms[k])
+			sub = "bbc/b-em/roms/os";
+	for (int k = 0; bbc_general_roms[k] && !sub; k++)
+		if (name == bbc_general_roms[k])
+			sub = "bbc/b-em/roms/general";
+	if (!sub)
+		return 0;
+	char dir[ABOX_PATH_MAX];
+	abox_user_path(dir, sizeof(dir), sub);
+	wxString d = wxString::FromUTF8(dir);
+	wxFileName::Mkdir(d, wxS_DIR_DEFAULT, wxPATH_MKDIR_FULL);
+	return wxCopyFile(file, d + wxFileName::GetPathSeparator() + name, true) ? 1 : 0;
+}
+
+static bool bem_present(void)
+{
+	char path[ABOX_PATH_MAX];
+	abox_user_path(path, sizeof(path), "bbc/b-em");
+	return is_bem_folder(wxString::FromUTF8(path));
+}
+
+static void game_needs_now(int entry, const char *path, wxString *label, wxString *detail)
+{
+	wxString low = wxString::FromUTF8(path ? path : "").Lower();
+	label->clear();
+	detail->clear();
+	/*BBC Micro discs and tapes*/
+	if ((low.EndsWith(".uef") || low.EndsWith(".csw")) && !bem_present())
+	{
+		*label = "Needs B-em";
+		*detail = "Needs B-em, the BBC Micro emulator, for this BBC tape: drop B-em's folder or zip onto the library to add it.";
+		return;
+	}
+	if (bem_present() && !bbc_roms_present() && (low.EndsWith(".uef") || low.EndsWith(".csw") ||
+	    ((low.EndsWith(".ssd") || low.EndsWith(".dsd")) && !abox_system_module_present("!65Host"))))
+	{
+		*label = "Needs BBC ROM";
+		*detail = "Needs the BBC Micro's ROMs for B-em: os12.rom (OS 1.20), basic2.rom (BASIC 2) and dfs09.rom (DFS). "
+			  "Drop them, or a folder or zip of them, onto the library to add them.";
+		return;
+	}
+	if ((low.EndsWith(".ssd") || low.EndsWith(".dsd")) && !bem_present() && !abox_system_module_present("!65Host"))
+	{
+		*label = "Needs !65Host";
+		*detail = "Needs Acorn's BBC Micro emulator !65Host (RISC OS 3's Applications Disc 2) or B-em: drop either onto the library to add it.";
+		return;
+	}
+	if (low.EndsWith(".uef") || low.EndsWith(".csw") || low.EndsWith(".ssd") || low.EndsWith(".dsd"))
+		return; /*a BBC game: the rest is about the Archimedes*/
+	if (entry >= 0 && abox_gamedb_cpu(entry)[0])
+	{
+		/*it plays on the Risc PC (RPCEmu) once that and a Risc PC ROM are
+		  there (looked for once every few seconds, as the ROMs are read)*/
+		static wxLongLong when;
+		static int have = -1;
+		wxLongLong now = wxGetLocalTimeMillis();
+		if (have < 0 || now - when > 3000)
+		{
+			char engine[ABOX_PATH_MAX], rom[ABOX_PATH_MAX];
+			have = !abox_riscpc_engine_present() ? 0 : abox_riscpc_find(engine, sizeof(engine), rom, sizeof(rom), NULL) == 1 ? 2 : 1;
+			when = now;
+		}
+		if (have == 0)
+		{
+			*label = "Risc PC only";
+			*detail = "Needs a Risc PC: it won't run on the Archimedes machines here.";
+		}
+		else if (have == 1)
+		{
+			*label = "Needs ROM";
+			*detail = "Needs a Risc PC ROM (RISC OS 3.50 or later): drop it onto the library, or put it in roms/riscpc.";
+		}
+		return;
+	}
+	/*the RISC OS ROM its machine uses*/
+	if (entry >= 0)
+	{
+		int why;
+		const abox_profile_t *profile = abox_game_profile(NULL, abox_gamedb_machine(entry), 0, &why);
+		if (profile)
+			for (int r = 0; r < ROM_MAX; r++)
+				if (!strcmp(config_get_romset_name(r), profile->rom_set) && !(romset_available_mask & (1 << r)))
+				{
+					wxString rom = needs_rom_words(profile->rom_set);
+					*label = "Needs ROM";
+					*detail = "Needs the " + rom + " ROM: drop your ROM file (or a folder or zip of ROMs) onto the library to add it.";
+					return;
+				}
+	}
+	/*a CD needs the CD-ROM card's ROM*/
+	if (abox_is_cd_image(path ? path : "") && !abox_cd_card(exname, "")[0])
+	{
+		*label = "Needs CD ROM";
+		*detail = "Needs a CD-ROM card's ROM (the AKA32 or Eesox card): drop it onto the library to add it.";
+		return;
+	}
+	if (entry < 0)
+		return;
+	char mods[16][40];
+	int n = abox_gamedb_system_modules(entry, mods, 16);
+	wxString sys, apps;
+	for (int k = 0; k < n; k++)
+		if (!abox_system_module_present(mods[k]))
+		{
+			wxString *to = mods[k][0] == '!' ? &apps : &sys;
+			*to += (to->empty() ? "" : ", ") + wxString::FromUTF8(mods[k]);
+		}
+	if (!apps.empty())
+	{
+		*label = "Needs " + apps.BeforeFirst(',');
+		*detail = "Needs " + apps + ": drop it (or a !Boot or disc that has it) onto the library to add it.";
+		return;
+	}
+	if (!sys.empty())
+	{
+		*label = "Needs !System";
+		*detail = "Needs these RISC OS modules from a !System: " + sys + ". Drop a !System folder, a !Boot or a zip of them onto the library to add them.";
+		return;
+	}
+	char fonts[8][40];
+	n = abox_gamedb_fonts(entry, fonts, 8);
+	wxString nf;
+	for (int k = 0; k < n; k++)
+		if (!font_present(fonts[k]))
+			nf += (nf.empty() ? "" : ", ") + wxString::FromUTF8(fonts[k]);
+	if (!nf.empty())
+	{
+		*label = "Needs fonts";
+		*detail = "Needs these fonts, which aren't in the ROM: " + nf + ". Drop a !Fonts folder (RISC OS's HardDisc4 has them) onto the library to add them.";
+	}
+}
+
+bool AboxGameNeeds(int entry, const char *path, wxString *label, wxString *detail)
+{
+	struct Cached { wxString label, detail; wxLongLong when; };
+	static std::map<std::string, Cached> cache;
+	std::string key = std::to_string(entry) + "|" + (path ? path : "");
+	wxLongLong now = wxGetLocalTimeMillis();
+	auto it = cache.find(key);
+	if (it == cache.end() || now - it->second.when > 3000)
+	{
+		Cached c;
+		game_needs_now(entry, path, &c.label, &c.detail);
+		c.when = now;
+		it = cache.insert_or_assign(key, c).first;
+	}
+	if (label)
+		*label = it->second.label;
+	if (detail)
+		*detail = it->second.detail;
+	return !it->second.label.empty();
 }
 
 /*Every module in a comma-separated list is in the player's !System*/
@@ -870,6 +1111,21 @@ bool AboxRelaunchBigger(wxWindow *parent)
 	return AboxPrepareLaunch(relaunch_path, p, relaunch_mode, parent);
 }
 
+/*B-em, the BBC Micro emulator (github.com/stardot/b-em), if the player has
+  added it: its folder as it unzips (b-em.exe with its roms, discs and
+  DLLs) in user/bbc/b-em. BBC Micro discs and tapes then play in it, with
+  the BBC's own hardware emulated, instead of through !65Host.*/
+static wxString find_bem()
+{
+	char p[ABOX_PATH_MAX];
+#ifdef _WIN32
+	abox_user_path(p, sizeof(p), "bbc/b-em/b-em.exe");
+#else
+	abox_user_path(p, sizeof(p), "bbc/b-em/b-em");
+#endif
+	return abox_file_exists(p) ? wxString::FromUTF8(p) : wxString();
+}
+
 bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profile,
 		       abox_launch_mode_t mode, wxWindow *parent)
 {
@@ -893,6 +1149,35 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 	{
 		AboxShowError("Can't find the game file:\n" + game_path, parent);
 		return false;
+	}
+	/*A BBC Micro disc or tape with B-em added: played in B-em (its own
+	  window, full screen, booting the disc as SHIFT-BREAK did). Without
+	  it, discs go to !65Host (abox_prepare_save_disc) and tapes can't play.*/
+	{
+		wxString ext = game_file.GetExt().Lower();
+		bool disc = ext == "ssd" || ext == "dsd", tape = ext == "uef" || ext == "csw";
+		if (disc || tape)
+		{
+			wxString bem = find_bem();
+			if (!bem.empty() && !getenv("ABOX_BBC_65HOST"))
+			{
+				wxExecuteEnv env;
+				env.cwd = wxFileName(bem).GetPath();
+				wxString cmd = "\"" + bem + "\" " + (disc ? "-disc \"" + game_path + "\" -autoboot" : "-tape \"" + game_path + "\"") + " -fullscreen";
+				rpclog("Archimedes' Box: BBC Micro game, playing it in B-em: %s\n", (const char *)cmd.mb_str());
+				wxExecute(cmd, wxEXEC_SYNC, NULL, &env);
+				return false;
+			}
+			if (tape)
+			{
+				char where[ABOX_PATH_MAX];
+				abox_user_path(where, sizeof(where), "bbc/b-em");
+				AboxShowError("THIS IS A BBC MICRO TAPE, WHICH NEEDS B-EM, THE BBC MICRO EMULATOR. ADD IT TO PLAY BBC TAPES.\n\n"
+					      "Where to get it: github.com/stardot/b-em (Releases). Unzip its folder so that b-em.exe ends up in:\n" +
+					      wxString::FromUTF8(where), parent);
+				return false;
+			}
+		}
 	}
 	/*A playlist (.m3u) from a front end: its first disc starts the game and
 	  the others, in the playlist's order, are the discs to swap to*/

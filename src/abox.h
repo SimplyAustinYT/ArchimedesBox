@@ -658,6 +658,7 @@ int abox_zip_extract_game(const char *zip_path, const char *dest_dir, char *out,
   window), on the newest ROM up to max_version (0: the newest),
   full-screen if asked; with wait, returns when
   RPCEmu closes. 0, or -1 with a message for the player.*/
+int abox_riscpc_engine_present(void); /*RPCEmu is in the program's riscpc folder*/
 int abox_riscpc_find(char *engine, size_t engine_size, char *rom, size_t rom_size, int *version);
 /*abox_riscpc_pad.c: plays the game's controller layout as PC key presses
   and mouse moves while running(child) says RPCEmu still runs*/

@@ -14,6 +14,7 @@
 #include <wx/filename.h>
 #include <wx/progdlg.h>
 #include <wx/dnd.h>
+#include <wx/dcgraph.h>
 #include <wx/filedlg.h>
 #include <wx/stopwatch.h>
 #include <wx/utils.h>
@@ -64,6 +65,7 @@ struct CopyInfo
 	int mark = AboxRoMarkUnknown;
 	int missing = 0;        /*discs of its set you don't have (by the database)*/
 	int set_size = 0;       /*how many discs the set has*/
+	std::string path;       /*the file*/
 };
 
 /*What the "Your copy" column says: a missing disc comes first, as it
@@ -88,7 +90,12 @@ struct GameGroup
 	bool all_bad = false;      /*every copy is a bad dump*/
 	int entry = -1;            /*game database entry*/
 	int show = 0;              /*SHOW_GAMES... (what kind of disc)*/
+	int machine = 0;           /*MACHINE_ARCHIMEDES... (which machine's games)*/
 };
+
+/*The machines whose games the library lists, one at a time (the square
+  buttons at the top left): the game database says which a game is for*/
+enum { MACHINE_ARCHIMEDES, MACHINE_BBC, MACHINE_RISCPC, MACHINE_COUNT };
 
 /*The library's Status column: how the game runs (from testing), with a
   copy that can't work shown first: a missing disc or a bad dump. Which
@@ -106,6 +113,17 @@ static void GroupStatus(const GameGroup &g, wxString *text, int *mark)
 		*text = "Bad copy";
 		*mark = AboxRoMarkBad;
 		return;
+	}
+	/*something it needs isn't installed yet (a ROM, !System modules,
+	  fonts...): said first, until it's added*/
+	{
+		wxString needs;
+		if (AboxGameNeeds(g.entry, g.copies.empty() ? "" : g.copies[0].path.c_str(), &needs, NULL))
+		{
+			*text = needs;
+			*mark = AboxRoMarkPartly;
+			return;
+		}
 	}
 	const char *w = g.entry >= 0 ? abox_gamedb_works(g.entry) : "";
 	if (!strcmp(w, "plays"))
@@ -548,6 +566,9 @@ private:
 	AboxRoTextField *search;
 	AboxRoList *show_list;     /*what kind of disc is shown (SHOW_*)*/
 	int show_counts[SHOW_COUNT] = {};
+	int platform = MACHINE_ARCHIMEDES;         /*whose games are listed*/
+	wxWindow *machine_button[MACHINE_COUNT] = {};
+	void SetMachine(int m);
 	int unknown_discs = 0; /*disc files in Unknown discs*/
 	CopyChoiceList *copy_list; /*the copies of the chosen game*/
 	AboxRoLabel *copy_heading, *copy_note, *meta_label, *programs_heading;
@@ -642,14 +663,49 @@ GameLibraryDialog::GameLibraryDialog(wxWindow *parent)
 	search = new AboxRoTextField(this, 20);
 	search->SetHint("Name, publisher or year");
 	{
-		/*the Archimedes logo, pixelated like the desktop icons, its left edge
-		  in line with "Show" under it; click for About*/
-		AboxRoLogo *info = new AboxRoLogo(this, "arclogo", 48);
-		info->SetMinSize(wxSize(48 * AboxRo::Scale(), 48 * AboxRo::Scale()));
-		info->SetToolTip("About Archimedes' Box");
-		info->SetCursor(wxCursor(wxCURSOR_HAND));
-		info->Bind(wxEVT_LEFT_UP, [this](wxMouseEvent &) { CallAfter([this]() { ShowAbout(); }); });
-		side->Add(info, 0, wxALIGN_LEFT | wxBOTTOM, gap);
+		/*Square buttons, one per machine, pixelated like the desktop icons:
+		  the Archimedes logo, the BBC Micro and the Risc PC. Each lists
+		  that machine's games; the chosen one is framed. Adjust (right
+		  click) on the Archimedes logo shows About.*/
+		static const char *const sprites[MACHINE_COUNT] = { "arclogo", "bbclogo", "rpclogo" };
+		wxBoxSizer *machines = new wxBoxSizer(wxHORIZONTAL);
+		for (int m = 0; m < MACHINE_COUNT; m++)
+		{
+			wxWindow *b = new wxWindow(this, wxID_ANY, wxDefaultPosition,
+						   wxSize(56 * AboxRo::Scale(), 56 * AboxRo::Scale()), wxFULL_REPAINT_ON_RESIZE);
+			b->SetBackgroundColour(GetBackgroundColour());
+			b->SetCursor(wxCursor(wxCURSOR_HAND));
+			const char *sprite = sprites[m];
+			b->Bind(wxEVT_PAINT, [this, b, m, sprite](wxPaintEvent &) {
+				wxPaintDC dc(b);
+				wxSize sz = b->GetClientSize();
+				int edge = 4 * AboxRo::Scale(), ah = sz.y - 2 * edge;
+				AboxRo::DrawSprite(dc, sprite, (sz.x - AboxRo::SpriteWidth(sprite, ah)) / 2, edge, ah);
+				if (m == platform)
+				{
+					/*chosen: a black frame round it, as RISC OS marks a selected icon*/
+					dc.SetBrush(*wxTRANSPARENT_BRUSH);
+					dc.SetPen(wxPen(*wxBLACK, 2 * AboxRo::Scale()));
+					dc.DrawRectangle(AboxRo::Scale(), AboxRo::Scale(), sz.x - 2 * AboxRo::Scale(), sz.y - 2 * AboxRo::Scale());
+				}
+				else
+				{
+					/*the others greyed a little, like an unselected icon*/
+					dc.SetBrush(wxBrush(wxColour(221, 221, 221, 110)));
+					dc.SetPen(*wxTRANSPARENT_PEN);
+					wxGCDC gdc(dc);
+					gdc.SetBrush(wxBrush(wxColour(221, 221, 221, 110)));
+					gdc.SetPen(*wxTRANSPARENT_PEN);
+					gdc.DrawRectangle(edge, edge, sz.x - 2 * edge, ah);
+				}
+			});
+			b->Bind(wxEVT_LEFT_UP, [this, m](wxMouseEvent &) { CallAfter([this, m]() { SetMachine(m); }); });
+			if (m == MACHINE_ARCHIMEDES)
+				b->Bind(wxEVT_RIGHT_UP, [this](wxMouseEvent &) { CallAfter([this]() { ShowAbout(); }); });
+			machine_button[m] = b;
+			machines->Add(b, 0, wxRIGHT, m + 1 < MACHINE_COUNT ? gap / 2 : 0);
+		}
+		side->Add(machines, 0, wxALIGN_LEFT | wxBOTTOM, gap);
 	}
 	{
 		AboxRoLabel *show_heading = new AboxRoLabel(this, "Show");
@@ -704,7 +760,7 @@ GameLibraryDialog::GameLibraryDialog(wxWindow *parent)
 		GroupStatus(g, &status, &mark);
 		return name + "\t" + (year ? wxString::Format("%d", year) : wxString()) + "\t" + status;
 	});
-	list->SetColumns({ 5, 13 });
+	list->SetColumns({ 5, 15 });
 	list->SetRowMedia([this](size_t row) { return RowMedia(row); });
 	list->SetRowStyle([this](size_t row, int col) -> wxColour {
 		if (col != 2 || row >= shown.size() || list->IsSelected(row))
@@ -725,7 +781,8 @@ GameLibraryDialog::GameLibraryDialog(wxWindow *parent)
 		AboxRoListHeader *header = new AboxRoListHeader(this, list, "Name\tYear\tStatus");
 		header->SetToolTip("Status: how the game runs here, from testing. Plays: tested and playable. "
 				   "Starts: it starts by itself but hasn't been played here yet, so it may well play fine. Problems: something stops it (see its notes). "
-				   "Not tested: not tried yet. A bad copy or a missing disc is shown first, in red. "
+				   "Not tested: not tried yet. Needs ...: a part it needs isn't installed yet (a ROM, !System modules, fonts...); its details say what, and it changes back once you add it. "
+				   "A bad copy or a missing disc is shown first, in red. "
 				   "Which file you have (and whether it matches a published list) is under Copy to play.");
 		left->Add(header, 0, wxEXPAND);
 	}
@@ -1550,6 +1607,7 @@ void GameLibraryDialog::BuildGroups()
 			g.discs.push_back(n && set_discs.count(key) ? set_discs[key] : 1);
 		}
 		g.copies.push_back(copy_info(idx, sums[c], games.games[c].name));
+		g.copies.back().path = games.games[c].path;
 	}
 	/*Sets the database numbers: how many of their discs you have. A disc
 	  counts if it's in the same folder (or a sibling "Disk 2" folder, which
@@ -1680,6 +1738,24 @@ void GameLibraryDialog::BuildGroups()
 		g.copies = ci;
 		g.discs = dn;
 	}
+	/*Which machine it's for: BBC Micro discs and tapes, and games run
+	  through Acorn's BBC Micro emulator (requires.resources "!65Host"), are
+	  the BBC's; games the database says need a Risc PC are the Risc PC's*/
+	for (GameGroup &g : groups)
+	{
+		wxString low = g.copies.empty() ? wxString() : wxString::FromUTF8(g.copies[0].path.c_str()).Lower();
+		char mods[16][40];
+		int n = g.entry >= 0 ? abox_gamedb_system_modules(g.entry, mods, 16) : 0;
+		bool host65 = false;
+		for (int k = 0; k < n; k++)
+			host65 = host65 || !strcasecmp(mods[k], "!65Host");
+		if (low.EndsWith(".ssd") || low.EndsWith(".dsd") || low.EndsWith(".uef") || low.EndsWith(".csw") || host65)
+			g.machine = MACHINE_BBC;
+		else if (g.entry >= 0 && abox_gamedb_cpu(g.entry)[0])
+			g.machine = MACHINE_RISCPC;
+		else
+			g.machine = MACHINE_ARCHIMEDES;
+	}
 	/*A game you only have demos of is a playable demo*/
 	for (GameGroup &g : groups)
 	{
@@ -1732,6 +1808,23 @@ static bool in_show(const GameGroup &g, int mode)
 	}
 }
 
+static const char *const machine_tips[MACHINE_COUNT] = {
+	"Archimedes games. Adjust-click (right-click) for About Archimedes' Box.",
+	"BBC Micro games: BBC discs and tapes, played through B-em or Acorn's !65Host.",
+	"Risc PC games: games the game database says need a Risc PC.",
+};
+
+void GameLibraryDialog::SetMachine(int m)
+{
+	if (m < 0 || m >= MACHINE_COUNT || m == platform)
+		return;
+	platform = m;
+	for (wxWindow *b : machine_button)
+		if (b)
+			b->Refresh();
+	ShowGames();
+}
+
 void GameLibraryDialog::ShowGames()
 {
 	wxString filter = search->GetValue().Lower();
@@ -1741,8 +1834,13 @@ void GameLibraryDialog::ShowGames()
 	for (int m = 0; m < SHOW_COUNT; m++)
 		show_counts[m] = 0;
 	unknown_discs = 0;
+	for (int m = 0; m < MACHINE_COUNT; m++)
+		if (machine_button[m] && machine_button[m]->GetToolTipText().empty())
+			machine_button[m]->SetToolTip(machine_tips[m]);
 	for (const GameGroup &g : groups)
 	{
+		if (g.machine != platform)
+			continue;
 		for (int m = 0; m < SHOW_COUNT; m++)
 			show_counts[m] += in_show(g, m);
 		if (g.show == SHOW_UNKNOWN)
@@ -1763,7 +1861,7 @@ void GameLibraryDialog::ShowGames()
 			if (!more.Contains(filter))
 				continue;
 		}
-		if (!in_show(g, mode))
+		if (!in_show(g, mode) || g.machine != platform)
 			continue;
 		for (int v : g.versions)
 			if (select < 0 && wxString(games.games[v].path) == last_game)
@@ -1933,10 +2031,10 @@ void GameLibraryDialog::ShowGameDetails()
 		int mark = AboxRoMarkUnknown;
 		const char *works = gr.entry >= 0 ? abox_gamedb_works(gr.entry) : "";
 		char missing[256] = "";
-		if (gr.entry >= 0 && abox_gamedb_cpu(gr.entry)[0])
-			mark = AboxRoMarkBad, text = "Needs a Risc PC: it won't run here";
-		else if (gr.entry >= 0 && abox_system_modules_missing(gr.entry, missing, sizeof(missing)) > 0)
-			mark = AboxRoMarkPartly, text = "Needs !System modules: " + wxString::FromUTF8(missing) + " (asked for when you play)";
+		wxString needs_detail;
+		(void)missing;
+		if (AboxGameNeeds(gr.entry, gr.copies.empty() ? "" : gr.copies[0].path.c_str(), NULL, &needs_detail))
+			mark = gr.entry >= 0 && abox_gamedb_cpu(gr.entry)[0] ? AboxRoMarkBad : AboxRoMarkPartly, text = needs_detail;
 		else if (!strcmp(works, "plays"))
 			mark = AboxRoMarkGood, text = "Works: played and checked here";
 		else if (!strcmp(works, "starts"))
@@ -2702,7 +2800,7 @@ void GameLibraryDialog::DropFiles(const wxArrayString &files)
 			bool game_zip = abox_is_zip_file(files[c].mb_str()) && abox_zip_contains_game(files[c].mb_str());
 			/*(a game's archive only for B-em, whose zip carries a few
 			  BBC games: !System folders that come with games stay theirs)*/
-			if (abox_archive_kind(files[c].mb_str()) != ABOX_ARCHIVE_NONE ||
+			if (abox_archive_kind(files[c].mb_str()) != ABOX_ARCHIVE_NONE || leaf.EndsWith(".rom") ||
 			    (!game_zip && (leaf.EndsWith(".adf") || leaf.EndsWith(".adl"))))
 			{
 				wxString got;
@@ -2714,7 +2812,7 @@ void GameLibraryDialog::DropFiles(const wxArrayString &files)
 				{
 					support += got + "\n";
 					/*(a floppy is still added: it may be a game's own disc)*/
-					if (abox_archive_kind(files[c].mb_str()) != ABOX_ARCHIVE_NONE)
+					if (abox_archive_kind(files[c].mb_str()) != ABOX_ARCHIVE_NONE || leaf.EndsWith(".rom"))
 						continue;
 				}
 			}
@@ -2727,6 +2825,7 @@ void GameLibraryDialog::DropFiles(const wxArrayString &files)
 		AboxRoMessage(this, "RISC OS parts installed",
 			      "RISC OS PARTS FOUND IN WHAT YOU DROPPED, AND INSTALLED. Games that need them can now find them.\n\n" +
 			      support, one_button("OK"));
+		Refresh(); /*games that needed them change back to their status*/
 	}
 	wxString report;
 	if (!others.empty())

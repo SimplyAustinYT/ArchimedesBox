@@ -48,6 +48,7 @@ void AboxCdRomNeeded(wxWindow *parent);
 /*A !System folder, or an archive holding one, merged into the program's
   hard disc folder (user/hostfs/!System); returns the files copied*/
 int AboxInstallSystemPack(const wxString &path);
+bool AboxGameNeeds(int entry, const char *path, wxString *label, wxString *detail);
 wxString AboxInstallSupportFiles(const wxString &path, bool bem_only = false);
 void AboxInstallBundledSystem(void);
 wxString AboxImportRomsFromFolder(const wxString &folder); /*ROMs found in a games folder, installed*/ /*popup: a CD game but no working CD-ROM card ROM*/

@@ -33,7 +33,9 @@ that aren't in RISC OS Open's archive. It is added to the same !System.
             known", and desktop programs that ask for a newer window manager
             ("Bad version number passed to Wimp_Initialise"). Loaded only on
             RISC OS 3.1. Written from the documented behaviour (no Acorn
-            code); built by tools/sysmodules/ro31compat.py.
+            code); built by tools/sysmodules/ro31compat.py. It also answers
+            Wimp_ReadSysInfo 8 (the desktop font) as RISC OS 3.5 does, with
+            0 for the system font (Desdemona asks).
 
 Both are GPL v2.0 like the rest of Archimedes' Box.
 
