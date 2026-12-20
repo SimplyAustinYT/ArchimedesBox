@@ -36,3 +36,19 @@ that aren't in RISC OS Open's archive. It is added to the same !System.
             code); built by tools/sysmodules/ro31compat.py.
 
 Both are GPL v2.0 like the rest of Archimedes' Box.
+
+GCCSDK shared libraries
+=======================
+
+GCCSDK-shared-libraries.zip holds two modules that many games ported from
+Linux (the Unix Porting Project's SDL games, for example) load from !System:
+
+  SharedULib  SharedUnixLibrary 1.16, the shared part of UnixLib. Revised
+              BSD licence; see licenses/SharedUnixLibrary.txt in the zip.
+  DRenderer   DRenderer 0.56, the sound module SDL games play through.
+              GNU GPL v2.0; see licenses/DRenderer.txt in the zip.
+
+Both are the GCCSDK developers' builds, unchanged, from their RISC OS
+package index. Their source is at http://gccsdk.riscos.info/ (the GCCSDK
+autobuilder), and Archimedes' Box will send a copy of DRenderer's source on
+request, as the GPL asks.

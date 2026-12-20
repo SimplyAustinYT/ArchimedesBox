@@ -24,6 +24,13 @@ All notable Archimedes' Box changes are listed here (it was called ArcPlay until
 - A Risc PC CD that only holds the game as a zip (AMCOG's) has the zip's program put on the Risc PC's hard disc, and any !System folders that come with it (AMPlayer, RDSP) merged into the Risc PC's !System, as the CD's ReadMe has the player do: Cyborg, Star Mine and Escape from the Arcade now play.
 - A Risc PC game on CD plays from the Risc PC's own CD-ROM drive (an .iso image), on RISC OS 3.60 or later: 3.50's ROM has no CD filing system, and Archimedes' Box says so.
 
+### SDL games' libraries included
+
+- The program folder now brings SharedUnixLibrary (BSD) and DRenderer
+  (GPL v2.0), the two !System modules games ported from Linux load, so
+  those games no longer need you to find them. Their licences are in the
+  zip in the system folder.
+
 ### RISC OS System resources included
 - Archimedes' Box now comes with RISC OS Open's free "System resources" (the !System modules for RISC OS 3.1 to 4, Apache 2.0 licence), in a new `system` folder. It's installed into `user/hostfs/!System` the first time the program starts, so games that need ABCLib, CLib, FilterMgr, DrawFile, the Toolbox and other newer modules start without asking for a !System. A !System you add yourself is still merged over it.
 - MemAlloc comes with it too: Archimedes' Box's own version of the small module many games of the time load from their !Run files for *ScreenSize, *SpriteSize, *RMASize and the like, written from scratch from the commands' documented behaviour (no Acorn code). Battle, Brix2, Navigator, Shove, WhichWay and Arkanoid now start without asking for it. When a game asks for an area to shrink further than it can (*RMASize 0 while modules are in it), MemAlloc now shrinks it as far as it can and carries on, unless the game said what to do instead: YAIG stopped with "Unable to move memory" and now plays.

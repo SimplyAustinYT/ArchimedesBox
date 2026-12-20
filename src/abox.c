@@ -3171,6 +3171,15 @@ static void write_scratch_lines(FILE *f)
 		if (abox_file_exists(pb))
 			fprintf(f, "If \"<65Host$Dir>\" = \"\" Then Run HostFS:$.!65Host.!Boot\n");
 	}
+	/*a !Fonts the player has added (fonts that aren't in ROM, such as
+	  Sassoon from RISC OS's HardDisc4): added to the fonts RISC OS looks
+	  through, as a hard disc's !Boot did (Stargate asks for Sassoon.Primary)*/
+	{
+		char fd[ABOX_PATH_MAX];
+		abox_user_path(fd, sizeof(fd), "hostfs/!Fonts");
+		if (is_dir_path(fd))
+			fprintf(f, "If \"<Fonts$Added>\" = \"\" Then Set Font$Path <Font$Path>,HostFS:$.!Fonts.\nSet Fonts$Added 1\n");
+	}
 	/*other programs the game needs beside it (requires.programs)*/
 	fputs(abox_companion_lines, f);
 	/*a desktop game that needs a particular screen mode (requires.
