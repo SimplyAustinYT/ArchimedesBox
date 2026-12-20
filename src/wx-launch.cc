@@ -1120,6 +1120,24 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 	wxFileName game_file(game_path_in);
 	game_file.MakeAbsolute();
 	wxString game_path = game_file.GetFullPath();
+	/*a CD dump's .bin started on its own (a front end listing the .bin, or
+	  a .bin dropped on the program): its .cue beside it says how to read
+	  it, so the .cue is played*/
+	if (game_file.GetExt().Lower() == "bin")
+	{
+		static const char *const exts[] = { "cue", "CUE", "Cue" };
+		for (const char *e : exts)
+		{
+			wxFileName cue(game_file);
+			cue.SetExt(e);
+			if (cue.FileExists())
+			{
+				game_path = cue.GetFullPath();
+				game_file = cue;
+				break;
+			}
+		}
+	}
 
 	/*the test scripts' virtual controller (ABOX_TEST_PAD) also plays
 	  games started straight from the command line*/

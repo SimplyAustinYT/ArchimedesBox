@@ -10,6 +10,8 @@ All notable Archimedes' Box changes are listed here (it was called ArcPlay until
 - RO31Compat (Archimedes' Box's own module for RISC OS 3.1) now also answers
   RISC OS 3.5's Wimp_ReadSysInfo 8 (the desktop font: the system font, 0),
   which stopped Desdemona with "Bad parameter passed to Wimp in R0".
+- A CD dump's .bin started on its own (a front end that lists the .bin)
+  plays through the .cue beside it, instead of "not a game file".
 - Games ported with UnixLib that bring their own "etc" folder (termcap)
   have UnixLib pointed at it (UnixFS$/etc), as their ReadMe asks: NetHack
   gets past "Unknown terminal type: acorn12".
