@@ -103,6 +103,14 @@ each start keeps it from warning that the system wasn't shut down.
 | Ankh | stays at the start-up banner: its `FontLibrary` command doesn't return. The game database caps it at 4.02 (`requires.riscos_max`), where it reaches its menu |
 | the other 47 | as on 4.02 |
 
-RISC OS Select 6.16 (`ROM616`) also boots; it refuses programs in an old
-executable format ("This application uses an obsolete executable file
-format"), so it's being tried game by game.
+## RISC OS Select 6.16 (December 2026)
+
+RISC OS Select 6.16 (`ROM616`) also boots on RPCEmu, but of the 47 games run
+on it, these stop with "This application uses an obsolete executable file
+format which is no longer supported by RISC OS" (or another error) where
+4.39 runs them: Blurp, Trapper, Heretic, Hexen, Bubble Impact, Cyborg,
+Protector, Descent 2, Voyager, the Wizard's Apprentice demo, the FQuake demo,
+Castle Harenae, Chicken, SuperSnake and Magic Mushrooms. Ankh, capped at
+4.02, still reaches its menu. So Archimedes' Box uses the newest RISC OS 4
+ROM by default, and 6.16 only when it's the only Risc PC ROM there or a game
+asks for it (`requires.riscos_max` 6.16).
