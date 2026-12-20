@@ -117,11 +117,92 @@ static int copy_tree(const wxString &from, const wxString &to)
 	return copied;
 }
 
+/*PlayIt as it came on some discs (the RISC OS 4 CD's PLYIT154 archive): no
+  !PlayIt application, just a Modules folder with the PlayIt module and its
+  drivers (Standard, Acorn16bit...). Made into the !PlayIt a hard disc of the
+  time had: the module, its drivers in Drivers, and a !Boot setting
+  PlayIt$Dir and PlayIt$Path (Mastermind asks for <PlayIt$Path>Standard).
+  Returns how many files were copied, 0 if the folder isn't one.*/
+static int build_playit(const wxString &folder)
+{
+	wxChar sep = wxFileName::GetPathSeparator();
+	wxString mods = folder + sep + "Modules";
+	wxString module, name;
+	if (!wxDirExists(mods))
+		return 0;
+	{
+		wxDir d(mods);
+		for (bool ok = d.IsOpened() && d.GetFirst(&name, wxEmptyString, wxDIR_FILES); ok; ok = d.GetNext(&name))
+			if (name.Lower() == "playit,ffa" || name.Lower() == "playit")
+				module = mods + sep + name;
+	}
+	if (module.empty() || (!wxFileExists(mods + sep + "Standard,ffd") && !wxFileExists(mods + sep + "Standard")))
+		return 0;
+	char dest[ABOX_PATH_MAX];
+	abox_user_path(dest, sizeof(dest), "hostfs/!PlayIt");
+	wxString to = wxString::FromUTF8(dest);
+	wxFileName::Mkdir(to + sep + "Drivers", wxS_DIR_DEFAULT, wxPATH_MKDIR_FULL);
+	int n = wxCopyFile(module, to + sep + "PlayIt,ffa", true) ? 1 : 0;
+	wxDir d(mods);
+	for (bool ok = d.IsOpened() && d.GetFirst(&name, wxEmptyString, wxDIR_FILES); ok; ok = d.GetNext(&name))
+		if (name.Lower().EndsWith(",ffd") && wxCopyFile(mods + sep + name, to + sep + "Drivers" + sep + name, true))
+			n++;
+	static const char boot[] =
+		"| Archimedes' Box: !PlayIt made from the PlayIt module and drivers you added\n"
+		"Set PlayIt$Dir <Obey$Dir>\n"
+		"Set PlayIt$Path <PlayIt$Dir>.Drivers.\n";
+	{
+		wxFFile f(to + sep + "!Boot,feb", "wb");
+		if (f.IsOpened())
+			f.Write(boot, sizeof(boot) - 1);
+	}
+	{
+		static const char run[] = "RMEnsure PlayIt 0 RMLoad <PlayIt$Dir>.PlayIt\n";
+		wxFFile f(to + sep + "!Run,feb", "wb");
+		if (f.IsOpened())
+		{
+			f.Write(boot, sizeof(boot) - 1);
+			f.Write(run, sizeof(run) - 1);
+		}
+	}
+	return n;
+}
+
 static int install_system_folder(const wxString &dropped)
 {
 	wxChar sep = wxFileName::GetPathSeparator();
 	wxString src = dropped;
 	char dest[ABOX_PATH_MAX];
+	/*an archive of PlayIt's modules (no !PlayIt inside): unpacked to a
+	  scratch folder and made into !PlayIt*/
+	if (wxFileExists(src) && abox_archive_kind(src.mb_str()) != ABOX_ARCHIVE_NONE && !abox_archive_is_system_pack(src.mb_str()))
+	{
+		char tmp[ABOX_PATH_MAX], err[128];
+		abox_user_path(tmp, sizeof(tmp), "system-unpack");
+		wxString t = wxString::FromUTF8(tmp);
+		if (wxDirExists(t))
+			wxFileName::Rmdir(t, wxPATH_RMDIR_RECURSIVE);
+		int n = 0;
+		if (abox_archive_extract(src.mb_str(), tmp, err, sizeof(err)) > 0)
+		{
+			n = build_playit(t);
+			/*(or an archive of the !PlayIt application itself)*/
+			if (!n && wxDirExists(t + sep + "!PlayIt"))
+			{
+				abox_user_path(dest, sizeof(dest), "hostfs/!PlayIt");
+				n = copy_tree(t + sep + "!PlayIt", wxString::FromUTF8(dest));
+			}
+		}
+		wxFileName::Rmdir(t, wxPATH_RMDIR_RECURSIVE);
+		if (n)
+			return n;
+	}
+	if (wxDirExists(src))
+	{
+		int n = build_playit(src);
+		if (n)
+			return n;
+	}
 	/*a zipped !System (RISC OS Open's "Universal !System"): unpacked, with
 	  its RISC OS file types, to a scratch folder, then merged like a folder*/
 	if (wxFileExists(src) && abox_archive_is_system_pack(src.mb_str()))

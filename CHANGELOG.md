@@ -12,6 +12,9 @@ All notable Archimedes' Box changes are listed here (it was called ArcPlay until
 - Programs that keep their settings where RISC OS 3.5 and later keep them (`Choices$Write`, `Choices:`) now find that place on RISC OS 3.1 too: Archimedes' Box points it at a Choices folder in your user folder, as the start-up of later machines did. Scavenger stopped with "Bad file name '.ymbj'" and now starts.
 - When a game needs a module neither of these has (WindOpen or DRenderer, for example), the box that asks for it now says to look in a !System from a hard disc of the time, or with the program the module came from, rather than pointing at the RISC OS Open download Archimedes' Box already has.
 
+### PlayIt from its modules
+- PlayIt as some discs have it, an archive of its modules and drivers with no `!PlayIt` application (the RISC OS 4 CD's `PLYIT154`), can now be dropped on the box that asks for !PlayIt. Archimedes' Box makes the `!PlayIt` a hard disc of the time had from it (the module, its drivers and a `!Boot` that sets `PlayIt$Path`), so games that ask for `<PlayIt$Path>Standard` find it: MastMind now starts. An archive holding the `!PlayIt` application itself can be dropped too.
+
 ### Game files with ? < > in their names
 - A game whose program folder has a "." in its name on the PC (unpacked from an archive made on a PC, where "!High.Low" stands for RISC OS's `!High/Low`) now starts: Archimedes' Box asked for `!High`, and HighLow stopped with "Directory 'HostFS:$.Games.HighLowdes.!High' not found".
 - A file whose RISC OS name has a `?`, `<` or `>` in it is now unpacked under the name HostFS gives it on the PC (`ready#` for `ready?`), so the game finds it again. It used to be written with an underscore, and Rock Hard Fluffy Thing stopped with "File 'RHFTSounds:ready?' not found". A game already installed keeps its old copy until it's installed again.
