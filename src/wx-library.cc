@@ -890,6 +890,13 @@ GameLibraryDialog::GameLibraryDialog(wxWindow *parent)
 	Bind(wxEVT_BUTTON, &GameLibraryDialog::OnQuit, this, wxID_EXIT);
 	SetDropTarget(new LibraryDropTarget(this));
 	list->SetDropTarget(new LibraryDropTarget(this));
+	/*tests: files dropped on the library as it opens (ABOX_TEST_DROP,
+	  paths separated by |)*/
+	if (getenv("ABOX_TEST_DROP"))
+	{
+		wxArrayString drop = wxSplit(wxString::FromUTF8(getenv("ABOX_TEST_DROP")), '|', 0);
+		CallAfter([this, drop]() { DropFiles(drop); });
+	}
 	Bind(wxEVT_CLOSE_WINDOW, &GameLibraryDialog::OnClose, this);
 	list->Bind(wxEVT_LISTBOX, &GameLibraryDialog::OnGameSelected, this);
 	AboxPadNav::SetHandler(this, [this](const AboxPadPress &p) { return OnPad(p); });
@@ -2664,12 +2671,62 @@ void GameLibraryDialog::DropFiles(const wxArrayString &files)
 	wxArrayString others;
 	int folders_added = 0, installed = 0;
 
+	wxString support; /*RISC OS parts installed (!System, fonts, B-em...)*/
+	wxChar sep = wxFileName::GetPathSeparator();
 	for (size_t c = 0; c < files.size(); c++)
 	{
+		wxString leaf = wxFileName(files[c]).GetFullName().Lower();
 		if (wxDirExists(files[c]))
+		{
+			/*the parts themselves, a !Boot or a whole hard disc (HardDisc4),
+			  or B-em's folder: installed, not added as a games folder*/
+			bool part = leaf == "!system" || leaf == "!boot" || leaf == "!fonts" || leaf == "!playit" ||
+				    leaf == "!65host" || wxDirExists(files[c] + sep + "!Boot") ||
+				    wxFileExists(files[c] + sep + "b-em.exe") || wxFileExists(files[c] + sep + "b-em");
+			if (part)
+			{
+				wxBusyCursor busy;
+				wxString got = AboxInstallSupportFiles(files[c]);
+				if (!got.empty())
+				{
+					support += got + "\n";
+					continue;
+				}
+			}
 			folders_added += AddFolder(files[c]) ? 1 : 0;
+		}
 		else
+		{
+			/*an archive or floppy of them (HardDisc4's zip, B-em's zip, a
+			  zipped !System or !Fonts), when it isn't a game*/
+			bool game_zip = abox_is_zip_file(files[c].mb_str()) && abox_zip_contains_game(files[c].mb_str());
+			/*(a game's archive only for B-em, whose zip carries a few
+			  BBC games: !System folders that come with games stay theirs)*/
+			if (abox_archive_kind(files[c].mb_str()) != ABOX_ARCHIVE_NONE ||
+			    (!game_zip && (leaf.EndsWith(".adf") || leaf.EndsWith(".adl"))))
+			{
+				wxString got;
+				{
+					wxBusyCursor busy;
+					got = AboxInstallSupportFiles(files[c], game_zip);
+				}
+				if (!got.empty())
+				{
+					support += got + "\n";
+					/*(a floppy is still added: it may be a game's own disc)*/
+					if (abox_archive_kind(files[c].mb_str()) != ABOX_ARCHIVE_NONE)
+						continue;
+				}
+			}
 			others.Add(files[c]);
+		}
+	}
+	if (!support.empty())
+	{
+		support.Trim();
+		AboxRoMessage(this, "RISC OS parts installed",
+			      "RISC OS PARTS FOUND IN WHAT YOU DROPPED, AND INSTALLED. Games that need them can now find them.\n\n" +
+			      support, one_button("OK"));
 	}
 	wxString report;
 	if (!others.empty())
