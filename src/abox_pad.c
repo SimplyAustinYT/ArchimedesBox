@@ -939,6 +939,20 @@ void abox_game_error(const char *text)
 			abox_toast_ms("THIS GAME NEEDS !PLAYIT FOR ITS SOUNDS: QUIT TO SEE HOW TO ADD IT", 8000);
 			fprintf(stderr, "abox: game needs !PlayIt\n");
 		}
+		/*"!65host cannot be found": a BBC Micro game run through Acorn's
+		  6502 emulator, which isn't added (BBCGames)*/
+		char low[160];
+		size_t k;
+		for (k = 0; text[k] && k < sizeof(low) - 1; k++)
+			low[k] = (char)tolower((unsigned char)text[k]);
+		low[k] = 0;
+		if (!abox_missing_module[0] && strstr(low, "65host cannot be found") &&
+		    !abox_system_module_present("!65Host"))
+		{
+			snprintf(abox_missing_module, sizeof(abox_missing_module), "!65Host");
+			abox_toast_ms("THIS BBC MICRO GAME NEEDS ACORN'S !65HOST: QUIT TO SEE HOW TO ADD IT", 8000);
+			fprintf(stderr, "abox: game needs !65Host\n");
+		}
 	}
 	if (!abox_machine_retry_allowed || abox_machine_retry[0] || SDL_GetTicks() - game_started_ms > 5 * 60 * 1000)
 		return;

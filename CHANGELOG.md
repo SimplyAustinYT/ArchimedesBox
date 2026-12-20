@@ -15,6 +15,9 @@ All notable Archimedes' Box changes are listed here (it was called ArcPlay until
 ### PlayIt from its modules
 - PlayIt as some discs have it, an archive of its modules and drivers with no `!PlayIt` application (the RISC OS 4 CD's `PLYIT154`), can now be dropped on the box that asks for !PlayIt. Archimedes' Box makes the `!PlayIt` a hard disc of the time had from it (the module, its drivers and a `!Boot` that sets `PlayIt$Path`), so games that ask for `<PlayIt$Path>Standard` find it: MastMind now starts. An archive holding the `!PlayIt` application itself can be dropped too.
 
+### BBC Micro games through !65Host
+- BBC Micro games that run through Acorn's BBC Micro emulator `!65Host` (it came with RISC OS 3 on Applications Disc 2) now start once you've added it: drop `!65Host`, the folder that holds it, or that Applications disc's `.adf` on the box that asks for it, and Archimedes' Box keeps it next to `!System` and has the desktop see it before the game starts. BBCGames' Duck now plays (it stopped with "!65host cannot be found"). A game that says it can't find !65Host gets the same box when it ends, and the game database can say a game needs it (`requires.resources`: `"!65Host"`).
+
 ### Game files with ? < > in their names
 - A game whose program folder has a "." in its name on the PC (unpacked from an archive made on a PC, where "!High.Low" stands for RISC OS's `!High/Low`) now starts: Archimedes' Box asked for `!High`, and HighLow stopped with "Directory 'HostFS:$.Games.HighLowdes.!High' not found".
 - A file whose RISC OS name has a `?`, `<` or `>` in it is now unpacked under the name HostFS gives it on the PC (`ready#` for `ready?`), so the game finds it again. It used to be written with an underscore, and Rock Hard Fluffy Thing stopped with "File 'RHFTSounds:ready?' not found". A game already installed keeps its old copy until it's installed again.

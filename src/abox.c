@@ -2363,7 +2363,7 @@ static void riscos_to_host_rel(char *rel, size_t from)
 int abox_installed_app(char *app, size_t size)
 {
 	/*RISC OS's own folders that come on game discs: never the game*/
-	static const char *const system_dirs[] = { "!System", "!Scrap", "!Boot", "!Fonts", "!Scrap2", "!PlayIt", NULL };
+	static const char *const system_dirs[] = { "!System", "!Scrap", "!Boot", "!Fonts", "!Scrap2", "!PlayIt", "!65Host", NULL };
 	char dir[ABOX_PATH_MAX];
 	DIR *d;
 	struct dirent *e;
@@ -3120,6 +3120,12 @@ static void write_scratch_lines(FILE *f)
 		abox_user_path(pb, sizeof(pb), "hostfs/!PlayIt/!Boot,feb");
 		if (abox_file_exists(pb))
 			fprintf(f, "If \"<PlayIt$Dir>\" = \"\" Then Run HostFS:$.!PlayIt.!Boot\n");
+		/*!65Host, Acorn's BBC Micro emulator (RISC OS 3's Applications
+		  Disc 2), if the player has added it: seen by the desktop, so
+		  BBC games run through it find <65Host$Dir> (BBCGames)*/
+		abox_user_path(pb, sizeof(pb), "hostfs/!65Host/!Boot,feb");
+		if (abox_file_exists(pb))
+			fprintf(f, "If \"<65Host$Dir>\" = \"\" Then Run HostFS:$.!65Host.!Boot\n");
 	}
 	/*other programs the game needs beside it (requires.programs)*/
 	fputs(abox_companion_lines, f);
@@ -4554,6 +4560,12 @@ int abox_system_module_present(const char *name)
 	if (!strcasecmp(name, "!PlayIt"))
 	{
 		abox_user_path(dir, sizeof(dir), "hostfs/!PlayIt/!Boot,feb");
+		return abox_file_exists(dir);
+	}
+	/*"!65Host": Acorn's BBC Micro emulator, which BBC games run through*/
+	if (!strcasecmp(name, "!65Host"))
+	{
+		abox_user_path(dir, sizeof(dir), "hostfs/!65Host/!Boot,feb");
 		return abox_file_exists(dir);
 	}
 	abox_user_path(dir, sizeof(dir), "hostfs/!System");
