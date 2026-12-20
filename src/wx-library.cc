@@ -2716,7 +2716,7 @@ void GameLibraryDialog::DropFiles(const wxArrayString &files)
 			bool game_zip = abox_is_zip_file(files[c].mb_str()) && abox_zip_contains_game(files[c].mb_str());
 			/*(a game's archive only for B-em, whose zip carries a few
 			  BBC games: !System folders that come with games stay theirs)*/
-			if (abox_archive_kind(files[c].mb_str()) != ABOX_ARCHIVE_NONE ||
+			if (abox_archive_kind(files[c].mb_str()) != ABOX_ARCHIVE_NONE || leaf.EndsWith(".rom") ||
 			    (!game_zip && (leaf.EndsWith(".adf") || leaf.EndsWith(".adl"))))
 			{
 				wxString got;
@@ -2728,7 +2728,7 @@ void GameLibraryDialog::DropFiles(const wxArrayString &files)
 				{
 					support += got + "\n";
 					/*(a floppy is still added: it may be a game's own disc)*/
-					if (abox_archive_kind(files[c].mb_str()) != ABOX_ARCHIVE_NONE)
+					if (abox_archive_kind(files[c].mb_str()) != ABOX_ARCHIVE_NONE || leaf.EndsWith(".rom"))
 						continue;
 				}
 			}

@@ -5,6 +5,13 @@ All notable Archimedes' Box changes are listed here (it was called ArcPlay until
 
 ## [Unreleased]
 
+### BBC Micro ROMs for B-em
+
+- Drop the BBC Micro's ROM files (os12.rom, basic2.rom, dfs09.rom and the
+  others B-em knows), or a folder or zip of them, onto the library and
+  they go into B-em's roms folder. Until they're there, BBC games say
+  "Needs BBC ROM", with the files named in their details.
+
 ### "Needs ..." in the library
 
 - A game that would run but is missing something it needs now says so in
