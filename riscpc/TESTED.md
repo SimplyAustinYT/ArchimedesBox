@@ -144,3 +144,25 @@ screen mode).
 | plays | Defendguin, Glutton, MunchMan, Pipe Night Dreams, Rock Dodger, SDLRoids, Tutris, Tux of Math Command |
 | reaches its title, menu or board | Atakks, Balloon Chase, Blackbox, BumpRace, Circus Linux!, Gamma Patrol (preview), Gem Drop X, Heroes, IceBreaker, Komi, LBreakout, Naster, Penguin Command, Rocks'n'Diamonds, SDL Bomber, SuperTux 0.1.2, xrick, xu4 (Ultima IV) |
 | doesn't start | Aleph One (needs the Marathon files), Dumbbell (white screen), Tower Toppler (black screen) |
+
+## Krisalis' Risc PC patches (The Krisalis Games CD)
+
+The CD's per-game `PATCH` files are ArcFS archives holding Krisalis' updated
+!App (Risc PC and StrongARM code, often a desktop version), meant to be copied
+over a hard disc install of the original floppy game. Tried by extracting the
+floppy's files, copying the patch over them and running the !App (Select 4.39):
+
+| Game | Result |
+|---|---|
+| Lemmings | the desktop version ("Lemm1 Title" window) runs |
+| Oh No! More Lemmings | the desktop version runs (title window) |
+| Populous | plays (title and map) |
+| SimCity | asks to change to mode 12 (its own question) |
+| Omar Sharif's Bridge | reaches its deal and players dialogue |
+| Lemmings 2 | shows the Krisalis and DMA Design logos |
+| Alone in the Dark | puts its icon on the icon bar |
+| Pipe Mania | "Game Loading" screen, then an empty desktop |
+| Hero Quest | "Internal error: undefined instruction at &0001381C" |
+
+Multi-disc games (Battle Chess, Chuck Rock, Heimdall, Lotus 2, Quest for Gold)
+need each README's install layout first and weren't tried yet.
