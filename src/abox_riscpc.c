@@ -512,6 +512,19 @@ int abox_riscpc_start(const char *folder, const char *app, const char *disc, int
 				used += snprintf(boots + used, sizeof(boots) - used, "Filer_Boot HostFS:$.!PlayIt\n");
 			}
 		}
+		/*a !Fonts the player added (Sassoon from HardDisc4): copied and
+		  added to Font$Path, as a Risc PC's !Boot adds its !Fonts
+		  (Stargate stopped with "Sassoon.Primary font not found")*/
+		{
+			char from_f[ABOX_PATH_MAX], to_f[ABOX_PATH_MAX];
+			abox_user_path(from_f, sizeof(from_f), "hostfs/!Fonts");
+			abox_user_path(to_f, sizeof(to_f), "riscpc/hostfs/!Fonts");
+			if (abox_dir_exists(from_f))
+			{
+				copy_tree(from_f, to_f);
+				used += snprintf(boots + used, sizeof(boots) - used, "Set Font$Path <Font$Path>,HostFS:$.!Fonts.\n");
+			}
+		}
 		snprintf(rel, sizeof(rel), "riscpc/hostfs/Games/%s", folder);
 		abox_user_path(games, sizeof(games), rel);
 		d = disc ? NULL : opendir(games);
