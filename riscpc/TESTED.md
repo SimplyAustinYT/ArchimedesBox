@@ -123,3 +123,11 @@ asks for it (`requires.riscos_max` 6.16).
 | Vingt et Un | plays (deals and bets); "Invalid sprite mode" on the Archimedes |
 | GNU Chess 4 | plays in its task window (moves typed in lower case); silent on the Archimedes |
 | Stargate | gets past AMPlayer, then needs the Sassoon fonts |
+
+## Desktop games opened from the icon bar (Select 4.39)
+
+Clicking the icon each one puts on the icon bar opens its window: 13s, Castle
+Harenae, FreeCell, Invaders (T Swanborough), Kevmon, KHangman, Kim, KQuiz,
+Magic Mushrooms, Decrypt and Tiles (which on the Archimedes meets its
+first-start error). The Dune II demo stops with "File name '.!Run' not
+recognised" (its `<DuneIntro$Dir>` is never set).
