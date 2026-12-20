@@ -3199,6 +3199,17 @@ static void write_scratch_lines(FILE *f)
 		if (is_dir_path(fd))
 			fprintf(f, "If \"<Fonts$Added>\" = \"\" Then Set Font$Path <Font$Path>,HostFS:$.!Fonts.\nSet Fonts$Added 1\n");
 	}
+	/*a game ported with UnixLib that keeps its "etc" folder (termcap,
+	  passwd) beside it, which UnixLib looks for in $.etc unless UnixFS$/etc
+	  says where (NetHack: "Unknown terminal type: acorn12"). Its ReadMe has
+	  the player set UnixFS$/etc when it isn't in $.*/
+	if (abox_install_name[0])
+	{
+		char dir[ABOX_PATH_MAX], tc[ABOX_PATH_MAX];
+		install_dir(dir, sizeof(dir));
+		if (snprintf(tc, sizeof(tc), "%s%cetc%ctermcap", dir, ABOX_SEP, ABOX_SEP) < (int)sizeof(tc) && abox_file_exists(tc))
+			fprintf(f, "If \"<UnixFS$/etc>\" = \"\" Then Set UnixFS$/etc HostFS:$.Games.%s.etc\n", abox_install_name);
+	}
 	/*other programs the game needs beside it (requires.programs)*/
 	fputs(abox_companion_lines, f);
 	/*a desktop game that needs a particular screen mode (requires.
