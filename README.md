@@ -93,6 +93,8 @@ when tested. BBC Micro discs (`.ssd`, `.dsd`) start through `!65Host`. Anything
 that could stop you playing (a code from the manual, a Risc PC-only game) is in
 red.
 
+<img src="docs/images/icons/harddisc.png" height="34" alt=""> **A library per machine.** Square buttons at the top of the library switch between Archimedes, BBC Micro and Risc PC games, so each machine's games stay in their own list.
+
 <img src="docs/images/icons/directory.png" height="34" alt=""> **The game's own instructions,** read from its disc, in the
 in-game menu, and suggested controls from the keys a game actually checks.
 

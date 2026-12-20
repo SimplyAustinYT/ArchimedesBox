@@ -5,6 +5,15 @@ All notable Archimedes' Box changes are listed here (it was called ArcPlay until
 
 ## [Unreleased]
 
+### One library per machine
+
+- Square buttons at the top left of the library: the Archimedes logo, the
+  BBC Micro and the Risc PC. Each lists only that machine's games (the game
+  database says which machine a game is for: BBC discs and tapes and games
+  run through !65Host are the BBC's, games that need a Risc PC are the Risc
+  PC's), so the libraries stay tidy. Right-click the Archimedes logo for
+  About.
+
 ### "Needs ..." in the library
 
 - A game that would run but is missing something it needs now says so in
