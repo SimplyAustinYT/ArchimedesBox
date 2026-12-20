@@ -2879,9 +2879,79 @@ void GameLibraryDialog::OnRemoveFolder(wxCommandEvent &event)
 	ShowGames();
 }
 
+/*While Archimedes' Box starts and reads a big library for the first time,
+  a box like the one RISC OS 3 shows as it starts ("RISC OS 3, (c) Acorn
+  Computers Ltd, 1992, Initialising..."), drawn as the library draws a game
+  with no picture: the logo, the program's name, its year and version, and
+  "Initialising . . .". It goes when the library appears. Only when the
+  library opens: a game started from a front end never shows it.*/
+class StartupBox : public wxFrame
+{
+public:
+	StartupBox() : wxFrame(nullptr, wxID_ANY, wxString::FromUTF8(ABOX_NAME), wxDefaultPosition, wxDefaultSize,
+			       wxBORDER_NONE | wxSTAY_ON_TOP | wxFRAME_NO_TASKBAR)
+	{
+		int p = AboxRo::Scale();
+		SetClientSize(wxSize(300 * p, 186 * p));
+		SetBackgroundStyle(wxBG_STYLE_PAINT);
+		CentreOnScreen();
+		Bind(wxEVT_PAINT, [this, p](wxPaintEvent &) {
+			wxPaintDC dc(this);
+			wxSize sz = GetClientSize();
+			int shadow = 4 * p;
+			wxRect box(0, 0, sz.x - shadow, sz.y - shadow);
+			dc.SetBackground(wxBrush(AboxRo::black));
+			dc.Clear();
+			dc.SetBrush(wxBrush(AboxRo::grey1));
+			dc.SetPen(wxPen(AboxRo::black, p));
+			dc.DrawRectangle(box);
+			int bh = box.height, logo = bh * 30 / 100, y = bh * 8 / 100;
+			AboxRoDrawLogo(dc, box.x + (box.width - logo) / 2, y, logo);
+			y += logo + bh * 4 / 100;
+			auto centred = [&](const wxString &text, int px, bool bold) {
+				wxFont f(wxFontInfo(wxSize(0, px)).Family(wxFONTFAMILY_ROMAN).FaceName("Times New Roman").Bold(bold));
+				dc.SetFont(f);
+				dc.SetTextForeground(AboxRo::black);
+				wxSize ts = dc.GetTextExtent(text);
+				dc.DrawText(text, box.x + (box.width - ts.x) / 2, y);
+				y += ts.y;
+			};
+			centred(wxString::FromUTF8("Archimedes\u2019 Box"), bh * 15 / 100, false);
+			centred(wxString::FromUTF8("\u00a9 Simply Austin, ") + wxString(__DATE__).Right(4) +
+				wxString::FromUTF8(" \u00b7 version " ABOX_VERSION), bh * 9 / 100, false);
+			y += bh * 8 / 100;
+			centred("Initialising . . .", bh * 9 / 100, true);
+		});
+	}
+};
+
 int ShowGameLibrary(wxWindow *parent)
 {
+	static bool first = true;
+	StartupBox *box = NULL;
+	if (first)
+	{
+		first = false;
+		box = new StartupBox();
+		box->Show();
+		box->Update();
+		wxYield();
+		if (getenv("ABOX_TEST_STARTUP_BOX")) /*tests: keep it up to look at*/
+		{
+			wxMilliSleep(2500);
+			box->Update();
+		}
+	}
 	GameLibraryDialog dlg(parent);
+	if (box)
+	{
+		/*gone once the library is on screen*/
+		dlg.Bind(wxEVT_SHOW, [box](wxShowEvent &e) {
+			e.Skip();
+			if (e.IsShown())
+				box->CallAfter([box]() { box->Destroy(); });
+		});
+	}
 #ifdef __WXMSW__
 	/*Back from a game the game window has just closed, so Windows has given
 	  the foreground to the shell: take it back once the library shows*/

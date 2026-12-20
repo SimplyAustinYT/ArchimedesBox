@@ -17,6 +17,13 @@ All notable Archimedes' Box changes are listed here (it was called ArcPlay until
   games run to load PlayIt ("File 'PlayIt:Ensure' not found": Desdemona,
   Islands). One made by an earlier version gets it when a game starts.
 
+### A start-up box
+
+- While Archimedes' Box starts and reads a big library, a box like the one
+  RISC OS 3 shows as it starts: the logo, the name, the year and version,
+  and "Initialising . . .", until the library is on screen. Games started
+  from a front end don't show it.
+
 ### One library per machine
 
 - Square buttons at the top left of the library: the Archimedes logo, the
