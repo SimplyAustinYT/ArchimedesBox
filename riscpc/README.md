@@ -30,8 +30,9 @@ roms/riscpc/             the player's own Risc PC ROM (RISC OS 3.50 or later)
 
 No Risc PC ROM comes with it: as with the Archimedes ROMs, the player adds
 their own. RISC OS 3.50 and 3.60 run on the ARM710 Risc PC; 3.70 and later on
-the StrongARM one. With several ROMs in `roms/riscpc/`, the newest one is
-used, unless the game database gives the game a newest version that works
+the StrongARM one. With several ROMs in `roms/riscpc/`, the newest RISC OS 4 one
+is used (RISC OS Select 5, 6.16, refuses older programs, so it's only used
+when it's the only ROM there or the game asks for it), unless the game database gives the game a newest version that works
 (`requires.riscos_max`, such as 3.71 for SimCity 2000). Tested: 3.50, 3.60,
 3.70, 3.71, 4.02, and RISC OS Select 4.39 and 6.16 (whose 6MB ROMs RPCEmu also
 boots; see TESTED.md).

@@ -108,6 +108,13 @@ int abox_riscpc_find_upto(char *engine, size_t engine_size, char *rom, size_t ro
 	d = opendir(dir);
 	if (!d)
 		return 0;
+	/*Without a newest version from the game database, RISC OS 4 at most:
+	  RISC OS Select 5 (6.16) refuses programs in the older executable
+	  format ("This application uses an obsolete executable file format",
+	  Blurp and Bounder), while Select 4.39 plays the same games as 4.02
+	  and more (riscpc/TESTED.md). A game can still ask for 6.16.*/
+	if (!max)
+		max = 499;
 	/*the newest RISC OS there (a player may keep several), or the
 	  newest up to max (350 for 3.50) for a game that needs an older one*/
 	while ((e = readdir(d)) != NULL)
