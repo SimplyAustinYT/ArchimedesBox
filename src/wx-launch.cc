@@ -832,6 +832,71 @@ static bool CheckSystemResources(int entry, const char *missing_now, bool before
 	}
 }
 
+/*Fonts a game uses that aren't in the ROM (Sassoon): a box saying which,
+  with a drop target that installs a !Fonts. Returns false to cancel.*/
+static bool CheckFonts(int entry, wxWindow *parent)
+{
+	char fonts[8][40];
+	int n = entry >= 0 ? abox_gamedb_fonts(entry, fonts, 8) : 0;
+	wxString missing;
+	for (int k = 0; k < n; k++)
+		if (!font_present(fonts[k]))
+			missing += (missing.empty() ? "" : ", ") + wxString::FromUTF8(fonts[k]);
+	if (missing.empty())
+		return true;
+	char dest[ABOX_PATH_MAX];
+	abox_user_path(dest, sizeof(dest), "hostfs/!Fonts");
+	AboxEnsureGui();
+	wxArrayString buttons;
+	buttons.Add("Play anyway");
+	buttons.Add("Open the folder");
+	buttons.Add("Cancel");
+	wxString text = wxString::Format(
+		"THIS GAME USES FONTS THAT AREN'T IN THE ROM. DRAG A !FONTS FOLDER ONTO THIS BOX TO ADD THEM.\n\n"
+		"Missing: %s\n\n"
+		"Where to get them: the !Fonts folder from a RISC OS hard disc of the time, or RISC OS Open's HardDisc4. "
+		"You can also drop a !Boot folder or a zip that holds !Fonts.\n\n"
+		"Without them the game stops with \"... font not found\".\n\n"
+		"Where they go (if you'd rather copy them yourself): %s",
+		missing, wxString::FromUTF8(dest));
+	for (;;)
+	{
+		bool installed = false;
+		int r = AboxRoMessage(parent, "Fonts needed", text, buttons,
+			[&installed](const wxArrayString &files) {
+				for (const wxString &f : files)
+					if (!AboxInstallSupportFiles(f, false).empty())
+						installed = true;
+				return installed;
+			}, "error");
+		if (r == -2 || installed)
+		{
+			bool all = true;
+			for (int k = 0; k < n; k++)
+				if (!font_present(fonts[k]))
+					all = false;
+			if (!all)
+			{
+				AboxRoMessage(parent, "Fonts needed",
+					      "THOSE AREN'T THE FONTS THIS GAME NEEDS. DROP A !FONTS FOLDER THAT HAS THEM.\n\n"
+					      "What you dropped was copied in, but the fonts are still missing.",
+					      wxArrayString(1, &buttons[0]), nullptr, "error");
+				continue;
+			}
+			AboxRoMessage(parent, "Fonts added", "The fonts are installed. Games will find them from now on.",
+				      wxArrayString(1, &buttons[0]), nullptr, "info");
+			return true;
+		}
+		if (r == 1)
+		{
+			wxFileName::Mkdir(wxString::FromUTF8(dest), wxS_DIR_DEFAULT, wxPATH_MKDIR_FULL);
+			wxLaunchDefaultApplication(wxString::FromUTF8(dest));
+			continue;
+		}
+		return r == 0;
+	}
+}
+
 void AboxSystemModuleMissing(wxWindow *parent)
 {
 	if (abox_missing_module[0] && !all_present(abox_missing_module))
@@ -1546,6 +1611,9 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 		}
 		/*Modules from the RISC OS System resources that the player hasn't added*/
 		if (entry >= 0 && !CheckSystemResources(entry, NULL, true, parent))
+			return false;
+		/*and fonts it uses that aren't in the ROM*/
+		if (entry >= 0 && !CheckFonts(entry, parent))
 			return false;
 		{
 			char card_choice[32] = "";
