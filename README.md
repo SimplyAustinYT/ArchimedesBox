@@ -116,8 +116,8 @@ marked ("Disc missing", or how many), add-on discs such as Stunt Racer 2000's
 Extra Tracks sit in the game's disc menu, and **Find manually...** in the
 in-game menu lists the game's folder so you can insert any disc yourself.
 
-<img src="docs/images/icons/acorn.png" height="40" alt=""> **Bezels that come alive.** The Acorn A3010 bezel that comes with it
-has a working disc light that flickers as the game loads, and you hear the
+<img src="docs/images/icons/acorn.png" height="40" alt=""> **Bezels that come alive.** Three bezels come with it, the Acorn A3010,
+the BBC Micro and the Acorn Risc PC, with working lights: the disc light flickers as the game loads, and you hear the
 floppy drive seek and spin, recorded from a real machine. Drop any 16:9 PNG
 with a see-through middle into the `bezels` folder and turn it on in the
 in-game menu or Options: the game fills the hole and the picture is

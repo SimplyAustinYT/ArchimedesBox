@@ -5,6 +5,12 @@ All notable Archimedes' Box changes are listed here (it was called ArcPlay until
 
 ## [Unreleased]
 
+## [0.2.0-alpha.3] - 2026-12-21
+
+Alpha release 3: the BBC Micro (through B-em and !65Host), machine buttons
+in the library, BBC Micro and Risc PC bezels with working lights, and a
+fix for Windows closing on its first start.
+
 ### Fixed
 
 - On Windows, a new copy of Archimedes' Box with no RISC OS ROM yet closed
