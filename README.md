@@ -9,7 +9,7 @@ Add your ROM, point it at your games, pick one and play.</p>
 
 <p align="center">
   <a href="https://archimedesbox.com/"><b>archimedesbox.com</b></a> ·
-  free and open source (GPL v2) · Windows and Linux · alpha release 2
+  free and open source (GPL v2) · Windows and Linux · alpha release 3
 </p>
 
 <p align="center">
@@ -17,7 +17,7 @@ Add your ROM, point it at your games, pick one and play.</p>
   <a href="https://github.com/SimplyAustinYT/ArchimedesBox/releases/latest/download/ArchimedesBox-linux-x64.tar.gz"><b>Download for Linux</b></a> ·
   <a href="https://github.com/SimplyAustinYT/ArchimedesBox/releases/latest">Release notes</a> ·
   <a href="https://archimedesbox.com/"><b>Website: archimedesbox.com</b></a><br>
-  <sub>These are the stable release (alpha release 2). The newest work is in the <a href="https://github.com/SimplyAustinYT/ArchimedesBox/releases/tag/nightly">nightly build</a>, made every night from main.<br>
+  <sub>These are the stable release (alpha release 3). The newest work is in the <a href="https://github.com/SimplyAustinYT/ArchimedesBox/releases/tag/nightly">nightly build</a>, made every night from main.<br>
   Windows may say "Windows protected your PC" the first time: click <b>More info → Run anyway</b> (<a href="#windows-says-windows-protected-your-pc">why</a>).</sub>
 </p>
 
@@ -254,7 +254,7 @@ updates arrive as signed releases. Nothing about you is ever sent
 
 ## Status
 
-**Alpha release 2** ([what's new](CHANGELOG.md)). The library, one-click
+**Alpha release 3** ([what's new](CHANGELOG.md)). The library, one-click
 play, controllers, save states and rewind, shaders and bezels, CD-ROMs
 (including `.cue`/`.bin` dumps) and front-end launching all work, on Windows
 and Linux, with real ROMs.
