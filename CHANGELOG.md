@@ -38,6 +38,12 @@ All notable Archimedes' Box changes are listed here (it was called ArcPlay until
   games run to load PlayIt ("File 'PlayIt:Ensure' not found": Desdemona,
   Islands). One made by an earlier version gets it when a game starts.
 
+### Fixes
+
+- A start-up the game database gives for one copy of a game is now used
+  only for that copy (the database's new boot.dumps): Talisman's good copy
+  and its .jfd start again, after the alternate copy's fix had stopped them.
+
 ### A BBC Micro bezel
 
 - A new bezel, "BBC Micro": the BBC Micro's keyboard either side of the
@@ -74,8 +80,9 @@ All notable Archimedes' Box changes are listed here (it was called ArcPlay until
 
 ### One library per machine
 
-- Square buttons at the top left of the library: the Archimedes logo, the
-  BBC Micro and the Risc PC. Each lists only that machine's games (the game
+- Square buttons at the top left of the library, pixelated like the rest of
+  the program: the Archimedes logo, the BBC's owl and the Risc PC's RISC OS
+  cog, each with its name under it as on the machine. Each lists only that machine's games (the game
   database says which machine a game is for: BBC discs and tapes and games
   run through !65Host are the BBC's, games that need a Risc PC are the Risc
   PC's), so the libraries stay tidy. Right-click the Archimedes logo for

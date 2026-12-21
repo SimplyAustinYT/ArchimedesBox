@@ -1516,6 +1516,7 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 		snprintf(abox_machine_running, sizeof(abox_machine_running), "%s", profile->id);
 		abox_machine_running_kb = profile->mem_size_kb;
 		abox_machine_running_ro3 = !strcmp(profile->rom_set, "riscos311");
+		abox_gamedb_set_boot_disc(info.sha1);
 		if (entry >= 0 && abox_gamedb_boot_run(entry)[0])
 			snprintf(abox_boot_run_override, sizeof(abox_boot_run_override), "%s", abox_gamedb_boot_run(entry));
 		/*A disc whose catalogue can't be read before it starts (.jfd, .hfe...):

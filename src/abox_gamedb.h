@@ -87,6 +87,8 @@ int abox_gamedb_find(const char *id);       /*index or -1*/
   hash, then the programs on the disc, then the title. Returns the index or
   -1. how may be NULL.*/
 int abox_gamedb_identify(const abox_disc_info_t *info, abox_match_t *how);
+/*The checksum of the disc being started, for start-ups meant for some copies only*/
+void abox_gamedb_set_boot_disc(const char *sha1);
 const char *abox_match_label(abox_match_t how);
 /*Which game a file is from its name alone (title and aliases; a demo file
   goes with a demo entry; when several games share the name, the publisher

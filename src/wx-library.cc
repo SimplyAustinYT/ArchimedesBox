@@ -664,7 +664,8 @@ GameLibraryDialog::GameLibraryDialog(wxWindow *parent)
 	search->SetHint("Name, publisher or year");
 	{
 		/*Square buttons, one per machine, pixelated like the desktop icons:
-		  the Archimedes logo, the BBC Micro and the Risc PC. Each lists
+		  the Archimedes logo, the BBC owl and the Risc PC's cog, each with
+		  its name under it. Each lists
 		  that machine's games; the chosen one is framed. Adjust (right
 		  click) on the Archimedes logo shows About.*/
 		static const char *const sprites[MACHINE_COUNT] = { "arclogo", "bbclogo", "rpclogo" };
@@ -672,7 +673,7 @@ GameLibraryDialog::GameLibraryDialog(wxWindow *parent)
 		for (int m = 0; m < MACHINE_COUNT; m++)
 		{
 			wxWindow *b = new wxWindow(this, wxID_ANY, wxDefaultPosition,
-						   wxSize(56 * AboxRo::Scale(), 56 * AboxRo::Scale()), wxFULL_REPAINT_ON_RESIZE);
+						   wxSize(64 * AboxRo::Scale(), 64 * AboxRo::Scale()), wxFULL_REPAINT_ON_RESIZE);
 			b->SetBackgroundColour(GetBackgroundColour());
 			b->SetCursor(wxCursor(wxCURSOR_HAND));
 			const char *sprite = sprites[m];
