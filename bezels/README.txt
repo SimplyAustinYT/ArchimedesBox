@@ -15,7 +15,17 @@ A disc light: a text file with the picture's name and .cfg (for example
   disk_light = x y radius red green blue
 
 (in the picture's own pixels). That spot then glows while the disc drive
-runs. Bezels without one have no light.
+runs. Bezels without one have no light. A bezel can also have a picture of
+its light lit: "<name>.disk.png" (for example "Acorn Risc PC.disk.png"),
+placed with
+
+  disk_light_image = x y
+
+(its top left corner in the bezel's pixels). It fades in over the bezel,
+which shows the light off, while the drive runs.
+
+Two come with Archimedes' Box: "Acorn A3010" and "Acorn Risc PC" (made for
+Archimedes' Box).
 
 The picture is stretched to fill the whole window or screen. Its
 see-through middle is where the game goes: the game is stretched to fill it.

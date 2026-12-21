@@ -653,7 +653,9 @@ int abox_bezel_list(char names[][96], int max)
 	while ((e = readdir(d)) != NULL && n < max)
 	{
 		size_t l = strlen(e->d_name);
-		if (l > 4 && l < 96 && !strcasecmp(e->d_name + l - 4, ".png"))
+		/*(not a bezel's picture of its lit disc light, "<name>.disk.png")*/
+		if (l > 4 && l < 96 && !strcasecmp(e->d_name + l - 4, ".png") &&
+		    !(l > 9 && !strcasecmp(e->d_name + l - 9, ".disk.png")))
 			memcpy(names[n++], e->d_name, l + 1);
 	}
 	closedir(d);
