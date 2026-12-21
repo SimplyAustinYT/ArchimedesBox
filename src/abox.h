@@ -404,6 +404,7 @@ typedef struct abox_settings_t
 } abox_settings_t;
 
 extern abox_settings_t abox_settings; /*user/settings.cfg*/
+extern char abox_bezel_for_game[96]; /*a machine's own bezel for this game ("BBC Micro.png"), or ""*/
 
 /*Bezels: PNG pictures in the program's bezels folder, drawn stretched to
   the whole screen with the game in their see-through middle*/

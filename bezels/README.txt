@@ -24,8 +24,21 @@ placed with
 (its top left corner in the bezel's pixels). It fades in over the bezel,
 which shows the light off, while the drive runs.
 
-Two come with Archimedes' Box: "Acorn A3010" and "Acorn Risc PC" (made for
-Archimedes' Box).
+A Caps Lock light works the same way, lit while Caps Lock is on:
+
+  caps_light = x y radius red green blue
+  caps_light_image = x y      ("<name>.caps.png")
+
+and a power light that is always on (drawn lit in the picture) can have the
+same glow, so every light shines alike:
+
+  power_light = x y radius red green blue
+
+Three come with Archimedes' Box, made for it: "Acorn A3010", "Acorn Risc PC"
+(POWER green, DISK amber) and "BBC Micro" (its red lights: DISC, CAPS and
+POWER). With bezels on, Risc PC games are framed by "Acorn Risc PC" and BBC
+Micro games played through !65Host by "BBC Micro", whichever bezel you
+chose for Archimedes games.
 
 The picture is stretched to fill the whole window or screen. Its
 see-through middle is where the game goes: the game is stretched to fill it.

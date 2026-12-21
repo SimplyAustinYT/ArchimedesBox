@@ -19,6 +19,18 @@ All notable Archimedes' Box changes are listed here (it was called ArcPlay until
   games run to load PlayIt ("File 'PlayIt:Ensure' not found": Desdemona,
   Islands). One made by an earlier version gets it when a game starts.
 
+### A BBC Micro bezel
+
+- A new bezel, "BBC Micro": the BBC Micro's keyboard either side of the
+  game, with its three red lights at full brightness: POWER (always on),
+  DISC (lit while the disc drive runs) and CAPS (lit while Caps Lock is on,
+  following the Caps Lock key).
+- With bezels on, BBC Micro games played through !65Host are framed by it
+  (and Risc PC games by the Risc PC one), whatever bezel is chosen for
+  Archimedes games.
+- Bezels can now have a Caps Lock light and a power light's glow, as well
+  as the disc light.
+
 ### A Risc PC bezel
 
 - A new bezel, "Acorn Risc PC": the Risc PC's case either side of the game,
