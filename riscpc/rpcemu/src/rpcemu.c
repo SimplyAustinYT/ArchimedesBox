@@ -72,6 +72,8 @@
 
 char discname[2][260] = { "boot.adf", "notboot.adf" };
 
+volatile unsigned int abox_disk_activity = 0;
+
 Config config = { 0, /* mem_size */
     0,               /* vram_size */
     NULL,            /* username */

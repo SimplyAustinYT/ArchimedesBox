@@ -723,6 +723,7 @@ void callbackide(void)
 {
     off64_t addr;
     int c;
+    abox_disk_activity++; /* Archimedes' Box: the bezel's DISK light */
     if (ide.reset)
     {
         ide.atastat = READY_STAT;
@@ -1342,6 +1343,7 @@ static void atapicommand(void)
 
 static void callreadcd(void)
 {
+    abox_disk_activity++; /* Archimedes' Box: the bezel's DISK light */
     ide_irq_lower();
     if (ide.cdlen <= 0)
     {

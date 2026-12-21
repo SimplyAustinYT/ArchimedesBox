@@ -134,6 +134,10 @@ typedef struct
 
 extern Config config;
 
+/* Archimedes' Box: counts hard disc, HostFS and CD-ROM accesses, so the
+   bezel's DISK light can follow them (read by the display) */
+extern volatile unsigned int abox_disk_activity;
+
 typedef enum
 {
     PORT_FORWARD_NONE = 0, ///< No valid rule stored

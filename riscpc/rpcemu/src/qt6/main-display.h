@@ -22,6 +22,9 @@
 #define MAIN_DISPLAY_H
 
 #include <QWidget>
+#include <QImage>
+#include <QPixmap>
+#include <QTimer>
 #include "rpc-qt6.h"
 
 class MainDisplay : public QWidget
@@ -51,6 +54,24 @@ class MainDisplay : public QWidget
     Emulator &emulator;
 
     QImage *image;
+
+    /* Archimedes' Box: a bezel round the game in full screen (ABOX_RPC_BEZEL,
+       a PNG with a see-through middle), with its DISK light lit while the
+       hard disc, HostFS, CD-ROM or floppy is busy */
+    void bezel_load();
+    bool bezel_active() const;
+    void disk_light_tick();
+    QImage bezel;                 ///< the picture, as loaded
+    QPixmap bezel_scaled;         ///< scaled to the widget
+    QRect bezel_hole;             ///< the see-through middle, in the picture's pixels
+    QImage lit;                   ///< the DISK light lit (<name>.disk.png)
+    QPoint lit_at;                ///< where it goes, in the picture's pixels
+    QColor glow;                  ///< its glow
+    int glow_x = 0, glow_y = 0, glow_r = 0;
+    bool disk_lit = false;
+    unsigned int disk_seen = 0;
+    qint64 disk_until = 0;
+    QTimer disk_timer;
     int double_size;
 
     bool full_screen;

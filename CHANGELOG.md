@@ -38,6 +38,12 @@ All notable Archimedes' Box changes are listed here (it was called ArcPlay until
   games run to load PlayIt ("File 'PlayIt:Ensure' not found": Desdemona,
   Islands). One made by an earlier version gets it when a game starts.
 
+### Risc PC games in the Risc PC bezel
+
+- With bezels on, Risc PC games (played on RPCEmu) are framed in full
+  screen by the "Acorn Risc PC" bezel, with its DISK light lit while the
+  Risc PC's hard disc, HostFS, CD-ROM or floppy is busy.
+
 ### A Risc PC bezel
 
 - A new bezel, "Acorn Risc PC": the Risc PC's case either side of the game,

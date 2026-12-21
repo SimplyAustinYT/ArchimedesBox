@@ -18,12 +18,17 @@
   Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  */
 
+#include <QDateTime>
+#include <QFile>
 #include <QPainter>
+#include <QRadialGradient>
+#include <QTextStream>
 
 #include "main-display.h"
 #include "rpc-qt6.h"
 #include "rpcemu.h"
 #include "vidc20.h"
+#include "fdc.h"
 
 MainDisplay::MainDisplay(Emulator &emulator, QWidget *parent)
   : QWidget(parent)
@@ -44,7 +49,103 @@ MainDisplay::MainDisplay(Emulator &emulator, QWidget *parent)
         this->setCursor(Qt::BlankCursor);
     }
 
+    bezel_load();
     calculate_scaling();
+}
+
+/**
+ * Archimedes' Box: load the bezel named by ABOX_RPC_BEZEL, with its settings
+ * file (the PNG's name with .cfg): "disk_light = x y radius r g b" and
+ * "disk_light_image = x y" (the lit light, from <name>.disk.png), as
+ * Archimedes' Box's own bezels have.
+ */
+void MainDisplay::bezel_load()
+{
+    const QByteArray path = qgetenv("ABOX_RPC_BEZEL");
+    if (path.isEmpty() || !bezel.load(QString::fromUtf8(path)))
+    {
+        bezel = QImage();
+        return;
+    }
+    bezel = bezel.convertToFormat(QImage::Format_ARGB32);
+
+    /* the see-through middle: from the centre outwards along the middle row
+       and column, as far as the picture stays see-through */
+    const int cx = bezel.width() / 2, cy = bezel.height() / 2;
+    auto clear = [this](int x, int y) { return qAlpha(bezel.pixel(x, y)) < 128; };
+    if (!clear(cx, cy))
+    {
+        bezel = QImage();
+        return;
+    }
+    int x0 = cx, x1 = cx, y0 = cy, y1 = cy;
+    while (x0 > 0 && clear(x0 - 1, cy)) x0--;
+    while (x1 < bezel.width() - 1 && clear(x1 + 1, cy)) x1++;
+    while (y0 > 0 && clear(cx, y0 - 1)) y0--;
+    while (y1 < bezel.height() - 1 && clear(cx, y1 + 1)) y1++;
+    bezel_hole = QRect(QPoint(x0, y0), QPoint(x1, y1));
+
+    QString base = QString::fromUtf8(path);
+    base.chop(4);
+    QFile cfg(base + ".cfg");
+    if (cfg.open(QIODevice::ReadOnly | QIODevice::Text))
+    {
+        QTextStream in(&cfg);
+        while (!in.atEnd())
+        {
+            const QString line = in.readLine().trimmed();
+            const QStringList w = QString(line).replace('=', ' ').split(' ', Qt::SkipEmptyParts);
+            if (w.size() >= 7 && w[0] == "disk_light")
+            {
+                glow_x = w[1].toInt(); glow_y = w[2].toInt(); glow_r = w[3].toInt();
+                glow = QColor(w[4].toInt(), w[5].toInt(), w[6].toInt());
+            }
+            else if (w.size() >= 3 && w[0] == "disk_light_image" && lit.load(base + ".disk.png"))
+            {
+                lit = lit.convertToFormat(QImage::Format_ARGB32);
+                lit_at = QPoint(w[1].toInt(), w[2].toInt());
+            }
+        }
+    }
+    if (glow_r > 0)
+    {
+        connect(&disk_timer, &QTimer::timeout, this, &MainDisplay::disk_light_tick);
+        disk_timer.start(40);
+    }
+}
+
+/** The bezel is drawn in full screen when the screen has its shape */
+bool MainDisplay::bezel_active() const
+{
+    if (!full_screen || bezel.isNull() || this->height() <= 0)
+    {
+        return false;
+    }
+    const double screen = (double) this->width() / this->height(), pic = (double) bezel.width() / bezel.height();
+    return screen > pic * 0.98 && screen < pic * 1.02;
+}
+
+/** The DISK light: on at once while drives are busy, off a moment after */
+void MainDisplay::disk_light_tick()
+{
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    const unsigned int seen = abox_disk_activity;
+    if (seen != disk_seen || motoron)
+    {
+        disk_seen = seen;
+        disk_until = now + 250;
+    }
+    const bool lit_now = now < disk_until;
+    if (getenv("ABOX_RPC_DEBUG_LIGHT"))
+        fprintf(stderr, "disk light: activity %u lit %d bezel %d\n", seen, (int) lit_now, (int) bezel_active());
+    if (lit_now != disk_lit && bezel_active())
+    {
+        disk_lit = lit_now;
+        const double sx = (double) this->width() / bezel.width(), sy = (double) this->height() / bezel.height();
+        const int r = glow_r * 5 + (lit.isNull() ? 0 : qMax(lit.width(), lit.height()));
+        this->update(QRect((int) ((glow_x - r) * sx), (int) ((glow_y - r) * sy), (int) (2 * r * sx) + 2, (int) (2 * r * sy) + 2));
+    }
+    disk_lit = lit_now;
 }
 
 void MainDisplay::mouseMoveEvent(QMouseEvent *event)
@@ -166,7 +267,40 @@ void MainDisplay::paintEvent(QPaintEvent *event)
             break;
     }
 
-    if (full_screen)
+    if (full_screen && bezel_active())
+    {
+        /* Archimedes' Box: the game in the bezel's middle, the bezel over it,
+           then its DISK light */
+        const QRect rect(offset_x, offset_y, scaled_x, scaled_y);
+        painter.fillRect(dest, Qt::black);
+        painter.drawImage(rect, *image);
+        painter.drawPixmap(0, 0, bezel_scaled);
+        if (disk_lit)
+        {
+            const double sx = (double) this->width() / bezel.width(), sy = (double) this->height() / bezel.height();
+            if (!lit.isNull())
+            {
+                painter.drawImage(QRectF(lit_at.x() * sx, lit_at.y() * sy, lit.width() * sx, lit.height() * sy), lit);
+            }
+            if (glow_r > 0)
+            {
+                const QPointF c(glow_x * sx, glow_y * sy);
+                const double halo = glow_r * 4.0 * sx;
+                QRadialGradient g(c, halo);
+                QColor in = glow, out = glow;
+                in.setAlpha(110);
+                out.setAlpha(0);
+                g.setColorAt(0, in);
+                g.setColorAt(1, out);
+                painter.setCompositionMode(QPainter::CompositionMode_Plus);
+                painter.setPen(Qt::NoPen);
+                painter.setBrush(g);
+                painter.drawEllipse(c, halo, halo);
+                painter.setCompositionMode(QPainter::CompositionMode_SourceOver);
+            }
+        }
+    }
+    else if (full_screen)
     {
         if ((dest.x() < offset_x) || (dest.y() < offset_y))
         {
@@ -332,6 +466,20 @@ void MainDisplay::calculate_scaling()
 
         offset_x = (widget_x - scaled_x) / 2;
         offset_y = (widget_y - scaled_y) / 2;
+
+        /* Archimedes' Box: in a bezel, the game fills its see-through middle */
+        if (bezel_active())
+        {
+            const double sx = (double) widget_x / bezel.width(), sy = (double) widget_y / bezel.height();
+            offset_x = (int) (bezel_hole.x() * sx);
+            offset_y = (int) (bezel_hole.y() * sy);
+            scaled_x = (int) (bezel_hole.width() * sx + 0.999);
+            scaled_y = (int) (bezel_hole.height() * sy + 0.999);
+            if (bezel_scaled.size() != QSize(widget_x, widget_y))
+            {
+                bezel_scaled = QPixmap::fromImage(bezel.scaled(widget_x, widget_y, Qt::IgnoreAspectRatio, Qt::SmoothTransformation));
+            }
+        }
     }
 }
 

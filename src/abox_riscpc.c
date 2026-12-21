@@ -576,6 +576,26 @@ int abox_riscpc_start(const char *folder, const char *app, const char *disc, int
 	abox_user_path(path, sizeof(path), "riscpc/hostfs/Start,feb");
 	write_text(path, text);
 
+	/*the Risc PC bezel round the game (full screen, with bezels on), with
+	  its DISK light following the Risc PC's drives*/
+	{
+		char bz[ABOX_PATH_MAX];
+		bz[0] = 0;
+		if (abox_settings.bezel_on)
+		{
+			program_path(bz, sizeof(bz), "bezels/Acorn Risc PC.png");
+			if (!abox_file_exists(bz))
+				bz[0] = 0;
+		}
+#ifdef _WIN32
+		_putenv_s("ABOX_RPC_BEZEL", bz); /*(empty removes it)*/
+#else
+		if (bz[0])
+			setenv("ABOX_RPC_BEZEL", bz, 1);
+		else
+			unsetenv("ABOX_RPC_BEZEL");
+#endif
+	}
 	/*RPCEmu reads its folders from these (its own copy would look beside
 	  the program)*/
 	program_path(path, sizeof(path), "riscpc/poduleroms");

@@ -12,7 +12,7 @@ disc.
 | | |
 |---|---|
 | `rpcemu/` | RPCEmu 0.9.5's source (from rpcemu-dev), with the changes in `archimedes-box-changes.diff` |
-| `archimedes-box-changes.diff` | Lets Archimedes' Box give RPCEmu its folders: `ABOX_RPC_DATA` (settings, CMOS), `ABOX_RPC_ROMS`, `ABOX_RPC_PODULEROMS`, `ABOX_RPC_HOSTFS`; `ABOX_RPC_FULLSCREEN` starts it full-screen (Ctrl-End leaves). Also lowers the CMake version it asks for (3.31 to 3.20) |
+| `archimedes-box-changes.diff` | Lets Archimedes' Box give RPCEmu its folders: `ABOX_RPC_DATA` (settings, CMOS), `ABOX_RPC_ROMS`, `ABOX_RPC_PODULEROMS`, `ABOX_RPC_HOSTFS`; `ABOX_RPC_FULLSCREEN` starts it full-screen (Ctrl-End leaves); `ABOX_RPC_BEZEL` draws a bezel round the game in full screen (Archimedes' Box's "Acorn Risc PC", when bezels are on), with its DISK light lit while the hard disc, HostFS, CD-ROM or floppy is busy. Also lowers the CMake version it asks for (3.31 to 3.20) |
 | `Modes` | The screen modes the Risc PC offers: our own monitor file, written by `tools/riscpc/make_modes.py` (VGA and VESA timings, each size at 50 to 100 Hz, as games such as Blurp ask for a mode at a set frame rate) |
 | `cmos.ram` | A Risc PC CMOS set to boot from HostFS (RPCEmu's own, with HostFS as the boot filing system and boot on) |
 

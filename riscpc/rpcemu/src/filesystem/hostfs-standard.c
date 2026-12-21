@@ -37,6 +37,7 @@
 #include <sys/stat.h>
 
 #include "arm.h"
+#include "rpcemu.h"
 #include "hostfs-standard.h"
 #include "mem.h"
 #include "paths.h"
@@ -2198,6 +2199,8 @@ void hostfs(ARMul_State *state)
         hostfs_register(state);
         return;
     }
+
+    abox_disk_activity++; /* Archimedes' Box: the bezel's DISK light */
 
     /* Other HostFS operations depend on the current registration state */
     switch (hostfs_state)
