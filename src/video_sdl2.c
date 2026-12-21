@@ -199,6 +199,12 @@ static int bezel_w, bezel_h, bezel_hole_x, bezel_hole_y, bezel_hole_w, bezel_hol
   sound does and as the real one did. Bezels without the file have none.*/
 static int disk_light_x, disk_light_y, disk_light_r, disk_light_rgb[3], has_disk_light;
 static SDL_Texture *glow_tex;
+/*"disk_light_image = x y": the lit light, drawn from a picture of it (the
+  bezel's name with .disk.png, e.g. "Acorn Risc PC.disk.png") at x,y in the
+  bezel's pixels, faded in and out with the light, under the glow. The bezel
+  itself shows the light off.*/
+static SDL_Texture *lit_tex;
+static int lit_x, lit_y, lit_w, lit_h;
 static float disk_light_level; /*0 off .. 1 fully lit, eased so it glows on and off like an LED*/
 static Uint32 disk_light_ticks;
 
@@ -217,6 +223,33 @@ static void bezel_lights_load(const char *png_path)
 	while (fgets(line, sizeof(line), f))
 	{
 		int x, y, r, c[3];
+		if (sscanf(line, " disk_light_image = %d %d", &x, &y) == 2 && x >= 0 && y >= 0 && renderer)
+		{
+			char lit[ABOX_PATH_MAX];
+			uint8_t *rgba;
+			int w, h;
+			if (n + 6 > sizeof(lit))
+				continue;
+			memcpy(lit, png_path, n - 4);
+			strcpy(lit + n - 4, ".disk.png");
+			if ((rgba = abox_png_load(lit, &w, &h)) != NULL)
+			{
+				if (lit_tex)
+					SDL_DestroyTexture(lit_tex);
+				lit_tex = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ABGR8888, SDL_TEXTUREACCESS_STATIC, w, h);
+				if (lit_tex)
+				{
+					SDL_UpdateTexture(lit_tex, NULL, rgba, w * 4);
+					SDL_SetTextureBlendMode(lit_tex, SDL_BLENDMODE_BLEND);
+#if SDL_VERSION_ATLEAST(2, 0, 12)
+					SDL_SetTextureScaleMode(lit_tex, SDL_ScaleModeLinear);
+#endif
+					lit_x = x, lit_y = y, lit_w = w, lit_h = h;
+				}
+				free(rgba);
+			}
+			continue;
+		}
 		if (sscanf(line, " disk_light = %d %d %d %d %d %d", &x, &y, &r, &c[0], &c[1], &c[2]) == 6 &&
 		    x >= 0 && y >= 0 && r > 0 && r < 500)
 		{
@@ -267,10 +300,14 @@ static void bezel_draw_lights(const SDL_Rect *whole)
 	disk_light_ticks = now;
 	if (!has_disk_light || bezel_w <= 0 || bezel_h <= 0)
 		return;
-	/*about a tenth of a second to light up or go out*/
+	/*full brightness at once when the drive starts, as an LED does; a
+	  tenth of a second to go out*/
 	if (dt > 0.2f)
 		dt = 0.2f;
-	disk_light_level += (target - disk_light_level) * (dt * 12.0f > 1.0f ? 1.0f : dt * 12.0f);
+	if (target >= 1.0f)
+		disk_light_level = 1.0f;
+	else
+		disk_light_level += (target - disk_light_level) * (dt * 12.0f > 1.0f ? 1.0f : dt * 12.0f);
 	if (disk_light_level < 0.02f || !(g = glow_texture()))
 		return;
 	{
@@ -282,6 +319,13 @@ static void bezel_draw_lights(const SDL_Rect *whole)
 			core = 2;
 		if (halo < 6)
 			halo = 6;
+		/*the lit light's own picture, if the bezel has one*/
+		if (lit_tex)
+		{
+			SDL_Rect l = { (int)(lit_x * sx), (int)(lit_y * sy), (int)(lit_w * sx + 0.999f), (int)(lit_h * sy + 0.999f) };
+			SDL_SetTextureAlphaMod(lit_tex, (Uint8)(255 * disk_light_level));
+			SDL_RenderCopy(renderer, lit_tex, NULL, &l);
+		}
 		/*the halo round it, then the bright lens*/
 		SDL_SetTextureColorMod(g, disk_light_rgb[0], disk_light_rgb[1], disk_light_rgb[2]);
 		SDL_SetTextureAlphaMod(g, (Uint8)(110 * disk_light_level));
@@ -302,6 +346,9 @@ static void bezel_release(void)
 	if (glow_tex)
 		SDL_DestroyTexture(glow_tex);
 	glow_tex = NULL;
+	if (lit_tex)
+		SDL_DestroyTexture(lit_tex);
+	lit_tex = NULL;
 	has_disk_light = 0;
 	bezel_loaded[0] = 0;
 	bezel_failed = 0;

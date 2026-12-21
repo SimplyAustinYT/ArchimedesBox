@@ -38,6 +38,15 @@ All notable Archimedes' Box changes are listed here (it was called ArcPlay until
   games run to load PlayIt ("File 'PlayIt:Ensure' not found": Desdemona,
   Islands). One made by an earlier version gets it when a game starts.
 
+### A Risc PC bezel
+
+- A new bezel, "Acorn Risc PC": the Risc PC's case either side of the game,
+  with its lights as on the real machine: POWER green and always on, DISK
+  amber, lit at full brightness while the drive runs.
+- Bezels can have a picture of their light lit ("<name>.disk.png", placed
+  with disk_light_image in the bezel's .cfg), faded in while the drive
+  runs, as the Risc PC one does.
+
 ### A start-up box
 
 - While Archimedes' Box starts and reads a big library, a box like the one
