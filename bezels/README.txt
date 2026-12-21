@@ -35,7 +35,7 @@ same glow, so every light shines alike:
   power_light = x y radius red green blue
 
 Three come with Archimedes' Box, made for it: "Acorn A3010", "Acorn Risc PC"
-(POWER green, DISK amber) and "BBC Micro" (its red lights: DISC, CAPS and
+(POWER green, DISK amber) and "BBC Micro" (its red lights: DISK, CAPS and
 POWER). With bezels on, Risc PC games are framed by "Acorn Risc PC" and BBC
 Micro games played through !65Host by "BBC Micro", whichever bezel you
 chose for Archimedes games.
