@@ -68,6 +68,9 @@ class MainDisplay : public QWidget
     QPoint lit_at;                ///< where it goes, in the picture's pixels
     QColor glow;                  ///< its glow
     int glow_x = 0, glow_y = 0, glow_r = 0;
+    QColor power_glow;            ///< the POWER light's glow, always on
+    int power_x = 0, power_y = 0, power_r = 0;
+    void draw_glow(QPainter &painter, QColor colour, int x, int y, int r);
     bool disk_lit = false;
     unsigned int disk_seen = 0;
     qint64 disk_until = 0;

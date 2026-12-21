@@ -194,26 +194,46 @@ static int bezel_failed;
 static int bezel_w, bezel_h, bezel_hole_x, bezel_hole_y, bezel_hole_w, bezel_hole_h, bezel_has_hole;
 
 /*Lights on the bezel, from the picture's own settings file (the PNG's name
-  with .cfg, e.g. "Acorn A3010.cfg"): "disk_light = x y radius r g b", in the
-  picture's pixels. The disc light follows the drive's motor, as the drive
-  sound does and as the real one did. Bezels without the file have none.*/
-static int disk_light_x, disk_light_y, disk_light_r, disk_light_rgb[3], has_disk_light;
+  with .cfg, e.g. "Acorn A3010.cfg"), in the picture's pixels:
+    disk_light = x y radius r g b     a glow while the disc drive runs (as
+                                      the drive sound does, and the real
+                                      light did)
+    disk_light_image = x y            the lit light, from <name>.disk.png,
+                                      placed at x,y (the bezel shows it off)
+    caps_light = x y radius r g b     the same for the Caps Lock light, lit
+    caps_light_image = x y            while Caps Lock is on (<name>.caps.png)
+    power_light = x y radius r g b    a power light's glow, always on (the
+                                      bezel draws the light itself lit), so
+                                      every light shines alike
+  Bezels without the file have no lights.*/
+enum { LIGHT_DISK, LIGHT_CAPS, LIGHT_POWER, LIGHT_COUNT };
+static const char *const light_names[LIGHT_COUNT] = { "disk", "caps", "power" };
+static struct bezel_light
+{
+	int has, x, y, r, rgb[3];
+	SDL_Texture *lit; /*its lit picture, or NULL*/
+	int lit_x, lit_y, lit_w, lit_h;
+	float level;      /*0 off .. 1 fully lit*/
+} lights[LIGHT_COUNT];
 static SDL_Texture *glow_tex;
-/*"disk_light_image = x y": the lit light, drawn from a picture of it (the
-  bezel's name with .disk.png, e.g. "Acorn Risc PC.disk.png") at x,y in the
-  bezel's pixels, faded in and out with the light, under the glow. The bezel
-  itself shows the light off.*/
-static SDL_Texture *lit_tex;
-static int lit_x, lit_y, lit_w, lit_h;
-static float disk_light_level; /*0 off .. 1 fully lit, eased so it glows on and off like an LED*/
-static Uint32 disk_light_ticks;
+static Uint32 lights_ticks;
+
+static void bezel_lights_release(void)
+{
+	for (int k = 0; k < LIGHT_COUNT; k++)
+	{
+		if (lights[k].lit)
+			SDL_DestroyTexture(lights[k].lit);
+		memset(&lights[k], 0, sizeof(lights[k]));
+	}
+}
 
 static void bezel_lights_load(const char *png_path)
 {
 	char path[ABOX_PATH_MAX], line[160];
 	size_t n = strlen(png_path);
 	FILE *f;
-	has_disk_light = 0;
+	bezel_lights_release();
 	if (n < 4 || n + 1 > sizeof(path))
 		return;
 	memcpy(path, png_path, n - 4);
@@ -222,42 +242,46 @@ static void bezel_lights_load(const char *png_path)
 		return;
 	while (fgets(line, sizeof(line), f))
 	{
-		int x, y, r, c[3];
-		if (sscanf(line, " disk_light_image = %d %d", &x, &y) == 2 && x >= 0 && y >= 0 && renderer)
+		for (int k = 0; k < LIGHT_COUNT; k++)
 		{
-			char lit[ABOX_PATH_MAX];
-			uint8_t *rgba;
-			int w, h;
-			if (n + 6 > sizeof(lit))
-				continue;
-			memcpy(lit, png_path, n - 4);
-			strcpy(lit + n - 4, ".disk.png");
-			if ((rgba = abox_png_load(lit, &w, &h)) != NULL)
+			struct bezel_light *l = &lights[k];
+			char key[40];
+			int x, y, r, c[3];
+			snprintf(key, sizeof(key), " %s_light_image = %%d %%d", light_names[k]);
+			if (sscanf(line, key, &x, &y) == 2 && x >= 0 && y >= 0 && renderer)
 			{
-				if (lit_tex)
-					SDL_DestroyTexture(lit_tex);
-				lit_tex = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ABGR8888, SDL_TEXTUREACCESS_STATIC, w, h);
-				if (lit_tex)
+				char lit[ABOX_PATH_MAX];
+				uint8_t *rgba;
+				int w, h;
+				if (n + 8 > sizeof(lit))
+					continue;
+				memcpy(lit, png_path, n - 4);
+				snprintf(lit + n - 4, sizeof(lit) - (n - 4), ".%s.png", light_names[k]);
+				if ((rgba = abox_png_load(lit, &w, &h)) != NULL)
 				{
-					SDL_UpdateTexture(lit_tex, NULL, rgba, w * 4);
-					SDL_SetTextureBlendMode(lit_tex, SDL_BLENDMODE_BLEND);
+					if (l->lit)
+						SDL_DestroyTexture(l->lit);
+					l->lit = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ABGR8888, SDL_TEXTUREACCESS_STATIC, w, h);
+					if (l->lit)
+					{
+						SDL_UpdateTexture(l->lit, NULL, rgba, w * 4);
+						SDL_SetTextureBlendMode(l->lit, SDL_BLENDMODE_BLEND);
 #if SDL_VERSION_ATLEAST(2, 0, 12)
-					SDL_SetTextureScaleMode(lit_tex, SDL_ScaleModeLinear);
+						SDL_SetTextureScaleMode(l->lit, SDL_ScaleModeLinear);
 #endif
-					lit_x = x, lit_y = y, lit_w = w, lit_h = h;
+						l->lit_x = x, l->lit_y = y, l->lit_w = w, l->lit_h = h;
+					}
+					free(rgba);
 				}
-				free(rgba);
+				continue;
 			}
-			continue;
-		}
-		if (sscanf(line, " disk_light = %d %d %d %d %d %d", &x, &y, &r, &c[0], &c[1], &c[2]) == 6 &&
-		    x >= 0 && y >= 0 && r > 0 && r < 500)
-		{
-			disk_light_x = x;
-			disk_light_y = y;
-			disk_light_r = r;
-			memcpy(disk_light_rgb, c, sizeof(c));
-			has_disk_light = 1;
+			snprintf(key, sizeof(key), " %s_light = %%d %%d %%d %%d %%d %%d", light_names[k]);
+			if (sscanf(line, key, &x, &y, &r, &c[0], &c[1], &c[2]) == 6 && x >= 0 && y >= 0 && r > 0 && r < 500)
+			{
+				l->x = x, l->y = y, l->r = r;
+				memcpy(l->rgb, c, sizeof(c));
+				l->has = 1;
+			}
 		}
 	}
 	fclose(f);
@@ -290,51 +314,57 @@ static SDL_Texture *glow_texture(void)
 	return glow_tex;
 }
 
-/*The disc light, drawn over the bezel (scaled with it)*/
+/*The bezel's lights, drawn over it (scaled with it): full brightness at
+  once when lit, as an LED is; a tenth of a second to go out*/
 static void bezel_draw_lights(const SDL_Rect *whole)
 {
-	extern int motoron;
+	extern int motoron, ledcaps;
 	Uint32 now = SDL_GetTicks();
-	float dt = disk_light_ticks ? (now - disk_light_ticks) / 1000.0f : 0.0f, target = motoron ? 1.0f : 0.0f;
-	SDL_Texture *g;
-	disk_light_ticks = now;
-	if (!has_disk_light || bezel_w <= 0 || bezel_h <= 0)
+	float dt = lights_ticks ? (now - lights_ticks) / 1000.0f : 0.0f;
+	const int on[LIGHT_COUNT] = { motoron != 0, ledcaps != 0, 1 };
+	lights_ticks = now;
+	if (bezel_w <= 0 || bezel_h <= 0)
 		return;
-	/*full brightness at once when the drive starts, as an LED does; a
-	  tenth of a second to go out*/
 	if (dt > 0.2f)
 		dt = 0.2f;
-	if (target >= 1.0f)
-		disk_light_level = 1.0f;
-	else
-		disk_light_level += (target - disk_light_level) * (dt * 12.0f > 1.0f ? 1.0f : dt * 12.0f);
-	if (disk_light_level < 0.02f || !(g = glow_texture()))
-		return;
+	for (int k = 0; k < LIGHT_COUNT; k++)
 	{
-		float sx = (float)whole->w / bezel_w, sy = (float)whole->h / bezel_h;
-		int cx = (int)(disk_light_x * sx), cy = (int)(disk_light_y * sy);
-		int core = (int)(disk_light_r * 1.3f * sx), halo = (int)(disk_light_r * 4.0f * sx);
-		SDL_Rect r;
-		if (core < 2)
-			core = 2;
-		if (halo < 6)
-			halo = 6;
-		/*the lit light's own picture, if the bezel has one*/
-		if (lit_tex)
+		struct bezel_light *l = &lights[k];
+		SDL_Texture *g;
+		if (!l->has)
+			continue;
+		if (on[k])
+			l->level = 1.0f;
+		else
+			l->level += (0.0f - l->level) * (dt * 12.0f > 1.0f ? 1.0f : dt * 12.0f);
+		if (l->level < 0.02f || !(g = glow_texture()))
+			continue;
 		{
-			SDL_Rect l = { (int)(lit_x * sx), (int)(lit_y * sy), (int)(lit_w * sx + 0.999f), (int)(lit_h * sy + 0.999f) };
-			SDL_SetTextureAlphaMod(lit_tex, (Uint8)(255 * disk_light_level));
-			SDL_RenderCopy(renderer, lit_tex, NULL, &l);
+			float sx = (float)whole->w / bezel_w, sy = (float)whole->h / bezel_h;
+			int cx = (int)(l->x * sx), cy = (int)(l->y * sy);
+			int core = (int)(l->r * 1.3f * sx), halo = (int)(l->r * 4.0f * sx);
+			SDL_Rect r;
+			if (core < 2)
+				core = 2;
+			if (halo < 6)
+				halo = 6;
+			/*the lit light's own picture, if the bezel has one*/
+			if (l->lit)
+			{
+				SDL_Rect p = { (int)(l->lit_x * sx), (int)(l->lit_y * sy), (int)(l->lit_w * sx + 0.999f), (int)(l->lit_h * sy + 0.999f) };
+				SDL_SetTextureAlphaMod(l->lit, (Uint8)(255 * l->level));
+				SDL_RenderCopy(renderer, l->lit, NULL, &p);
+			}
+			/*the halo round it, then the bright lens*/
+			SDL_SetTextureColorMod(g, l->rgb[0], l->rgb[1], l->rgb[2]);
+			SDL_SetTextureAlphaMod(g, (Uint8)(110 * l->level));
+			r.x = cx - halo; r.y = cy - halo; r.w = r.h = 2 * halo;
+			SDL_RenderCopy(renderer, g, NULL, &r);
+			SDL_SetTextureAlphaMod(g, (Uint8)(255 * l->level));
+			r.x = cx - core; r.y = cy - core; r.w = r.h = 2 * core;
+			SDL_RenderCopy(renderer, g, NULL, &r);
+			SDL_RenderCopy(renderer, g, NULL, &r);
 		}
-		/*the halo round it, then the bright lens*/
-		SDL_SetTextureColorMod(g, disk_light_rgb[0], disk_light_rgb[1], disk_light_rgb[2]);
-		SDL_SetTextureAlphaMod(g, (Uint8)(110 * disk_light_level));
-		r.x = cx - halo; r.y = cy - halo; r.w = r.h = 2 * halo;
-		SDL_RenderCopy(renderer, g, NULL, &r);
-		SDL_SetTextureAlphaMod(g, (Uint8)(255 * disk_light_level));
-		r.x = cx - core; r.y = cy - core; r.w = r.h = 2 * core;
-		SDL_RenderCopy(renderer, g, NULL, &r);
-		SDL_RenderCopy(renderer, g, NULL, &r);
 	}
 }
 
@@ -346,10 +376,7 @@ static void bezel_release(void)
 	if (glow_tex)
 		SDL_DestroyTexture(glow_tex);
 	glow_tex = NULL;
-	if (lit_tex)
-		SDL_DestroyTexture(lit_tex);
-	lit_tex = NULL;
-	has_disk_light = 0;
+	bezel_lights_release();
 	bezel_loaded[0] = 0;
 	bezel_failed = 0;
 }
@@ -359,29 +386,30 @@ static SDL_Texture *bezel_current(void)
 {
 	char folder[ABOX_PATH_MAX], path[ABOX_PATH_MAX];
 	uint8_t *rgba;
-	if (!abox_settings.bezel_on || !abox_settings.bezel[0] || !renderer)
+	const char *name = abox_bezel_for_game[0] ? abox_bezel_for_game : abox_settings.bezel;
+	if (!abox_settings.bezel_on || !name[0] || !renderer)
 		return NULL;
-	if (!strcmp(bezel_loaded, abox_settings.bezel))
+	if (!strcmp(bezel_loaded, name))
 		return bezel_failed ? NULL : bezel_tex;
 	if (bezel_tex)
 		SDL_DestroyTexture(bezel_tex);
 	bezel_tex = NULL;
-	snprintf(bezel_loaded, sizeof(bezel_loaded), "%s", abox_settings.bezel);
+	snprintf(bezel_loaded, sizeof(bezel_loaded), "%s", name);
 	bezel_failed = 1;
 	abox_bezel_folder(folder, sizeof(folder));
 	{
-		size_t fl = strlen(folder), bl = strlen(abox_settings.bezel);
+		size_t fl = strlen(folder), bl = strlen(name);
 		if (fl + bl + 2 > sizeof(path))
 			return NULL;
 		memcpy(path, folder, fl);
 		path[fl] = ABOX_SEP;
-		memcpy(path + fl + 1, abox_settings.bezel, bl + 1);
+		memcpy(path + fl + 1, name, bl + 1);
 	}
 	rgba = abox_png_load(path, &bezel_w, &bezel_h);
 	if (!rgba)
 	{
 		char msg[200];
-		snprintf(msg, sizeof(msg), "Couldn't read the bezel %s (an 8-bit PNG is needed)", abox_settings.bezel);
+		snprintf(msg, sizeof(msg), "Couldn't read the bezel %s (an 8-bit PNG is needed)", name);
 		abox_toast_ms(msg, 5000);
 		rpclog("Archimedes' Box: %s\n", msg);
 		return NULL;
@@ -397,7 +425,7 @@ static SDL_Texture *bezel_current(void)
 		SDL_SetTextureScaleMode(bezel_tex, SDL_ScaleModeLinear);
 #endif
 		bezel_failed = 0;
-		rpclog("Archimedes' Box: bezel %s, %dx%d, game window %d,%d %dx%d\n", abox_settings.bezel, bezel_w, bezel_h,
+		rpclog("Archimedes' Box: bezel %s, %dx%d, game window %d,%d %dx%d\n", name, bezel_w, bezel_h,
 		       bezel_hole_x, bezel_hole_y, bezel_hole_w, bezel_hole_h);
 	}
 	free(rgba);

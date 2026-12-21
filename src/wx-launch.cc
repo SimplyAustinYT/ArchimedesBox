@@ -1387,6 +1387,24 @@ bool AboxPrepareLaunch(const wxString &game_path_in, const abox_profile_t *profi
 		if (abox_disc_fingerprint(game_path.mb_str(), &info) == 0)
 			entry = abox_gamedb_identify(&info, &how);
 			launch_entry = entry;
+		/*a BBC Micro game played through !65Host is framed by the BBC Micro
+		  bezel (with bezels on), as Risc PC games are by the Risc PC's*/
+		{
+			wxString ext = game_file.GetExt().Lower();
+			bool bbc = ext == "ssd" || ext == "dsd";
+			char mods[16][40];
+			int n = entry >= 0 ? abox_gamedb_system_modules(entry, mods, 16) : 0;
+			for (int k = 0; k < n; k++)
+				bbc = bbc || !strcasecmp(mods[k], "!65Host");
+			abox_bezel_for_game[0] = 0;
+			if (bbc)
+			{
+				char bz[ABOX_PATH_MAX];
+				abox_bezel_folder(bz, sizeof(bz));
+				if (wxFileExists(wxString::FromUTF8(bz) + wxFileName::GetPathSeparator() + "BBC Micro.png"))
+					snprintf(abox_bezel_for_game, sizeof(abox_bezel_for_game), "BBC Micro.png");
+			}
+		}
 		abox_layout_key(entry, game_file.GetName().utf8_str(), abox_current_game_id, sizeof(abox_current_game_id));
 
 		ch->have[ABOX_LAYOUT_OWN] = abox_controls_load_game(&ch->layout[ABOX_LAYOUT_OWN], abox_current_game_id, file_id);

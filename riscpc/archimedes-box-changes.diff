@@ -101,7 +101,7 @@ index c02b6f2..7b4bae2 100644
      if (podulerom != NULL)
      {
 diff --git a/src/qt6/main-display.cpp b/src/qt6/main-display.cpp
-index 52ef7ea..f8c1f85 100644
+index 52ef7ea..a29b40e 100644
 --- a/src/qt6/main-display.cpp
 +++ b/src/qt6/main-display.cpp
 @@ -18,12 +18,17 @@
@@ -122,7 +122,7 @@ index 52ef7ea..f8c1f85 100644
  
  MainDisplay::MainDisplay(Emulator &emulator, QWidget *parent)
    : QWidget(parent)
-@@ -44,9 +49,105 @@ MainDisplay::MainDisplay(Emulator &emulator, QWidget *parent)
+@@ -44,9 +49,129 @@ MainDisplay::MainDisplay(Emulator &emulator, QWidget *parent)
          this->setCursor(Qt::BlankCursor);
      }
  
@@ -177,6 +177,11 @@ index 52ef7ea..f8c1f85 100644
 +                glow_x = w[1].toInt(); glow_y = w[2].toInt(); glow_r = w[3].toInt();
 +                glow = QColor(w[4].toInt(), w[5].toInt(), w[6].toInt());
 +            }
++            else if (w.size() >= 7 && w[0] == "power_light")
++            {
++                power_x = w[1].toInt(); power_y = w[2].toInt(); power_r = w[3].toInt();
++                power_glow = QColor(w[4].toInt(), w[5].toInt(), w[6].toInt());
++            }
 +            else if (w.size() >= 3 && w[0] == "disk_light_image" && lit.load(base + ".disk.png"))
 +            {
 +                lit = lit.convertToFormat(QImage::Format_ARGB32);
@@ -189,6 +194,25 @@ index 52ef7ea..f8c1f85 100644
 +        connect(&disk_timer, &QTimer::timeout, this, &MainDisplay::disk_light_tick);
 +        disk_timer.start(40);
 +    }
++}
++
++/** A light's glow round it, in the bezel's pixels */
++void MainDisplay::draw_glow(QPainter &painter, QColor colour, int x, int y, int r)
++{
++    const double sx = (double) this->width() / bezel.width(), sy = (double) this->height() / bezel.height();
++    const QPointF c(x * sx, y * sy);
++    const double halo = r * 4.0 * sx;
++    QRadialGradient g(c, halo);
++    QColor in = colour, out = colour;
++    in.setAlpha(110);
++    out.setAlpha(0);
++    g.setColorAt(0, in);
++    g.setColorAt(1, out);
++    painter.setCompositionMode(QPainter::CompositionMode_Plus);
++    painter.setPen(Qt::NoPen);
++    painter.setBrush(g);
++    painter.drawEllipse(c, halo, halo);
++    painter.setCompositionMode(QPainter::CompositionMode_SourceOver);
 +}
 +
 +/** The bezel is drawn in full screen when the screen has its shape */
@@ -228,7 +252,7 @@ index 52ef7ea..f8c1f85 100644
  void MainDisplay::mouseMoveEvent(QMouseEvent *event)
  {
      if (terminating)
-@@ -166,7 +267,40 @@ void MainDisplay::paintEvent(QPaintEvent *event)
+@@ -166,7 +291,32 @@ void MainDisplay::paintEvent(QPaintEvent *event)
              break;
      }
  
@@ -241,6 +265,10 @@ index 52ef7ea..f8c1f85 100644
 +        painter.fillRect(dest, Qt::black);
 +        painter.drawImage(rect, *image);
 +        painter.drawPixmap(0, 0, bezel_scaled);
++        if (power_r > 0)
++        {
++            draw_glow(painter, power_glow, power_x, power_y, power_r);
++        }
 +        if (disk_lit)
 +        {
 +            const double sx = (double) this->width() / bezel.width(), sy = (double) this->height() / bezel.height();
@@ -250,19 +278,7 @@ index 52ef7ea..f8c1f85 100644
 +            }
 +            if (glow_r > 0)
 +            {
-+                const QPointF c(glow_x * sx, glow_y * sy);
-+                const double halo = glow_r * 4.0 * sx;
-+                QRadialGradient g(c, halo);
-+                QColor in = glow, out = glow;
-+                in.setAlpha(110);
-+                out.setAlpha(0);
-+                g.setColorAt(0, in);
-+                g.setColorAt(1, out);
-+                painter.setCompositionMode(QPainter::CompositionMode_Plus);
-+                painter.setPen(Qt::NoPen);
-+                painter.setBrush(g);
-+                painter.drawEllipse(c, halo, halo);
-+                painter.setCompositionMode(QPainter::CompositionMode_SourceOver);
++                draw_glow(painter, glow, glow_x, glow_y, glow_r);
 +            }
 +        }
 +    }
@@ -270,7 +286,7 @@ index 52ef7ea..f8c1f85 100644
      {
          if ((dest.x() < offset_x) || (dest.y() < offset_y))
          {
-@@ -332,6 +466,20 @@ void MainDisplay::calculate_scaling()
+@@ -332,6 +482,20 @@ void MainDisplay::calculate_scaling()
  
          offset_x = (widget_x - scaled_x) / 2;
          offset_y = (widget_y - scaled_y) / 2;
@@ -292,7 +308,7 @@ index 52ef7ea..f8c1f85 100644
  }
  
 diff --git a/src/qt6/main-display.h b/src/qt6/main-display.h
-index e15c0c7..46d7e3b 100644
+index e15c0c7..7bb1d58 100644
 --- a/src/qt6/main-display.h
 +++ b/src/qt6/main-display.h
 @@ -22,6 +22,9 @@
@@ -305,7 +321,7 @@ index e15c0c7..46d7e3b 100644
  #include "rpc-qt6.h"
  
  class MainDisplay : public QWidget
-@@ -51,6 +54,24 @@ class MainDisplay : public QWidget
+@@ -51,6 +54,27 @@ class MainDisplay : public QWidget
      Emulator &emulator;
  
      QImage *image;
@@ -323,6 +339,9 @@ index e15c0c7..46d7e3b 100644
 +    QPoint lit_at;                ///< where it goes, in the picture's pixels
 +    QColor glow;                  ///< its glow
 +    int glow_x = 0, glow_y = 0, glow_r = 0;
++    QColor power_glow;            ///< the POWER light's glow, always on
++    int power_x = 0, power_y = 0, power_r = 0;
++    void draw_glow(QPainter &painter, QColor colour, int x, int y, int r);
 +    bool disk_lit = false;
 +    unsigned int disk_seen = 0;
 +    qint64 disk_until = 0;

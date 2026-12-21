@@ -100,6 +100,11 @@ void MainDisplay::bezel_load()
                 glow_x = w[1].toInt(); glow_y = w[2].toInt(); glow_r = w[3].toInt();
                 glow = QColor(w[4].toInt(), w[5].toInt(), w[6].toInt());
             }
+            else if (w.size() >= 7 && w[0] == "power_light")
+            {
+                power_x = w[1].toInt(); power_y = w[2].toInt(); power_r = w[3].toInt();
+                power_glow = QColor(w[4].toInt(), w[5].toInt(), w[6].toInt());
+            }
             else if (w.size() >= 3 && w[0] == "disk_light_image" && lit.load(base + ".disk.png"))
             {
                 lit = lit.convertToFormat(QImage::Format_ARGB32);
@@ -112,6 +117,25 @@ void MainDisplay::bezel_load()
         connect(&disk_timer, &QTimer::timeout, this, &MainDisplay::disk_light_tick);
         disk_timer.start(40);
     }
+}
+
+/** A light's glow round it, in the bezel's pixels */
+void MainDisplay::draw_glow(QPainter &painter, QColor colour, int x, int y, int r)
+{
+    const double sx = (double) this->width() / bezel.width(), sy = (double) this->height() / bezel.height();
+    const QPointF c(x * sx, y * sy);
+    const double halo = r * 4.0 * sx;
+    QRadialGradient g(c, halo);
+    QColor in = colour, out = colour;
+    in.setAlpha(110);
+    out.setAlpha(0);
+    g.setColorAt(0, in);
+    g.setColorAt(1, out);
+    painter.setCompositionMode(QPainter::CompositionMode_Plus);
+    painter.setPen(Qt::NoPen);
+    painter.setBrush(g);
+    painter.drawEllipse(c, halo, halo);
+    painter.setCompositionMode(QPainter::CompositionMode_SourceOver);
 }
 
 /** The bezel is drawn in full screen when the screen has its shape */
@@ -275,6 +299,10 @@ void MainDisplay::paintEvent(QPaintEvent *event)
         painter.fillRect(dest, Qt::black);
         painter.drawImage(rect, *image);
         painter.drawPixmap(0, 0, bezel_scaled);
+        if (power_r > 0)
+        {
+            draw_glow(painter, power_glow, power_x, power_y, power_r);
+        }
         if (disk_lit)
         {
             const double sx = (double) this->width() / bezel.width(), sy = (double) this->height() / bezel.height();
@@ -284,19 +312,7 @@ void MainDisplay::paintEvent(QPaintEvent *event)
             }
             if (glow_r > 0)
             {
-                const QPointF c(glow_x * sx, glow_y * sy);
-                const double halo = glow_r * 4.0 * sx;
-                QRadialGradient g(c, halo);
-                QColor in = glow, out = glow;
-                in.setAlpha(110);
-                out.setAlpha(0);
-                g.setColorAt(0, in);
-                g.setColorAt(1, out);
-                painter.setCompositionMode(QPainter::CompositionMode_Plus);
-                painter.setPen(Qt::NoPen);
-                painter.setBrush(g);
-                painter.drawEllipse(c, halo, halo);
-                painter.setCompositionMode(QPainter::CompositionMode_SourceOver);
+                draw_glow(painter, glow, glow_x, glow_y, glow_r);
             }
         }
     }
