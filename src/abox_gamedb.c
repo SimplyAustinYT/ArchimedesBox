@@ -712,12 +712,37 @@ const char *abox_gamedb_disc_app(int i)
 	return cJSON_GetArrayItem(apps, 0)->valuestring;
 }
 
+/*The disc being started, for "boot": {"dumps": [sha1...]}: a start-up
+  written for one copy of a game (Talisman's alternate copy, whose !Boot is
+  broken) is used only for those copies, not for the others it would break*/
+static char boot_disc_sha1[41];
+
+void abox_gamedb_set_boot_disc(const char *sha1)
+{
+	snprintf(boot_disc_sha1, sizeof(boot_disc_sha1), "%s", sha1 ? sha1 : "");
+}
+
+static const cJSON *boot_of(int i)
+{
+	const cJSON *boot, *dumps, *d;
+	if (i < 0 || i >= entry_count)
+		return NULL;
+	boot = cJSON_GetObjectItemCaseSensitive(entries[i], "boot");
+	dumps = boot ? cJSON_GetObjectItemCaseSensitive(boot, "dumps") : NULL;
+	if (!cJSON_IsArray(dumps))
+		return boot;
+	cJSON_ArrayForEach(d, dumps)
+		if (cJSON_IsString(d) && boot_disc_sha1[0] && ieq(d->valuestring, boot_disc_sha1))
+			return boot;
+	return NULL;
+}
+
 const char *abox_gamedb_boot_run(int i)
 {
 	const cJSON *boot;
 	if (i < 0 || i >= entry_count)
 		return "";
-	boot = cJSON_GetObjectItemCaseSensitive(entries[i], "boot");
+	boot = boot_of(i);
 	return boot ? str(boot, "run") : "";
 }
 
@@ -725,7 +750,7 @@ const char *abox_gamedb_boot_run(int i)
   JASPP put in it (checked to work better than the usual start)*/
 int abox_gamedb_jfd_startup(int i)
 {
-	const cJSON *boot = (i >= 0 && i < entry_count) ? cJSON_GetObjectItemCaseSensitive(entries[i], "boot") : NULL;
+	const cJSON *boot = boot_of(i);
 	return boot && cJSON_IsTrue(cJSON_GetObjectItemCaseSensitive(boot, "jfd_startup"));
 }
 
@@ -736,7 +761,7 @@ int abox_gamedb_click_icon(int i)
 	const cJSON *boot;
 	if (i < 0 || i >= entry_count)
 		return 1;
-	boot = cJSON_GetObjectItemCaseSensitive(entries[i], "boot");
+	boot = boot_of(i);
 	return !(boot && cJSON_IsFalse(cJSON_GetObjectItemCaseSensitive(boot, "click_icon")));
 }
 
@@ -747,7 +772,7 @@ void abox_gamedb_load_modules(int i, char *out, size_t size)
 	out[0] = 0;
 	if (i < 0 || i >= entry_count)
 		return;
-	boot = cJSON_GetObjectItemCaseSensitive(entries[i], "boot");
+	boot = boot_of(i);
 	list = boot ? cJSON_GetObjectItemCaseSensitive(boot, "load_modules") : NULL;
 	if (!cJSON_IsArray(list))
 		return;
@@ -778,7 +803,7 @@ void abox_gamedb_boot_commands(int i, char *out, size_t size)
 	out[0] = 0;
 	if (i < 0 || i >= entry_count)
 		return;
-	boot = cJSON_GetObjectItemCaseSensitive(entries[i], "boot");
+	boot = boot_of(i);
 	list = boot ? cJSON_GetObjectItemCaseSensitive(boot, "commands") : NULL;
 	if (!cJSON_IsArray(list))
 		return;
@@ -2112,7 +2137,7 @@ int abox_gamedb_boot_keys(int index, char *out, size_t size)
 	out[0] = 0;
 	if (index < 0 || index >= entry_count)
 		return 0;
-	boot = cJSON_GetObjectItemCaseSensitive(entries[index], "boot");
+	boot = boot_of(index);
 	keys = boot ? cJSON_GetObjectItemCaseSensitive(boot, "keys") : NULL;
 	after = keys ? cJSON_GetObjectItemCaseSensitive(keys, "after") : NULL;
 	type = keys ? cJSON_GetObjectItemCaseSensitive(keys, "type") : NULL;
