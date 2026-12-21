@@ -5,6 +5,13 @@ All notable Archimedes' Box changes are listed here (it was called ArcPlay until
 
 ## [Unreleased]
 
+### Fixed
+
+- On Windows, a new copy of Archimedes' Box with no RISC OS ROM yet closed
+  a second after it started, instead of showing the welcome message. The
+  "Initialising" start-up box now goes out of sight before any message
+  opens over the library, and is only removed once the library closes.
+
 ### More games start
 
 - RO31Compat (Archimedes' Box's own module for RISC OS 3.1) now also answers

@@ -443,6 +443,8 @@ private:
 	}
 };
 
+static void HideStartupBox();
+
 class GameLibraryDialog : public wxDialog
 {
 public:
@@ -2677,6 +2679,7 @@ void GameLibraryDialog::OnAddRom(wxCommandEvent &event)
   file or folder can be dragged straight onto the message.*/
 void GameLibraryDialog::FirstStart()
 {
+	HideStartupBox();
 	const abox_profile_t *standard = abox_profile_default();
 	while (!AboxRomsInstalled(standard))
 	{
@@ -2886,6 +2889,15 @@ void GameLibraryDialog::OnRemoveFolder(wxCommandEvent &event)
   with no picture: the logo, the program's name, its year and version, and
   "Initialising . . .". It goes when the library appears. Only when the
   library opens: a game started from a front end never shows it.*/
+static wxFrame *startup_box;
+/*The start-up box goes out of sight before the library opens anything on
+  top of it (the welcome message, how the last run went).*/
+static void HideStartupBox()
+{
+	if (startup_box && startup_box->IsShown())
+		startup_box->Hide();
+}
+
 class StartupBox : public wxFrame
 {
 public:
@@ -2943,14 +2955,19 @@ int ShowGameLibrary(wxWindow *parent)
 			box->Update();
 		}
 	}
+	startup_box = box;
 	GameLibraryDialog dlg(parent);
 	if (box)
 	{
-		/*gone once the library is on screen*/
-		dlg.Bind(wxEVT_SHOW, [box](wxShowEvent &e) {
+		/*gone once the library is on screen: hidden straight away (before
+		  any message can open over the library), and only deleted once the
+		  library has closed. Deleting it while a message's own loop was
+		  running (the welcome message on a first start) closed the whole
+		  program on Windows.*/
+		dlg.Bind(wxEVT_SHOW, [](wxShowEvent &e) {
 			e.Skip();
 			if (e.IsShown())
-				box->CallAfter([box]() { box->Destroy(); });
+				HideStartupBox();
 		});
 	}
 #ifdef __WXMSW__
@@ -2962,7 +2979,14 @@ int ShowGameLibrary(wxWindow *parent)
 			dlg.CallAfter([&dlg]() { dlg.Raise(); abox_force_foreground(dlg.GetHWND()); });
 	});
 #endif
-	return dlg.ShowModal();
+	int r = dlg.ShowModal();
+	HideStartupBox();
+	if (box)
+	{
+		startup_box = NULL;
+		box->Destroy();
+	}
+	return r;
 }
 
 /*The library with a controller. In the game list: up/down (held: repeats)
@@ -3115,6 +3139,7 @@ void GameLibraryDialog::ShowAbout()
   GitHub form. Only for games the database hasn't seen played yet.*/
 void GameLibraryDialog::AskHowItRan()
 {
+	HideStartupBox();
 	int e = last_session_entry;
 	long long secs = last_session_secs;
 	last_session_entry = -1;
