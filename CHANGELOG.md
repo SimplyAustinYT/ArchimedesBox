@@ -22,7 +22,8 @@ All notable Archimedes' Box changes are listed here (it was called ArcPlay until
 ### A Risc PC bezel
 
 - A new bezel, "Acorn Risc PC": the Risc PC's case either side of the game,
-  with its DISK light, which lights up green while the drive runs.
+  with its lights as on the real machine: POWER green and always on, DISK
+  amber, lit at full brightness while the drive runs.
 - Bezels can have a picture of their light lit ("<name>.disk.png", placed
   with disk_light_image in the bezel's .cfg), faded in while the drive
   runs, as the Risc PC one does.

@@ -300,10 +300,14 @@ static void bezel_draw_lights(const SDL_Rect *whole)
 	disk_light_ticks = now;
 	if (!has_disk_light || bezel_w <= 0 || bezel_h <= 0)
 		return;
-	/*about a tenth of a second to light up or go out*/
+	/*full brightness at once when the drive starts, as an LED does; a
+	  tenth of a second to go out*/
 	if (dt > 0.2f)
 		dt = 0.2f;
-	disk_light_level += (target - disk_light_level) * (dt * 12.0f > 1.0f ? 1.0f : dt * 12.0f);
+	if (target >= 1.0f)
+		disk_light_level = 1.0f;
+	else
+		disk_light_level += (target - disk_light_level) * (dt * 12.0f > 1.0f ? 1.0f : dt * 12.0f);
 	if (disk_light_level < 0.02f || !(g = glow_texture()))
 		return;
 	{
