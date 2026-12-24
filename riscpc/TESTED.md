@@ -161,7 +161,7 @@ floppy's files, copying the patch over them and running the !App (Select 4.39):
 | Omar Sharif's Bridge | reaches its deal and players dialogue |
 | Lemmings 2 | shows the Krisalis and DMA Design logos |
 | Alone in the Dark | puts its icon on the icon bar |
-| Pipe Mania | since the recompiler fix: "Press SPACE or click mouse to continue" over its title; after Space it still goes back to the desktop |
+| Pipe Mania | plays (high scores, the board, Game Over) since 24 Dec. Its download holds both `PipeMania,ffc` (the floppy's loader) and `PipeMania,ff8` (the game), one name to RISC OS; the loader ran and quit. Archimedes' Box now copies only the larger of two such twins |
 | Hero Quest | "Internal error: undefined instruction at &0001381C" |
 
 Multi-disc games, installed as each README says (every disc's files merged into

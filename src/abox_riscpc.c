@@ -21,6 +21,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <ctype.h>
 #include <strings.h>
 #include <sys/stat.h>
 #ifdef _WIN32
@@ -156,7 +157,45 @@ int abox_riscpc_find_upto(char *engine, size_t engine_size, char *rom, size_t ro
 	return found;
 }
 
-/*Copies a folder and everything in it; files already there are kept*/
+/*Length of a host file name without its RISC OS file type suffix (",ff8")*/
+static size_t ro_len(const char *name)
+{
+	size_t n = strlen(name);
+	if (n > 4 && name[n - 4] == ',' && isxdigit((unsigned char)name[n - 3]) &&
+	    isxdigit((unsigned char)name[n - 2]) && isxdigit((unsigned char)name[n - 1]))
+		return n - 4;
+	return n;
+}
+
+/*Same file to RISC OS: "PipeMania,ff8" and "pipemania,ffc" are one name there*/
+static int ro_same(const char *a, const char *b)
+{
+	size_t la = ro_len(a), lb = ro_len(b);
+	return la == lb && !strncasecmp(a, b, la);
+}
+
+/*The host name in folder dir that RISC OS would see as name, if any*/
+static int ro_find(const char *dir, const char *name, char *found, size_t size)
+{
+	DIR *d = opendir(dir);
+	struct dirent *e;
+	int hit = 0;
+	if (!d)
+		return 0;
+	while (!hit && (e = readdir(d)) != NULL)
+		if (e->d_name[0] != '.' && ro_same(e->d_name, name))
+		{
+			snprintf(found, size, "%s", e->d_name);
+			hit = 1;
+		}
+	closedir(d);
+	return hit;
+}
+
+/*Copies a folder and everything in it; files already there are kept. Names are
+  compared as RISC OS sees them, so a folder that has both "PipeMania,ffc" (a
+  floppy's loader) and "PipeMania,ff8" never gives the Risc PC two files of one
+  name: of two such files in one folder, the larger one is copied*/
 static int copy_tree(const char *from, const char *to)
 {
 	DIR *d = opendir(from);
@@ -167,15 +206,43 @@ static int copy_tree(const char *from, const char *to)
 	abox_mkdir_p(to);
 	while ((e = readdir(d)) != NULL)
 	{
-		char a[ABOX_PATH_MAX], b[ABOX_PATH_MAX];
+		char a[ABOX_PATH_MAX], b[ABOX_PATH_MAX], other[ABOX_PATH_MAX];
 		if (!strcmp(e->d_name, ".") || !strcmp(e->d_name, ".."))
 			continue;
 		snprintf(a, sizeof(a), "%s" SEP "%s", from, e->d_name);
 		snprintf(b, sizeof(b), "%s" SEP "%s", to, e->d_name);
 		if (abox_dir_exists(a))
+		{
 			bad |= copy_tree(a, b);
-		else if (!abox_file_exists(b))
-			bad |= abox_copy_file(a, b) ? -1 : 0;
+			continue;
+		}
+		if (abox_file_exists(b) || ro_find(to, e->d_name, other, sizeof(other)))
+			continue;
+		{
+			/*a twin in the same source folder: copy only the larger*/
+			DIR *d2 = opendir(from);
+			struct dirent *e2;
+			int skip = 0;
+			struct stat sa, sb;
+			if (d2 && !stat(a, &sa))
+			{
+				while (!skip && (e2 = readdir(d2)) != NULL)
+				{
+					char a2[ABOX_PATH_MAX];
+					if (e2->d_name[0] == '.' || !strcmp(e2->d_name, e->d_name) || !ro_same(e2->d_name, e->d_name))
+						continue;
+					snprintf(a2, sizeof(a2), "%s" SEP "%s", from, e2->d_name);
+					if (!stat(a2, &sb) && !S_ISDIR(sb.st_mode) &&
+					    (sb.st_size > sa.st_size || (sb.st_size == sa.st_size && strcmp(e2->d_name, e->d_name) < 0)))
+						skip = 1;
+				}
+			}
+			if (d2)
+				closedir(d2);
+			if (skip)
+				continue;
+		}
+		bad |= abox_copy_file(a, b) ? -1 : 0;
 	}
 	closedir(d);
 	return bad;
