@@ -188,8 +188,13 @@ write to it clears that code. The old build shows Battle Chess's title as noise;
 the new one draws it. The change is in `archimedes-box-changes.diff`
 (codegen-amd64.c, codegen-x86.c).
 
-Hero Quest gives a black screen for 80 seconds now, instead of its undefined
-instruction error. Lotus Turbo Challenge 2 (Select) reaches its "insert your
+Hero Quest's download holds two sets of files whose names differ only in
+capitals (`!RUN` and `!run`, `KRISALISGM` and `KrisalisGM`...): one name each
+to RISC OS, so the two versions mix. With only the older set (its `!RUN` says
+"protection removed Feb. 93") it reaches "Please insert your original Hero Quest
+disc", the key-disc check. That check reads the floppy's protected tracks,
+which an ADF doesn't keep, so on the Risc PC it would need the JFD turned into
+an HFE image (RPCEmu reads HFE). The JFD plays on the Archimedes side. Lotus Turbo Challenge 2 (Select) reaches its "insert your
 original Lotus disc 1" check. The disc changing that Archimedes' Box now
 does on the Risc PC (Select+RB, Select+LB) covers games played from their
 floppies instead.
