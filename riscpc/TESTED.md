@@ -164,8 +164,20 @@ floppy's files, copying the patch over them and running the !App (Select 4.39):
 | Pipe Mania | "Game Loading" screen, then an empty desktop |
 | Hero Quest | "Internal error: undefined instruction at &0001381C" |
 
-Multi-disc games (Battle Chess, Chuck Rock, Heimdall, Lotus 2, Quest for Gold)
-need each README's install layout first and weren't tried yet.
+Multi-disc games, installed as each README says (every disc's files merged into
+the !App, then the CD's patch copied over), tried in December 2026 through
+Archimedes' Box (Select, StrongARM) and RPCEmu with RISC OS 3.50:
+
+| Game | Result |
+|---|---|
+| Heimdall | plays its intro and reaches its title screen (all five discs' folders 0 to 4 inside !Heimdall) |
+| Battle Chess | "SWI &3C0000 not known" in its picture loader (load_screen), on 3.50 and Select alike |
+| Lotus Turbo Challenge 2 | 3.50: "Unknown OS_ScreenMode reason code"; Select: a black screen (DISK2 inside !Lotus) |
+| Chuck Rock | the disc images don't give MemMod or JSTest (they sit on its protected tracks), so it can't be installed from them |
+
+Quest for Gold wasn't tried yet. The disc changing that Archimedes' Box now
+does on the Risc PC (Select+RB, Select+LB) covers games played from their
+floppies instead.
 
 ## Stargate with the Sassoon fonts (December 2026)
 
