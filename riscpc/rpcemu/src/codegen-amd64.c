@@ -231,6 +231,10 @@ void cacheclearpage(uint32_t a)
 void initcodeblock(uint32_t l)
 {
     codeblockpresent[(l >> 12) & 0xffff] = 1;
+    /* Archimedes' Box: drop this page from the fast write cache, so the next write to it goes
+       through vwadd() and throws the compiled code away. Without this, code that is written and
+       then run again (C libraries that build a SWI on the stack, e.g. Battle Chess) runs stale. */
+    vwaddrl[l >> 12] = 0xffffffff;
     tempinscount = 0;
     // rpclog("Initcodeblock %08x\n", l);
     blockpoint++;

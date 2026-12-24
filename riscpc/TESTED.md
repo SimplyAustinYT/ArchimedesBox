@@ -161,7 +161,7 @@ floppy's files, copying the patch over them and running the !App (Select 4.39):
 | Omar Sharif's Bridge | reaches its deal and players dialogue |
 | Lemmings 2 | shows the Krisalis and DMA Design logos |
 | Alone in the Dark | puts its icon on the icon bar |
-| Pipe Mania | "Game Loading" screen, then an empty desktop |
+| Pipe Mania | since the recompiler fix: "Press SPACE or click mouse to continue" over its title; after Space it still goes back to the desktop |
 | Hero Quest | "Internal error: undefined instruction at &0001381C" |
 
 Multi-disc games, installed as each README says (every disc's files merged into
@@ -171,11 +171,26 @@ Archimedes' Box (Select, StrongARM) and RPCEmu with RISC OS 3.50:
 | Game | Result |
 |---|---|
 | Heimdall | plays its intro and reaches its title screen (all five discs' folders 0 to 4 inside !Heimdall) |
-| Battle Chess | "SWI &3C0000 not known" in its picture loader (load_screen), on 3.50 and Select alike |
+| Battle Chess | fixed 24 Dec: shows its title picture. It was "SWI &3C0000 not known": its C library builds each SWI on the stack and runs it, and RPCEmu's recompiler kept running the first one it had compiled there (see below) |
 | Lotus Turbo Challenge 2 | 3.50: "Unknown OS_ScreenMode reason code"; Select: a black screen (DISK2 inside !Lotus) |
 | Chuck Rock | the disc images don't give MemMod or JSTest (they sit on its protected tracks), so it can't be installed from them |
 
-Quest for Gold wasn't tried yet. The disc changing that Archimedes' Box now
+Quest for Gold (run `!!GOLD!!`, disc 1's app; `!Gold` is disc 2's) plays its
+intro and credits.
+
+### The recompiler fix (24 December 2026)
+
+RPCEmu's recompiler threw away compiled code only when a page first entered its
+fast write cache, so code written to a page that was already cached and then run
+again (the stack, in Battle Chess's C library) ran the old, stale version. Now a
+page is dropped from the write cache whenever code on it is compiled, so the next
+write to it clears that code. The old build shows Battle Chess's title as noise;
+the new one draws it. The change is in `archimedes-box-changes.diff`
+(codegen-amd64.c, codegen-x86.c).
+
+Hero Quest gives a black screen for 80 seconds now, instead of its undefined
+instruction error. Lotus Turbo Challenge 2 (Select) reaches its "insert your
+original Lotus disc 1" check. The disc changing that Archimedes' Box now
 does on the Risc PC (Select+RB, Select+LB) covers games played from their
 floppies instead.
 
