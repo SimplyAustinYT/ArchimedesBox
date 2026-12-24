@@ -21,6 +21,9 @@
 #include <iostream>
 #include <list>
 
+#include <QDateTime>
+#include <QFile>
+#include <QFileInfo>
 #include <QDesktopServices>
 #include <QFileDialog>
 #include <QGuiApplication>
@@ -38,6 +41,10 @@
 #endif /* RPCEMU_PLATFORM_MACOS */
 
 #include "keyboard.h"
+#include <QDateTime>
+#include <QFile>
+#include <QFileInfo>
+
 #include "main-window.h"
 #include "open-file-dialog.h"
 #include "rpc-qt6.h"
@@ -129,6 +136,32 @@ MainWindow::MainWindow(Emulator &emulator)
     // Prevents the menu code stealing the keyboard focus and preventing keys
     // like escape from working, when opening more than one menu on the menubar
     this->setFocus();
+
+    // Archimedes' Box: requests from its controller thread (ABOX_RPC_REQUEST
+    // names a small file): "disc0 <path>" puts that floppy in drive 0 (the
+    // next disc of a set), "quit" closes the Risc PC
+    if (getenv("ABOX_RPC_REQUEST") != NULL)
+    {
+        const QString request_file = QString::fromLocal8Bit(getenv("ABOX_RPC_REQUEST"));
+        QTimer *abox_timer = new QTimer(this);
+        connect(abox_timer, &QTimer::timeout, this, [this, request_file]() {
+            QFile f(request_file);
+            if (!f.exists() || !f.open(QIODevice::ReadOnly | QIODevice::Text))
+                return;
+            const QString line = QString::fromUtf8(f.readAll()).trimmed();
+            f.close();
+            f.remove();
+            if (line.startsWith("disc0 ")) {
+                const QString path = line.mid(6);
+                emit this->emulator.load_disc_0_signal(path);
+                window_title_note = tr("Disc in drive 0: %1").arg(QFileInfo(path).completeBaseName());
+                window_title_note_until = QDateTime::currentMSecsSinceEpoch() + 4000;
+            } else if (line == "quit") {
+                this->close();
+            }
+        });
+        abox_timer->start(250);
+    }
 
     // Archimedes' Box: start full-screen when it asks (Ctrl-End leaves)
     if (getenv("ABOX_RPC_FULLSCREEN") != NULL)
@@ -1305,6 +1338,8 @@ void MainWindow::mips_timer_timeout()
 #if 1
     // Update window title
     window_title = QString("RPCEmu - MIPS: %1 AVG: %2%3").arg(mips, 0, 'f', 1).arg(average, 0, 'f', 1).arg(capture_text);
+    if (!window_title_note.isEmpty() && QDateTime::currentMSecsSinceEpoch() < window_title_note_until)
+        window_title = window_title_note + " - " + window_title;
 
 #else
     // Read  (and zero atomically) the IOMD timer count from the emulator core

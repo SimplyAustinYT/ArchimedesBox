@@ -400,6 +400,17 @@ int abox_riscpc_start(const char *folder, const char *app, const char *disc, int
 		snprintf(child.disc_back, sizeof(child.disc_back), "%s", floppy);
 		snprintf(child.disc_copy, sizeof(child.disc_copy), "%s", path);
 		snprintf(run, sizeof(run), "ADFS::0.$.%s", app);
+		/*The disc set (Select+RB / Select+LB change discs): this disc's
+		  place in it is now boot.adf, which holds what the game writes*/
+		{
+			int d;
+			for (d = 0; d < abox_discs.count; d++)
+				if (!strcmp(abox_discs.path[d], floppy))
+				{
+					snprintf(abox_discs.path[d], ABOX_PATH_MAX, "%s", path);
+					abox_discs.current = d;
+				}
+		}
 	}
 	else if (cd_iso)
 		snprintf(run, sizeof(run), "CDFS::0.$.%s", app);
@@ -599,6 +610,18 @@ int abox_riscpc_start(const char *folder, const char *app, const char *disc, int
 	/*RPCEmu reads its folders from these (its own copy would look beside
 	  the program)*/
 	program_path(path, sizeof(path), "riscpc/poduleroms");
+	/*Requests from the controller thread (a disc change, quit), a file
+	  RPCEmu's window watches*/
+	{
+		char req[ABOX_PATH_MAX];
+		abox_user_path(req, sizeof(req), "riscpc/request.txt");
+		remove(req);
+#ifdef _WIN32
+		_putenv_s("ABOX_RPC_REQUEST", req);
+#else
+		setenv("ABOX_RPC_REQUEST", req, 1);
+#endif
+	}
 #ifdef _WIN32
 	_putenv_s("ABOX_RPC_DATA", data);
 	_putenv_s("ABOX_RPC_ROMS", roms);

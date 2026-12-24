@@ -249,6 +249,8 @@ class MainWindow : public QMainWindow
 
     // MIPS counting
     QTimer mips_timer;
+    QString window_title_note;      ///< Archimedes' Box: a short note before the title (the disc put in)
+    qint64 window_title_note_until = 0;
     uint64_t mips_total_instructions;
     int32_t mips_seconds;
     QString window_title;

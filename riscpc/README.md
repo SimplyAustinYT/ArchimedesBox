@@ -69,13 +69,24 @@ cmake --build build-rpcemu -j2
 cp build-rpcemu/rpcemu-recompiler <program folder>/riscpc/rpcemu
 ```
 
+## Changing discs
+
+A game's discs go in drive 0 one after another. With a controller, hold
+Select and press RB for the next disc or LB for the one before; RPCEmu's
+window title says which disc is in for a few seconds. Holding Select and
+Start for a second closes the Risc PC (as Ctrl-End's full-screen exit,
+the game's save disc is copied back). Archimedes' Box asks RPCEmu through
+a small file, `riscpc/request.txt` in your user folder, which RPCEmu's
+window checks four times a second (`ABOX_RPC_REQUEST` names it).
+
 ## Not done yet
 
-- Changing floppies (a floppy, as an .adf, goes in drive 0; the next disc
-  of a set has to be put in from RPCEmu's Disc menu). Games that come as an
-  archive of their program go on the Risc PC's hard disc; a CD, as an
-  .iso, goes in its CD-ROM drive, which needs RISC OS 3.60 or later as
-  3.50's ROM has no CD filing system.
+- Games that come as an archive of their program go on the Risc PC's hard
+  disc; a CD, as an .iso, goes in its CD-ROM drive, which needs RISC OS
+  3.60 or later as 3.50's ROM has no CD filing system.
+- Discs of a set do change, but only from the controller (Select+RB next
+  disc, Select+LB the one before, hold Select+Start for a second to leave)
+  or RPCEmu's Disc menu: there's no in-game menu to pick one.
 - The in-game menu, overlays and the picture settings: RPCEmu has its own
   window. (Controllers work: `src/abox_riscpc_pad.c` plays the game's
   layout as PC key presses and mouse moves, through XTest on Linux and

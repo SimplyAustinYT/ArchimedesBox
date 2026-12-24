@@ -9,6 +9,7 @@
 
   Licensed under GPL v2.0, see COPYING.*/
 #include <math.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <SDL.h>
@@ -21,6 +22,8 @@
 #endif
 
 #include "abox.h"
+
+extern void rpclog(const char *format, ...);
 
 #define PADS 4
 #define AXIS_PRESS 16000
@@ -188,11 +191,41 @@ static int stick_step(int v)
 	return (int)((f < 0 ? -1 : 1) * a * a * 12.0f * powf(1.3f, s - 5.0f) + (f < 0 ? -0.5f : 0.5f));
 }
 
+/*Requests to RPCEmu's window (ABOX_RPC_REQUEST names the file it watches)*/
+static void request(const char *text)
+{
+	const char *f = getenv("ABOX_RPC_REQUEST");
+	FILE *fp;
+	if (!f || !*f)
+		return;
+	fp = fopen(f, "w");
+	if (!fp)
+		return;
+	fputs(text, fp);
+	fclose(fp);
+}
+
+/*Select+RB / Select+LB: the next or previous disc of the game's set in
+  drive 0 (the game's own discs, then its add-on and save discs)*/
+static void swap_disc(int step)
+{
+	char text[ABOX_PATH_MAX + 16];
+	int n = abox_discs.count;
+	if (n < 2)
+		return;
+	abox_discs.current = (abox_discs.current + step + n) % n;
+	snprintf(text, sizeof(text), "disc0 %s", abox_discs.path[abox_discs.current]);
+	request(text);
+	rpclog("Archimedes' Box: Risc PC disc %d of %d: %s\n", abox_discs.current + 1, n, abox_discs.path[abox_discs.current]);
+}
+
 int abox_riscpc_pad_run(int (*running)(void *), void *child)
 {
 	SDL_GameController *pads[PADS] = { NULL };
 	act_t acts[ABOX_PAD_COUNT];
 	int held[ABOX_PAD_COUNT] = { 0 }, mouse_before = 0, b, i;
+	int combo_rb = 0, combo_lb = 0, quit_sent = 0;
+	Uint32 quit_since = 0;
 	if (SDL_InitSubSystem(SDL_INIT_GAMECONTROLLER) < 0)
 		return -1;
 #ifndef _WIN32
@@ -248,6 +281,36 @@ int abox_riscpc_pad_run(int (*running)(void *), void *child)
 				mx += stick_step(rx);
 				my += stick_step(ry);
 			}
+		}
+		/*Select (Back) is Archimedes' Box's own: Select+RB and Select+LB
+		  change the disc, holding Select+Start closes the Risc PC*/
+		if (now[ABOX_PAD_SELECT])
+		{
+			if (now[ABOX_PAD_RB] && !combo_rb)
+				swap_disc(1);
+			if (now[ABOX_PAD_LB] && !combo_lb)
+				swap_disc(-1);
+			if (now[ABOX_PAD_START])
+			{
+				if (!quit_since)
+					quit_since = SDL_GetTicks();
+				else if (SDL_GetTicks() - quit_since > 1000 && !quit_sent)
+				{
+					request("quit");
+					quit_sent = 1;
+				}
+			}
+			else
+				quit_since = 0;
+			combo_rb = now[ABOX_PAD_RB];
+			combo_lb = now[ABOX_PAD_LB];
+			/*the buttons held with Select aren't played to the game*/
+			now[ABOX_PAD_RB] = now[ABOX_PAD_LB] = now[ABOX_PAD_START] = 0;
+		}
+		else
+		{
+			combo_rb = combo_lb = 0;
+			quit_since = 0;
 		}
 		for (b = 0; b < ABOX_PAD_COUNT; b++)
 		{
